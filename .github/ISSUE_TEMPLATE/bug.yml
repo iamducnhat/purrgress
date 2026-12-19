@@ -1,0 +1,41 @@
+name: Report a bug
+description: Something broke or a task shows the wrong progress.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is public. Please use the sample board or made-up data.
+        Remove real names, addresses, project exports, tokens and invitation links.
+        For private reports see [Security](https://github.com/iamducnhat/purrgress/blob/main/SECURITY.md).
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where did it happen?
+      options:
+        - Browser app
+        - Self-hosted browser app
+        - Next.js with a local planner or MCP
+        - Next.js with Supabase
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Browser, operating system and Purrgress version
+      placeholder: Safari on macOS, Purrgress 1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Mention the theme, screen width and which view you used if the layout is off.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened? What did you expect to happen?
+    validations:
+      required: true

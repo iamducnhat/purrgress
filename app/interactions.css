@@ -1,0 +1,408 @@
+/* Pointer feedback is painted inside the surface that owns the action.
+   Keep focus outlines, checked values and selected tabs independent of hover. */
+:root {
+  --pt-over: color-mix(in srgb, var(--pt-ink) 6.5%, transparent);
+  --pt-over-edge: color-mix(in srgb, var(--pt-ink) 48%, var(--pt-line));
+  --pt-over-solid: color-mix(in srgb, var(--pt-ink) 5%, var(--pt-paper));
+  --pt-over-danger: color-mix(in srgb, var(--danger) 8%, transparent);
+  --pt-in: 105ms;
+  --pt-out: 155ms;
+  --pt-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+:root[data-theme='black-cat'] {
+  --pt-over: #ffffff13;
+}
+:root[data-theme='white-pearl'] {
+  --pt-over: #634aa812;
+}
+:root[data-theme='russian-blue'] {
+  --pt-over: #a2c4fa17;
+  --pt-over-solid: #27394f;
+}
+:root[data-theme='ginger-cat'] {
+  --pt-over: #98541c13;
+}
+
+/* Transitions only affect paint. A quick pass across the list never moves
+   a row, changes a font weight or leaves a long trail. */
+:where(
+  button,
+  a,
+  summary,
+  .pt-task,
+  .pt-search,
+  .pt-search-projects,
+  .pt-project-start > div,
+  .brand-mark,
+  .pt-share .task-action,
+  .pt-keep > span,
+  .pt-status-select,
+  .pt-select-period,
+  .pt-map-tool label,
+  .pt-reading,
+  .pt-entry,
+  .attach-doc,
+  .pt-login-password,
+  .pt-next-work strong,
+  .pt-book-title strong,
+  .pt-time-label,
+  .pt-steps button > span,
+  .pt-days button > span,
+  .pt-open-event strong,
+  .pt-files button span,
+  .pt-bring strong,
+  .pt-waiting span,
+  .pt-part-check input + span,
+  .pt-keep input,
+  .field input,
+  .field textarea,
+  .field select,
+  .pt-json-area,
+  .prompt-view textarea,
+  .pt-save-place select,
+  .pt-row-end,
+  .pt-reference > svg,
+  .pt-deadline > svg,
+  .pt-load-assignment > svg
+) {
+  transition-property: color, background-color, border-color, box-shadow, text-decoration-color;
+  transition-duration: var(--pt-out);
+  transition-timing-function: var(--pt-ease);
+}
+.pt-task,
+.pt-tick input + span,
+.pt-status-tabs button span,
+.pt-filter-item,
+.pt-layout button {
+  transition:
+    background-color 110ms ease-out,
+    border-color 110ms ease-out,
+    color 110ms ease-out,
+    box-shadow 110ms ease-out;
+}
+button.primary-action,
+button.pt-quiet,
+button.choose-theme {
+  transition:
+    background-color var(--pt-out) var(--pt-ease),
+    border-color var(--pt-out) var(--pt-ease),
+    color var(--pt-out) var(--pt-ease),
+    box-shadow var(--pt-out) var(--pt-ease),
+    filter var(--pt-out) var(--pt-ease);
+}
+.pt-cover,
+.pt-perch {
+  transition: filter var(--pt-out) var(--pt-ease);
+}
+.pt-rail-nav .period-scope,
+.pt-link,
+.pt-home-link,
+.text-action,
+.download-line,
+.pt-waiting span,
+.pt-reference-link,
+.pt-bring strong,
+.pt-node-title,
+.pt-entry-title button,
+.pt-next-work strong,
+.pt-files button span,
+.pt-open-event strong,
+.pt-problems button {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.pt-board-message > button:last-child:not(.pt-quiet) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  border-radius: var(--control-radius);
+}
+.pt-edit-group > summary,
+.pt-show-calendar > summary,
+.pt-setup .period-names > summary,
+.pt-entry-calendar > summary,
+.pt-ai-data > summary {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: min(var(--control-radius), 8px);
+}
+.pt-review-detail:first-child > summary {
+  border-start-start-radius: var(--surface-radius);
+  border-start-end-radius: var(--surface-radius);
+}
+.pt-review-detail:last-child:not([open]) > summary {
+  border-end-start-radius: var(--surface-radius);
+  border-end-end-radius: var(--surface-radius);
+}
+.pt-sidebar[data-folded='true'] .pt-load-link {
+  border-radius: var(--control-radius);
+}
+.pt-status-tabs .pt-status-select {
+  cursor: pointer;
+}
+button:disabled,
+select:disabled,
+input:disabled,
+textarea:disabled,
+label:has(> input:disabled):is(.pt-keep, .pt-part-check, .pt-reading, .attach-doc) {
+  cursor: not-allowed;
+}
+
+/* The row remains rectangular between the horizontal rules. Secondary
+   actions keep their own hit targets and don't light the "open" chevron. */
+.pt-task:has(.board-card-open:focus-visible) {
+  background-color: var(--pt-over);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(button, a, summary, .pt-task, .pt-reference):hover {
+    transition-duration: var(--pt-in);
+  }
+  .pt-task:hover:not(:has(.pt-tick:hover, .pt-waiting:hover)) {
+    background-color: var(--pt-over);
+    transition-duration: 75ms;
+  }
+  .pt-task:hover:not(:has(.pt-tick:hover, .pt-waiting:hover)) .pt-row-end,
+  :is(.pt-reference, .pt-deadline, .pt-load-assignment):enabled:hover > svg {
+    color: var(--pt-ink);
+  }
+  .pt-task:has(button.pt-tick:enabled:hover, .pt-tick input:enabled:hover, .pt-waiting:hover) {
+    background-color: var(--pt-soft);
+    transition-duration: 75ms;
+  }
+  .pt-task:hover .pt-row-end,
+  :is(.pt-reference, .pt-deadline, .pt-load-assignment):enabled:hover > svg {
+    transition-duration: var(--pt-in);
+  }
+  .pt-tick input:enabled:hover + span,
+  .pt-part-check:hover input:enabled:not([aria-disabled='true']) + span,
+  .pt-keep:hover input:enabled {
+    border-color: var(--pt-ink);
+    box-shadow: 0 0 0 3px var(--pt-over);
+  }
+  .pt-part-check:hover input:enabled:not(:checked, [aria-disabled='true']) + span,
+  .pt-tick input:enabled:not(:checked):hover + span {
+    background-color: var(--pt-over-solid);
+  }
+  .pt-sheet .pt-reference:enabled:hover,
+  .pt-deadline:enabled:hover,
+  .pt-load-assignment:enabled:hover,
+  .pt-peek button:enabled:hover,
+  .pt-try:enabled:hover,
+  .pt-reference-link:enabled:hover,
+  .pt-review-detail > summary:hover {
+    background-color: var(--pt-over);
+  }
+  .pt-load-assignment[data-over='true']:enabled:hover {
+    background-color: var(--pt-over-danger);
+  }
+  .pt-reference-link:enabled:hover {
+    border-color: currentColor;
+  }
+  .pt-sheet .pt-reference:hover:enabled,
+  .pt-deadline:enabled:hover {
+    color: var(--pt-ink);
+  }
+
+  /* Buttons and controls. The hover outline is lighter than the one used
+     for keyboard focus. The accent fill stays legible on dark themes. */
+  button.primary-action:enabled:hover {
+    filter: brightness(0.93);
+  }
+  :root:is([data-theme='black-cat'], [data-theme='russian-blue'])
+    button.primary-action:enabled:hover {
+    filter: brightness(1.075);
+  }
+  :is(.pt-quiet, .choose-theme):not(:disabled, :has(input:disabled)):hover,
+  .pt-rhythm:enabled:not([aria-pressed='true']):hover {
+    background-color: var(--pt-over-solid);
+    border-color: var(--pt-over-edge);
+  }
+  .topbar .export-action:enabled:hover,
+  .topbar .pt-bell:enabled:hover,
+  .pt-self-role:enabled:hover,
+  .pt-fold:enabled:hover,
+  .pt-pager button:enabled:hover,
+  .pt-filter-toggle:enabled:hover,
+  .pt-ghost:enabled:hover,
+  .pt-node-foot button:enabled:hover,
+  .pt-board-message > button:last-child:not(.pt-quiet):enabled:hover,
+  .pt-parts-open:enabled:hover,
+  .pt-sidebar[data-folded='true'] .pt-load-link:hover {
+    background-color: var(--pt-over);
+    color: var(--pt-ink);
+  }
+  :root[data-theme] .pt-share .task-action:enabled:hover {
+    border-color: var(--pt-over-edge);
+    background: var(--pt-over-solid);
+    color: var(--pt-ink);
+  }
+  :root[data-theme] .pt-share .task-action.danger:enabled:hover,
+  .pt-ghost.pt-remove:enabled:hover,
+  .pt-quiet.pt-remove:enabled:hover,
+  .pt-setup .repeat-item .text-action:enabled:hover {
+    background: var(--pt-over-danger);
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 48%, var(--pt-line));
+  }
+  .pt-desk:has(.pt-task:nth-of-type(6), .pt-expanded) .pt-fold:enabled:hover {
+    background: var(--pt-over-solid);
+    border-color: var(--pt-line);
+  }
+  .topbar .brand-lockup:enabled:hover .brand-mark {
+    box-shadow: 0 0 0 3px var(--pt-over);
+  }
+  .pt-load-link:enabled:hover {
+    text-decoration-color: currentColor;
+    color: var(--pt-ink);
+  }
+  .pt-filter-item:enabled:not([aria-pressed='true']):hover {
+    background-color: color-mix(in srgb, var(--pt-over) 75%, transparent);
+    color: var(--pt-ink);
+  }
+  :is(.pt-trial, .pt-inbox-tools, .pt-mode-buttons, .pt-layout, .engine-choice)
+    button:enabled:not([aria-pressed='true']):hover,
+  .pt-part-config summary:hover {
+    background-color: var(--pt-over);
+    color: var(--pt-ink);
+  }
+  .pt-status-tabs button:hover:enabled,
+  .pt-prev:enabled:hover,
+  .brand-lockup:hover:enabled,
+  .pt-archived > summary:hover,
+  .pt-entry-calendar summary:hover,
+  .pt-steps button:enabled:hover,
+  .pt-schedule button.pt-period-line:enabled:hover .pt-time-label {
+    color: var(--pt-ink);
+  }
+  .pt-status-tabs button:hover:enabled:not([aria-pressed='true']) span {
+    background-color: var(--pt-hover);
+  }
+  .pt-filter-summary button:not(.text-action):enabled:hover {
+    color: var(--pt-ink);
+    box-shadow: inset 0 0 0 1px var(--pt-over-edge);
+  }
+  :root[data-theme] .pt-period:enabled:not([aria-pressed='true']):hover {
+    background-color: var(--pt-over-solid);
+    border-color: var(--pt-over-edge);
+    color: var(--text-primary);
+  }
+  :root[data-theme] .pt-period[aria-current='date']:enabled:not([aria-pressed='true']):hover {
+    border-color: var(--pt-ink);
+  }
+  .pt-steps button:enabled:not([aria-current]):hover > span {
+    background-color: var(--pt-over-solid);
+    border-color: var(--pt-ink);
+  }
+  .pt-days button:enabled:hover > span {
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  /* A link in a larger row is the only part that gets underlined. */
+  :is(.pt-link, .pt-home-link, .text-action, .download-line, .pt-node-title, .period-scope):not(
+      :disabled
+    ):hover,
+  .pt-waiting:enabled:hover span,
+  .pt-entry-title button:enabled:hover,
+  .pt-next-work:enabled:hover strong,
+  .pt-bring:hover strong,
+  .pt-open-event:enabled:hover strong,
+  .pt-problems button:enabled:hover,
+  .pt-files button:enabled:hover span,
+  .pt-schedule button.pt-period-line:enabled:hover .pt-time-label {
+    color: var(--pt-ink);
+    text-decoration-line: underline;
+  }
+  .pt-book-title:hover strong {
+    color: var(--pt-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--pt-over-edge);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .pt-entry:has(button:enabled:hover, summary:hover) {
+    border-color: var(--pt-over-edge);
+  }
+  summary:not(.pt-part-config summary, .pt-review-detail summary):hover {
+    color: var(--pt-ink);
+  }
+  :is(.pt-edit-group, .pt-show-calendar, .period-names, .pt-entry-calendar, .pt-ai-data)
+    > summary:hover {
+    background-color: var(--pt-over);
+  }
+  .pt-setup .brief-detail > summary:hover > span,
+  :is(.prompt-view, .pt-archived) > summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .pt-perch:hover {
+    filter: brightness(1.07);
+  }
+  .pt-cover:hover {
+    filter: brightness(1.1);
+  }
+  .pt-picker .theme-onboarding-card:enabled:not(.active):hover {
+    border-color: color-mix(in srgb, var(--type) 52%, transparent);
+  }
+  .pt-setup .repeat-item .text-action:enabled:hover {
+    background-color: transparent;
+  }
+
+  /* Only the visible field or its wrapper responds. A focused text field
+     keeps its focus ring when the pointer leaves it. */
+  :root[data-theme]
+    .field
+    :is(input, textarea, select):not([type='checkbox'], [type='file'], [type='range']):enabled:not(
+      :focus,
+      [aria-invalid='true']
+    ):hover,
+  :root[data-theme]
+    :is(.pt-save-place select, .pt-json-area, .prompt-view textarea):enabled:not(
+      :focus,
+      [aria-invalid='true']
+    ):hover,
+  :is(.pt-search, .pt-search-projects, .pt-select-period, .pt-map-tool label):not(
+      :focus-within
+    ):hover,
+  .pt-project-start > div:has(input:enabled:hover):not(:focus-within) {
+    border-color: var(--pt-over-edge);
+  }
+  .pt-status-tabs .pt-status-select:hover {
+    background-color: var(--pt-over);
+    color: var(--pt-ink);
+  }
+  :root[data-theme] .pt-task-form .check-pill:hover:has(input:enabled) {
+    border-color: var(--pt-over-edge);
+    background-color: var(--pt-over-solid);
+  }
+  :root[data-theme] .pt-task-form .check-pill:hover:has(input:enabled:checked) {
+    border-color: var(--pt-ink);
+    background-color: var(--pt-hover);
+    box-shadow: inset 0 0 0 1px var(--pt-ink);
+  }
+  .toggle-line:has(input:enabled):hover {
+    color: var(--pt-ink);
+  }
+}
+
+button.primary-action:enabled:active {
+  box-shadow:
+    inset 0 0 0 1px #0003,
+    inset 0 2px 5px #0002;
+}
+:is(
+    .pt-ghost,
+    .pt-quiet,
+    .pt-filter-item,
+    .pt-period,
+    .pt-reference,
+    .pt-deadline,
+    .pt-fold
+  ):enabled:active:not([aria-pressed='true']) {
+  background-color: var(--pt-hover);
+}
+@media (forced-colors: active) and (hover: hover) and (pointer: fine) {
+  :is(.pt-task, .pt-reference, button:enabled, summary):hover {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}

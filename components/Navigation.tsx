@@ -1,0 +1,105 @@
+'use client'
+
+import { createContext, useContext, useEffect, useEffectEvent, useRef, type RefObject } from 'react'
+
+export type Stage = 'home' | 'brief' | 'import' | 'review' | 'demo' | 'board' | 'cloud'
+export type Screen = Stage | 'account'
+export type Place = { screen: Screen; step?: number; entry?: string; epoch?: number }
+type Check = () => boolean
+type Guards = Set<Check>
+
+export const Navigation = createContext<RefObject<Guards> | null>(null)
+
+// The topmost sheet gets first refusal. A form may ask the person to save
+// changes or finish an outstanding request before letting them navigate away.
+export function useBeforeLeave(check: Check, active = true) {
+  const guards = useContext(Navigation)
+  const checkNow = useEffectEvent(check)
+  useEffect(() => {
+    if (!active || !guards) return
+    const stack = guards.current
+    const listener = () => checkNow()
+    stack.add(listener)
+    return () => {
+      stack.delete(listener)
+    }
+  }, [guards, active])
+}
+
+export function directScreen(hash: string): Screen | null {
+  if (!/^#(home|brief|import|review|demo|board|account)$/.test(hash)) return null
+  return hash.slice(1) as Screen
+}
+
+function url(screen: Screen) {
+  const prefix = window.location.pathname + window.location.search
+  if (screen === 'home') return prefix
+  return prefix + '#' + (screen === 'cloud' ? 'board' : screen)
+}
+
+export function useTrackerHistory(
+  ready: boolean,
+  place: Place,
+  visit: (place: Place, fromHistory: boolean) => void,
+  busy = false,
+) {
+  const guards = useRef<Guards>(new Set())
+  const last = useRef<Place | null>(null)
+  const replacing = useRef(true)
+  const epoch = useRef(0)
+
+  function allow() {
+    const check = [...guards.current].at(-1)
+    return !check || check()
+  }
+  function freshDraft() {
+    epoch.current++
+  }
+  function replaceNext() {
+    replacing.current = true
+  }
+
+  const restore = useEffectEvent((state: { pt?: Place } | null) => {
+    const hash = window.location.hash
+    if (/^#review=[\w-]{43}$/.test(hash)) return
+    const direct = directScreen(hash)
+    if (hash && !direct) return
+    const old = last.current
+    if (!old) return
+    if (busy || !allow()) {
+      window.history.pushState({ pt: old }, '', url(old.screen))
+      return
+    }
+    const saved = state?.pt
+    const fromHistory =
+      !!saved && url(saved.screen) === window.location.pathname + window.location.search + hash
+    const target: Place = fromHistory ? saved : { screen: direct ?? 'home' }
+    if (target.epoch !== undefined && target.epoch !== epoch.current) target.screen = 'home'
+    // Rewrite this exact slot if its project or draft no longer exists.
+    replacing.current = true
+    last.current = null
+    visit(target, fromHistory)
+  })
+  useEffect(() => {
+    if (!ready) return
+    const pop = (event: PopStateEvent) => restore(event.state)
+    window.addEventListener('popstate', pop)
+    return () => window.removeEventListener('popstate', pop)
+  }, [ready])
+  const { screen, step, entry } = place
+  // No titles, goals, pasted JSON, file excerpts, emails or tickets in the URL
+  // or the browser history. Only an opaque id can identify a board to reopen.
+  useEffect(() => {
+    if (!ready) return
+    const here: Place = { screen }
+    if (screen === 'brief') here.step = step
+    if (screen === 'board' || screen === 'cloud') here.entry = entry
+    if (screen === 'brief' || screen === 'import' || screen === 'review') here.epoch = epoch.current
+    if (JSON.stringify(here) === JSON.stringify(last.current)) return
+    const method = replacing.current ? 'replaceState' : 'pushState'
+    window.history[method]({ pt: here }, '', url(here.screen))
+    last.current = here
+    replacing.current = false
+  }, [ready, screen, step, entry, place])
+  return { guards, allow, freshDraft, replaceNext }
+}

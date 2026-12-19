@@ -1,0 +1,315 @@
+import { metrics } from '@/lib/subtasks'
+import { ListChecks, SlidersHorizontal } from 'lucide-react'
+import { duration } from '@/lib/duration'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronRight,
+  CircleDashed,
+  CircleCheck,
+  CircleDot,
+  CirclePause,
+  Clock3,
+  CornerDownRight,
+  LockKeyhole,
+  Minus,
+  SignalHigh,
+  SignalLow,
+  SignalMedium,
+} from 'lucide-react'
+import type { PlanTask, PlanTaskIO } from '@/lib/types'
+import { cardAction, timeLabel, type BoardIndex } from './board-logic'
+import { initials, isLate, priorityLabel, taskState, waitingFor } from './view'
+
+const flags = { P0: SignalHigh, P1: SignalMedium, P2: SignalLow }
+const statusIcons = {
+  ready: CircleDashed,
+  in_progress: CircleDot,
+  blocked: CirclePause,
+  done: CircleCheck,
+}
+const labels = { ready: 'Sẵn sàng', in_progress: 'Đang làm', blocked: 'Đang chờ', done: 'Đã xong' }
+
+export function StateMark({ task, lookup }: { task: PlanTask; lookup: BoardIndex }) {
+  const value = taskState(task, lookup)
+  const Icon = statusIcons[value]
+  return (
+    <span className="pt-state" data-state={value}>
+      <Icon size={15} />
+      {labels[value]}
+    </span>
+  )
+}
+
+export function IOList({
+  label,
+  items,
+  preview = false,
+}: {
+  label: string
+  items: PlanTaskIO[]
+  preview?: boolean
+}) {
+  if (!items.length && preview) return null
+  const shown = preview ? items.slice(0, 2) : items
+  return (
+    <section className="pt-io">
+      <div className="pt-section-title">
+        {label} <span>{items.length}</span>
+      </div>
+      {shown.length ? (
+        <ul>
+          {shown.map((item, i) => (
+            <li key={i}>
+              <strong>{item.title}</strong>
+              <p>{item.details}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Chưa có mục nào.</p>
+      )}
+      {items.length > shown.length && <small>+{items.length - shown.length} mục</small>}
+    </section>
+  )
+}
+
+export function Owners({ task, lookup }: { task: PlanTask; lookup: BoardIndex }) {
+  const names = task.assigneeIds
+    .map((id) => lookup.people.get(id)?.name)
+    .filter((name): name is string => !!name)
+  if (!names.length)
+    return <span className="pt-owners no-owner">{lookup.people.size ? 'Chưa giao' : 'Bạn'}</span>
+  return (
+    <span className="pt-owners" title={names.join(', ')}>
+      <span className="pt-owner-stack" aria-hidden="true">
+        {names.slice(0, 2).map((name, i) => (
+          <span
+            className="pt-avatar"
+            key={i}
+            data-tint={(lookup.people.get(task.assigneeIds[i])?.index ?? 0) % 3}
+          >
+            {initials(name)}
+          </span>
+        ))}
+      </span>
+      <span className="pt-owner-names">{names[0]}</span>
+      {names.length > 1 && (
+        <>
+          <span aria-hidden="true" className="pt-owner-more">
+            +{names.length - 1}
+          </span>
+          <span className="visually-hidden">{', ' + names.slice(1).join(', ')}</span>
+        </>
+      )}
+    </span>
+  )
+}
+
+export default function TaskRow({
+  task,
+  lookup,
+  onOpen,
+  onToggle,
+  showPeriod,
+  restricted,
+  expanded,
+  today,
+}: {
+  restricted: string | null
+  showPeriod: boolean
+  expanded: boolean
+  today: string
+  task: PlanTask
+  lookup: BoardIndex
+  onOpen: (id: string) => void
+  onToggle: () => void
+}) {
+  const goal = lookup.goals.get(task.goalId)
+  const problem = restricted ?? cardAction(task, lookup)
+  const waiting = waitingFor(task, lookup)
+  const first = lookup.byId.get(waiting[0])
+  const contact = first?.assigneeIds.map((id) => lookup.people.get(id)?.name).filter(Boolean) ?? []
+  const info = task.subtasks ? metrics(task.subtasks) : null
+  const linear =
+    task.subtasks?.length === 1 && task.subtasks[0].kind === 'slider' ? task.subtasks[0] : null
+  const Flag = flags[task.priority]
+  const late = isLate(task, today)
+  const priority = (
+    <>
+      <Flag size={16} strokeWidth={2.6} />
+      {task.priority}
+    </>
+  )
+  const effort =
+    task.effortMinutes === null ? null : (
+      <>
+        <Clock3 size={13} />
+        {duration(task.effortMinutes)}
+      </>
+    )
+  return (
+    <article
+      className={'pt-task' + (expanded ? ' pt-expanded' : '')}
+      data-state={taskState(task, lookup)}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('button,label,input,a')) return
+        e.currentTarget
+          .querySelector<HTMLButtonElement>('.board-card-open')
+          ?.focus({ preventScroll: true })
+        onOpen(task.id)
+      }}
+    >
+      {info ? (
+        <button
+          type="button"
+          className="pt-tick pt-parts-open"
+          title={problem ?? 'Xem tiến độ từng phần'}
+          aria-haspopup="dialog"
+          aria-label={'Tiến độ của ' + task.title + ', ' + info.percent + '%'}
+          onClick={() => onOpen(task.id)}
+        >
+          {first ? (
+            <LockKeyhole size={16} />
+          ) : info.done === info.total ? (
+            <Check size={19} />
+          ) : linear ? (
+            <SlidersHorizontal size={18} />
+          ) : (
+            <ListChecks size={19} />
+          )}
+        </button>
+      ) : (
+        <label
+          className="pt-tick"
+          title={problem ?? (task.status === 'done' ? 'Mở lại' : 'Đánh dấu xong')}
+        >
+          <input
+            type="checkbox"
+            checked={task.status === 'done'}
+            disabled={!!problem}
+            aria-label={(task.status === 'done' ? 'Mở lại ' : 'Đánh dấu xong ') + task.title}
+            onChange={onToggle}
+          />
+          <span aria-hidden="true">
+            {task.status === 'done' ? (
+              <Check size={14} strokeWidth={2.6} />
+            ) : first ? (
+              <LockKeyhole size={12} />
+            ) : null}
+          </span>
+        </label>
+      )}
+      <div className="pt-task-copy">
+        <h3>
+          <button
+            type="button"
+            className="board-card-open"
+            aria-haspopup="dialog"
+            onClick={() => onOpen(task.id)}
+          >
+            {task.title}
+          </button>
+        </h3>
+        <div className="pt-task-meta">
+          {info && (
+            <span
+              className="pt-parts-inline"
+              title={info.done + '/' + info.total + ' việc con đã xong'}
+            >
+              <span aria-hidden="true">
+                <i style={{ width: info.percent + '%' }} />
+              </span>
+              {linear
+                ? linear.value + '/' + linear.steps + ' ' + (linear.unit ?? 'nấc')
+                : info.percent + '%'}
+            </span>
+          )}
+          {showPeriod && <span>{lookup.periods.get(task.periodId)?.label}</span>}
+          <span>{goal?.name}</span>
+          <span
+            className="pt-compact-stat"
+            title={priorityLabel[task.priority]}
+            role="img"
+            aria-label={priorityLabel[task.priority]}
+          >
+            {priority}
+          </span>
+          {effort && <span className="pt-compact-stat">{effort}</span>}
+          {!first && task.status !== 'done' && !!lookup.next.get(task.id)?.length && (
+            <span className="pt-next-number" title="Số việc cần đầu ra này">
+              <CornerDownRight size={13} />
+              {lookup.next.get(task.id)?.length} việc tiếp theo
+            </span>
+          )}
+        </div>
+        {first && (
+          <button
+            type="button"
+            className="pt-waiting"
+            aria-haspopup="dialog"
+            onClick={() => onOpen(first.id)}
+            title={[first.title, contact.join(', ')].filter(Boolean).join(' · ')}
+          >
+            <CornerDownRight size={14} />
+            <span>
+              {contact.length
+                ? 'Chờ ' +
+                  contact[0] +
+                  (contact.length > 1 ? ' +' + (contact.length - 1) : '') +
+                  ' · '
+                : 'Chờ '}
+              “{first.title}”
+              {waiting.length > 1 ? ' và ' + (waiting.length - 1) + ' việc khác' : ''}
+            </span>
+            <ArrowUpRight size={13} />
+          </button>
+        )}
+      </div>
+      <StateMark task={task} lookup={lookup} />
+      <span
+        className="pt-wide"
+        title={priorityLabel[task.priority]}
+        role="img"
+        aria-label={priorityLabel[task.priority]}
+      >
+        {priority}
+      </span>
+      <span className="pt-wide">{effort ?? <Minus size={14} aria-label="Chưa ước lượng" />}</span>
+      <Owners task={task} lookup={lookup} />
+      <span
+        className="pt-task-due"
+        data-late={late}
+        title={task.dueDate ? timeLabel(task.dueDate) : 'Chưa đặt hạn'}
+      >
+        {late && <small>Quá hạn</small>}
+        {task.dueDate ? (
+          <time dateTime={task.dueDate}>{timeLabel(task.dueDate).slice(0, 5)}</time>
+        ) : (
+          <Minus size={14} aria-label="Chưa đặt hạn" />
+        )}
+      </span>
+      <ChevronRight className="pt-row-end" size={15} />
+      {expanded && (
+        <div className="pt-transfer">
+          {task.inputs.length + task.outputs.length > 0 ? (
+            <>
+              <IOList label="Đầu vào" items={task.inputs} preview />
+              {!!task.inputs.length && !!task.outputs.length && (
+                <ArrowRight className="pt-flow-arrow" size={18} />
+              )}
+              <IOList label="Đầu ra" items={task.outputs} preview />
+            </>
+          ) : (
+            <p>{task.description}</p>
+          )}
+          <p className="pt-done-when">
+            <Check size={14} />
+            {task.definitionOfDone}
+          </p>
+        </div>
+      )}
+    </article>
+  )
+}

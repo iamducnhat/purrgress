@@ -1,0 +1,60 @@
+# Checking Purrgress 1.0
+
+The results below come from local runs with sample data. A passing local run tells you which paths were exercised. Check your own public host, email delivery and provider configuration before inviting people.
+
+## Browser and server builds
+
+From a fresh source directory with Node.js 24, run
+
+```sh
+npm ci --ignore-scripts
+npm run lint
+npm run typecheck
+npm test
+npm run build:web
+npm run test:web
+npm run build
+```
+
+The tests cover file parsing, schedule changes, workload, blockers, progress, editing, role checks, planning, local MCP, appearance and the brand. The browser validator and generated migration checks run at the end of `npm test`. Static tests read the built files, check relative references at the root and under two prefixes, and look for server code or credentials in the bundle.
+
+### Browser walkthrough
+
+- Tested the sample in Black Cat, Ginger, White Pearl, Russian Blue, Tabby light and dark, and Calico light and dark at 320, 390, 1024 and 1440 CSS pixels. The board stayed within the viewport in all 32 layouts.
+- Entered a brief, copied the external prompt, pasted invalid JSON with circular dependencies, jumped to the flagged field, then opened the corrected draft. Checked the mobile repair text with sample data.
+- Saved a guest project and reloaded it. A checked item and a slider at 2 of 12 produced 58% in a two-part task. Finishing it unlocked the next task.
+- Opened the last-task sample at 91%, checked the final task and saw 100% and the Purrfect wordmark. Reopening the task restored the normal wordmark.
+- Checked both Vietnamese font weights with HarfBuzz. Each covered 146 Vietnamese letter forms and shaped the same sample in NFC and NFD. See [the font checks](../../scripts/fonts/README.md).
+
+Those widths simulate screen sizes in a browser. They do not establish compatibility with every device, assistive technology or browser engine.
+
+## File format
+
+Use a separate Python environment with Python 3.11 or later.
+
+```sh
+python3 -m venv .local/checks
+.local/checks/bin/python -m pip install -r contracts/requirements.txt
+.local/checks/bin/python -B -m unittest discover -s contracts -p 'test_*.py'
+.local/checks/bin/python contracts/validate.py contracts/examples/tracking.json
+```
+
+The contract tests check the schema, example plans, dependency errors, prompts and response fixtures. They make no model calls. The browser and Python validators share the [fixture list](../../contracts/fixtures/cases.json).
+
+## Optional local services
+
+| Command | Environment | What passed locally |
+| --- | --- | --- |
+| `npm run test:db` | Non-root user, PostgreSQL 17 | 206 checks on a temporary cluster, including access rules, quotas, links, stale revisions and overlapping writes. |
+| `npm run test:account` | PostgreSQL 17, local Auth and PostgREST binaries | Four local sessions, shared updates, revoked access, stale writes, simulated model requests and replay protection. |
+| `npm run test:ai` | Supported Mac with both languages available and `npm run local` running in another terminal | The on-device model returned valid drafts for the solo, photo book and studio briefs. The checks cover milestones, dependencies, goal coverage and retained facts. |
+
+In the disposable browser build, the owner imported a four-task project, saved it to their account, reloaded it and invited a second user into the design role. That user accepted from the bell and completed an assigned task. The owner saw 50% and three notifications covering the role, task and milestone. The separate restart test retained the account, project, revision and owner after a shutdown.
+
+Run `npm run test:account -- /path/to/test-binaries --browser` for the temporary UI. The test ports (4786 through 4789) are separate from the static preview. Run `python3 -B supabase/tests/restart.py /path/to/test-binaries` with the local sandbox stopped to exercise persistence.
+
+The PostgreSQL test uses an isolated Unix socket. The account setup and binary versions are in [the database guide](../../supabase/README.md). On-device generation can vary between runs. Review each proposed plan.
+
+The hosted model path uses simulated responses in these tests. The checks do not contact a paid provider, send real email, test a managed Supabase deployment or publish a site.
+
+[Hosting](../HOSTING.md) · [Contributing](../../CONTRIBUTING.md)

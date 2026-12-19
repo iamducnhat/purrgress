@@ -1,0 +1,98 @@
+'use client'
+
+import { Copy, Download } from 'lucide-react'
+import { useState } from 'react'
+import type { PlanIssue } from '@/lib/types'
+
+export function download(data: unknown, filename: string) {
+  const isText = typeof data === 'string'
+  const blob = new Blob([isText ? data : JSON.stringify(data, null, 2)], {
+    type: isText ? 'text/plain;charset=utf-8' : 'application/json',
+  })
+  const link = document.createElement('a')
+  link.download = filename
+  link.href = URL.createObjectURL(blob)
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1500)
+}
+
+export function CopyPrompt({ text, title = 'Chép hướng dẫn cho AI', filename = 'purrgress-prompt.txt' }: {
+  text: string
+  title?: string
+  filename?: string
+}) {
+  const [notice, setNotice] = useState('')
+  return (
+    <div className="prompt-options">
+      <div className="tool-line">
+        <button
+          type="button"
+          className="pt-quiet"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(text)
+              setNotice('Đã sao chép. Dán nội dung vào cuộc trò chuyện với AI của bạn.')
+            } catch {
+              setNotice(
+                'Trình duyệt chưa cho phép sao chép. Hãy tải tệp hướng dẫn hoặc chọn văn bản bên dưới.',
+              )
+            }
+          }}
+        >
+          <Copy size={15} />
+          {title}
+        </button>
+        <button
+          type="button"
+          className="pt-link"
+          onClick={() => download(text, filename)}
+        >
+          <Download size={15} /> Tải .txt
+        </button>
+      </div>
+      {notice && (
+        <p role="status" className="microcopy">
+          {notice}
+        </p>
+      )}
+      <details className="prompt-view">
+        <summary>Xem nội dung trước khi chia sẻ</summary>
+        <textarea
+          aria-label="Nội dung gửi cho AI"
+          readOnly
+          value={text}
+          rows={9}
+          onFocus={(e) => e.target.select()}
+        />
+      </details>
+    </div>
+  )
+}
+
+export function IssueList({ issues }: { issues: PlanIssue[] }) {
+  if (!issues.length) return null
+  const errors = issues.filter((i) => i.severity === 'error')
+  const items = errors.length ? errors : issues
+  return (
+    <div
+      role={errors.length ? 'alert' : 'status'}
+      className={errors.length ? 'form-error issues' : 'issues gentle'}
+    >
+      <strong>
+        {errors.length ? 'Cần sửa ' + errors.length + ' lỗi trước khi tiếp tục' : 'Kiểm tra lại lịch'}
+      </strong>
+      <ul>
+        {items.slice(0, 10).map((item, index) => (
+          <li key={index}>
+            {item.path && <code>{item.path}</code>} {item.message}
+          </li>
+        ))}
+      </ul>
+      {items.length > 10 && (
+        <p>Còn {items.length - 10} mục. Hãy sửa những mục trên rồi kiểm tra lại.</p>
+      )}
+    </div>
+  )
+}

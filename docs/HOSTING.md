@@ -1,0 +1,77 @@
+# Running Purrgress
+
+Start with the browser edition if you want a personal tracker. Move to the Next.js server if you want a local agent to send you a draft. Add Supabase when several people need to edit the same board.
+
+| Feature | Static site | Next.js on your machine | Next.js with Supabase |
+| --- | --- | --- | --- |
+| Guest projects, six themes, JSON import and export | Yes | Yes | Yes |
+| Plan in an external AI chat | Yes | Yes | Yes |
+| Local MCP proposals and the optional Mac planner | — | Loopback only | Loopback only |
+| Shared boards, account pairing, invitations and activity | — | — | Yes |
+
+Choose Node.js 24 for the build. The package supports Node.js 22.13 and later. Run commands from the root of a clean source checkout. Keep the lockfile.
+
+## Serve the browser edition
+
+```sh
+npm ci --ignore-scripts
+npm run build:web
+npm run test:web
+npm run preview:web
+```
+
+Open [the local site](http://127.0.0.1:4784/purrgress/). To use another port, run `npm run preview:web -- 8080`. The preview server listens on 127.0.0.1.
+
+If you have a prebuilt web archive, unzip it into an empty directory and run `python3 -m http.server 8080 --bind 127.0.0.1` there. Open [the server root](http://127.0.0.1:8080/). Opening `index.html` directly from the disk can block scripts and workers.
+
+For a public site, upload only the contents of `out/` to an HTTPS host. Serve JavaScript and `.mjs` as JavaScript, `.woff2` as fonts and `.webp` as images. Keep the trailing slash on directory URLs and serve `index.html` at that location. Relative URLs let the same build run at the root or under a prefix such as `/purrgress/`. Revalidate the HTML on each visit.
+
+The static build uses no environment files, authentication SDK or model endpoint. The app can read a file you select, prepare text for you to copy and validate the JSON you bring back. Your host may keep ordinary request logs. A chat service sees the text you decide to send it.
+
+**Back up before switching hosts.** A saved project belongs to a browser profile and origin. Changing the host, protocol or port gives you a different store. Two paths on the same origin share storage. Give private work a dedicated origin. Use **Tải JSON** for each project and **Nhập JSON** to restore it on the destination. Check the restored board before clearing anything.
+
+### GitHub Pages
+
+1. Put the source on the `main` branch of your repository. In **Settings → Pages**, choose **GitHub Actions** as the build source.
+2. In **Actions → Publish browser app**, choose **Run workflow** on `main`. The [workflow](../.github/workflows/pages.yml) rebuilds the site, runs its checks and uploads only `out/`. Publishing is manual.
+3. Open the deployment URL reported by the workflow. Check a direct link ending in `/?theme=calico-cat&show=finish#demo` and import the [example project](../contracts/examples/tracking.json). For a fork, update the public links in both README files to your own address.
+
+See [GitHub’s guide to custom Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). Pages serves the browser edition. It cannot run the Next.js API routes.
+
+## Connect a local MCP client
+
+Run `npm run local` on macOS or a Unix-like development machine. The script installs dependencies if needed, builds the app and starts a local server at [127.0.0.1:4783](http://127.0.0.1:4783/). On a Mac it also tries to build the on-device planner. You can still use JSON and MCP if Apple Intelligence is unavailable.
+
+1. Choose **Nhập JSON → Kết nối agent qua MCP**. Copy the generated configuration into a client that supports MCP over stdio. It uses your Node executable, the absolute path to [scripts/mcp.mjs](../scripts/mcp.mjs) and the current port. Recopy it after moving the project.
+2. Ask the agent to call `get_plan_schema`, write a plan, run `validate_plan` with `planJSON` and fix any errors. Have it call `propose_project` when it has a valid file.
+3. Open the returned link on the same machine within two hours. Review the draft before saving it. Keep the full link private. It contains the key to the draft.
+
+These three tools cannot read saved boards, invite users or change live projects. A proposal is stored under `.local/proposals/`. The server drops expired drafts when it receives new ones. Keep this folder and your client configuration out of Git. See [the local AI guide](./ai/LOCAL.md) for limits and data flow.
+
+On a compatible Mac with macOS 26 or later, Apple Intelligence and the right Xcode SDK, `npm run prepare:apple` builds the local planner and reports its available languages. The planner works on the brief you submit, and you approve the draft. It requires no provider account in Purrgress.
+
+## Run the Next.js server
+
+For a plain server without local planning, run
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm start -- --hostname 127.0.0.1 --port 4783
+```
+
+Use a TLS reverse proxy on a trusted host when publishing this server. Keep `TRACKER_LOCAL_AI=off` and `TRACKER_LOCAL_MCP=off` on a public deployment. Never forward a public request to the local preview command. Check your proxy’s host and origin handling. The local endpoints are for the computer running them.
+
+### Add accounts and collaboration
+
+Start with a dedicated Supabase project. Before touching an existing database, back it up and compare its migration history. The [database guide](../supabase/README.md) covers a local sandbox, recovery and how to verify access with two accounts.
+
+1. Enable email and password sign-in with confirmed addresses. Set the intended site and redirect URLs in Auth.
+2. For a fresh database apply [the base schema](../supabase/migrations/20261218000100_progress_tracker.sql), [the project library](../supabase/migrations/20261219000100_project_library.sql), then [progress and inbox](../supabase/migrations/20261219000200_tracking_inbox.sql) once each, in that order. Expose the `public` schema through the Data API. Keep `tracker_internal` private.
+3. Copy [the environment template](../.env.example) to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` without a trailing slash and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the project’s `sb_publishable_` key. Rebuild Next.js. Both values ship to the browser. Never put a service key, database password or model credential in them. Read [Supabase’s API key guide](https://supabase.com/docs/guides/api/api-keys).
+4. Use two separate browser profiles to test. As the owner, copy a local board to your account and pair a name on the board with a confirmed address. In the second profile accept the invitation from the bell. Verify the person can update an assigned task and cannot edit unrelated tasks with contributor access. Check that revoking access takes effect.
+5. Keep a backup schedule for the database. An exported plan restores the work and its progress. Memberships, notifications and account links stay in the database.
+
+Project permissions (owner, editor, contributor and viewer) are separate from quotas. The local sandbox includes test tiers and simulated mail. There is no payment checkout. The hosted planner is optional and off by default. Only an operator who has configured the server credentials, origin, database proof and explicit quotas can turn it on. Review the [operator notes](../supabase/README.md) and data being sent before enabling paid requests.
+
+[Back to Purrgress](../README.md) · [Verification commands](./qa/RESULTS.md) · [Reporting a problem](../SECURITY.md)

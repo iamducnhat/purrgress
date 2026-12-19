@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "1.0",
+  "project": {
+    "name": "Trang đặt lịch phòng đọc",
+    "objective": "Xây dựng trang đặt phòng đọc cho một thư viện nhỏ.",
+    "successCriteria": [
+      "Người đọc xem được lịch trống và gửi yêu cầu đặt phòng.",
+      "Nhóm vận hành kiểm tra được yêu cầu trùng lịch."
+    ],
+    "language": "vi",
+    "timeZone": "Asia/Ho_Chi_Minh",
+    "startDate": "2027-01-04",
+    "endDate": "2027-02-14",
+    "cadence": "sprint"
+  },
+  "periods": [
+    {"id": "p1", "label": "Khảo sát", "startDate": "2027-01-04", "endDate": "2027-01-17"},
+    {"id": "p2", "label": "Xây dựng", "startDate": "2027-01-18", "endDate": "2027-01-31"},
+    {"id": "p3", "label": "Kiểm thử", "startDate": "2027-02-01", "endDate": "2027-02-14"}
+  ],
+  "people": [
+    {"id": "designer", "name": "Thiết kế", "role": "Thiết kế trải nghiệm", "capacityMinutesPerWeek": 900},
+    {"id": "developer", "name": "Phát triển", "role": "Phát triển ứng dụng", "capacityMinutesPerWeek": 1200}
+  ],
+  "goals": [
+    {"id": "experience", "name": "Trải nghiệm", "successCriteria": "Người đọc hiểu cách đặt phòng qua bản thử."},
+    {"id": "delivery", "name": "Ứng dụng", "successCriteria": "Yêu cầu đặt phòng trùng giờ được phát hiện."}
+  ],
+  "milestones": [
+    {"id": "flow-approved", "periodId": "p1", "name": "Chốt luồng đặt phòng", "criteria": "Có sơ đồ luồng và bản phác thảo được rà soát.", "dueDate": "2027-01-17", "taskIds": ["map-flow", "sketch"]},
+    {"id": "prototype-ready", "periodId": "p2", "name": "Có bản thử", "criteria": "Luồng đặt phòng chạy được với dữ liệu mẫu.", "dueDate": "2027-01-31", "taskIds": ["build-booking"]},
+    {"id": "test-ready", "periodId": "p3", "name": "Hoàn tất kiểm thử", "criteria": "Báo cáo kiểm thử ghi rõ các trường hợp trùng lịch.", "dueDate": "2027-02-14", "taskIds": ["test-booking"]}
+  ],
+  "tasks": [
+    {
+      "id": "map-flow", "title": "Lập luồng đặt phòng", "description": "Tổng hợp các bước chọn phòng và xác nhận.",
+      "periodId": "p1", "goalId": "experience", "priority": "P0", "status": "done",
+      "assigneeIds": ["designer"], "dependsOn": [],
+      "inputs": [{"title": "Quy định thư viện", "details": "Giờ mở cửa và thời lượng đặt phòng mẫu."}],
+      "outputs": [{"title": "Sơ đồ luồng", "details": "Các bước từ xem lịch đến xác nhận."}],
+      "definitionOfDone": "Sơ đồ thể hiện cả trường hợp hết chỗ.", "dueDate": "2027-01-10", "effortMinutes": 240
+    },
+    {
+      "id": "sketch", "title": "Phác thảo màn hình", "description": "Tạo bản phác thảo từ sơ đồ luồng.",
+      "periodId": "p1", "goalId": "experience", "priority": "P1", "status": "todo",
+      "assigneeIds": ["designer"], "dependsOn": ["map-flow"],
+      "inputs": [{"title": "Sơ đồ luồng", "details": "Dùng luồng đã được chốt."}],
+      "outputs": [{"title": "Bản phác thảo", "details": "Thể hiện lịch trống và biểu mẫu."}],
+      "definitionOfDone": "Có đủ màn hình cho các bước chính.", "dueDate": "2027-01-17", "effortMinutes": 360
+    },
+    {
+      "id": "build-booking", "title": "Dựng luồng đặt phòng", "description": "Triển khai lịch và kiểm tra trùng giờ.",
+      "periodId": "p2", "goalId": "delivery", "priority": "P0", "status": "todo",
+      "assigneeIds": ["developer", "designer"], "dependsOn": ["sketch"],
+      "inputs": [{"title": "Bản phác thảo", "details": "Thiết kế màn hình đã rà soát."}],
+      "outputs": [{"title": "Bản thử", "details": "Luồng đặt phòng chạy với dữ liệu mẫu."}],
+      "definitionOfDone": "Có thể gửi yêu cầu và phát hiện trùng giờ.", "dueDate": "2027-01-31", "effortMinutes": 900
+    },
+    {
+      "id": "test-booking", "title": "Kiểm thử đặt phòng", "description": "Kiểm tra các trường hợp thành công và trùng lịch.",
+      "periodId": "p3", "goalId": "delivery", "priority": "P0", "status": "todo",
+      "assigneeIds": ["developer"], "dependsOn": ["build-booking"],
+      "inputs": [{"title": "Bản thử", "details": "Dùng dữ liệu phòng mẫu."}],
+      "outputs": [{"title": "Báo cáo kiểm thử", "details": "Ghi kết quả từng trường hợp và lỗi phát hiện."}],
+      "definitionOfDone": "Tất cả trường hợp đã được kiểm tra và ghi kết quả.", "dueDate": "2027-02-14", "effortMinutes": null
+    }
+  ]
+}

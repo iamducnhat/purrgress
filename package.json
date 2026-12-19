@@ -1,0 +1,57 @@
+{
+  "name": "purrgress",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1 --port 4783",
+    "prepare:apple": "sh scripts/prepare-apple.sh",
+    "mcp": "node --experimental-strip-types scripts/mcp.mjs",
+    "preview": "TRACKER_LOCAL_AI=apple TRACKER_LOCAL_MCP=1 next start --hostname 127.0.0.1 --port 4783",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test:validation": "node --experimental-strip-types --test tests/plan-validation.test.ts",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs tests/*.test.ts brand/purrgress/*.test.mjs && node --experimental-strip-types contracts/check-browser.mjs && node scripts/migration.mjs --check",
+    "test:db": "bash supabase/tests/run.sh",
+    "test:account": "python3 -B supabase/tests/stack.py",
+    "test:ai": "node scripts/check-planner.mjs",
+    "local": "sh scripts/local.sh",
+    "sandbox": "python3 -B supabase/sandbox.py",
+    "build:web": "node --experimental-strip-types scripts/build-web.mjs",
+    "preview:web": "node scripts/serve-web.mjs",
+    "test:web": "node --test tests/web/*.test.mjs",
+    "brand": "node scripts/brand.mjs",
+    "cover": "node brand/purrgress/cover.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "lucide-react": "1.94.0",
+    "next": "16.5.3",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "0.28.2",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.3",
+    "postcss": "8.5.35",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "description": "A local-first project tracker for plans made by hand or with your own AI.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iamducnhat/purrgress.git"
+  }
+}

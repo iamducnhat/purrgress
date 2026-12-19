@@ -1,0 +1,230 @@
+/* Calico and Tabby keep their own geometry, typography and texture in both modes. */
+:root[data-scheme='light']:is([data-theme='calico-cat'], [data-theme='tabby-cat']) {
+  color-scheme: light;
+}
+:root[data-scheme='dark']:is([data-theme='calico-cat'], [data-theme='tabby-cat']) {
+  color-scheme: dark;
+  --shadow-soft: 0 2px 6px #0002;
+  --shadow-panel: 0 12px 30px -15px #0006;
+  --pt-over-solid: color-mix(in srgb, var(--text-primary) 7%, var(--pt-paper));
+}
+:root[data-theme='calico-cat'][data-scheme='dark'] {
+  --app-bg: #1b1718;
+  --app-grid: #ffceac15;
+  --page-band: #211b1c;
+  --surface: #312728;
+  --surface-raised: #2a2222;
+  --surface-muted: #3b2d2b;
+  --surface-sunken: #241e1e;
+  --border: #493936;
+  --border-strong: #6d544b;
+  --text-primary: #fff2df;
+  --text-secondary: #d6bfb0;
+  --text-tertiary: #c2a899;
+  --accent: #f88c56;
+  --accent-strong: #ffa477;
+  --accent-contrast: #30180e;
+  --success: #8bdbbd;
+  --warning: #ffc283;
+  --danger: #ff9790;
+  --violet: #dcb2ee;
+  --pt-sel: #ffa477;
+  --pt-hair: #fbc9a325;
+  --pt-line: #f9c3a451;
+  --pt-soft: #ffd9b60b;
+  --pt-hover: #ffa4771f;
+  --pt-over: #ffa47714;
+  --pt-track: #fadcc624;
+  --meter-ink: #ffa477;
+  --focus-ring: #ffa47744;
+  --picked-surface: #523120;
+  --picked-text: #ffbd91;
+  --status-active: #ffab79;
+  --status-wait: #ffcd93;
+  --dial-ink: #ffa477;
+  --tint1: #4a3531;
+  --tint2: #ffb278;
+  --tint3: #fff2df;
+  --tone1: #f5dfcc;
+  --tone2: #3f1f0a;
+  --tone3: #392925;
+}
+:root[data-theme='calico-cat'][data-scheme='dark'] main.app-shell .topbar {
+  box-shadow: 0 4px 11px -7px #0009;
+}
+:root[data-theme='calico-cat'][data-scheme='dark'] .topbar .brand-mark {
+  background: #fff2df;
+}
+:root[data-theme='calico-cat'][data-scheme='dark'] .pt-period[aria-pressed='true'] {
+  background:
+    radial-gradient(49px 32px at 65% -13%, #ed7841 65%, transparent 69%),
+    radial-gradient(34px 26px at 75% -11%, #3b2d2b 65%, transparent 69%), #ffe4c5;
+  background-origin: border-box;
+  background-repeat: no-repeat;
+}
+:root[data-theme='calico-cat'][data-scheme='dark'] .pt-period[aria-pressed='true'] .pt-line i {
+  background: #a73f16;
+}
+:root[data-theme='tabby-cat'][data-scheme='dark'] {
+  --app-bg: #101113;
+  --app-grid: #ffffff06;
+  --page-band: #141517;
+  --surface: #18191c;
+  --surface-raised: #1b1c1f;
+  --surface-muted: #24262a;
+  --surface-sunken: #151619;
+  --border: #313338;
+  --border-strong: #494b52;
+  --text-primary: #f3f3f4;
+  --text-secondary: #b8bac2;
+  --text-tertiary: #a3a5ae;
+  --accent: #dddddf;
+  --accent-strong: #f3f3f4;
+  --accent-contrast: #151619;
+  --success: #d8dae0;
+  --danger: #ffaba7;
+  --warning: #d2d3d8;
+  --violet: #bdbeca;
+  --focus-ring: #ededf333;
+  --pt-over: #ffffff0f;
+  --pt-hover: #ffffff12;
+  --tabby-control-line: var(--border-strong);
+  --tabby-field-line: var(--border-strong);
+  --tabby-done-line: var(--border);
+  --tabby-hover-line: #656974;
+  --goal-g1-text: var(--text-primary);
+  --goal-g2-text: var(--text-primary);
+  --goal-g3-text: var(--text-primary);
+  --goal-gx-text: var(--text-primary);
+  --goal-g1-bg: #28292c;
+  --goal-g2-bg: #26282c;
+  --goal-g3-bg: #2d2e32;
+  --goal-gx-bg: #212225;
+  --priority-p0-text: var(--text-primary);
+  --priority-p0-bg: #323339;
+  --priority-p1-text: var(--text-primary);
+  --priority-p1-bg: #27282c;
+  --priority-p2-text: var(--text-secondary);
+  --priority-p2-bg: #212225;
+}
+:root[data-theme='tabby-cat'][data-scheme='dark'] .tracker-board .pt-desk {
+  background: var(--surface);
+}
+:root[data-scheme='dark']:is([data-theme='calico-cat'], [data-theme='tabby-cat']) {
+  & .board-dialog-layer .task-editor-backdrop,
+  & .theme-onboarding-backdrop {
+    background: #09080aa8;
+  }
+  & .board-dialog-layer .board-dialog-panel {
+    background: var(--surface-raised);
+  }
+  & .pt-picker {
+    box-shadow: 0 24px 64px #0006;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-scheme='dark']:is([data-theme='calico-cat'], [data-theme='tabby-cat'])
+    button.primary-action:enabled:hover {
+    filter: brightness(1.065);
+  }
+}
+
+/* Same switch in the app and the SVG viewer. Keep its footprint independent
+   of the chosen coat so that keyboard navigation doesn't shift the grid. */
+.pt-picker .pt-picker-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+}
+.pt-picker .pt-picker-title h2 {
+  align-self: center;
+  line-height: 1.18;
+}
+.pt-picker .theme-onboarding-card[data-coat='tabby-cat'][data-scheme='dark'] {
+  --coat: #18191c;
+  --type: #f3f3f4;
+}
+.pt-picker .theme-onboarding-card[data-coat='calico-cat'][data-scheme='dark'] {
+  --coat: #2a2222;
+  --type: #fff2df;
+}
+.pt-appearance {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--pt-soft);
+  box-shadow: inset 0 0 0 1px var(--pt-hair);
+  color: var(--pt-muted);
+}
+.pt-appearance button[role='radio'] {
+  background: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  line-height: 1.2;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 580;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pt-appearance button[aria-checked='true'] {
+  background: var(--pt-paper);
+  color: var(--text-primary);
+  box-shadow:
+    0 0 0 1px var(--pt-hair),
+    0 1px 3px #0001;
+}
+.pt-appearance button[role='radio']:focus-visible {
+  outline: 2px solid var(--pt-ink);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pt-appearance button[aria-checked='false']:hover {
+    background: var(--pt-over);
+    color: var(--text-primary);
+  }
+}
+@media (max-width: 555px), (max-height: 465px) {
+  .pt-picker .pt-picker-title h2 {
+    font-size: 17px;
+  }
+  .pt-picker .pt-appearance button[role='radio'] {
+    padding: 0;
+    width: 36px;
+  }
+  .pt-picker .pt-appearance button[role='radio'] span {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .pt-picker .pt-picker-title h2 {
+    font-size: 15.5px;
+  }
+  .pt-picker .pt-appearance button[role='radio'] {
+    width: 32px;
+  }
+}
+@media (forced-colors: active) {
+  .pt-appearance button[aria-checked='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}

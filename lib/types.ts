@@ -1,0 +1,98 @@
+export type Cadence = 'week' | 'sprint' | 'month' | 'phase' | 'custom'
+export type TaskStatus = 'todo' | 'in_progress' | 'done'
+export type Priority = 'P0' | 'P1' | 'P2'
+
+export type PlanPerson = {
+  id: string
+  name: string
+  role: string
+  capacityMinutesPerWeek: number | null
+}
+
+export type PlanPeriod = {
+  id: string
+  label: string
+  startDate: string
+  endDate: string
+}
+
+export type PlanGoal = {
+  id: string
+  name: string
+  successCriteria: string
+}
+
+export type PlanTaskIO = { title: string; details: string }
+
+export type Subtask = {
+  id: string
+  title: string
+  kind: 'check' | 'slider'
+  steps: number
+  value: number
+  group?: string
+  unit?: string
+}
+
+export type PlanTask = {
+  subtasks?: Subtask[]
+  id: string
+  title: string
+  description: string
+  periodId: string
+  goalId: string
+  priority: Priority
+  status: TaskStatus
+  assigneeIds: string[]
+  dependsOn: string[]
+  inputs: PlanTaskIO[]
+  outputs: PlanTaskIO[]
+  definitionOfDone: string
+  dueDate: string | null
+  effortMinutes: number | null
+}
+
+export type PlanMilestone = {
+  id: string
+  periodId: string
+  name: string
+  criteria: string
+  dueDate: string | null
+  taskIds: string[]
+}
+
+export type ProjectPlan = {
+  schemaVersion: '1.0' | '1.1'
+  project: {
+    name: string
+    objective: string
+    successCriteria: string[]
+    language: 'vi' | 'en'
+    timeZone: string
+    startDate: string
+    endDate: string
+    cadence: Cadence
+  }
+  periods: PlanPeriod[]
+  people: PlanPerson[]
+  goals: PlanGoal[]
+  milestones: PlanMilestone[]
+  tasks: PlanTask[]
+}
+
+export type PlanIssue = {
+  code: string
+  path: string
+  message: string
+  severity: 'error' | 'warning'
+}
+
+export type ValidationResult = {
+  plan: ProjectPlan | null
+  issues: PlanIssue[]
+}
+
+export type CreationContext = {
+  documents: string
+  constraints: string
+}

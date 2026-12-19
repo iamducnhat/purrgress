@@ -1,0 +1,13 @@
+# Reporting a security issue
+
+For a security or privacy problem, please contact Nhat using the email link on [my GitHub profile](https://github.com/iamducnhat). Use “Purrgress security” in the subject. Keep the report private until there is a fix.
+
+A version or commit, browser, deployment type, expected behavior and a small example using invented data are enough. Do not send credentials, real project files, invitation codes or MCP review links.
+
+## What to protect
+
+A board on the browser edition lives in the storage for its web origin. Other people using that browser profile may see it. Use a separate origin for confidential projects. Clearing site data, changing browsers or losing the device can leave you without a copy. Keep JSON backups in a place you trust.
+
+A JSON export contains the project, including names and task descriptions. Check the text before sharing a prompt or asking an AI tool to work on the file. A person who receives a local MCP review link may be able to open that draft on the same machine.
+
+Operators can read the [hosting guide](docs/HOSTING.md) for account setup and the separation between browser and server keys.

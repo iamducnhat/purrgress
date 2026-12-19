@@ -1,0 +1,96 @@
+'use client'
+
+import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { useBeforeLeave } from '../Navigation'
+
+const focusable =
+  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), details > summary, a[href], [tabindex]:not([tabindex="-1"])'
+
+export default function BoardDialog({
+  title,
+  onClose,
+  children,
+  sheet = false,
+}: {
+  title: string
+  onClose: () => void
+  children: ReactNode
+  sheet?: boolean
+}) {
+  const panel = useRef<HTMLElement>(null)
+  const close = useRef(onClose)
+  useBeforeLeave(() => {
+    close.current()
+    return false
+  })
+  useEffect(() => {
+    close.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const oldOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const app = document.querySelector<HTMLElement>('main.app-shell')
+    const previouslyInert = app?.inert
+    if (app) app.inert = true
+    panel.current?.focus({ preventScroll: true })
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close.current()
+      }
+      if (event.key !== 'Tab' || !panel.current) return
+      const elements = Array.from(panel.current.querySelectorAll<HTMLElement>(focusable)).filter(
+        (element) => !element.closest('[inert]') && element.getClientRects().length > 0,
+      )
+      if (!elements.length) {
+        event.preventDefault()
+        panel.current.focus()
+        return
+      }
+      const first = elements[0]
+      const last = elements[elements.length - 1]
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || document.activeElement === panel.current)
+      ) {
+        event.preventDefault()
+        last.focus()
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last || document.activeElement === panel.current)
+      ) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('keydown', handleKey)
+      document.body.style.overflow = oldOverflow
+      if (app) app.inert = !!previouslyInert
+      if (previous?.isConnected) previous.focus({ preventScroll: true })
+      else app?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
+    }
+  }, [])
+
+  if (typeof document === 'undefined') return null
+  return createPortal(
+    <div className="board-dialog-layer">
+      <div className="task-editor-backdrop" onClick={onClose} aria-hidden="true" />
+      <section
+        ref={panel}
+        className={'task-editor-modal board-dialog-panel' + (sheet ? ' pt-sheet' : '')}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+      >
+        {children}
+      </section>
+    </div>,
+    document.body,
+  )
+}

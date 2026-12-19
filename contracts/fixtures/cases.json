@@ -1,0 +1,368 @@
+{
+  "base": "examples/studio.json",
+  "cases": [
+    {
+      "name": "unknown timezone",
+      "replace": {
+        "/project/timeZone": "Asia/Not_A_Zone"
+      },
+      "expect": [
+        {
+          "code": "invalid_timezone",
+          "path": "/project/timeZone"
+        }
+      ]
+    },
+    {
+      "name": "reversed project dates",
+      "replace": {
+        "/project/endDate": "2027-01-03"
+      },
+      "expect": [
+        {
+          "code": "date_order",
+          "path": "/project/endDate"
+        }
+      ]
+    },
+    {
+      "name": "overlap",
+      "replace": {
+        "/periods/1/startDate": "2027-01-17"
+      },
+      "expect": [
+        {
+          "code": "period_overlap",
+          "path": "/periods/1/startDate"
+        }
+      ]
+    },
+    {
+      "name": "gap warning",
+      "replace": {
+        "/periods/1/startDate": "2027-01-19"
+      },
+      "expect": [
+        {
+          "code": "period_gap",
+          "path": "/periods/1/startDate",
+          "severity": "warning"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "duplicate task id",
+      "replace": {
+        "/tasks/1/id": "map-flow"
+      },
+      "expect": [
+        {
+          "code": "duplicate_id",
+          "path": "/tasks/1/id"
+        }
+      ]
+    },
+    {
+      "name": "unknown person",
+      "replace": {
+        "/tasks/0/assigneeIds": [
+          "missing"
+        ]
+      },
+      "expect": [
+        {
+          "code": "unknown_person",
+          "path": "/tasks/0/assigneeIds/0"
+        }
+      ]
+    },
+    {
+      "name": "unknown goal",
+      "replace": {
+        "/tasks/0/goalId": "missing"
+      },
+      "expect": [
+        {
+          "code": "unknown_goal",
+          "path": "/tasks/0/goalId"
+        }
+      ]
+    },
+    {
+      "name": "unknown period",
+      "replace": {
+        "/tasks/0/periodId": "missing"
+      },
+      "expect": [
+        {
+          "code": "unknown_period",
+          "path": "/tasks/0/periodId"
+        }
+      ]
+    },
+    {
+      "name": "unknown dependency",
+      "replace": {
+        "/tasks/0/dependsOn": [
+          "missing"
+        ]
+      },
+      "expect": [
+        {
+          "code": "unknown_task",
+          "path": "/tasks/0/dependsOn/0"
+        }
+      ]
+    },
+    {
+      "name": "self dependency",
+      "replace": {
+        "/tasks/0/dependsOn": [
+          "map-flow"
+        ]
+      },
+      "expect": [
+        {
+          "code": "self_dependency",
+          "path": "/tasks/0/dependsOn/0"
+        }
+      ]
+    },
+    {
+      "name": "cycle",
+      "replace": {
+        "/tasks/0/dependsOn": [
+          "sketch"
+        ]
+      },
+      "expect": [
+        {
+          "code": "dependency_cycle",
+          "path": "/tasks/1/dependsOn/0"
+        }
+      ]
+    },
+    {
+      "name": "future dependency",
+      "replace": {
+        "/tasks/1/dependsOn": [
+          "build-booking"
+        ]
+      },
+      "expect": [
+        {
+          "code": "future_dependency",
+          "path": "/tasks/1/dependsOn/0"
+        }
+      ]
+    },
+    {
+      "name": "unfinished prerequisite",
+      "replace": {
+        "/tasks/2/status": "in_progress"
+      },
+      "expect": [
+        {
+          "code": "dependency_incomplete",
+          "path": "/tasks/2/dependsOn/0"
+        }
+      ]
+    },
+    {
+      "name": "unknown milestone task",
+      "replace": {
+        "/milestones/0/taskIds": [
+          "missing"
+        ]
+      },
+      "expect": [
+        {
+          "code": "unknown_task",
+          "path": "/milestones/0/taskIds/0"
+        }
+      ]
+    },
+    {
+      "name": "future milestone task",
+      "replace": {
+        "/milestones/0/taskIds": [
+          "test-booking"
+        ]
+      },
+      "expect": [
+        {
+          "code": "future_milestone_task",
+          "path": "/milestones/0/taskIds/0"
+        }
+      ]
+    },
+    {
+      "name": "outside project",
+      "replace": {
+        "/tasks/0/dueDate": "2026-12-31"
+      },
+      "expect": [
+        {
+          "code": "outside_project",
+          "path": "/tasks/0/dueDate"
+        }
+      ]
+    },
+    {
+      "name": "invalid date",
+      "replace": {
+        "/project/startDate": "2027-02-30"
+      },
+      "expect": [
+        {
+          "code": "schema_format",
+          "path": "/project/startDate"
+        }
+      ]
+    },
+    {
+      "name": "unsupported version",
+      "replace": {
+        "/schemaVersion": "2.0"
+      },
+      "expect": [
+        {
+          "code": "schema_const",
+          "path": "/schemaVersion"
+        }
+      ]
+    },
+    {
+      "name": "duplicate references",
+      "replace": {
+        "/tasks/1/dependsOn": [
+          "map-flow",
+          "map-flow"
+        ]
+      },
+      "expect": [
+        {
+          "code": "schema_uniqueItems",
+          "path": "/tasks/1/dependsOn"
+        }
+      ]
+    },
+    {
+      "name": "unexpected sensitive field",
+      "add": {
+        "/apiKey": "never accepted"
+      },
+      "expect": [
+        {
+          "code": "schema_extra",
+          "path": "/apiKey"
+        }
+      ]
+    },
+    {
+      "name": "missing required field",
+      "remove": [
+        "/tasks/0/definitionOfDone"
+      ],
+      "expect": [
+        {
+          "code": "schema_required",
+          "path": "/tasks/0/definitionOfDone"
+        }
+      ]
+    },
+    {
+      "name": "blank project name",
+      "replace": {
+        "/project/name": "  \t\n"
+      },
+      "expect": [
+        {
+          "code": "blank_string",
+          "path": "/project/name"
+        }
+      ]
+    },
+    {
+      "name": "blank task description",
+      "replace": {
+        "/tasks/0/description": "\u00a0"
+      },
+      "expect": [
+        {
+          "code": "blank_string",
+          "path": "/tasks/0/description"
+        }
+      ]
+    },
+    {
+      "name": "blank input details",
+      "replace": {
+        "/tasks/0/inputs/0/details": " "
+      },
+      "expect": [
+        {
+          "code": "blank_string",
+          "path": "/tasks/0/inputs/0/details"
+        }
+      ]
+    },
+    {
+      "name": "nul in text",
+      "replace": {
+        "/tasks/0/title": "hello\u0000world"
+      },
+      "expect": [
+        {
+          "code": "invalid_unicode",
+          "path": "/tasks/0/title"
+        }
+      ]
+    },
+    {
+      "name": "unpaired high surrogate",
+      "replace": {
+        "/tasks/0/title": "\ud800"
+      },
+      "expect": [
+        {
+          "code": "invalid_unicode",
+          "path": "/tasks/0/title"
+        }
+      ]
+    },
+    {
+      "name": "unpaired low surrogate",
+      "replace": {
+        "/tasks/0/title": "\udfff"
+      },
+      "expect": [
+        {
+          "code": "invalid_unicode",
+          "path": "/tasks/0/title"
+        }
+      ]
+    },
+    {
+      "name": "valid emoji pair",
+      "replace": {
+        "/project/name": "Th\u01b0 vi\u1ec7n \ud83d\udcda"
+      },
+      "expect": [],
+      "valid": true
+    },
+    {
+      "name": "empty people is permitted when unassigned",
+      "replace": {
+        "/people": [],
+        "/tasks/0/assigneeIds": [],
+        "/tasks/1/assigneeIds": [],
+        "/tasks/2/assigneeIds": [],
+        "/tasks/3/assigneeIds": []
+      },
+      "expect": [],
+      "valid": true
+    }
+  ]
+}

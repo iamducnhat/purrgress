@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.gif binary
+*.jpg binary
+*.woff2 binary
+*.webp binary
+
+# Preserve the vendor's original license text and signed migration bytes.
+public/fonts/licenses/*.txt whitespace=-blank-at-eol
+supabase/migrations/*.sql text eol=lf whitespace=-blank-at-eof

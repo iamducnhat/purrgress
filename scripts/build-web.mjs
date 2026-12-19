@@ -1,0 +1,107 @@
+import { build } from 'esbuild'
+import { createHash } from 'node:crypto'
+import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises'
+import { resolve, basename } from 'node:path'
+import postcss from 'postcss'
+import tailwind from '@tailwindcss/postcss'
+import { THEMES } from '../lib/themes.ts'
+import { themeBootScript } from '../lib/theme-settings.ts'
+
+const output = 'out'
+const read = (file) => readFile(file, 'utf8')
+const emit = (file, data) => writeFile(output + '/' + file, data)
+const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0, 14)
+
+// Only these entry points feed the public site. No .env loading, route handlers,
+// hosted model, session client, or development server is needed to run it.
+await rm(output, { force: true, recursive: true })
+await mkdir(output)
+const result = await build({
+  entryPoints: ['web/entry.tsx'],
+  outdir: output,
+  entryNames: 'purrgress-[hash]',
+  chunkNames: '[name]-[hash]',
+  bundle: true,
+  splitting: true,
+  platform: 'browser',
+  format: 'esm',
+  target: ['es2022', 'safari17.4'],
+  jsx: 'automatic',
+  minify: true,
+  metafile: true,
+  legalComments: 'eof',
+  define: {
+    'process.env.NODE_ENV': '"production"',
+    'process.env.NEXT_PUBLIC_PURRGRESS_STATIC': '"1"',
+    'process.env.NEXT_PUBLIC_SUPABASE_URL': 'undefined',
+    'process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY': 'undefined',
+    'process.env.NEXT_PUBLIC_TRACKER_SANDBOX': 'undefined',
+  },
+  loader: { '.txt': 'text' },
+})
+const files = Object.entries(result.metafile.outputs)
+const app = basename(files.find(([, entry]) => entry.entryPoint === 'web/entry.tsx')[0])
+for (const [file, item] of files) {
+  if (Object.keys(item.inputs).some((input) => /^(app\/api\/|node_modules\/@supabase\/)/.test(input))) {
+    throw new Error('Unexpected server or account module in ' + file)
+  }
+}
+
+// Use the layout's real cascade. Explicit Tailwind sources keep guides, tests
+// and untracked developer notes out of the stylesheet.
+const paths = [...(await read('app/layout.tsx')).matchAll(/^import ['"](.+?\.css)['"]/gm)]
+const sheets = await Promise.all(paths.map(([, file]) => read(resolve('app', file))))
+const styles = sheets.join('\n').replaceAll('url(/fonts/', 'url(./fonts/').replace(
+  '@import "tailwindcss";',
+  '@import "tailwindcss" source(none);\n@source "../components";\n@source "./*.tsx";',
+)
+const { css } = await postcss([tailwind({ optimize: { minify: true } })]).process(styles, {
+  from: resolve('app/combined.css'),
+})
+const sheet = 'purrgress-' + digest(css) + '.css'
+const boot = 'color-' + digest(themeBootScript) + '.js'
+await emit(boot, themeBootScript)
+await emit(sheet, css)
+// Never copy a whole public directory. Local extras or a retired portrait must
+// not hitch a ride in the release bundle.
+const fonts = new Set([...styles.matchAll(/url\(\.\/fonts\/([-\w~.]+\.woff2)\)/g)].map((m) => m[1]))
+const licenses = ['inter', 'jetbrainsmono', 'spacemono', 'rethink-sans-vn']
+await mkdir(output + '/fonts/licenses', { recursive: true })
+await mkdir(output + '/theme-cats')
+for (const name of fonts) await cp('public/fonts/' + name, output + '/fonts/' + name)
+for (const name of licenses) {
+  const path = '/fonts/licenses/' + name + '.txt'
+  await cp('public' + path, output + path)
+}
+for (const { avatarSrc } of THEMES) {
+  if (!/^\/theme-cats\/[a-z_]+\.webp$/.test(avatarSrc)) throw Error('Bad portrait path')
+  await cp('public' + avatarSrc, output + avatarSrc)
+}
+await cp('app/icon.svg', output + '/icon.svg')
+await cp('node_modules/pdfjs-dist/build/pdf.worker.min.mjs', output + '/pdf.worker.min.mjs')
+await emit('.nojekyll', '')
+await emit('LICENSE.txt', await read('LICENSE'))
+const notices = await Promise.all(['react', 'react-dom', 'scheduler', 'lucide-react', 'pdfjs-dist', 'tailwindcss'].map(
+  async (name) => name + '\n\n' + (await read('node_modules/' + name + '/LICENSE')).trim()
+))
+await emit('NOTICE.txt', ['Purrgress • see LICENSE.txt', 'Font licenses are in fonts/licenses/', 'The six cat portraits were generated for Purrgress with OpenAI ImageGen. Prompts and font sources are in the source package (THIRD_PARTY.md).', ...notices].join('\n\n---\n\n'))
+await emit('index.html', [
+  '<!doctype html>',
+  '<html lang="vi" data-theme="tabby-cat" data-scheme="light">',
+  '<head>',
+  '  <meta charset="utf-8">',
+  '  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
+  '  <meta name="referrer" content="no-referrer">',
+  '  <meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; worker-src \'self\' blob:; connect-src \'self\' blob:; base-uri \'none\'; object-src \'none\'; form-action \'none\'">',
+  '  <title>Purrgress</title>',
+  '  <meta name="description" content="Chia việc, theo dõi tiến độ và lập kế hoạch cùng AI bạn đang dùng. Dự án lưu trong trình duyệt.">',
+  '  <link rel="icon" href="./icon.svg" type="image/svg+xml">',
+  '  <script src="./' + boot + '"></script>',
+  '  <link rel="stylesheet" href="./' + sheet + '">',
+  '  <script type="module" src="./' + app + '"></script>',
+  '</head>',
+  '<body><div id="purrgress"></div><noscript>Hãy bật JavaScript để mở Purrgress.</noscript></body>',
+  '</html>',
+  '',
+].join('\n'))
+console.log('Built the browser app in out/ · ' + app + ' · ' + sheet)

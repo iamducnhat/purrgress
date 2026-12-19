@@ -1,0 +1,1177 @@
+'use client'
+
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import CatSticker from '@/components/CatSticker'
+import { completion, sample, targetPeriod } from '@/brand/purrgress/sample.mjs'
+import { duration } from '@/brand/purrgress/motion.mjs'
+import Brand, { type Celebration } from './Brand'
+import {
+  ChevronDown,
+  ChevronRight,
+  Download,
+  FolderClosed,
+  CircleUserRound,
+  CloudCheck,
+  RefreshCw,
+  UserRoundPlus,
+} from 'lucide-react'
+import {
+  DEFAULT_THEME,
+  isThemeId,
+  THEMES,
+  type ThemeId,
+  APPEARANCE_KEY,
+  DEFAULT_APPEARANCE,
+  isAppearance,
+  colorScheme,
+  dualCoat,
+  type Appearance,
+} from '@/lib/themes'
+import { saveThemeChoice, type ThemeChoice } from '@/lib/theme-settings'
+import { useSystemDark } from './AppearanceSwitcher'
+import {
+  DRAFT_KEY,
+  restoreDraft,
+  encodeDraft,
+  draftMode,
+  type DraftMode,
+  type Origin,
+} from '@/lib/draft'
+import { newBrief, basicPlan, promptForPlan, type Brief } from '@/lib/intake'
+import { parseProjectPlanJson, validateProjectPlan } from '@/lib/plan-validation'
+import { SAMPLE_PLAN, progressExample } from '@/lib/sample-plan'
+import {
+  ACTIVE_KEY,
+  readLibrary,
+  libraryChanged,
+  removeEntry,
+  saveEntry,
+  STORAGE_ERROR,
+  THEME_KEY,
+  type Entry,
+} from '@/lib/library'
+import type { ProjectPlan } from '@/lib/types'
+import type { Coverage } from '@/lib/planning/proposal'
+import { download } from './Files'
+import { ReviewBar, ReviewChecks } from './setup/Review'
+import { enabled, sandbox, roleText, type Change } from '@/lib/cloud/client'
+import { useCloud } from '@/lib/cloud/use-cloud'
+import CloudLibrary from './cloud/Library'
+import Sharing from './cloud/Sharing'
+import LinkedRole from './cloud/LinkedRole'
+import LocalSave from './cloud/LocalSave'
+import Inbox from './cloud/Inbox'
+import Account from './cloud/Account'
+import Library from './Library'
+import Home from './Home'
+import ThemePicker from './ThemePicker'
+import BoardDialog from './board/BoardDialog'
+import PlanBoard, { type ReviewBoard } from './board/PlanBoard'
+import Onboarding from './setup/Onboarding'
+import { fetchProposal } from './setup/Agent'
+import ImportPlan from './setup/ImportPlan'
+import QuickImport, { type ImportSource } from './setup/QuickImport'
+
+import { directScreen, Navigation, useTrackerHistory, type Stage, type Place } from './Navigation'
+
+function describeError(error: unknown) {
+  if (error instanceof Error && error.message === 'stale')
+    return 'Dự án đã thay đổi ở thẻ khác. Mở bản mới nhất trước khi tiếp tục.'
+  if (error instanceof Error && error.message === 'invalid')
+    return 'Nội dung vượt giới hạn hoặc không còn hợp lệ. Hãy kiểm tra tệp JSON.'
+  return STORAGE_ERROR
+}
+
+export default function Workspace({ externalPrompt }: { externalPrompt: string }) {
+  const [cue, setCue] = useState<Celebration | null>(null)
+  useEffect(() => {
+    if (!cue) return
+    const end = setTimeout(() => setCue(null), duration[cue.kind])
+    return () => clearTimeout(end)
+  }, [cue])
+  const [ready, setReady] = useState(false)
+  const cloud = useCloud()
+  const [reopen, setReopen] = useState('')
+  const [route, setStage] = useState<Stage>('home')
+  const [accountPanel, setAccountPanel] = useState<'link' | 'account' | 'join' | null>(null)
+  const [loginHere, setLoginHere] = useState(false)
+  const [localNotice, setLocalNotice] = useState('')
+  const [sharing, setSharing] = useState(false)
+  const stage = route === 'cloud' && !cloud.current ? 'home' : route
+  const remote = stage === 'cloud' ? cloud.current : null
+  const hasNewer =
+    !!remote && !!cloud.info?.projects.some((p) => p.id === remote.id && p.revision > remote.revision)
+  const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
+  const [demoTheme, setDemoTheme] = useState<ThemeId | null>(null)
+  const [mode, setMode] = useState<Appearance>(DEFAULT_APPEARANCE)
+  const [demoMode, setDemoMode] = useState<Appearance | null>(null)
+  const [preview, setPreview] = useState<ThemeChoice | null>(null)
+  const prefersDark = useSystemDark()
+  const [entries, setEntries] = useState<Entry[]>([])
+  const [active, setActive] = useState<Entry | null>(null)
+  const latest = active && entries.find((e) => e.id === active.id)
+  const changed = stage === 'board' && active && active.revision !== latest?.revision
+  const [generation, setGeneration] = useState(0)
+  const [initialPeriod, setInitialPeriod] = useState<string>()
+  const [initialTask, setInitialTask] = useState<string>()
+  const [restart, setRestart] = useState<{ kind: 'brief' | 'import'; file?: ImportSource } | null>(null)
+  const [incomingFile, setIncomingFile] = useState<string>()
+  const [demo, setDemo] = useState(SAMPLE_PLAN)
+  const [draft, setDraft] = useState<ProjectPlan | null>(null)
+  const [incoming, setIncoming] = useState('')
+  const [keep, setKeep] = useState(false)
+  const [lastDraftMode, setLastDraftMode] = useState<DraftMode>('brief')
+  const [origin, setOrigin] = useState<Origin>('brief')
+  const [brief, setBrief] = useState<Brief | null>(null)
+  const reviewBoard = useRef<ReviewBoard>(null)
+  const [coverage, setCoverage] = useState<Coverage[]>([])
+  const [notes, setNotes] = useState<string[]>([])
+  const [step, setStep] = useState(0)
+  const [source, setSource] = useState('')
+  const [customPrompt, setCustomPrompt] = useState('')
+  const [warning, setWarning] = useState('')
+  const [storageWarning, setStorageWarning] = useState('')
+  const navigation = useTrackerHistory(
+    ready,
+    {
+      // A direct link can reopen the account screen. Opening a sheet from the
+      // library should not push a new page each time it is inspected.
+      screen: stage === 'home' && accountPanel === 'link' ? 'account' : stage,
+      step,
+      entry: remote?.id ?? active?.id,
+    },
+    visit,
+    cloud.busy,
+  )
+  const activeTheme = stage === 'demo' && demoTheme ? demoTheme : theme
+  const activeMode = stage === 'demo' && demoMode ? demoMode : mode
+  const displayTheme = preview?.theme ?? activeTheme
+  const scheme = colorScheme(displayTheme, preview?.mode ?? activeMode, prefersDark)
+  function chooseTheme() {
+    setPreview({ theme: activeTheme, mode: activeMode })
+  }
+  const current = THEMES.find((t) => t.id === displayTheme) ?? THEMES[1]
+
+  useEffect(() => {
+    let alive = true
+    const controller = new AbortController()
+    Promise.resolve().then(async () => {
+      if (!alive) return
+      const screen = directScreen(window.location.hash)
+      const requested = window.history.state?.pt
+      let restored = false
+      try {
+        const selected = localStorage.getItem(THEME_KEY)
+        if (isThemeId(selected)) setTheme(selected)
+        const selectedMode = localStorage.getItem(APPEARANCE_KEY)
+        if (isAppearance(selectedMode)) setMode(selectedMode)
+        const library = readLibrary(localStorage)
+        const remembered = (screen === 'board' && requested?.entry) || localStorage.getItem(ACTIVE_KEY)
+        const current = library.entries.find((e) => e.id === remembered)
+        setEntries(library.entries)
+        if (current && (!screen || screen === 'board') && requested?.screen !== 'cloud') {
+          setActive(current)
+          setStage('board')
+        }
+        if (library.skipped)
+          setStorageWarning(
+            'Một số bản lưu không đọc được. Các bản đó vẫn còn nguyên trên trình duyệt.',
+          )
+      } catch {
+        setStorageWarning(STORAGE_ERROR)
+      }
+      const ticket = process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
+        ? undefined
+        : /^#review=([\w-]{43})$/.exec(window.location.hash)?.[1]
+      if (!ticket) {
+        try {
+          const backup = restoreDraft(sessionStorage.getItem(DRAFT_KEY))
+          if (backup) {
+            restored = true
+            setKeep(true)
+            setDraft(backup.plan)
+            setBrief(backup.brief)
+            setOrigin(backup.origin)
+            setSource(backup.source)
+            setStep(backup.step)
+            setNotes(backup.notes)
+            setCoverage(backup.coverage)
+            setLastDraftMode(backup.mode)
+            if (backup.mode === 'import' && backup.brief) {
+              try {
+                const plain = validateProjectPlan(basicPlan(backup.brief)).plan
+                if (plain) setCustomPrompt(promptForPlan(externalPrompt, plain, backup.brief, false))
+              } catch {
+                /* An unfinished calendar can still return to editing. */
+              }
+            }
+            const next =
+              screen === 'brief' && backup.brief
+                ? 'brief'
+                : screen === 'import'
+                  ? 'import'
+                  : screen === 'review' && backup.plan
+                    ? 'review'
+                    : backup.mode
+            if (!screen || draftMode(screen))
+              setStage((previous) => (previous === 'board' ? previous : next))
+          }
+        } catch {
+          setStorageWarning(
+            'Chưa khôi phục được bản nháp của thẻ này. Các dự án đã tạo vẫn được giữ riêng.',
+          )
+        }
+      }
+      if (screen === 'demo') {
+        // Share only a synthetic example. Query options never modify the saved
+        // preferences, account, project selection or draft in this browser.
+        const url = new URL(window.location.href)
+        const coat = url.searchParams.get('theme')
+        if (isThemeId(coat)) setDemoTheme(coat)
+        const requestedMode = url.searchParams.get('mode')
+        if (isAppearance(requestedMode)) setDemoMode(requestedMode)
+        if (url.searchParams.get('show') === 'finish') {
+          setDemo(sample(SAMPLE_PLAN, 'project'))
+          setInitialPeriod(targetPeriod(SAMPLE_PLAN, 'project'))
+        }
+        if (url.searchParams.get('show') === 'progress') {
+          const example = progressExample()
+          if (example) {
+            setDemo(example.plan)
+            setInitialTask(example.taskId)
+          }
+        }
+        url.searchParams.delete('theme')
+        url.searchParams.delete('mode')
+        url.searchParams.delete('show')
+        window.history.replaceState(window.history.state, '', url)
+        setStage('demo')
+      }
+      if (screen === 'account' && enabled) setAccountPanel('link')
+      if (
+        screen === 'board' &&
+        requested?.screen === 'cloud' &&
+        enabled &&
+        typeof requested.entry === 'string' &&
+        /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requested.entry)
+      ) {
+        setReopen(requested.entry)
+        return
+      }
+      if (screen === 'brief' && !restored) {
+        setBrief(newBrief())
+        setStage('brief')
+      }
+      if (screen === 'import' && !restored) setStage('import')
+      if (process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' && ticket) {
+        // Remove the one-use key before starting any asynchronous work.
+        window.history.replaceState({}, '', window.location.pathname + window.location.search)
+        try {
+          const plan = await fetchProposal(ticket, controller.signal)
+          if (!alive) return
+          setActive(null)
+          setDraft(plan)
+          setOrigin('agent')
+          setStage('review')
+        } catch {
+          if (!alive) return
+          setWarning(
+            'Không mở được bản nháp từ agent. Đường dẫn có thể đã hết hạn. Bạn vẫn có thể nhập tệp JSON.',
+          )
+          setActive(null)
+          setStage('import')
+        }
+      }
+      setReady(true)
+    })
+    return () => {
+      alive = false
+      controller.abort()
+    }
+  }, [externalPrompt])
+
+  // The server checks the signed-in person's membership before returning a
+  // board. A reload never substitutes a local project for a shared one.
+  const openShared = useEffectEvent(async (id: string) => {
+    if (cloud.account) {
+      if (!(await cloud.open(id))) setStage('cloud')
+    } else setWarning('Hãy đăng nhập để mở lại dự án trên tài khoản.')
+    setReopen('')
+    setReady(true)
+  })
+  useEffect(() => {
+    if (!reopen || !cloud.hydrated) return
+    let alive = true
+    queueMicrotask(() => {
+      if (alive) void openShared(reopen)
+    })
+    return () => {
+      alive = false
+    }
+  }, [reopen, cloud.hydrated])
+  useEffect(() => {
+    if (!ready || process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1') return
+    function receive() {
+      const code = /^#review=([\w-]{43})$/.exec(window.location.hash)?.[1]
+      if (!code) return
+      setIncoming(code)
+      window.history.replaceState(
+        window.history.state,
+        '',
+        window.location.pathname +
+          window.location.search +
+          (window.history.state?.pt?.screen && window.history.state.pt.screen !== 'home'
+            ? '#' +
+              (window.history.state.pt.screen === 'cloud' ? 'board' : window.history.state.pt.screen)
+            : ''),
+      )
+    }
+    window.addEventListener('hashchange', receive)
+    return () => window.removeEventListener('hashchange', receive)
+  }, [ready])
+  useEffect(() => {
+    if (!keep || !ready || (!draftMode(stage) && stage !== 'home')) return
+    let active = true
+    const data = {
+      mode: draftMode(stage) ? stage : lastDraftMode,
+      brief,
+      plan: draft,
+      source,
+      origin,
+      notes,
+      coverage,
+      step,
+    }
+    function write() {
+      if (!active) return
+      try {
+        const raw = encodeDraft(data)
+        if (raw.length > 4 * 1024 * 1024) throw new Error()
+        sessionStorage.setItem(DRAFT_KEY, raw)
+      } catch {
+        try {
+          sessionStorage.removeItem(DRAFT_KEY)
+        } catch {}
+        setKeep(false)
+        setStorageWarning(
+          'Không giữ được bản nháp sau khi tải lại. Bạn vẫn có thể tiếp tục trong thẻ đang mở.',
+        )
+      }
+    }
+    const timer = window.setTimeout(write, 220)
+    window.addEventListener('pagehide', write)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+      window.removeEventListener('pagehide', write)
+    }
+  }, [keep, ready, stage, lastDraftMode, brief, draft, origin, source, coverage, notes, step])
+  useEffect(() => {
+    if (!ready) return
+    function syncLibrary(event: StorageEvent) {
+      if (!libraryChanged(event.key)) return
+      try {
+        if (event.storageArea !== localStorage) return
+        const library = readLibrary(localStorage)
+        setEntries(library.entries)
+        if (library.skipped)
+          setStorageWarning('Một số bản lưu không đọc được. Hãy kiểm tra bản sao trước khi sửa.')
+      } catch {
+        setStorageWarning(STORAGE_ERROR)
+      }
+    }
+    window.addEventListener('storage', syncLibrary)
+    return () => window.removeEventListener('storage', syncLibrary)
+  }, [ready])
+  useLayoutEffect(() => {
+    if (!ready) return
+    document.documentElement.dataset.theme = displayTheme
+    document.documentElement.dataset.scheme = scheme
+  }, [displayTheme, scheme, ready])
+  useEffect(() => {
+    if (!ready) return
+    window.scrollTo(0, 0)
+    const title = document.querySelector<HTMLElement>('main h1')
+    if (title && !title.closest('[inert]')) {
+      title.tabIndex = -1
+      title.focus({ preventScroll: true })
+    }
+  }, [ready, stage, step])
+
+  function forgetDraft() {
+    if (!keep) return
+    setKeep(false)
+    try {
+      sessionStorage.removeItem(DRAFT_KEY)
+    } catch {
+      setStorageWarning('Không thể gỡ bản nháp tạm. Hãy đóng thẻ khi đã xong.')
+    }
+  }
+  function remember(id: string) {
+    try {
+      localStorage.setItem(ACTIVE_KEY, id)
+    } catch {
+      setStorageWarning('Không thể ghi nhớ màn hình đang mở trên trình duyệt này.')
+    }
+  }
+  function visit(place: Place, fromHistory: boolean) {
+    if (draftMode(stage)) setLastDraftMode(stage)
+    setAccountPanel(null)
+    setInitialPeriod(undefined)
+    setInitialTask(undefined)
+    if (stage === 'cloud' && place.screen !== 'cloud') cloud.leave()
+    if (stage === 'board') remember('')
+    setActive(null)
+    switch (place.screen) {
+      case 'demo':
+        go('demo')
+        return
+      case 'brief': {
+        if (!brief && fromHistory) break
+        if (!brief && hasDraft) {
+          openDraft()
+          return
+        }
+        if (!brief) setBrief(newBrief())
+        const saved = place.step ?? (brief ? step : 0)
+        setStep(Number.isInteger(saved) && saved >= 0 && saved <= 3 ? saved : 0)
+        go('brief')
+        return
+      }
+      case 'import': {
+        if (fromHistory && !hasDraft) break
+        go('import')
+        return
+      }
+      case 'review':
+        if (draft) {
+          go('review')
+          return
+        }
+        break
+      case 'cloud': {
+        if (cloud.current?.id === place.entry && cloud.current) {
+          go('cloud')
+          return
+        }
+        if (cloud.account && place.entry && cloud.info?.projects.some((p) => p.id === place.entry)) {
+          setReopen(place.entry)
+          setReady(false)
+          return
+        }
+        break
+      }
+      case 'board': {
+        const item = entries.find((e) => e.id === (place.entry ?? active?.id))
+        if (item) {
+          resume(item)
+          return
+        }
+        break
+      }
+      case 'account':
+        if (enabled) setAccountPanel('link')
+        break
+    }
+    go('home')
+  }
+  function go(next: Stage) {
+    setWarning('')
+    setStage(next)
+  }
+  function home() {
+    if (cloud.busy || !navigation.allow()) return
+    setAccountPanel(null)
+    if (stage === 'cloud') {
+      setSharing(false)
+      cloud.leave()
+    }
+    if (stage === 'board') remember('')
+    if (draftMode(stage)) setLastDraftMode(stage)
+    setActive(null)
+    setInitialTask(undefined)
+    setInitialPeriod(undefined)
+    go('home')
+  }
+  function resume(entry: Entry, taskId?: string, periodId?: string) {
+    setInitialPeriod(periodId)
+    setInitialTask(taskId)
+    setActive(entry)
+    remember(entry.id)
+    go('board')
+  }
+  function showReview(
+    plan: ProjectPlan,
+    from: Origin,
+    advice: string[] = [],
+    evidence: Coverage[] = [],
+  ) {
+    setCoverage(evidence)
+    setNotes(advice)
+    setDraft(plan)
+    setOrigin(from)
+    go('review')
+  }
+  function reviseManual(plan: ProjectPlan) {
+    if (!draft || origin === 'import' || origin === 'agent' || !draft.tasks.length) {
+      showReview(plan, 'brief')
+      return
+    }
+    const oldLinks = new Map(draft.milestones.map((m) => [m.id, m.taskIds]))
+    const milestones = plan.milestones.map((m) => ({ ...m, taskIds: oldLinks.get(m.id) ?? [] }))
+    const kept = { ...plan, schemaVersion: draft.schemaVersion, tasks: draft.tasks, milestones }
+    const checked = validateProjectPlan(kept)
+    if (!checked.plan) {
+      setWarning(
+        'Lịch, người hoặc mục tiêu mới không còn khớp các việc đã nhập. Hãy khôi phục lựa chọn cũ hoặc về danh sách để mở bản nháp trước.',
+      )
+      return
+    }
+    const preserved = coverage.length
+      ? plan.project.successCriteria.map(
+          (criterion) =>
+            coverage.find((row) => row.criterion === criterion) ?? { criterion, tasks: [] },
+        )
+      : []
+    showReview(kept, origin, notes, preserved)
+  }
+  function backToEdit() {
+    if (!draft) return
+    if (origin !== 'import' && origin !== 'agent') {
+      setStep(3)
+      go('brief')
+      return
+    }
+    setSource(JSON.stringify(draft, null, 2))
+    go('import')
+  }
+  function store(entry: Entry): string | null {
+    try {
+      const saved = saveEntry(localStorage, entry)
+      setActive(saved)
+      setEntries((items) => [saved, ...items.filter((i) => i.id !== entry.id)])
+      setStorageWarning('')
+      setWarning('')
+      return null
+    } catch (error) {
+      const message = describeError(error)
+      setWarning(message)
+      return message
+    }
+  }
+  async function confirmPlan() {
+    if (stage !== 'review' || !draft || cloud.busy) return
+    const id = crypto.randomUUID()
+    const online = !!cloud.destination && !!cloud.account
+    const error = online
+      ? await cloud.create(draft)
+      : store({ id, plan: draft, revision: 0, updated: 0, sample: false })
+    if (!error) {
+      navigation.freshDraft()
+      navigation.replaceNext()
+      forgetDraft()
+      if (!online) {
+        remember(id)
+        if (!cloud.account) setLocalNotice(id)
+      }
+      setDraft(null)
+      setSource('')
+      setBrief(null)
+      setStep(0)
+      setCustomPrompt('')
+      go(online ? 'cloud' : 'board')
+    }
+  }
+  async function openFromInbox(id: string, taskId?: string) {
+    if (draftMode(stage)) return 'Hoàn tất bản nháp trước khi mở bảng khác.'
+    const error = await cloud.open(id)
+    if (error) return error
+    if (stage === 'board') remember('')
+    setInitialPeriod(undefined)
+    setInitialTask(taskId)
+    setActive(null)
+    setSharing(false)
+    setGeneration((i) => i + 1)
+    go('cloud')
+    void cloud.refresh()
+    return null
+  }
+  async function copyToAccount() {
+    if (!active || !cloud.info || changed) return
+    const issue = await cloud.create(active.plan, cloud.info.personal)
+    if (issue) return
+    remember('')
+    setLocalNotice('')
+    setActive(null)
+    setInitialTask(undefined)
+    setInitialPeriod(undefined)
+    go('cloud')
+  }
+  async function update(next: ProjectPlan, change?: Change) {
+    const result = parseProjectPlanJson(JSON.stringify(next))
+    if (!result.plan) {
+      const issue = result.issues.find((i) => i.severity === 'error')
+      return (issue?.path ?? '') + ' ' + (issue?.message ?? 'Không thể lưu kế hoạch.')
+    }
+    if (stage === 'review') {
+      setDraft(result.plan)
+      setWarning('')
+      return null
+    }
+    let error: string | null = null
+    if (stage === 'cloud') error = await cloud.update(result.plan, change)
+    else if (stage === 'board' && active) error = store({ ...active, plan: result.plan })
+    else if (stage === 'demo') setDemo(result.plan)
+    else return 'Không tìm thấy dự án đang mở.'
+
+    // An unsaved edit, a deletion and a preview must never claim a win.
+    if (!error) {
+      const kind = plan && completion(plan, result.plan, change?.taskId)
+      setCue(kind ? { kind, board: boardKey } : null)
+    }
+    return error
+  }
+  const hasDraft = !!(
+    draft ||
+    source.trim() ||
+    keep ||
+    (brief &&
+      (step ||
+        brief.name.trim() ||
+        brief.objective.trim() ||
+        brief.criteria.trim() ||
+        brief.language !== 'vi'))
+  )
+  const canKeepDraft = draftMode(stage) || (stage === 'home' && hasDraft)
+  function discard() {
+    navigation.freshDraft()
+    forgetDraft()
+    setDraft(null)
+    setSource('')
+    setNotes([])
+    setCoverage([])
+    setBrief(null)
+    setCustomPrompt('')
+    setStep(0)
+    cloud.setDestination('')
+  }
+  function start(kind: 'brief' | 'import', replace = false, name = '', file?: ImportSource) {
+    if (hasDraft && !replace) {
+      setRestart({ kind, file })
+      return
+    }
+    discard()
+    setRestart(null)
+    setIncomingFile(file?.filename)
+    if (kind === 'import' && file) setSource(file.text)
+    if (kind === 'brief') setBrief({ ...newBrief(), name })
+    go(kind)
+  }
+  function remove(entry: Entry) {
+    try {
+      removeEntry(localStorage, entry)
+      setEntries((items) => items.filter((i) => i.id !== entry.id))
+      return null
+    } catch (error) {
+      return describeError(error)
+    }
+  }
+  const launch = {
+    onCreate: (name = '') => start('brief', false, name),
+    onImport: () => start('import'),
+    onSample: (taskId?: string, periodId?: string) => {
+      setInitialPeriod(periodId)
+      setInitialTask(taskId)
+      go('demo')
+    },
+  }
+  const plan = remote
+    ? remote.plan
+    : stage === 'board'
+      ? active?.plan
+      : stage === 'review'
+        ? draft
+        : stage === 'demo'
+          ? demo
+          : null
+  const boardKey = (remote?.id ?? (stage === 'board' ? active?.id : stage)) + '-' + generation
+  const complete = stage !== 'review' && !!plan?.tasks.length && plan.tasks.every((t) => t.status === 'done')
+  const celebrate = cue?.board === boardKey && (cue.kind === 'project') === complete ? cue : null
+  const isSample = stage === 'demo' || (stage === 'board' && !!active?.sample)
+  const openDraft = () => {
+    if (lastDraftMode === 'brief' && brief) go('brief')
+    else if (lastDraftMode === 'import') go('import')
+    else if (draft) go('review')
+    else if (source) go('import')
+    else if (brief) go('brief')
+  }
+  return (
+    <Navigation.Provider value={navigation.guards}>
+      <main
+        className="app-shell"
+        data-stage={stage}
+        onClickCapture={(event) => {
+          // WebKit can leave focus on the document after a pointer click. Give
+          // dialogs a real return target before the portal moves focus inside.
+          if (!(event.target instanceof Element)) return
+          const button = event.target.closest<HTMLButtonElement>('button[aria-haspopup="dialog"]')
+          if (button && button !== document.activeElement && event.currentTarget.contains(button))
+            button.focus({ preventScroll: true })
+        }}
+      >
+        <span className="sr-only" role="status">
+          {celebrate?.kind === 'project'
+            ? 'Purrfect. Bạn đã hoàn thành dự án!'
+            : celebrate ? 'Bạn đã hoàn thành kỳ này!' : ''}
+        </span>
+        <header className="topbar">
+          <div className="pt-breadcrumb">
+            <button
+              type="button"
+              onClick={home}
+              className="brand-lockup pg-lockup"
+              aria-label="Purrgress · Về danh sách"
+            >
+              <Brand theme={displayTheme} scheme={scheme} cue={celebrate} perfect={complete} />
+            </button>
+            {stage !== 'home' && (
+              <>
+                <ChevronRight size={14} />
+                <button
+                  type="button"
+                  className="pt-home-link"
+                  onClick={home}
+                  aria-label="Dự án · Về danh sách"
+                >
+                  <FolderClosed size={15} />
+                  Dự án
+                </button>
+                <ChevronRight size={14} />
+                <span className="pt-current">
+                  {stage === 'demo'
+                    ? 'Bảng mẫu'
+                    : stage === 'review'
+                      ? 'Duyệt bản nháp'
+                      : stage === 'brief'
+                        ? 'Tạo dự án'
+                        : stage === 'import'
+                          ? 'Nhập JSON'
+                          : plan?.project.name}
+                </span>
+              </>
+            )}
+          </div>
+          <div className="topbar-actions">
+            {canKeepDraft && (
+              <label className="pt-keep">
+                <input
+                  type="checkbox"
+                  checked={keep}
+                  aria-label="Giữ nháp khi tải lại thẻ này"
+                  aria-describedby="draft-hint"
+                  onChange={(e) => (e.target.checked ? setKeep(true) : forgetDraft())}
+                />
+                <span>
+                  Giữ nháp<span> khi tải lại</span>
+                </span>
+                <small id="draft-hint">
+                  {keep
+                    ? 'Chỉ trong thẻ này. Bạn cần chọn lại tài liệu.'
+                    : 'Tải lại trang sẽ mất bản nháp.'}
+                </small>
+              </label>
+            )}
+            {stage === 'demo' && <span className="pt-sandbox">Tải lại để khôi phục bảng mẫu</span>}
+            {plan && (
+              <button
+                type="button"
+                className="pt-quiet export-action"
+                aria-label="Tải JSON"
+                title="Tải JSON"
+                onClick={() => download(plan, 'project-plan.json')}
+              >
+                <Download size={16} />
+                <span>Tải JSON</span>
+              </button>
+            )}
+            {ready && cloud.account && (
+              <Inbox
+                key={cloud.account.id}
+                cloud={cloud}
+                canEnter={!draftMode(stage)}
+                enter={openFromInbox}
+              />
+            )}
+            {ready && stage === 'home' && enabled && (
+              <button
+                type="button"
+                className="pt-quiet pt-user"
+                aria-haspopup="dialog"
+                aria-label={cloud.account ? 'Tài khoản' : 'Đăng nhập'}
+                title={cloud.account?.email || 'Đăng nhập'}
+                onClick={() => {
+                  if (cloud.account) void cloud.refresh()
+                  setAccountPanel('account')
+                }}
+              >
+                <CircleUserRound size={17} />
+                <span>{cloud.account ? 'Tài khoản' : 'Đăng nhập'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="choose-theme"
+              disabled={!ready}
+              aria-haspopup="dialog"
+              aria-label={current.name + ' · Chọn giao diện'}
+              title="Chọn giao diện"
+              onClick={chooseTheme}
+            >
+              <CatSticker cat={current} />
+              <span>{current.name}</span>
+              <ChevronDown size={14} />
+            </button>
+          </div>
+        </header>
+        {process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' && incoming && (
+          <div className="control-panel draft-row" role="status">
+            <strong>Agent vừa gửi một bản nháp.</strong>
+            <div className="tool-line">
+              <a
+                className="action"
+                rel="noreferrer noopener"
+                target="_blank"
+                href={'/#review=' + incoming}
+              >
+                Mở ở thẻ mới ↗
+              </a>
+              <button className="text-action" type="button" onClick={() => setIncoming('')}>
+                Bỏ qua
+              </button>
+            </div>
+          </div>
+        )}
+        {changed && (
+          <div className="pt-version" role="status">
+            <RefreshCw size={17} />
+            <span>
+              {latest
+                ? 'Dự án vừa được sửa trong thẻ khác.'
+                : 'Bản lưu ở thẻ khác đã bị xóa hoặc không đọc được. Bạn vẫn có thể tải JSON.'}
+            </span>
+            {latest ? (
+              <button
+                className="pt-quiet"
+                type="button"
+                onClick={() => {
+                  if (!navigation.allow()) return
+                  setGeneration((i) => i + 1)
+                  resume(latest)
+                  window.scrollTo(0, 0)
+                }}
+              >
+                Mở bản mới nhất
+              </button>
+            ) : (
+              <button className="pt-quiet" type="button" onClick={home}>
+                Về danh sách
+              </button>
+            )}
+          </div>
+        )}
+        {cloud.problem && stage !== 'review' && (
+          <p className="form-error" role="alert">
+            {cloud.problem}
+          </p>
+        )}
+        {storageWarning && (
+          <p className="form-error" role="alert">
+            {storageWarning}
+          </p>
+        )}
+        {warning && stage !== 'review' && (
+          <p className="form-error" role="alert">
+            {warning}
+          </p>
+        )}
+        {!ready ? (
+          <div className="loading-state" role="status">
+            Đang mở dự án…
+          </div>
+        ) : (
+          <>
+            {stage === 'home' && (
+              <QuickImport
+                busy={!!restart || cloud.busy || !!preview || !!accountPanel}
+                open={(file) => start('import', false, '', file)}
+              />
+            )}
+            {stage === 'home' && enabled && accountPanel && (
+              <CloudLibrary
+                cloud={cloud}
+                enter={() => go('cloud')}
+                join={accountPanel === 'join'}
+                close={() => {
+                  if (accountPanel === 'link') navigation.replaceNext()
+                  setAccountPanel(null)
+                }}
+              />
+            )}
+            {stage === 'home' &&
+              (entries.length || hasDraft || cloud.account ? (
+                <Library
+                  entries={entries}
+                  cloud={cloud}
+                  enter={(taskId) => {
+                    setInitialTask(taskId)
+                    go('cloud')
+                  }}
+                  onInvite={() => setAccountPanel('join')}
+                  draftName={draft?.project.name || brief?.name || ''}
+                  draftHint={
+                    lastDraftMode === 'review'
+                      ? 'Bản nháp · Chờ duyệt'
+                      : lastDraftMode === 'import'
+                        ? 'Bản nháp · Nhập JSON'
+                        : 'Bản nháp · Bước ' + (step + 1) + '/4'
+                  }
+                  resume={resume}
+                  hasDraft={hasDraft}
+                  onDraft={openDraft}
+                  onClearDraft={discard}
+                  onRemove={remove}
+                  onCopy={
+                    cloud.info
+                      ? async (entry) => {
+                          const result = await cloud.create(entry.plan, cloud.info!.personal)
+                          if (!result) go('cloud')
+                          return result
+                        }
+                      : null
+                  }
+                  {...launch}
+                />
+              ) : (
+                <Home sample={demo} theme={theme} onTheme={chooseTheme} {...launch} />
+              ))}
+            {stage === 'home' && restart && (
+              <BoardDialog title="Đang có một bản nháp" onClose={() => setRestart(null)}>
+                <div className="pt-modal-head">
+                  <h2>Bạn muốn giữ bản nháp?</h2>
+                </div>
+                <p className="pt-hint">
+                  Nếu bắt đầu lại, bạn sẽ mất những gì vừa nhập cho{' '}
+                  {draft?.project.name || brief?.name || 'dự án này'}.
+                </p>
+                <div className="pt-actions">
+                  <button
+                    className="pt-quiet pt-remove"
+                    onClick={() => start(restart.kind, true, '', restart.file)}
+                  >
+                    Bỏ nháp và bắt đầu lại
+                  </button>
+                  <button
+                    className="primary-action"
+                    onClick={() => {
+                      setRestart(null)
+                      openDraft()
+                    }}
+                  >
+                    Tiếp tục bản nháp
+                  </button>
+                </div>
+              </BoardDialog>
+            )}
+            {stage === 'brief' && brief && (
+              <Onboarding
+                brief={brief}
+                setBrief={setBrief}
+                step={step}
+                setStep={setStep}
+                onBack={home}
+                onReview={reviseManual}
+                accountId={cloud.account?.id}
+                onSuggestion={({ plan, notes, source, coverage }) =>
+                  showReview(plan, source === 'platform' ? 'platform' : 'ai', notes, coverage)
+                }
+                hasDraft={!!draft?.tasks.length && origin !== 'import' && origin !== 'agent'}
+                template={externalPrompt}
+                onImport={(text) => {
+                  setCustomPrompt(text)
+                  go('import')
+                }}
+              />
+            )}
+            {stage === 'import' && (
+              <ImportPlan
+                initialFilename={incomingFile}
+                source={source}
+                setSource={(value) => {
+                  setSource(value)
+                  setIncomingFile(undefined)
+                }}
+                prompt={customPrompt || externalPrompt}
+                onBack={() => (customPrompt ? go('brief') : home())}
+                brief={customPrompt ? brief : null}
+                onValid={(value, changes) => showReview(value, 'import', changes)}
+              />
+            )}
+            {stage === 'review' && draft && (
+              <ReviewChecks
+                plan={draft}
+                coverage={coverage}
+                notes={notes}
+                inspect={(id) => reviewBoard.current?.inspect(id)}
+                limits={
+                  origin === 'ai' || origin === 'platform' ? (brief?.constraints.trim() ?? '') : ''
+                }
+              />
+            )}
+            {stage === 'board' && active && localNotice === active.id && (
+              <LocalSave
+                cloud={cloud}
+                plan={active.plan}
+                outdated={!!changed}
+                login={() => setLoginHere(true)}
+                dismiss={() => setLocalNotice('')}
+                copy={() => void copyToAccount()}
+              />
+            )}
+            {stage === 'board' && loginHere && <Account close={() => setLoginHere(false)} />}
+            {remote && (
+              <div className="shared-head">
+                <span className="pt-sync" data-update={hasNewer} role="status">
+                  <CloudCheck size={16} />
+                  <strong>{roleText[remote.role]}</strong>
+                  {remote.person && <LinkedRole board={remote} cloud={cloud} />}
+                  <span className="pt-save-label">
+                    {cloud.busy
+                      ? 'Đang đồng bộ…'
+                      : cloud.problem
+                        ? 'Kiểm tra đồng bộ'
+                        : hasNewer
+                          ? 'Có phiên bản mới'
+                          : remote.archived
+                            ? 'Đã lưu trữ · Chỉ xem'
+                            : 'Đã lưu trên tài khoản'}
+                  </span>
+                </span>
+                <div className="pt-actions">
+                  <button
+                    className="pt-link"
+                    type="button"
+                    aria-label="Mở bản mới nhất"
+                    disabled={cloud.busy}
+                    onClick={() => {
+                      if (navigation.allow()) void cloud.open(remote.id)
+                    }}
+                  >
+                    <RefreshCw size={15} />
+                    <span>Mở bản mới nhất</span>
+                  </button>
+                  {remote.role === 'owner' && (
+                    <button
+                      className="pt-quiet"
+                      type="button"
+                      disabled={cloud.busy}
+                      aria-haspopup="dialog"
+                      onClick={() => setSharing(true)}
+                    >
+                      <UserRoundPlus size={15} />
+                      Chia sẻ
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            {remote && sharing && remote.role === 'owner' && (
+              <Sharing board={remote} cloud={cloud} close={() => setSharing(false)} />
+            )}
+            {plan && (
+              <PlanBoard
+                ref={stage === 'review' ? reviewBoard : undefined}
+                key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
+                initialPeriodId={stage === 'board' || stage === 'demo' ? initialPeriod : undefined}
+                initialTaskId={
+                  stage === 'board' || stage === 'demo' || remote ? initialTask : undefined
+                }
+                role={remote?.archived ? 'viewer' : (remote?.role ?? 'owner')}
+                person={remote?.person ?? null}
+                pending={cloud.busy}
+                plan={plan}
+                onUpdate={update}
+                activeTheme={displayTheme}
+                isSample={isSample}
+                reviewing={stage === 'review'}
+              />
+            )}
+            {stage === 'review' && draft && (
+              <ReviewBar
+                plan={draft}
+                cloud={cloud}
+                origin={origin}
+                warning={warning || cloud.problem}
+                back={backToEdit}
+                confirm={confirmPlan}
+              />
+            )}
+          </>
+        )}
+        {preview !== null && (
+          <ThemePicker
+            theme={preview.theme}
+            mode={preview.mode}
+            onModeChange={(next) => setPreview({ ...preview, mode: next })}
+            onChange={(next) => setPreview({ ...preview, theme: next })}
+            onClose={() => setPreview(null)}
+            onSave={() => {
+              try {
+                saveThemeChoice(localStorage, preview)
+                setTheme(preview.theme)
+                if (dualCoat(preview.theme)) setMode(preview.mode)
+                setDemoTheme(null)
+                setDemoMode(null)
+                setPreview(null)
+              } catch {
+                setWarning('Không lưu được giao diện. Kiểm tra quyền lưu trữ rồi thử lại.')
+                setPreview(null)
+              }
+            }}
+          />
+        )}
+        {!canKeepDraft && (
+          <footer className="local-foot">
+            {remote ? (
+              sandbox ? (
+                'Bảng được lưu trong cơ sở dữ liệu thử trên máy này.'
+              ) : (
+                'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.'
+              )
+            ) : stage === 'board' && active && enabled && localNotice !== active.id ? (
+              <button
+                className="pt-link"
+                type="button"
+                onClick={() => {
+                  setLocalNotice(active.id)
+                  window.scrollTo(0, 0)
+                }}
+              >
+                Bản trên trình duyệt · Tùy chọn sao lưu
+              </button>
+            ) : stage === 'demo' ? (
+              'Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.'
+            ) : stage === 'home' && cloud.account ? (
+              sandbox ? (
+                'Tài khoản thử và dữ liệu chia sẻ chỉ dùng trên máy này.'
+              ) : (
+                'Dự án trên trình duyệt chỉ được chép lên tài khoản khi bạn chọn.'
+              )
+            ) : (
+              'Trình duyệt này lưu dự án của bạn. Bạn có thể tải tệp JSON để sao lưu.'
+            )}
+          </footer>
+        )}
+      </main>
+    </Navigation.Provider>
+  )
+}

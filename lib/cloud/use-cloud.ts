@@ -1,0 +1,229 @@
+'use client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  database,
+  rpc,
+  enabled,
+  fetchBoard,
+  cloudMessage,
+  writeBoard,
+  type Change,
+  type Overview,
+  type SharedBoard,
+  type SharedEntry,
+} from './client'
+import type { ProjectPlan } from '../types'
+
+export function useCloud() {
+  const [account, setAccount] = useState<{ id: string; email: string } | null>(null)
+  const [info, setInfo] = useState<Overview | null>(null)
+  const [current, setCurrent] = useState<SharedBoard | null>(null)
+  const [hydrated, setHydrated] = useState(!enabled)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  const [destination, setDestination] = useState('')
+  const active = useRef('')
+  const opened = useRef<Pick<SharedBoard, 'id' | 'role' | 'person'> | null>(null)
+  const saving = useRef(false)
+  const previous = useRef<{ key: string; latest: string } | null>(null)
+  const lastSave = useRef<{ signature: string; key: string } | null>(null)
+  const sequence = useRef(0)
+  const refresh = useCallback(async () => {
+    const seq = ++sequence.current
+    const checking = opened.current
+    if (!active.current) return
+    try {
+      const result = await rpc<Overview>('overview')
+      if (seq !== sequence.current) return
+      setInfo(result)
+      // An overview begun before joining a project says nothing about access to
+      // that new board. Only act on a fresh result for this exact working copy.
+      if (checking && checking === opened.current && !saving.current) {
+        const access = result.projects.find((p) => p.id === checking.id)
+        if (!access || access.role !== checking.role) {
+          opened.current = null
+          setCurrent(null)
+          setProblem(
+            access
+              ? 'Quyền trên bảng vừa thay đổi. Mở lại dự án để tiếp tục.'
+              : 'Bạn không còn quyền truy cập dự án này.',
+          )
+          return
+        }
+        if (access.person !== checking.person) {
+          // Link metadata can change without a plan revision. Never overwrite local edits here.
+          opened.current = { ...checking, person: access.person }
+          setCurrent((board) =>
+            board?.id === checking.id ? { ...board, person: access.person } : board,
+          )
+        }
+      }
+      setProblem('')
+    } catch (error) {
+      if (seq === sequence.current) setProblem(cloudMessage(error))
+    }
+  }, [])
+  useEffect(() => {
+    if (!enabled) return
+    let unsubscribe: (() => void) | undefined
+    let mounted = true
+    database()
+      .then((db) => {
+        if (!mounted) return
+        const { data } = db.auth.onAuthStateChange((_event, session) => {
+          if (!mounted) return
+          setHydrated(true)
+          const user = session?.user
+          if (active.current === (user?.id ?? '')) return
+          sequence.current++
+          opened.current = null
+          setCurrent(null)
+          setDestination('')
+          setInfo(null)
+          setBusy(false)
+          setProblem('')
+          active.current = user?.id ?? ''
+          previous.current = null
+          lastSave.current = null
+          setAccount(user ? { id: user.id, email: user.email ?? '' } : null)
+          if (user)
+            window.setTimeout(() => {
+              if (mounted) void refresh()
+            }, 0)
+        })
+        unsubscribe = () => data.subscription.unsubscribe()
+      })
+      .catch(() => {
+        if (mounted) {
+          setHydrated(true)
+          setProblem('Chưa kết nối được tài khoản.')
+        }
+      })
+    return () => {
+      mounted = false
+      unsubscribe?.()
+    }
+  }, [refresh])
+  useEffect(() => {
+    if (!account) return
+    // Recheck membership and revisions on return. Keep the open working copy
+    // untouched until the person explicitly opens a newer version.
+    const check = () => {
+      if (!document.hidden && !saving.current) void refresh()
+    }
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [account, refresh])
+  async function perform(action: () => Promise<SharedBoard>, display = true) {
+    if (saving.current || !active.current) return 'Hãy chờ thao tác đang lưu.'
+    saving.current = true
+    setBusy(true)
+    setProblem('')
+    const identity = active.current
+    try {
+      const board = await action()
+      if (identity !== active.current) return 'Tài khoản vừa thay đổi. Hãy mở lại dự án.'
+      if (display) {
+        opened.current = { id: board.id, role: board.role, person: board.person }
+        setCurrent(board)
+      }
+      return null
+    } catch (error) {
+      const issue = cloudMessage(error)
+      if (identity === active.current) {
+        setProblem(issue)
+        if (error instanceof Error && ['forbidden', 'stale'].includes(error.message)) void refresh()
+      }
+      return issue
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+  const updateLink = useCallback((boardId: string, userId: string, person: string | null) => {
+    if (userId !== active.current || opened.current?.id !== boardId) return
+    const role = opened.current.role === 'contributor' && !person ? 'viewer' : opened.current.role
+    opened.current = { ...opened.current, role, person }
+    setCurrent((b) => (b?.id === boardId ? { ...b, role, person } : b))
+  }, [])
+  async function update(plan: ProjectPlan, change?: Change) {
+    if (!current || !active.current) return 'Hãy mở lại dự án.'
+    if (saving.current) return 'Hãy chờ thao tác đang lưu.'
+    // A lost response can follow a committed transaction. Repeat only the same
+    // intent on the same revision, with the original server idempotency key.
+    const signature = JSON.stringify([active.current, current.id, current.revision, change ?? plan])
+    if (lastSave.current?.signature !== signature)
+      lastSave.current = { signature, key: crypto.randomUUID() }
+    const attempt = lastSave.current
+    const result = await perform(() => writeBoard(current, attempt.key, plan, change))
+    if (!result && attempt === lastSave.current) lastSave.current = null
+    return result
+  }
+  async function changeArchive(project: SharedEntry) {
+    const result = await perform(
+      () =>
+        fetchBoard(project.archived ? 'restore' : 'archive', {
+          id: project.id,
+          revision: project.revision,
+          requestId: crypto.randomUUID(),
+        }),
+      false,
+    )
+    await refresh()
+    return result
+  }
+  async function create(plan: ProjectPlan, target = destination) {
+    const latest = JSON.stringify([target, plan])
+    if (previous.current?.latest !== latest) previous.current = { latest, key: crypto.randomUUID() }
+    const body = { requestId: previous.current.key, workspaceId: target, plan }
+    const result = await perform(() => fetchBoard('create', body))
+    if (!result) {
+      previous.current = null
+      setDestination('')
+    }
+    return result
+  }
+  function leave() {
+    lastSave.current = null
+    if (saving.current) return
+    opened.current = null
+    setCurrent(null)
+    setProblem('')
+    if (active.current) void refresh()
+  }
+  async function logout() {
+    try {
+      const db = await database()
+      const { error } = await db.auth.signOut({ scope: 'local' })
+      if (error) throw error
+      return true
+    } catch {
+      setProblem('Chưa đăng xuất được. Kiểm tra kết nối và thử lại.')
+      return false
+    }
+  }
+  return {
+    hydrated,
+    account,
+    info,
+    current,
+    busy,
+    problem,
+    destination,
+    setDestination,
+    refresh,
+    create,
+    changeArchive,
+    updateLink,
+    leave,
+    logout,
+    open: (id: string) => perform(() => fetchBoard('get', { id })),
+    join: (code: string) => perform(() => fetchBoard('join', { code })),
+    update,
+  }
+}
+export type Cloud = ReturnType<typeof useCloud>

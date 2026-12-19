@@ -1,0 +1,543 @@
+{
+  "schemaVersion": "1.1",
+  "project": {
+    "name": "Hà Nội sau 10 giờ",
+    "objective": "Làm một cuốn sách ảnh về những người vẫn làm việc khi thành phố đã đi ngủ.",
+    "successCriteria": [
+      "In 50 cuốn khổ A5, mỗi cuốn 24 trang chưa kể bìa.",
+      "Gửi một cuốn tặng mỗi người đã đồng ý xuất hiện trong sách."
+    ],
+    "language": "vi",
+    "timeZone": "Asia/Ho_Chi_Minh",
+    "startDate": "2027-03-01",
+    "endDate": "2027-03-28",
+    "cadence": "week"
+  },
+  "periods": [
+    {
+      "id": "p1",
+      "label": "Chọn ảnh",
+      "startDate": "2027-03-01",
+      "endDate": "2027-03-07"
+    },
+    {
+      "id": "p2",
+      "label": "Dàn trang",
+      "startDate": "2027-03-08",
+      "endDate": "2027-03-14"
+    },
+    {
+      "id": "p3",
+      "label": "In thử",
+      "startDate": "2027-03-15",
+      "endDate": "2027-03-21"
+    },
+    {
+      "id": "p4",
+      "label": "Phát hành",
+      "startDate": "2027-03-22",
+      "endDate": "2027-03-28"
+    }
+  ],
+  "people": [
+    {
+      "id": "an",
+      "name": "An",
+      "role": "Nhiếp ảnh",
+      "capacityMinutesPerWeek": 480
+    },
+    {
+      "id": "linh",
+      "name": "Linh",
+      "role": "Biên tập",
+      "capacityMinutesPerWeek": 300
+    },
+    {
+      "id": "nam",
+      "name": "Nam",
+      "role": "Thiết kế",
+      "capacityMinutesPerWeek": 360
+    }
+  ],
+  "goals": [
+    {
+      "id": "anh",
+      "name": "Ảnh",
+      "successCriteria": "Bộ ảnh kể được một đêm qua ba ca làm việc."
+    },
+    {
+      "id": "chu",
+      "name": "Lời kể",
+      "successCriteria": "Người trong ảnh đã xác nhận tên, nghề và lời kể."
+    },
+    {
+      "id": "sach",
+      "name": "Ấn phẩm",
+      "successCriteria": "Có 50 bản in thành phẩm không thiếu trang hay sai màu."
+    }
+  ],
+  "milestones": [
+    {
+      "id": "m1",
+      "name": "Đủ 12 ảnh được phép in",
+      "criteria": "Mỗi ca có bốn tấm và mọi người trong ảnh đều đã đồng ý.",
+      "periodId": "p1",
+      "dueDate": "2027-03-07",
+      "taskIds": [
+        "tuyen-anh",
+        "xac-nhan",
+        "giay",
+        "chot-anh"
+      ]
+    },
+    {
+      "id": "m2",
+      "name": "Chốt bản dàn trang",
+      "criteria": "Tệp 24 trang đã sẵn sàng để in thử.",
+      "periodId": "p2",
+      "dueDate": "2027-03-14",
+      "taskIds": [
+        "chuthich",
+        "mau-trang",
+        "pdf"
+      ]
+    },
+    {
+      "id": "m3",
+      "name": "Duyệt màu tại nhà in",
+      "criteria": "Nhóm đã ký duyệt một bản trước khi in cả lô.",
+      "periodId": "p3",
+      "dueDate": "2027-03-21",
+      "taskIds": [
+        "in-thu",
+        "duyet"
+      ]
+    },
+    {
+      "id": "m4",
+      "name": "Bàn giao 50 cuốn sách",
+      "criteria": "Đủ 50 cuốn và đã gửi các bản tặng.",
+      "periodId": "p4",
+      "dueDate": "2027-03-28",
+      "taskIds": [
+        "nhan",
+        "tang"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "tuyen-anh",
+      "title": "Chọn 18 ảnh cho ba ca đêm",
+      "description": "Xếp ảnh theo giờ, từ lúc xe rác vào phố đến khi mẻ bánh đầu tiên ra lò.",
+      "periodId": "p1",
+      "goalId": "anh",
+      "priority": "P0",
+      "status": "done",
+      "assigneeIds": [
+        "an"
+      ],
+      "dependsOn": [],
+      "inputs": [
+        {
+          "title": "Ảnh gốc",
+          "details": "Ba buổi chụp ở phố cổ, chợ đêm và lò bánh."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "Bộ ảnh vòng một",
+          "details": "18 tấm, có mã ảnh và giờ chụp."
+        }
+      ],
+      "definitionOfDone": "Mỗi ca có ít nhất một ảnh toàn cảnh và một ảnh cận.",
+      "dueDate": "2027-03-02",
+      "effortMinutes": 160
+    },
+    {
+      "id": "xac-nhan",
+      "title": "Xin phép những người có mặt trong ảnh",
+      "description": "Gửi từng người tấm ảnh sẽ in. Hỏi họ muốn ghi tên thế nào và có muốn nhận sách không.",
+      "periodId": "p1",
+      "goalId": "chu",
+      "priority": "P0",
+      "status": "in_progress",
+      "assigneeIds": [
+        "linh"
+      ],
+      "dependsOn": [
+        "tuyen-anh"
+      ],
+      "inputs": [
+        {
+          "title": "Bộ ảnh vòng một",
+          "details": "18 ảnh kèm mã để gửi đúng từng người."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "Danh sách ảnh được phép in",
+          "details": "Ghi lựa chọn của từng người cạnh mã ảnh."
+        }
+      ],
+      "definitionOfDone": "Có câu trả lời cho mọi ảnh nhận ra mặt người. Bỏ các tấm chưa được đồng ý.",
+      "dueDate": "2027-03-05",
+      "effortMinutes": 90
+    },
+    {
+      "id": "giay",
+      "title": "Chọn giấy cho các mảng tối",
+      "description": "So ảnh dưới đèn vàng trên hai tờ mẫu. Gấp thử một tay sách để xem giấy có quá cứng không.",
+      "periodId": "p1",
+      "goalId": "sach",
+      "priority": "P1",
+      "status": "todo",
+      "assigneeIds": [
+        "nam"
+      ],
+      "dependsOn": [],
+      "inputs": [
+        {
+          "title": "Hai tờ in mẫu",
+          "details": "Giấy mờ 120 và 150 g/m²."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "Quy cách in",
+          "details": "Chốt giấy, khổ A5 và kiểu đóng ghim."
+        }
+      ],
+      "definitionOfDone": "Các chi tiết vùng tối vẫn rõ và trang mở phẳng.",
+      "dueDate": "2027-03-05",
+      "effortMinutes": 60,
+      "subtasks": [
+        {
+          "id": "den-vang",
+          "title": "Soi vùng tối dưới đèn vàng",
+          "kind": "slider",
+          "steps": 2,
+          "value": 0,
+          "unit": "mẫu",
+          "group": "Thử giấy"
+        },
+        {
+          "id": "gap-thu",
+          "title": "Gấp thử một tay sách",
+          "kind": "slider",
+          "steps": 2,
+          "value": 0,
+          "unit": "mẫu",
+          "group": "Thử giấy"
+        },
+        {
+          "id": "sac-do",
+          "title": "Chi tiết trong bóng tối vẫn rõ",
+          "kind": "check",
+          "steps": 1,
+          "value": 0,
+          "group": "Chốt mẫu"
+        },
+        {
+          "id": "gay",
+          "title": "Trang sách mở phẳng",
+          "kind": "check",
+          "steps": 1,
+          "value": 0,
+          "group": "Chốt mẫu"
+        }
+      ]
+    },
+    {
+      "id": "chot-anh",
+      "title": "Chốt 12 tấm sẽ in",
+      "description": "Chọn bốn tấm cho mỗi ca. Nếu cần thay ảnh, chỉ chọn trong danh sách đã đồng ý.",
+      "periodId": "p1",
+      "goalId": "anh",
+      "priority": "P0",
+      "status": "todo",
+      "assigneeIds": [
+        "an",
+        "linh"
+      ],
+      "dependsOn": [
+        "xac-nhan"
+      ],
+      "inputs": [
+        {
+          "title": "Danh sách ảnh được phép in",
+          "details": "Đối chiếu từng mã ảnh trước khi chốt."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "Thư mục 12 ảnh",
+          "details": "Tên tệp theo đúng thứ tự đọc."
+        }
+      ],
+      "definitionOfDone": "Đủ 12 tấm và không có người nào xuất hiện ngoài phạm vi đã đồng ý.",
+      "dueDate": "2027-03-07",
+      "effortMinutes": 90
+    },
+    {
+      "id": "chuthich",
+      "title": "Viết chú thích cho từng tấm",
+      "description": "Mỗi ảnh có một câu ngắn, giữ nguyên cách xưng hô của người kể.",
+      "periodId": "p2",
+      "goalId": "chu",
+      "priority": "P1",
+      "status": "todo",
+      "assigneeIds": [
+        "linh"
+      ],
+      "dependsOn": [
+        "chot-anh"
+      ],
+      "inputs": [
+        {
+          "title": "Thư mục 12 ảnh",
+          "details": "Tên tệp khớp ghi chép phỏng vấn."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "Bản chú thích",
+          "details": "12 dòng theo đúng mã ảnh."
+        }
+      ],
+      "definitionOfDone": "Đọc lại tên, giờ và nghề với từng người được nhắc đến.",
+      "dueDate": "2027-03-11",
+      "effortMinutes": 150,
+      "subtasks": [
+        {
+          "id": "chu-thich",
+          "title": "Viết và xác nhận chú thích",
+          "kind": "slider",
+          "steps": 12,
+          "value": 0,
+          "unit": "ảnh"
+        }
+      ]
+    },
+    {
+      "id": "mau-trang",
+      "title": "Dàn hai trang đôi đầu tiên",
+      "description": "Thử một trang tràn lề và một trang có khoảng trắng cho lời kể.",
+      "periodId": "p2",
+      "goalId": "sach",
+      "priority": "P1",
+      "status": "todo",
+      "assigneeIds": [
+        "nam"
+      ],
+      "dependsOn": [
+        "chot-anh",
+        "giay"
+      ],
+      "inputs": [
+        {
+          "title": "Ảnh và giấy",
+          "details": "Dùng một ảnh sáng và một ảnh tối trong bộ đã chốt."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "Hai trang đôi",
+          "details": "Có khoảng chừa ở gáy và vị trí cho chú thích."
+        }
+      ],
+      "definitionOfDone": "Lật bản in đúng kích thước, chữ không lọt vào gáy.",
+      "dueDate": "2027-03-10",
+      "effortMinutes": 120,
+      "subtasks": [
+        {
+          "id": "tran-le",
+          "title": "Dàn ảnh tràn lề",
+          "kind": "check",
+          "steps": 1,
+          "value": 0,
+          "group": "Bố cục"
+        },
+        {
+          "id": "loi-ke",
+          "title": "Chừa chỗ cho lời kể",
+          "kind": "check",
+          "steps": 1,
+          "value": 0,
+          "group": "Bố cục"
+        },
+        {
+          "id": "in",
+          "title": "In thử đúng khổ A5",
+          "kind": "check",
+          "steps": 1,
+          "value": 0,
+          "group": "Kiểm tra"
+        },
+        {
+          "id": "doc",
+          "title": "Đọc chữ sát gáy khi lật trang",
+          "kind": "check",
+          "steps": 1,
+          "value": 0,
+          "group": "Kiểm tra"
+        }
+      ]
+    },
+    {
+      "id": "pdf",
+      "title": "Xuất tệp in 24 trang và bìa",
+      "description": "Dàn các trang còn lại rồi kiểm tra thứ tự, lề cắt và phông chữ.",
+      "periodId": "p2",
+      "goalId": "sach",
+      "priority": "P0",
+      "status": "todo",
+      "assigneeIds": [
+        "nam"
+      ],
+      "dependsOn": [
+        "chuthich",
+        "mau-trang"
+      ],
+      "inputs": [
+        {
+          "title": "Chú thích và trang mẫu",
+          "details": "Ghép đúng tên ảnh trước khi xuất."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "PDF gửi nhà in",
+          "details": "Ruột và bìa tách thành hai tệp."
+        }
+      ],
+      "definitionOfDone": "Tệp ruột có 24 trang. Không mất chữ, ảnh hay phông khi mở trên máy khác.",
+      "dueDate": "2027-03-14",
+      "effortMinutes": 180
+    },
+    {
+      "id": "in-thu",
+      "title": "So bản in thử với ảnh gốc",
+      "description": "Đánh dấu những chỗ mất chi tiết vùng tối hoặc lệch tông da.",
+      "periodId": "p3",
+      "goalId": "anh",
+      "priority": "P0",
+      "status": "todo",
+      "assigneeIds": [
+        "an",
+        "nam"
+      ],
+      "dependsOn": [
+        "pdf"
+      ],
+      "inputs": [
+        {
+          "title": "Hai tệp PDF",
+          "details": "In thử một cuốn theo quy cách đã chọn."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "Bản in đã soát",
+          "details": "Ghi chú lỗi theo từng số trang."
+        }
+      ],
+      "definitionOfDone": "Cả 12 ảnh đã được so dưới cùng nguồn sáng.",
+      "dueDate": "2027-03-17",
+      "effortMinutes": 120
+    },
+    {
+      "id": "duyet",
+      "title": "Ký duyệt bản cuối ở nhà in",
+      "description": "Sửa hết các lỗi đã khoanh rồi đọc từ bìa trước đến bìa sau một lượt cuối.",
+      "periodId": "p3",
+      "goalId": "sach",
+      "priority": "P0",
+      "status": "todo",
+      "assigneeIds": [
+        "linh",
+        "nam"
+      ],
+      "dependsOn": [
+        "in-thu"
+      ],
+      "inputs": [
+        {
+          "title": "Bản in đã soát",
+          "details": "Có danh sách lỗi theo số trang."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "Bản duyệt",
+          "details": "Nhóm giữ một tệp đúng phiên bản gửi nhà in."
+        }
+      ],
+      "definitionOfDone": "Hai người cùng xác nhận tệp cuối và số lượng 50 cuốn.",
+      "dueDate": "2027-03-21",
+      "effortMinutes": 90
+    },
+    {
+      "id": "nhan",
+      "title": "Nhận và kiểm 50 cuốn",
+      "description": "Đếm sách, kiểm thứ tự trang, mép xén và ghim của mỗi cuốn.",
+      "periodId": "p4",
+      "goalId": "sach",
+      "priority": "P0",
+      "status": "todo",
+      "assigneeIds": [
+        "nam"
+      ],
+      "dependsOn": [
+        "duyet"
+      ],
+      "inputs": [
+        {
+          "title": "Bản duyệt",
+          "details": "Đối chiếu thành phẩm với cuốn mẫu."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "Sách thành phẩm",
+          "details": "50 cuốn đạt yêu cầu được đóng gói."
+        }
+      ],
+      "definitionOfDone": "Đủ 50 cuốn dùng được. Đổi các cuốn lỗi nếu có.",
+      "dueDate": "2027-03-26",
+      "effortMinutes": 150
+    },
+    {
+      "id": "tang",
+      "title": "Gửi tặng những người đã tham gia",
+      "description": "Để riêng sách cho những người trong ảnh, kèm một lời cảm ơn viết tay.",
+      "periodId": "p4",
+      "goalId": "chu",
+      "priority": "P1",
+      "status": "todo",
+      "assigneeIds": [
+        "an",
+        "linh"
+      ],
+      "dependsOn": [
+        "nhan",
+        "xac-nhan"
+      ],
+      "inputs": [
+        {
+          "title": "Sách và danh sách nhận",
+          "details": "Chỉ gửi tới những người muốn nhận."
+        }
+      ],
+      "outputs": [
+        {
+          "title": "Sổ bàn giao",
+          "details": "Đánh dấu từng cuốn đã gửi."
+        }
+      ],
+      "definitionOfDone": "Tất cả người đăng ký nhận sách đều đã nhận hoặc có lịch hẹn.",
+      "dueDate": "2027-03-28",
+      "effortMinutes": 120
+    }
+  ]
+}

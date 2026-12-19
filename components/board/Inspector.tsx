@@ -1,0 +1,316 @@
+import Tracking from './Tracking'
+import { metrics } from '@/lib/subtasks'
+import { duration } from '@/lib/duration'
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  CalendarDays,
+  Check,
+  CheckCheck,
+  Clock3,
+  CornerDownRight,
+  Flag,
+  Pause,
+  Pencil,
+  Play,
+  RotateCcw,
+  Target,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react'
+import type { PlanTask, TaskStatus } from '@/lib/types'
+import type { BoardIndex } from './board-logic'
+import { cardAction, timeLabel } from './board-logic'
+import { priorityLabel, waitingFor } from './view'
+import BoardDialog from './BoardDialog'
+import { IOList, StateMark } from './TaskRow'
+
+export function TaskReference({
+  item,
+  lookup,
+  open,
+}: {
+  item: PlanTask
+  lookup: BoardIndex
+  open: (id: string) => void
+}) {
+  return (
+    <button type="button" className="pt-reference board-link" onClick={() => open(item.id)}>
+      <span>
+        <strong>{item.title}</strong>
+        <small>
+          {[
+            lookup.periods.get(item.periodId)?.label,
+            ...item.assigneeIds.map((id) => lookup.people.get(id)?.name),
+          ].join(' · ')}
+        </small>
+      </span>
+      <StateMark task={item} lookup={lookup} />
+      <ArrowUpRight size={15} />
+    </button>
+  )
+}
+
+type Props = {
+  item: PlanTask
+  lookup: BoardIndex
+  editable: boolean
+  pending: boolean
+  message: string
+  retry?: () => void
+  restriction: string | null
+  previous?: PlanTask
+  close: () => void
+  edit: () => void
+  remove: () => void
+  open: (id: string) => void
+  back: () => void
+  onProgress: (id: string, value: number) => void
+  status: (next: TaskStatus) => void
+}
+
+export default function Inspector({
+  item: t,
+  lookup,
+  editable,
+  pending,
+  message,
+  retry,
+  restriction,
+  previous,
+  close,
+  edit,
+  remove,
+  open,
+  back,
+  status,
+  onProgress,
+}: Props) {
+  const before = t.dependsOn.map((id) => lookup.byId.get(id)!).filter(Boolean)
+  const after = lookup.next.get(t.id) ?? []
+  const waiting = waitingFor(t, lookup)
+  const obstacle = restriction ?? cardAction(t, lookup)
+  const people = t.assigneeIds.map((id) => lookup.people.get(id)?.name ?? id)
+  const period = lookup.periods.get(t.periodId)
+  const goal = lookup.goals.get(t.goalId)
+  const done = t.status === 'done'
+  const progress = t.subtasks ? metrics(t.subtasks).percent : null
+  return (
+    <BoardDialog title={'Chi tiết ' + t.title} onClose={close} sheet>
+      <div className="pt-sheet-head">
+        {previous ? (
+          <button type="button" className="pt-prev" onClick={back}>
+            <ArrowLeft size={15} />
+            <span>{previous.title}</span>
+          </button>
+        ) : (
+          <span className="pt-detail-period">{period?.label}</span>
+        )}
+        <div>
+          {editable && (
+            <>
+              <button
+                type="button"
+                className="pt-quiet"
+                disabled={pending}
+                onClick={edit}
+                aria-label="Sửa"
+              >
+                <Pencil size={15} />
+                Sửa
+              </button>
+              <button
+                type="button"
+                className="pt-ghost pt-remove"
+                disabled={pending}
+                aria-label="Xóa"
+                title="Xóa"
+                onClick={remove}
+              >
+                <Trash2 size={16} />
+              </button>
+            </>
+          )}
+          <button type="button" className="pt-ghost" aria-label="Đóng" title="Đóng" onClick={close}>
+            <X size={20} />
+          </button>
+        </div>
+      </div>
+      <div className="pt-sheet-content pt-inspector">
+        <div className="pt-description">
+          <div className="pt-description-state">
+            <StateMark task={t} lookup={lookup} />
+            <span>
+              <Flag size={13} />
+              {priorityLabel[t.priority]}
+            </span>
+          </div>
+          <h2>{t.title}</h2>
+          <p>{t.description}</p>
+        </div>
+        {t.subtasks && (
+          <Tracking
+            parts={t.subtasks}
+            locked={!!obstacle && !pending}
+            pending={pending}
+            onProgress={onProgress}
+          />
+        )}
+        <dl className="pt-facts">
+          <div>
+            <dt>
+              <Users size={15} />
+              Phụ trách
+            </dt>
+            <dd>{people.join(', ') || (lookup.people.size ? 'Chưa phân công' : 'Bạn')}</dd>
+          </div>
+          <div>
+            <dt>
+              <CalendarDays size={15} />
+              Hạn
+            </dt>
+            <dd>
+              {t.dueDate ? timeLabel(t.dueDate) : 'Chưa đặt hạn'}
+              {previous && period ? ' · ' + period.label : ''}
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <Clock3 size={15} />
+              Ước lượng
+            </dt>
+            <dd>{t.effortMinutes === null ? 'Chưa ước lượng' : duration(t.effortMinutes)}</dd>
+          </div>
+          <div>
+            <dt>
+              <Target size={15} />
+              Mục tiêu
+            </dt>
+            <dd>{goal?.name}</dd>
+          </div>
+        </dl>
+        <div className="pt-condition">
+          <h3>
+            <CheckCheck size={17} />
+            Tiêu chí hoàn thành
+          </h3>
+          <p>{t.definitionOfDone}</p>
+        </div>
+        {before.length > 0 && (
+          <section>
+            <h3>
+              Việc cần xong trước{' '}
+              <small>
+                {before.length - waiting.length}/{before.length}
+              </small>
+            </h3>
+            {before.map((item) => (
+              <TaskReference key={item.id} item={item} lookup={lookup} open={open} />
+            ))}
+          </section>
+        )}
+        {!!(t.inputs.length + t.outputs.length) && (
+          <div className="pt-io-pair">
+            <IOList label="Đầu vào" items={t.inputs} />
+            <IOList label="Đầu ra" items={t.outputs} />
+          </div>
+        )}
+        {after.length > 0 && (
+          <section>
+            <h3>
+              Công việc tiếp theo <small>{after.length}</small>
+            </h3>
+            {after.map((item) => (
+              <TaskReference key={item.id} item={item} lookup={lookup} open={open} />
+            ))}
+          </section>
+        )}
+      </div>
+      <footer className="pt-sheet-foot">
+        {message && (
+          <p role="alert" className="form-error">
+            {message}
+            {retry && (
+              <>
+                {' '}
+                <button type="button" disabled={pending} className="pt-link" onClick={retry}>
+                  Thử lưu lại
+                </button>
+              </>
+            )}
+          </p>
+        )}
+        {obstacle && (!pending || !t.subtasks) && <p className="pt-blocking">{obstacle}</p>}
+        <div className="pt-sheet-tools">
+          {progress !== null && (
+            <span className="pt-parts-hint" role="status" data-done={done}>
+              {pending ? 'Đang lưu…' : done ? 'Đã xong mọi phần' : progress + '% hoàn thành'}
+              <span className="pt-rollup" aria-hidden="true">
+                <i style={{ width: progress + '%' }} />
+              </span>
+            </span>
+          )}
+          {waiting.length > 0 ? (
+            <button className="pt-quiet" type="button" onClick={() => open(waiting[0])}>
+              <CornerDownRight size={15} />
+              Xem việc cần làm
+            </button>
+          ) : (
+            !t.subtasks &&
+            !done &&
+            !restriction && (
+              <button
+                className="pt-quiet"
+                type="button"
+                disabled={!!obstacle}
+                onClick={() => status(t.status === 'todo' ? 'in_progress' : 'todo')}
+              >
+                {t.status === 'todo' ? (
+                  <>
+                    <Play size={14} />
+                    Bắt đầu
+                  </>
+                ) : (
+                  <>
+                    <Pause size={14} />
+                    Tạm dừng
+                  </>
+                )}
+              </button>
+            )
+          )}
+          {t.subtasks ? (
+            <button
+              type="button"
+              className="pt-quiet pt-close-detail"
+              disabled={pending}
+              onClick={close}
+            >
+              Đóng chi tiết
+            </button>
+          ) : (
+            <button
+              className="primary-action"
+              disabled={!!obstacle || pending}
+              type="button"
+              onClick={() => status(done ? 'todo' : 'done')}
+            >
+              {done ? (
+                <>
+                  <RotateCcw size={15} />
+                  Mở lại
+                </>
+              ) : (
+                <>
+                  <Check size={16} />
+                  Đánh dấu xong
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </footer>
+    </BoardDialog>
+  )
+}

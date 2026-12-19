@@ -1,0 +1,52 @@
+.pg-art,
+.pg-art > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+main.app-shell .topbar .brand-lockup.pg-lockup {
+  --head-size: 31px;
+  gap: calc(var(--head-size) * 0.16);
+  min-height: 38px;
+  border-radius: 8px;
+}
+.pg-lockup .pg-badge {
+  width: var(--head-size);
+  flex: none;
+}
+.pg-lockup strong {
+  width: calc(var(--head-size) * 3.63);
+  position: relative;
+  top: calc(var(--head-size) * 0.075);
+  flex: none;
+}
+.pg-lockup:focus-visible {
+  outline: 2px solid var(--pt-ink);
+  outline-offset: 3px;
+}
+.pg-lockup :is(.pg-name, .pg-head > path:first-child) {
+  transition: fill 0.15s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pg-lockup:hover .pg-name g {
+    fill: var(--pt-ink);
+  }
+  .pg-lockup:hover .pg-badge {
+    filter: brightness(1.12);
+  }
+}
+@media (max-width: 374px) {
+  main.app-shell .topbar .brand-lockup.pg-lockup {
+    --head-size: 27px;
+    min-width: 32px;
+  }
+}
+
+.cat-sticker {
+  display: block;
+  flex: none;
+  pointer-events: none;
+  user-select: none;
+  aspect-ratio: 1;
+}

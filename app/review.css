@@ -1,0 +1,303 @@
+.pt-check-review {
+  border-radius: var(--surface-radius);
+  background: var(--surface-raised);
+  border: 1px solid var(--pt-line);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.pt-review-detail.review-notes {
+  margin: 0;
+}
+.pt-review-detail + .pt-review-detail {
+  border-top: 1px solid var(--pt-hair);
+}
+.pt-review-detail > summary,
+.pt-reference-link,
+.pt-review-stat,
+.pt-review-bar,
+.pt-save-place,
+.pt-evidence .evidence-links {
+  display: flex;
+  gap: 9px;
+  min-width: 0;
+  align-items: center;
+}
+.pt-review-detail > summary {
+  padding: 12px 17px;
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  letter-spacing: -0.012em;
+  font-weight: var(--pt-weight);
+  line-height: 1.45;
+}
+.pt-review-detail > summary::-webkit-details-marker {
+  display: none;
+}
+.pt-review-detail > summary > svg:last-child {
+  margin-left: auto;
+}
+.pt-review-detail[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.pt-review-detail > summary small {
+  color: var(--pt-muted);
+  font-size: var(--pt-small);
+  font-weight: 500;
+  border-left: 1px solid var(--pt-line);
+  padding-left: 10px;
+  margin-left: 5px;
+}
+.pt-review-detail > ul,
+.pt-review-detail > .pt-hint {
+  margin: 4px 18px 16px;
+}
+.pt-evidence {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.46fr) minmax(0, 1fr);
+  gap: 26px;
+  border-top: 1px solid var(--pt-hair);
+  padding: 19px;
+}
+.pt-review-constraints {
+  margin-top: 15px;
+}
+.pt-review-constraints p {
+  white-space: pre-line;
+  line-height: 1.6;
+  color: var(--pt-muted);
+  margin-top: 6px;
+}
+.pt-evidence .criterion-list {
+  margin: 0;
+  display: grid;
+  gap: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pt-evidence .criterion-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14px;
+  text-wrap: pretty;
+  line-height: 1.5;
+}
+.pt-evidence .criterion-list li > span {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  background: var(--pt-track);
+  border-radius: var(--control-radius);
+}
+.pt-evidence .criterion-list li + li {
+  border-top: 1px solid var(--pt-hair);
+  margin-top: 12px;
+  padding-top: 14px;
+}
+.pt-evidence .evidence-links {
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin-top: 6px;
+}
+.pt-reference-link {
+  font-size: 13px;
+  line-height: 1.45;
+  gap: 5px;
+  color: var(--pt-ink);
+  border-bottom: 1px solid var(--pt-line);
+  min-height: 32px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
+}
+.pt-check-review > .issues {
+  padding: 14px 19px;
+  margin: 0;
+}
+.pt-review-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  box-shadow:
+    0 5px 36px #00000010,
+    var(--shadow-panel);
+  gap: 16px;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border: 1px solid var(--pt-line);
+  border-radius: var(--surface-radius);
+  background: var(--pt-paper);
+}
+.pt-review-stat {
+  gap: 12px;
+  padding-inline: 4px;
+}
+.pt-review-stat > div {
+  display: grid;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.pt-review-stat strong {
+  font-weight: var(--pt-weight);
+  letter-spacing: var(--pt-title);
+}
+.pt-review-stat span {
+  font-size: var(--pt-small);
+  color: var(--pt-muted);
+}
+.pt-save-place {
+  margin-left: auto;
+  font-size: 13px;
+}
+.pt-save-place select {
+  color: var(--text-primary);
+  min-height: 40px;
+  max-width: 220px;
+  border-radius: var(--control-radius);
+  background: var(--surface-raised);
+  padding: 6px 11px;
+  border: 1px solid var(--pt-line);
+}
+.pt-review-bar > .pt-actions {
+  flex: none;
+}
+:root:has(main[data-stage='review']) {
+  scroll-padding-bottom: 128px;
+}
+main[data-stage='review'] .pt-project-head .pt-add {
+  background: var(--surface-raised);
+  border-color: var(--pt-line);
+  color: var(--text-primary);
+}
+@media (max-width: 990px) {
+  .pt-save-place > span,
+  .pt-save-place > svg {
+    display: none;
+  }
+  .pt-review-bar {
+    gap: 9px;
+  }
+  .pt-review-stat > svg {
+    display: none;
+  }
+  .pt-review-bar > .pt-actions svg {
+    display: none;
+  }
+  .pt-evidence {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .pt-review-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+    bottom: 6px;
+    padding: 11px;
+  }
+  .pt-review-stat {
+    padding: 0;
+  }
+  .pt-review-stat > div {
+    font-size: 14px;
+  }
+  .pt-review-stat span {
+    font-size: 11px;
+  }
+  .pt-review-bar .pt-actions {
+    flex: 1 0 100%;
+    gap: 8px;
+  }
+  :root[data-theme] .pt-review-bar .pt-actions button {
+    min-height: 42px;
+    flex: auto;
+    padding-inline: 9px;
+  }
+  .pt-review-detail summary {
+    font-size: 13px;
+    min-height: 46px;
+    padding: 10px 13px;
+  }
+  .pt-review-detail summary small {
+    display: none;
+  }
+  .pt-evidence {
+    padding: 14px;
+  }
+  .pt-reference-link {
+    min-height: 37px;
+  }
+  .pt-save-place select {
+    max-width: 160px;
+    min-height: 40px;
+    font-size: 13px !important;
+    padding: 5px;
+  }
+  .pt-review-bar:has(.pt-save-place) .pt-review-stat > div > span {
+    display: none;
+  }
+  .pt-review-bar:has(.pt-save-place) .pt-review-stat {
+    flex: 1;
+  }
+  .pt-review-bar:has(.pt-save-place) .pt-review-stat strong {
+    font-size: 12px;
+  }
+  .pt-review-bar:not(:has(.pt-save-place)) .pt-review-stat,
+  .pt-review-bar:not(:has(.pt-save-place)) .pt-review-stat > div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  :root:has(main[data-stage='review']) {
+    scroll-padding-bottom: 152px;
+  }
+}
+@media (max-width: 380px) {
+  .pt-review-bar:not(:has(.pt-save-place)) .pt-review-stat span {
+    display: none;
+  }
+  .pt-review-bar .pt-actions button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 490px) {
+  .pt-review-bar {
+    position: relative;
+    bottom: 0;
+  }
+}
+
+.pt-review-bar:has(.pt-review-issue) {
+  flex-wrap: wrap;
+}
+.pt-review-bar .pt-review-issue {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 9px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pt-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid var(--pt-line);
+  padding: 10px 0;
+  font-size: 14px;
+}
+.pt-version > span {
+  flex: 1 1 220px;
+}
+.pt-version button {
+  margin-left: auto;
+}

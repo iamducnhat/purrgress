@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0",
+  "project": {
+    "name": "Reading notes",
+    "objective": "Prepare a short set of notes on a technical book.",
+    "successCriteria": ["The notes cover the main ideas and include an example."],
+    "language": "en",
+    "timeZone": "UTC",
+    "startDate": "2027-03-01",
+    "endDate": "2027-03-07",
+    "cadence": "week"
+  },
+  "periods": [
+    {"id": "week-one", "label": "Week 1", "startDate": "2027-03-01", "endDate": "2027-03-07"}
+  ],
+  "people": [],
+  "goals": [
+    {"id": "notes", "name": "Notes", "successCriteria": "A concise set of notes is ready to review."}
+  ],
+  "milestones": [],
+  "tasks": [
+    {
+      "id": "read-chapter", "title": "Read the chapter", "description": "Identify the main concepts.",
+      "periodId": "week-one", "goalId": "notes", "priority": "P1", "status": "todo",
+      "assigneeIds": [], "dependsOn": [], "inputs": [], "outputs": [],
+      "definitionOfDone": "The key concepts are listed.", "dueDate": null, "effortMinutes": null
+    },
+    {
+      "id": "write-notes", "title": "Write notes", "description": "Summarize the concepts with an example.",
+      "periodId": "week-one", "goalId": "notes", "priority": "P1", "status": "todo",
+      "assigneeIds": [], "dependsOn": ["read-chapter"], "inputs": [], "outputs": [],
+      "definitionOfDone": "The summary includes an example.", "dueDate": "2027-03-07", "effortMinutes": 60
+    }
+  ]
+}

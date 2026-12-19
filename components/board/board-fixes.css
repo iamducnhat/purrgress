@@ -1,0 +1,146 @@
+/* Add after the original theme stylesheet. */
+.tracker-board {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.tracker-board .board-project-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.tracker-board .board-project-head h1 {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(26px, 4vw, 48px);
+  line-height: 1.08;
+}
+.tracker-board .board-project-head p {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.tracker-board .workspace-grid,
+.tracker-board .task-panel,
+.tracker-board .task-content,
+.tracker-board .metric-card,
+.tracker-board .sidebar {
+  min-width: 0;
+}
+.tracker-board .task-name,
+.tracker-board .task-io-item,
+.tracker-board .dep-label,
+.board-dialog-panel {
+  overflow-wrap: anywhere;
+}
+.tracker-board .board-card-open {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.tracker-board .wk-btns {
+  grid-template-columns: repeat(auto-fit, minmax(min(82px, 100%), 1fr));
+}
+.tracker-board .wk-btn,
+.tracker-board .gtab {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tracker-board .avatar-circle,
+.tracker-board .member-chip {
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+.tracker-board .task-card.disabled-deps {
+  opacity: 1;
+}
+.tracker-board .task-card.disabled-deps .task-name {
+  color: var(--text-secondary);
+}
+.tracker-board .board-notice {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+}
+.board-dialog-panel {
+  max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain;
+}
+.board-dialog-panel .board-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.board-dialog-panel .board-fieldset {
+  min-width: 0;
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: var(--control-radius);
+}
+.board-dialog-panel .board-check-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.board-dialog-panel .board-dependencies {
+  max-height: 210px;
+  overflow: auto;
+}
+.board-dialog-panel .board-io-edit {
+  display: grid;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+.board-dialog-panel .board-link {
+  text-align: left;
+  white-space: normal;
+}
+.tracker-board :focus-visible,
+.board-dialog-panel :focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+:root[data-theme='white-pearl'] .board-dialog-panel {
+  background-color: #eeeaff;
+}
+@media (max-width: 720px) {
+  .tracker-board {
+    gap: 12px;
+  }
+  .tracker-board .board-project-head {
+    flex-wrap: wrap;
+  }
+  .tracker-board .metric-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tracker-board .metric-card {
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
+  .tracker-board .metric-card strong {
+    font-size: clamp(15px, 4vw, 24px);
+  }
+  .tracker-board .task-panel-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tracker-board .task-panel-tools .task-admin-button {
+    justify-self: stretch;
+  }
+  .board-dialog-panel .board-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tracker-board *,
+  .board-dialog-panel * {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+  }
+}

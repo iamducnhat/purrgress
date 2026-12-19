@@ -1,0 +1,219 @@
+/* The same filters keep their order, accessible names and keyboard focus. */
+.pt-fold,
+.pt-rail-foot,
+.pt-load-icon {
+  display: none;
+}
+@media (min-width: 930px) {
+  .pt-sidebar {
+    display: flex;
+    flex-direction: column;
+    --normal-ring: 58px;
+    padding-bottom: 10px;
+  }
+  .pt-rail-foot {
+    display: flex;
+    margin-top: auto;
+    padding-top: 16px;
+  }
+  .pt-fold {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 38px;
+    border-radius: var(--control-radius);
+    padding: 8px 10px;
+    font-size: var(--pt-small);
+    font-weight: 580;
+    color: var(--pt-muted);
+  }
+  .pt-fold:focus-visible {
+    background: var(--pt-hover);
+    color: var(--text-primary);
+  }
+  .pt-rail-foot::before {
+    content: none;
+  }
+  .tracker-board .pt-desk:has(> .pt-sidebar[data-folded='true']) {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .pt-sidebar[data-folded='true'] {
+    padding-inline: 10px;
+  }
+  .pt-sidebar[data-folded='true'] .pt-totals {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    margin: 0;
+    padding-block: 10px;
+  }
+  .pt-sidebar[data-folded='true'] .pt-totals p {
+    margin: 0;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .pt-sidebar[data-folded='true'] .pt-totals strong {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .pt-sidebar[data-folded='true'] .pt-totals p[data-digits='7'] {
+    font-size: 10px;
+  }
+  .pt-sidebar[data-folded='true'] .pt-totals p:is([data-digits='8'], [data-digits='9']) {
+    font-size: 9px;
+    letter-spacing: -0.055em;
+  }
+  .pt-sidebar[data-folded='true'] .pt-dial {
+    width: calc(var(--normal-ring) * 0.6);
+  }
+  .pt-sidebar[data-folded='true'] .pt-dial strong {
+    display: flex;
+    font-size: 10.5px;
+    gap: 0;
+    letter-spacing: -0.04em;
+  }
+  .pt-sidebar[data-folded='true'] .pt-dial[aria-valuenow='100'] strong {
+    font-size: 9.5px;
+  }
+  .pt-sidebar[data-folded='true']
+    :is(
+      .pt-totals h2,
+      .pt-totals p > span,
+      .pt-filter-item > span:nth-child(2),
+      .pt-filter-item small,
+      .pt-load-link span
+    ) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 0;
+    margin: 0;
+  }
+  .pt-sidebar .pt-load-link {
+    min-height: 36px;
+    padding-block: 6px;
+  }
+  .pt-sidebar[data-folded='true'] :is(.pt-filter-item, .pt-load-link, .pt-totals) {
+    height: var(--expanded-height, auto);
+  }
+  .pt-sidebar[data-folded='true'] .pt-filters h3 {
+    width: calc(100% - 14px);
+    min-width: 0;
+    visibility: hidden;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .pt-sidebar[data-folded='true'] .pt-filter-item {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    padding: 6px 0;
+    position: relative;
+  }
+  .pt-sidebar[data-folded='true'] .pt-filter-item[aria-pressed='true'] {
+    color: var(--pt-ink);
+    box-shadow: inset 0 0 0 1px var(--pt-line);
+  }
+  .pt-sidebar[data-folded='true'] .pt-load-icon {
+    display: block;
+  }
+  .pt-sidebar[data-folded='true'] :is(.pt-load-link, .pt-fold) {
+    display: flex;
+    position: relative;
+    justify-content: center;
+    align-items: center;
+    min-height: 36px;
+    padding: 0;
+    width: 100%;
+  }
+  .pt-sidebar[data-folded='true'] .pt-fold {
+    min-height: 38px;
+  }
+}
+@media (min-width: 930px) and (max-width: 1180px) {
+  .pt-sidebar {
+    --normal-ring: 49px;
+  }
+  .tracker-board .pt-desk:has(> .pt-sidebar[data-folded='true']) {
+    grid-template-columns: 66px minmax(0, 1fr);
+  }
+  .pt-sidebar[data-folded='true'] .pt-dial strong {
+    font-size: 9.5px;
+  }
+  .pt-sidebar[data-folded='true'] .pt-dial[aria-valuenow='100'] strong {
+    font-size: 8.5px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 930px) {
+  .tracker-board .pt-desk {
+    transition: grid-template-columns 0.19s ease;
+  }
+  .pt-sidebar .pt-dial {
+    transition: width 0.19s ease;
+  }
+}
+
+/* A long backlog must never bury the last control thousands of pixels down the page. */
+.pt-rail-body {
+  display: contents;
+}
+@media (min-width: 930px) {
+  .pt-rail-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .pt-rail-body .pt-totals,
+  .pt-rail-foot {
+    flex: none;
+  }
+}
+@media (min-width: 930px) and (min-height: 620px) {
+  .pt-rail-body {
+    --tray-bottom: 8px;
+    position: sticky;
+    top: 68px;
+    max-height: calc(100dvh - 74px - var(--tray-bottom));
+    min-height: 440px;
+  }
+  .app-shell[data-stage='review'] .pt-rail-body {
+    --tray-bottom: 96px;
+  }
+  .pt-rail-body .pt-filters,
+  .pt-rail-body .pt-filters section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .pt-rail-body .pt-filters h3,
+  .pt-rail-body .pt-load-link {
+    flex: none;
+  }
+  .pt-rail-body .pt-filter-rows {
+    min-height: 52px;
+  }
+  .pt-rail-foot {
+    position: sticky;
+    bottom: var(--tray-bottom);
+    padding-top: 5px;
+    pointer-events: none;
+  }
+  .pt-fold {
+    pointer-events: auto;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .pt-desk:has(.pt-task:nth-of-type(6), .pt-expanded) .pt-fold {
+    background: color-mix(in srgb, var(--pt-paper) 85%, transparent);
+    border: 1px solid var(--pt-hair);
+  }
+}
