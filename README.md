@@ -33,7 +33,9 @@ Want to skip to the ending? [Tick the last task](https://iamducnhat.github.io/pu
 
 ## Bring a plan from a chat
 
-1. Choose **Import JSON** and **Copy AI prompt**. Paste the prompt into your usual AI chat, add your brief and answer any questions.
+Share the [planning instructions](https://iamducnhat.github.io/purrgress/plan.en.txt) with your AI chat. If it can’t open links, attach the text file or paste its contents. The public link contains an example. Your own boards stay in your browser.
+
+1. Describe your project and answer any questions. You can also get the same instructions from **Import JSON** → **Copy AI prompt**.
 2. Drop the JSON file into Purrgress or paste the reply. Check the dates, assignments and dependencies. If the file has errors, **Copy repair instructions** gives you a short list to take back to the same chat.
 3. Open **Project preview**. Edit the tasks until the plan looks right, then choose **Create project**.
 

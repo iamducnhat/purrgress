@@ -4,6 +4,8 @@ import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises'
 import { resolve, basename } from 'node:path'
 import postcss from 'postcss'
 import tailwind from '@tailwindcss/postcss'
+import { publicGuide, summary, guideText } from './public-guide.mjs'
+import { LANGUAGES } from '../lib/languages.ts'
 import { THEMES } from '../lib/themes.ts'
 import { themeBootScript } from '../lib/theme-settings.ts'
 
@@ -54,6 +56,7 @@ for (const [file, item] of files) {
 // and untracked developer notes out of the stylesheet.
 const paths = [...(await read('app/layout.tsx')).matchAll(/^import ['"](.+?\.css)['"]/gm)]
 const sheets = await Promise.all(paths.map(([, file]) => read(resolve('app', file))))
+sheets.push(await read('web/public-guide.css'))
 const styles = sheets.join('\n').replaceAll('url(/fonts/', 'url(./fonts/').replace(
   '@import "tailwindcss";',
   '@import "tailwindcss" source(none);\n@source "../components";\n@source "./*.tsx";',
@@ -91,6 +94,18 @@ const notices = await Promise.all(['react', 'react-dom', 'scheduler', 'lucide-re
   async (name) => name + '\n\n' + (await read('node_modules/' + name + '/LICENSE')).trim()
 ))
 await emit('NOTICE.txt', ['Purrgress • see LICENSE.txt', 'Font licenses are in fonts/licenses/', 'The six cat portraits were generated for Purrgress with OpenAI ImageGen. Prompts and font sources are in the source package (THIRD_PARTY.md).', ...notices].join('\n\n---\n\n'))
+// Publish only the empty planning templates and synthetic public examples.
+const example = await read('contracts/examples/solo.json')
+for (const lang of LANGUAGES) {
+  const suffix = lang === 'vi' ? '' : '.' + lang
+  await emit('plan.' + lang + '.txt', await read('docs/ai/EXTERNAL-PROMPT' + suffix + '.txt'))
+}
+for (const schema of ['project-plan.v1.schema.json', 'project-plan.v1.1.schema.json']) {
+  await cp('contracts/' + schema, output + '/' + schema)
+}
+await cp('contracts/examples/tracking.json', output + '/tracking.json')
+await emit('llms.txt', guideText(example))
+
 function page(title, script, guide = false) {
   return [
     '<!doctype html>',
@@ -101,14 +116,16 @@ function page(title, script, guide = false) {
     '  <meta name="referrer" content="no-referrer">',
     '  <meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; worker-src \'self\' blob:; connect-src \'self\' blob:; base-uri \'none\'; object-src \'none\'; form-action \'none\'">',
     '  <title>' + title + '</title>',
-    '  <meta name="description" content="Plan projects and track tasks on your own or with a small team.">',
+    '  <meta name="description" content="' + summary + '">',
     '  <link rel="icon" href="./icon.svg" type="image/svg+xml">',
     guide ? '' : '  <script src="./' + boot + '"></script>',
     '  <link rel="stylesheet" href="./' + sheet + '">',
     guide ? '  <link rel="stylesheet" href="./' + basename(tourAssets.cssBundle) + '">' : '',
     '  <script type="module" src="./' + script + '"></script>',
     '</head>',
-    '<body><div id="purrgress"></div><noscript>Enable JavaScript to open Purrgress.</noscript></body>',
+    '<body><div id="purrgress">',
+    publicGuide(guide, example),
+    '</div></body>',
     '</html>',
     '',
   ].join('\n')

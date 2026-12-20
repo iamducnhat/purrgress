@@ -15,7 +15,6 @@ import { validateProjectPlan } from '@/lib/plan-validation'
 import { advance, metrics, replaceTask } from '@/lib/subtasks'
 import { colorScheme, dualCoat, isAppearance, THEMES, type Appearance, type ThemeId } from '@/lib/themes'
 import { copy, priorities, roadmapPlan } from './tour/data'
-import { prompts } from './prompts'
 import './tour.css'
 
 const query = new URLSearchParams(location.search)
@@ -254,7 +253,7 @@ function Tour() {
           ))}
         </div>
       </section>
-      <section className="tour-group">
+      <section className="tour-group" id="planning">
         <h2>{t.start}</h2>
         <div className="tour-rows">
           <a href={home + '#brief'}>
@@ -262,11 +261,11 @@ function Tour() {
             <span>{t.brief}</span>
             <ArrowUpRight size={17} />
           </a>
-          <button onClick={() => download(prompts[tr.language], 'purrgress-' + tr.language + '.txt')}>
+          <a href={'./plan.' + tr.language + '.txt'} download={'purrgress-' + tr.language + '.txt'}>
             <strong>{t.ai}</strong>
             <span>{t.aiText}</span>
             <Download size={17} />
-          </button>
+          </a>
           <a href={home + '#import'}>
             <strong>{tr('Nhập JSON')}</strong>
             <span>{t.json}</span>

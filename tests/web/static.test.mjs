@@ -39,7 +39,7 @@ test('public package excludes private configuration, API calls, service client a
   assert.match(html, /Content-Security-Policy/)
   assert.match(html, /no-referrer/)
   assert.match(html, /<html lang="en"/)
-  assert.match(html, /<noscript>Enable JavaScript to open Purrgress\.<\/noscript>/)
+  assert.match(html, /<noscript><p>Enable JavaScript to edit a board\./)
   assert.ok(read('NOTICE.txt').includes('lucide-react'))
   assert.ok(read('LICENSE.txt').includes('Nguyen Duc Nhat'))
   assert.deepEqual(readFileSync('out/pdf.worker.min.mjs'), readFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs'))
@@ -54,7 +54,8 @@ test('the tour has a separate entry point and relative assets under any site pre
   assert.match(tour, /no-referrer/)
   const script = source => source.match(/<script type="module" src="([^"]+)"/)[1]
   assert.notEqual(script(tour), script(html))
-  assert.doesNotMatch(html,/tour\.html|invitation\.jpg|notifications\.jpg/)
+  assert.match(html, /href="\.\/tour\.html"/)
+  assert.doesNotMatch(html, /invitation\.jpg|notifications\.jpg/)
   const refs = [...tour.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
   assert.equal(refs.filter(path => path.endsWith('.css')).length, 2)
   for (const ref of refs) {
@@ -64,5 +65,47 @@ test('the tour has a separate entry point and relative assets under any site pre
   for (const name of ['invitation.jpg','notifications.jpg']) {
     assert.ok(read(script(tour)).includes('./'+name))
     assert.deepEqual(readFileSync('out/'+name),readFileSync('docs/assets/'+name))
+  }
+})
+
+test('public HTML explains the app, storage and plan format without running JavaScript', () => {
+  for (const page of [html, read('tour.html')]) {
+    const body = page.split('<body>')[1].split('</body>')[0]
+    assert.match(body, /<main class="public-guide">/)
+    assert.match(body, /<h1>Purrgress/)
+    assert.match(body, /open-source project tracker/)
+    assert.match(body, /Sharing the app link does not share your board/)
+    assert.match(body, /Import JSON/)
+    assert.match(body, /schemaVersion "1\.0".*"1\.1"/)
+    assert.match(body, /href="\.\/llms\.txt"/)
+    assert.deepEqual(JSON.parse(body.match(/<pre><code>([\s\S]+?)<\/code>/)[1]),
+      JSON.parse(readFileSync('contracts/examples/solo.json', 'utf8')))
+    assert.doesNotMatch(body, /<script|<form|localStorage|sessionStorage|sb_publishable_|\/Users\//)
+  }
+  const tour = read('tour.html')
+  assert.match(tour, /id="roadmap"/)
+  assert.match(tour, /Undo a deletion/)
+  assert.match(tour, /Today across projects/)
+  assert.match(tour, /On your own server/)
+})
+
+test('every direct planning link contains the matching public prompt, schema or example', () => {
+  const index = read('llms.txt')
+  const links = [
+    ...html.matchAll(/href="\.\/plan\.([a-zA-Z-]+)\.txt"/g),
+  ].map((match) => match[1])
+  assert.deepEqual(links, ['en', 'vi', 'ja', 'ko', 'zh-Hans', 'fr', 'es', 'pt'])
+  for (const lang of links) {
+    const file = 'plan.' + lang + '.txt'
+    const source = 'docs/ai/EXTERNAL-PROMPT' + (lang === 'vi' ? '' : '.' + lang) + '.txt'
+    assert.equal(read(file), readFileSync(source, 'utf8'))
+    assert.ok(index.includes('/' + file + ')'))
+    assert.ok(read('tour.html').includes('href="./' + file + '"'))
+  }
+  for (const file of ['project-plan.v1.schema.json', 'project-plan.v1.1.schema.json', 'tracking.json']) {
+    const source = file === 'tracking.json' ? 'contracts/examples/' + file : 'contracts/' + file
+    assert.equal(read(file), readFileSync(source, 'utf8'))
+    assert.ok(index.includes('/' + file + ')'))
+    assert.ok(html.includes('href="./' + file + '"'))
   }
 })

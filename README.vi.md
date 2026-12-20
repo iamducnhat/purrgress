@@ -33,7 +33,9 @@ Muốn xem đoạn kết luôn thì [tích việc cuối cùng](https://iamducnh
 
 ## Nhập kế hoạch từ AI
 
-1. Chọn **Nhập JSON**, rồi bấm **Chép hướng dẫn cho AI**. Dán vào cuộc trò chuyện với AI bạn đang dùng, mô tả dự án và trả lời những câu hỏi còn thiếu.
+Gửi [hướng dẫn lập kế hoạch](https://iamducnhat.github.io/purrgress/plan.vi.txt) cho AI. Nếu AI không mở được đường dẫn, hãy đính kèm tệp hoặc dán nội dung vào khung chat. Đường dẫn chỉ chứa hướng dẫn và ví dụ. Dự án của bạn vẫn nằm trong trình duyệt.
+
+1. Mô tả dự án và trả lời những câu hỏi còn thiếu. Bạn cũng có thể lấy hướng dẫn trên trong mục **Nhập JSON** → **Chép hướng dẫn cho AI**.
 2. Thả tệp JSON vào Purrgress hoặc dán câu trả lời. Kiểm tra lịch, người phụ trách và những việc cần làm trước. Nếu tệp có lỗi, bấm **Chép yêu cầu sửa** rồi gửi lại cho AI trong cuộc trò chuyện cũ.
 3. Bấm **Xem trước dự án**. Chỉnh từng việc ngay trên bảng, rồi bấm **Tạo dự án** khi đã ưng ý.
 
