@@ -53,6 +53,9 @@ function taskNotice(key: Message, { id, title }: PlanTask, count?: number) {
   return { key, id, title, count }
 }
 
+// Direct links to specific views of the sample never alter saved board settings.
+export type DemoView = 'map' | 'io' | 'workload' | 'milestone' | 'details'
+
 export default function PlanBoard({
   ref,
   plan,
@@ -65,7 +68,9 @@ export default function PlanBoard({
   pending,
   initialTaskId,
   initialPeriodId,
+  initialView,
 }: {
+  initialView?: DemoView
   ref?: Ref<ReviewBoard>
   initialPeriodId?: string
   initialTaskId?: string
@@ -109,7 +114,7 @@ export default function PlanBoard({
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [editingProject, setEditingProject] = useState(false)
   const [trail, setTrail] = useState<string[]>([])
-  const [showInfo, setShowInfo] = useState(false)
+  const [showInfo, setShowInfo] = useState(initialView === 'details')
   const [shown, setShown] = useState(60)
   const [message, setMessage] = useState('')
   const [failedPart, setFailedPart] = useState<{
@@ -120,8 +125,10 @@ export default function PlanBoard({
   const [goalId, setGoalId] = useState('')
   const [memberId, setMemberId] = useState<string | null>(null)
   const [status, setStatus] = useState<StatusFilter>('all')
-  const [mode, setMode] = useState<'list' | 'io' | 'map'>('list')
-  const [showLoad, setShowLoad] = useState(false)
+  const [mode, setMode] = useState<'list' | 'io' | 'map'>(
+    initialView === 'io' || initialView === 'map' ? initialView : 'list',
+  )
+  const [showLoad, setShowLoad] = useState(initialView === 'workload')
   const [unlockedId, setUnlockedId] = useState('')
   const [allMilestones, setAllMilestones] = useState(false)
   const today = todayInZone(plan.project.timeZone)
@@ -129,7 +136,9 @@ export default function PlanBoard({
   const [dialog, setDialog] = useState<DialogState>(
     firstTask ? { kind: 'detail', id: firstTask.id } : null,
   )
-  const [milestoneId, setMilestoneId] = useState<string | null>(null)
+  const [milestoneId, setMilestoneId] = useState<string | null>(
+    initialView === 'milestone' ? (plan.milestones[0]?.id ?? null) : null,
+  )
   const [notice, setNotice] = useState<string | ReturnType<typeof taskNotice>>('')
   const [deleteError, setDeleteError] = useState('')
   const entire = periodId === '' && plan.periods.length > 1

@@ -10,6 +10,7 @@ const types = {
   '.css': 'text/css; charset=utf-8',
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
   '.txt': 'text/plain; charset=utf-8',
 }
 const root = resolve('out')

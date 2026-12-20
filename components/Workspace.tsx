@@ -69,7 +69,7 @@ import Library from './Library'
 import Home from './Home'
 import ThemePicker from './ThemePicker'
 import BoardDialog from './board/BoardDialog'
-import PlanBoard, { type ReviewBoard } from './board/PlanBoard'
+import PlanBoard, { type DemoView, type ReviewBoard } from './board/PlanBoard'
 import Onboarding from './setup/Onboarding'
 import { fetchProposal } from './setup/Agent'
 import ImportPlan from './setup/ImportPlan'
@@ -128,6 +128,7 @@ function Editor({ prompts }: PromptProps) {
   const [generation, setGeneration] = useState(0)
   const [initialPeriod, setInitialPeriod] = useState<string>()
   const [initialTask, setInitialTask] = useState<string>()
+  const [demoView, setDemoView] = useState<DemoView>()
   const [restart, setRestart] = useState<{ kind: 'brief' | 'import'; file?: ImportSource } | null>(null)
   const [incomingFile, setIncomingFile] = useState<string>()
   const [example, setDemo] = useState(SAMPLE_PLAN)
@@ -247,17 +248,28 @@ function Editor({ prompts }: PromptProps) {
         if (isThemeId(coat)) setDemoTheme(coat)
         const requestedMode = url.searchParams.get('mode')
         if (isAppearance(requestedMode)) setDemoMode(requestedMode)
-        if (url.searchParams.get('show') === 'finish') {
+        const show = url.searchParams.get('show')
+        if (
+          show === 'map' ||
+          show === 'io' ||
+          show === 'workload' ||
+          show === 'milestone' ||
+          show === 'details'
+        ) {
+          setDemoView(show)
+          if (show === 'map' || show === 'io') setInitialPeriod('')
+        }
+        if (show === 'finish') {
           setDemo(sample(SAMPLE_PLAN, 'project'))
           setInitialPeriod(targetPeriod(SAMPLE_PLAN, 'project'))
-        }
-        if (url.searchParams.get('show') === 'progress') {
-          const example = progressExample()
-          if (example) {
-            setDemo(example.plan)
-            setInitialTask(example.taskId)
+        } else if (show === 'progress' || url.searchParams.has('paper')) {
+          const paper = progressExample(url.searchParams.get('paper'))
+          if (paper) {
+            setDemo(paper.plan)
+            if (show === 'progress') setInitialTask(paper.taskId)
           }
         }
+        url.searchParams.delete('paper')
         url.searchParams.delete('theme')
         url.searchParams.delete('mode')
         url.searchParams.delete('show')
@@ -436,6 +448,7 @@ function Editor({ prompts }: PromptProps) {
     setAccountPanel(null)
     setInitialPeriod(undefined)
     setInitialTask(undefined)
+    setDemoView(undefined)
     if (stage === 'cloud' && place.screen !== 'cloud') cloud.leave()
     if (stage === 'board') remember('')
     setActive(null)
@@ -508,6 +521,7 @@ function Editor({ prompts }: PromptProps) {
     setActive(null)
     setInitialTask(undefined)
     setInitialPeriod(undefined)
+    setDemoView(undefined)
     go('home')
   }
   function resume(entry: Entry, taskId?: string, periodId?: string) {
@@ -693,6 +707,7 @@ function Editor({ prompts }: PromptProps) {
     onCreate: (name = '') => start('brief', false, name),
     onImport: () => start('import'),
     onSample: (taskId?: string, periodId?: string) => {
+      setDemoView(undefined)
       setInitialPeriod(periodId)
       setInitialTask(taskId)
       go('demo')
@@ -1111,6 +1126,7 @@ function Editor({ prompts }: PromptProps) {
               <PlanBoard
                 ref={stage === 'review' ? reviewBoard : undefined}
                 key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
+                initialView={stage === 'demo' ? demoView : undefined}
                 initialPeriodId={stage === 'board' || stage === 'demo' ? initialPeriod : undefined}
                 initialTaskId={stage === 'board' || stage === 'demo' || remote ? initialTask : undefined}
                 role={remote?.archived ? 'viewer' : (remote?.role ?? 'owner')}
@@ -1188,6 +1204,14 @@ function Editor({ prompts }: PromptProps) {
               )
             ) : (
               tr('Trình duyệt này lưu dự án của bạn. Bạn có thể tải tệp JSON để sao lưu.')
+            )}
+            {process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && stage === 'home' && (
+              <a
+                className="pt-link"
+                href={'./tour.html?lang=' + tr.language + '&theme=' + theme + '&mode=' + mode}
+              >
+                {tr('Khám phá tính năng')}
+              </a>
             )}
           </footer>
         )}

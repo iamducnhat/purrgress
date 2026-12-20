@@ -21,6 +21,9 @@ The tests cover file parsing, schedules, workload, blockers, progress, editing, 
 ### Browser walkthrough
 
 - Opened the sample in all eight languages in Black Cat, Ginger, White Pearl, Russian Blue and both light and dark modes of Tabby and Calico. The board fit at 320, 390, 1024 and 1440 CSS pixels in all 256 combinations.
+- Checked the product tour and editable roadmap in the same eight languages and eight color settings at 320, 390, 768 and 1440 CSS pixels. Neither page scrolled sideways in those 512 layouts.
+- Tried the paper test, switched languages and reopened its JSON at 50%. The automated tests cover all 36 combinations of its two sliders and two checkboxes. Going back from the sample board kept the tour’s progress and theme.
+- Checked off one proposal in the sample roadmap. The download kept that change, and reloading the practice board returned it to six open tasks.
 - Checked the toolbar in all eight languages at 29 widths from 320 to 1440 CSS pixels. The controls stayed apart. After completing a task, switched languages while the notice was visible. The newly available task had the same title in the notice and the list.
 - Opened a Japanese project in French, saved it to a local test account and reloaded it in Portuguese. The project text stayed in Japanese.
 - Entered a brief, copied the external prompt, pasted invalid JSON with circular dependencies, jumped to the flagged field, then opened the corrected draft. Checked the mobile repair text with sample data.

@@ -7,17 +7,29 @@
 
 **Lập kế hoạch với AI bạn quen dùng, rồi làm từng việc theo nhịp của mình.**
 
-[Mở Purrgress](https://iamducnhat.github.io/purrgress/?lang=vi) · [Thử tích việc cuối](https://iamducnhat.github.io/purrgress/?lang=vi&theme=calico-cat&mode=dark&show=finish#demo) · [Tự chạy trên máy](./docs/HOSTING.md) · [English](./README.md)
+[Mở Purrgress](https://iamducnhat.github.io/purrgress/?lang=vi) · [Dùng thử](https://iamducnhat.github.io/purrgress/tour.html?lang=vi) · [Lộ trình](https://iamducnhat.github.io/purrgress/tour.html?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [English](./README.md)
 
-Bạn đã chọn được 18 tấm cho cuốn sách ảnh, còn chờ hai người đồng ý cho in. Trong lúc đợi, bạn có thể chọn giấy. Khi cả hai gật đầu, bạn chốt 12 tấm đưa vào sách.
+Bạn đã chọn được 18 tấm ảnh cho một cuốn sách. Linh còn chờ hai người đồng ý cho in. Trong lúc đó, [giúp Nam chọn giấy](https://iamducnhat.github.io/purrgress/tour.html?lang=vi) nhé. Khi cả hai gật đầu, nhóm có thể chốt 12 tấm đưa vào sách.
 
-Mở Purrgress là thấy việc nào làm được ngay, việc nào còn chờ ai và xong một việc thì làm tiếp được những gì. Thử mở cuốn sách mẫu, tích việc cuối rồi nhìn chú mèo ở góc trái nhé.
+Muốn xem đoạn kết luôn thì [tích việc cuối cùng](https://iamducnhat.github.io/purrgress/?lang=vi&theme=calico-cat&mode=dark&show=finish#demo) rồi nhìn chú mèo ở góc trái.
 
 <picture>
   <source media="(max-width: 540px)" srcset="./docs/assets/phone.jpg">
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/night.jpg">
   <img src="./docs/assets/day.jpg" alt="Bảng Hà Nội sau 10 giờ bằng tiếng Anh. Dự án làm sách kéo dài bốn tuần, có một việc đã xong và hai việc đang chờ người trong ảnh đồng ý cho in.">
 </picture>
+
+## Thử làm một cuốn sách ảnh
+
+| Bạn muốn biết gì? | Thử trên bảng mẫu |
+| --- | --- |
+| Hai loại giấy đã thử đến đâu? | [Kéo thanh tiến độ và tích từng ô](https://iamducnhat.github.io/purrgress/?lang=vi&theme=tabby-cat&mode=light&show=progress#demo) trong cùng một việc. |
+| Việc nào còn chờ Linh? | [Lần theo sơ đồ phụ thuộc](https://iamducnhat.github.io/purrgress/?lang=vi&theme=russian-blue&mode=dark&show=map#demo) từ việc xin phép in ảnh. |
+| Nam cần gì để dàn trang? | [Xem đầu vào và đầu ra](https://iamducnhat.github.io/purrgress/?lang=vi&theme=ginger-cat&mode=light&show=io#demo) của từng việc. |
+| Tuần này ai còn thời gian? | [So số giờ đã giao](https://iamducnhat.github.io/purrgress/?lang=vi&theme=white-pearl&mode=light&show=workload#demo) với số giờ mỗi người có. |
+| Nhóm đã có thể gửi ảnh đi in chưa? | [Mở mốc bàn giao đầu tiên](https://iamducnhat.github.io/purrgress/?lang=vi&theme=black-cat&mode=dark&show=milestone#demo) để xem còn thiếu gì. |
+
+[Thử cả sáu giao diện mèo](https://iamducnhat.github.io/purrgress/tour.html?lang=vi#cats) hoặc [xem tệp JSON của dự án](./contracts/examples/tracking.json). Tabby và Calico có thể tự đổi sáng tối theo thiết bị.
 
 ## Nhập kế hoạch từ AI
 
@@ -34,14 +46,6 @@ Bấm biểu tượng quả địa cầu trên thanh trên cùng để đổi ti
 Bạn cũng có thể lấy sẵn hướng dẫn ở đây.
 
 [English](./docs/ai/EXTERNAL-PROMPT.en.txt) · [Tiếng Việt](./docs/ai/EXTERNAL-PROMPT.txt) · [日本語](./docs/ai/EXTERNAL-PROMPT.ja.txt) · [한국어](./docs/ai/EXTERNAL-PROMPT.ko.txt) · [简体中文](./docs/ai/EXTERNAL-PROMPT.zh-Hans.txt) · [Français](./docs/ai/EXTERNAL-PROMPT.fr.txt) · [Español](./docs/ai/EXTERNAL-PROMPT.es.txt) · [Português](./docs/ai/EXTERNAL-PROMPT.pt.txt)
-
-## Mỗi việc có cách theo dõi riêng
-
-- **Duyệt bản in thử** thì chỉ cần một ô tích.
-- **Chỉnh màu ảnh** thì kéo thanh tiến độ đến tấm thứ 7 trong số 12 tấm.
-- **Hoàn thiện cuốn sách** thì vừa đếm số trang, vừa tích từng mục trong hai nhóm in ấn và giao sách.
-
-[Thử việc có cả thanh trượt lẫn ô tích](https://iamducnhat.github.io/purrgress/?lang=vi&theme=tabby-cat&show=progress#demo) hoặc xem [tệp JSON mẫu](./contracts/examples/tracking.json). Cùng một dự án có thể xem theo danh sách, bảng cột hoặc sơ đồ phụ thuộc. Có sáu giao diện mèo. Tabby và Calico có thể tự đổi sáng tối theo thiết bị.
 
 ## Giữ một bản sao
 
@@ -62,6 +66,30 @@ npm run preview:web
 Mở [Purrgress trên máy](http://127.0.0.1:4784/purrgress/). Thư mục `out/` chứa toàn bộ bản web tĩnh. Bạn có thể đưa thư mục này lên máy chủ web mà không cần tạo cơ sở dữ liệu.
 
 Muốn cả nhóm cùng sửa một bảng, xem [hướng dẫn Next.js và Supabase](./docs/HOSTING.md). Khi chạy máy chủ cục bộ, bạn còn có thể nhờ [agent qua MCP](./docs/ai/LOCAL.md) gửi một bản nháp về để duyệt.
+
+<details>
+<summary>Xem lời mời và thông báo trên bảng chung</summary>
+
+An mời Linh nhận vai trò biên tập. Linh bấm chuông để nhận lời. Khi Linh hoàn tất một việc, An cũng nhận được thông báo.
+
+<p>
+  <img src="./docs/assets/invitation.jpg" width="48%" alt="Lời mời Linh nhận vai trò biên tập, với quyền đóng góp cho cuốn sách.">
+  <img src="./docs/assets/notifications.jpg" width="48%" alt="An nhận hai thông báo sau khi Linh nhận vai trò và hoàn thành công việc.">
+</p>
+
+</details>
+
+## Lộ trình
+
+Đây là thứ tự đề xuất. Các tính năng này chưa có ngày phát hành.
+
+| Ưu tiên | Tính năng |
+| --- | --- |
+| Làm trước | Hoàn tác khi xóa việc · Việc hôm nay trên mọi dự án |
+| Tiếp theo | Mẫu dự án · Công việc lặp lại |
+| Đang cân nhắc | Xuất lịch (.ics) · Bình luận và nhắc tên trên bảng chung |
+
+[Xem chi tiết](https://iamducnhat.github.io/purrgress/tour.html?lang=vi#roadmap) · [Mở lộ trình thành dự án mẫu](https://iamducnhat.github.io/purrgress/tour.html?lang=vi&view=roadmap) · [Đề xuất tính năng](https://github.com/iamducnhat/purrgress/issues/new/choose)
 
 [Định dạng tệp](./docs/engineering/IMPORT.md) · [Đóng góp](./CONTRIBUTING.md) · [Kiểm thử](./docs/qa/RESULTS.md) · [Bảo mật](./SECURITY.md) · [Các phiên bản](./CHANGELOG.md)
 

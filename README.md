@@ -7,17 +7,29 @@
 
 **A cozy, open-source project tracker.** Make a plan yourself or bring one from an AI chat.
 
-[Open Purrgress](https://iamducnhat.github.io/purrgress/?lang=en) · [Try the last task](https://iamducnhat.github.io/purrgress/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) · [Host your own](./docs/HOSTING.md) · [Tiếng Việt](./README.vi.md)
+[Open Purrgress](https://iamducnhat.github.io/purrgress/?lang=en) · [Product tour](https://iamducnhat.github.io/purrgress/tour.html?lang=en) · [Roadmap](https://iamducnhat.github.io/purrgress/tour.html?lang=en#roadmap) · [Host your own](./docs/HOSTING.md) · [Tiếng Việt](./README.vi.md)
 
-You’ve picked 18 photos for a book. Two people still need to give you permission to print their pictures. While you wait, you can choose the paper. Once they say yes, you can narrow the selection to 12.
+You’ve picked 18 photos for a book. Linh is waiting for two people to agree to have their pictures printed. While you wait, [help Nam choose the paper](https://iamducnhat.github.io/purrgress/tour.html?lang=en). Once they say yes, you can narrow the selection to 12.
 
-Purrgress shows who’s waiting for whom and what you can start next. Tick the last task in the sample book and watch the cat.
+Want to skip to the ending? [Tick the last task](https://iamducnhat.github.io/purrgress/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) and watch the cat.
 
 <picture>
   <source media="(max-width: 540px)" srcset="./docs/assets/phone.jpg">
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/night.jpg">
   <img src="./docs/assets/day.jpg" alt="Hanoi After 10 PM in English. The four-week photo book project has one task done and two waiting on permission to print.">
 </picture>
+
+## Try the photo book
+
+| What do you want to know? | Try it on the sample board |
+| --- | --- |
+| How far along are the paper tests? | [Move a slider and tick a box](https://iamducnhat.github.io/purrgress/?lang=en&theme=tabby-cat&mode=light&show=progress#demo) in the same task. |
+| Who’s waiting for Linh? | [Follow the dependencies](https://iamducnhat.github.io/purrgress/?lang=en&theme=russian-blue&mode=dark&show=map#demo) from the task about permission to print. |
+| What does Nam need for layout? | [Check the inputs and outputs](https://iamducnhat.github.io/purrgress/?lang=en&theme=ginger-cat&mode=light&show=io#demo) for each task. |
+| Who has time this week? | [Compare assignments](https://iamducnhat.github.io/purrgress/?lang=en&theme=white-pearl&mode=light&show=workload#demo) with each person’s available hours. |
+| Can we send the photos to print? | [Open the first milestone](https://iamducnhat.github.io/purrgress/?lang=en&theme=black-cat&mode=dark&show=milestone#demo) to see what’s missing. |
+
+[Try all six cat themes](https://iamducnhat.github.io/purrgress/tour.html?lang=en#cats) or [inspect the sample JSON](./contracts/examples/tracking.json). Tabby and Calico can follow your device’s light or dark setting.
 
 ## Bring a plan from a chat
 
@@ -34,14 +46,6 @@ Use the globe in the top bar to change the interface. The project language sets 
 The prompts are also available as text files.
 
 [English](./docs/ai/EXTERNAL-PROMPT.en.txt) · [Tiếng Việt](./docs/ai/EXTERNAL-PROMPT.txt) · [日本語](./docs/ai/EXTERNAL-PROMPT.ja.txt) · [한국어](./docs/ai/EXTERNAL-PROMPT.ko.txt) · [简体中文](./docs/ai/EXTERNAL-PROMPT.zh-Hans.txt) · [Français](./docs/ai/EXTERNAL-PROMPT.fr.txt) · [Español](./docs/ai/EXTERNAL-PROMPT.es.txt) · [Português](./docs/ai/EXTERNAL-PROMPT.pt.txt)
-
-## Count what matters
-
-- Tick a checkbox when the printer approves the proof.
-- Move a slider as you retouch each of the 12 photos.
-- For a job like finishing the book, count pages with a slider and group the print and delivery checks in the same task.
-
-[Try a task with both controls](https://iamducnhat.github.io/purrgress/?lang=en&theme=tabby-cat&show=progress#demo) or inspect the [sample JSON](./contracts/examples/tracking.json). Switch between the list, board and dependency graph. The same project works in all six cat themes. Tabby and Calico can follow your device’s light or dark setting.
 
 ## Keep a copy
 
@@ -62,6 +66,30 @@ npm run preview:web
 Open [the local app](http://127.0.0.1:4784/purrgress/). The `out/` directory is the whole browser edition. It needs a static web server and no database.
 
 For shared boards, use the [Next.js and Supabase guide](./docs/HOSTING.md). The optional local server also lets an [MCP agent](./docs/ai/LOCAL.md) propose a draft for your review. You can keep using JSON on any edition.
+
+<details>
+<summary>See an invitation and the owner’s notifications on a shared board</summary>
+
+An invites Linh to edit the photo book. She accepts from the bell. When she finishes a task, An gets a notification.
+
+<p>
+  <img src="./docs/assets/invitation.jpg" width="48%" alt="Linh’s invitation to take the editing role as a contributor on the photo book.">
+  <img src="./docs/assets/notifications.jpg" width="48%" alt="An’s notifications after Linh accepts her role and finishes a task.">
+</p>
+
+</details>
+
+## Roadmap
+
+Here’s the proposed order. We haven’t set release dates.
+
+| Priority | Features |
+| --- | --- |
+| Up next | Undo a deletion · Today across projects |
+| Later | Project templates · Recurring tasks |
+| Under consideration | Calendar export (.ics) · Comments and mentions on shared boards |
+
+[See the details](https://iamducnhat.github.io/purrgress/tour.html?lang=en#roadmap) · [Try the roadmap as a project](https://iamducnhat.github.io/purrgress/tour.html?lang=en&view=roadmap) · [Suggest a feature](https://github.com/iamducnhat/purrgress/issues/new/choose)
 
 [Project file format](./docs/engineering/IMPORT.md) · [Contributing](./CONTRIBUTING.md) · [Checks](./docs/qa/RESULTS.md) · [Security](./SECURITY.md) · [Release notes](./CHANGELOG.md)
 

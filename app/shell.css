@@ -386,6 +386,10 @@ button.primary-action,
   background: var(--accent-strong);
   transition: width 0.36s;
 }
+.local-foot:has(a) {
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
 .local-foot {
   font-size: var(--pt-small);
   color: var(--pt-muted);

@@ -17,7 +17,7 @@ const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0
 await rm(output, { force: true, recursive: true })
 await mkdir(output)
 const result = await build({
-  entryPoints: ['web/entry.tsx'],
+  entryPoints: ['web/entry.tsx', 'web/tour.tsx'],
   outdir: output,
   entryNames: 'purrgress-[hash]',
   chunkNames: '[name]-[hash]',
@@ -41,7 +41,9 @@ const result = await build({
   loader: { '.txt': 'text' },
 })
 const files = Object.entries(result.metafile.outputs)
-const app = basename(files.find(([, entry]) => entry.entryPoint === 'web/entry.tsx')[0])
+const entry = (path) => files.find(([, item]) => item.entryPoint === path)
+const app = basename(entry('web/entry.tsx')[0])
+const [tour, tourAssets] = entry('web/tour.tsx')
 for (const [file, item] of files) {
   if (Object.keys(item.inputs).some((input) => /^(app\/api\/|node_modules\/@supabase\/)/.test(input))) {
     throw new Error('Unexpected server or account module in ' + file)
@@ -78,6 +80,9 @@ for (const { avatarSrc } of THEMES) {
   if (!/^\/theme-cats\/[a-z_]+\.webp$/.test(avatarSrc)) throw Error('Bad portrait path')
   await cp('public' + avatarSrc, output + avatarSrc)
 }
+for (const name of ['invitation.jpg', 'notifications.jpg']) {
+  await cp('docs/assets/' + name, output + '/' + name)
+}
 await cp('app/icon.svg', output + '/icon.svg')
 await cp('node_modules/pdfjs-dist/build/pdf.worker.min.mjs', output + '/pdf.worker.min.mjs')
 await emit('.nojekyll', '')
@@ -86,23 +91,28 @@ const notices = await Promise.all(['react', 'react-dom', 'scheduler', 'lucide-re
   async (name) => name + '\n\n' + (await read('node_modules/' + name + '/LICENSE')).trim()
 ))
 await emit('NOTICE.txt', ['Purrgress • see LICENSE.txt', 'Font licenses are in fonts/licenses/', 'The six cat portraits were generated for Purrgress with OpenAI ImageGen. Prompts and font sources are in the source package (THIRD_PARTY.md).', ...notices].join('\n\n---\n\n'))
-await emit('index.html', [
-  '<!doctype html>',
-  '<html lang="en" data-theme="tabby-cat" data-scheme="light">',
-  '<head>',
-  '  <meta charset="utf-8">',
-  '  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
-  '  <meta name="referrer" content="no-referrer">',
-  '  <meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; worker-src \'self\' blob:; connect-src \'self\' blob:; base-uri \'none\'; object-src \'none\'; form-action \'none\'">',
-  '  <title>Purrgress</title>',
-  '  <meta name="description" content="Plan projects and track tasks on your own or with a small team.">',
-  '  <link rel="icon" href="./icon.svg" type="image/svg+xml">',
-  '  <script src="./' + boot + '"></script>',
-  '  <link rel="stylesheet" href="./' + sheet + '">',
-  '  <script type="module" src="./' + app + '"></script>',
-  '</head>',
-  '<body><div id="purrgress"></div><noscript>Enable JavaScript to open Purrgress.</noscript></body>',
-  '</html>',
-  '',
-].join('\n'))
+function page(title, script, guide = false) {
+  return [
+    '<!doctype html>',
+    '<html lang="en" data-theme="' + (guide ? 'calico-cat' : 'tabby-cat') + '" data-scheme="light">',
+    '<head>',
+    '  <meta charset="utf-8">',
+    '  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
+    '  <meta name="referrer" content="no-referrer">',
+    '  <meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; worker-src \'self\' blob:; connect-src \'self\' blob:; base-uri \'none\'; object-src \'none\'; form-action \'none\'">',
+    '  <title>' + title + '</title>',
+    '  <meta name="description" content="Plan projects and track tasks on your own or with a small team.">',
+    '  <link rel="icon" href="./icon.svg" type="image/svg+xml">',
+    guide ? '' : '  <script src="./' + boot + '"></script>',
+    '  <link rel="stylesheet" href="./' + sheet + '">',
+    guide ? '  <link rel="stylesheet" href="./' + basename(tourAssets.cssBundle) + '">' : '',
+    '  <script type="module" src="./' + script + '"></script>',
+    '</head>',
+    '<body><div id="purrgress"></div><noscript>Enable JavaScript to open Purrgress.</noscript></body>',
+    '</html>',
+    '',
+  ].join('\n')
+}
+await emit('index.html', page('Purrgress', app))
+await emit('tour.html', page('Purrgress · Product tour', basename(tour), true))
 console.log('Built the browser app in out/ · ' + app + ' · ' + sheet)

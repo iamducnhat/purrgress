@@ -22,6 +22,8 @@ npm run preview:web
 
 Open [the local site](http://127.0.0.1:4784/purrgress/). To use another port, run `npm run preview:web -- 8080`. The preview server listens on 127.0.0.1.
 
+The same build includes the [product tour](http://127.0.0.1:4784/purrgress/tour.html?lang=en) and [sample roadmap](http://127.0.0.1:4784/purrgress/tour.html?lang=en&view=roadmap). Serve the whole `out/` directory under one path. Keep `tour.html` next to `index.html` so the tour can open the sample board. Both pages work without an account.
+
 If you have a prebuilt web archive, unzip it into an empty directory and run `python3 -m http.server 8080 --bind 127.0.0.1` there. Open [the server root](http://127.0.0.1:8080/). Opening `index.html` directly from the disk can block scripts and workers.
 
 For a public site, upload only the contents of `out/` to an HTTPS host. Serve JavaScript and `.mjs` as JavaScript, `.woff2` as fonts and `.webp` as images. Keep the trailing slash on directory URLs and serve `index.html` at that location. Relative URLs let the same build run at the root or under a prefix such as `/purrgress/`. Revalidate the HTML on each visit.

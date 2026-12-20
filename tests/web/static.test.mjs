@@ -46,3 +46,23 @@ test('public package excludes private configuration, API calls, service client a
   assert.deepEqual(readFileSync('app/icon.svg'), readFileSync('out/icon.svg'))
   assert.equal(files.filter(f => f.endsWith('.webp')).length, 6)
 })
+
+test('the tour has a separate entry point and relative assets under any site prefix', () => {
+  const tour = read('tour.html')
+  const meta = /<meta http-equiv="Content-Security-Policy"[^>]+>/
+  assert.equal(tour.match(meta)[0], html.match(meta)[0])
+  assert.match(tour, /no-referrer/)
+  const script = source => source.match(/<script type="module" src="([^"]+)"/)[1]
+  assert.notEqual(script(tour), script(html))
+  assert.doesNotMatch(html,/tour\.html|invitation\.jpg|notifications\.jpg/)
+  const refs = [...tour.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
+  assert.equal(refs.filter(path => path.endsWith('.css')).length, 2)
+  for (const ref of refs) {
+    assert.ok(ref.startsWith('./') && !ref.includes('..'), ref)
+    assert.ok(existsSync(join('out', ref)), ref)
+  }
+  for (const name of ['invitation.jpg','notifications.jpg']) {
+    assert.ok(read(script(tour)).includes('./'+name))
+    assert.deepEqual(readFileSync('out/'+name),readFileSync('docs/assets/'+name))
+  }
+})

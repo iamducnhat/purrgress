@@ -1,12 +1,12 @@
-import photoPlan from '../contracts/examples/tracking.json'
-import { advance, replaceTask } from './subtasks'
-import type { ProjectPlan } from './types'
+import photoPlan from '../contracts/examples/tracking.json' with { type: 'json' }
+import { advance, replaceTask } from './subtasks.ts'
+import type { ProjectPlan } from './types.ts'
 
 export const SAMPLE_PLAN = photoPlan as ProjectPlan
 
-// A direct link into a partially complete example, separate from the blank
-// starting values in the normal demo and the downloadable JSON.
-export function progressExample() {
+// Only the steps of the built-in paper test can travel from the tour to the
+// sample. Ignore an invalid set as a whole, and never accept project text.
+export function progressExample(paper: string | null = null) {
   const target = SAMPLE_PLAN.tasks.find(
     (t) =>
       !t.dependsOn.length &&
@@ -15,7 +15,19 @@ export function progressExample() {
   )
   const scale = target?.subtasks?.find((p) => p.kind === 'slider')
   const checkbox = target?.subtasks?.find((p) => p.kind === 'check')
-  if (!target || !scale || !checkbox) return null
+  if (!target?.subtasks || !scale || !checkbox) return null
+  if (paper !== null) {
+    const items = target.subtasks
+    if (paper.length > items.length * 7 - 1) return null
+    const values = paper.split(',', items.length + 1)
+    if (
+      values.length !== items.length ||
+      values.some((n, i) => !/^(0|[1-9]\d{0,5})$/.test(n) || Number(n) > items[i].steps)
+    )
+      return null
+    const task = items.reduce((current, part, i) => advance(current, part.id, Number(values[i])), target)
+    return { plan: replaceTask(SAMPLE_PLAN, task), taskId: target.id }
+  }
   const partial = advance(target, scale.id, Math.floor(scale.steps / 2))
   return { plan: replaceTask(SAMPLE_PLAN, advance(partial, checkbox.id, 1)), taskId: target.id }
 }

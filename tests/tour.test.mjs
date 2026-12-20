@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { examplePlan } from '../lib/example-language.ts'
+import { LANGUAGES } from '../lib/languages.ts'
+import { parseProjectPlanJson } from '../lib/plan-validation.ts'
+import { progressExample, SAMPLE_PLAN } from '../lib/sample-plan.ts'
+import { metrics } from '../lib/subtasks.ts'
+import { copy, priorities, roadmapPlan } from '../web/tour/data.ts'
+
+function roundTrip(plan) {
+  const result = parseProjectPlanJson(JSON.stringify(plan))
+  assert.deepEqual(result.issues, [])
+  assert.ok(result.plan)
+  return result.plan
+}
+
+test('the paper test carries every slider and checkbox combination into the sample without changing the original', () => {
+  const original = structuredClone(SAMPLE_PLAN)
+  const { plan, taskId } = progressExample()
+  const paper = (source) => source.tasks.find((task) => task.id === taskId)
+  assert.equal(metrics(paper(plan).subtasks).percent, 38)
+  let count = 0
+  for (let a = 0; a <= 2; a++) {
+    for (let b = 0; b <= 2; b++) {
+      for (const c of [0, 1]) {
+        for (const d of [0, 1]) {
+          const steps = [a, b, c, d]
+          const sample = progressExample(steps.join(','))
+          const task = paper(roundTrip(sample.plan))
+          assert.deepEqual(
+            task.subtasks.map((part) => part.value),
+            steps,
+          )
+          assert.equal(metrics(task.subtasks).percent, Math.round((a / 2 + b / 2 + c + d) * 25))
+          assert.equal(
+            task.status,
+            steps.every((n, i) => n === task.subtasks[i].steps)
+              ? 'done'
+              : steps.some(Boolean)
+                ? 'in_progress'
+                : 'todo',
+          )
+          count++
+        }
+      }
+    }
+  }
+  assert.equal(count, 36)
+  let translated = progressExample('1,1,1,0').plan
+  for (const lang of LANGUAGES) {
+    translated = roundTrip(examplePlan(SAMPLE_PLAN, lang, translated))
+    assert.equal(translated.project.language, lang)
+    assert.equal(metrics(paper(translated).subtasks).percent, 50)
+  }
+  assert.deepEqual(SAMPLE_PLAN, original)
+})
+
+test('incomplete, malformed or out-of-range steps never partially update the paper test', () => {
+  const before = progressExample()
+  for (const raw of [
+    '',
+    '1,1,1',
+    '1,1,1,0,1',
+    '1,1,1,',
+    '3,1,1,1',
+    '1,1,0,2',
+    '-1,0,1,0',
+    '1e0,1,1,0',
+    '1.0,1,1,0',
+    '01,1,1,0',
+    ' 1,1,1,0',
+    '1,1,1,0\n',
+    'NaN,1,1,0',
+    '0,'.repeat(4096),
+    '{"tasks":[]}',
+    '1,1,1,__proto__',
+  ])
+    assert.equal(progressExample(raw), null, raw.slice(0, 32))
+  assert.deepEqual(progressExample(), before)
+})
+
+test('every tour has the same proposals and an editable, undated copy that reopens as a project', () => {
+  assert.deepEqual(Object.keys(copy).sort(), [...LANGUAGES].sort())
+  const day = new Date('2028-02-15T23:58:00Z')
+  for (const lang of LANGUAGES) {
+    const t = copy[lang]
+    assert.deepEqual(Object.keys(t).sort(), Object.keys(copy.en).sort())
+    for (const [key, value] of Object.entries(t)) {
+      for (const field of [value].flat())
+        assert.ok(field.trim() && field === field.trim(), lang + ' ' + key)
+    }
+    const board = roundTrip(roadmapPlan(lang, day))
+    assert.equal(board.project.language, lang)
+    assert.equal(board.project.startDate, '2028-02-15')
+    assert.equal(board.project.endDate, '2028-03-13')
+    assert.equal(board.milestones.length, 0)
+    assert.equal(board.tasks.length, 6)
+    assert.deepEqual(
+      board.goals.map((g) => g.name),
+      priorities.map((group) => t[group.id]),
+    )
+    assert.deepEqual(
+      board.tasks.map((task) => task.id),
+      priorities.flatMap((group) => group.items),
+    )
+    for (const group of priorities) {
+      for (const id of group.items) {
+        const task = board.tasks.find((item) => item.id === id)
+        assert.equal(task.status, 'todo')
+        assert.equal(task.dueDate, null)
+        assert.equal(task.goalId, group.id)
+        assert.equal(task.priority, group.priority)
+        assert.deepEqual([task.title, task.description, task.definitionOfDone], t[id])
+        assert.notEqual(task.definitionOfDone, task.description)
+      }
+    }
+    board.tasks[0].status = 'done'
+    assert.equal(roundTrip(board).tasks[0].status, 'done')
+    assert.equal(roadmapPlan(lang, day).tasks[0].status, 'todo')
+  }
+})
+
+test('both READMEs link to the tour and list the same priorities in the same order', () => {
+  for (const [lang, file] of [
+    ['en', 'README.md'],
+    ['vi', 'README.vi.md'],
+  ]) {
+    const t = copy[lang]
+    const readme = readFileSync(file, 'utf8')
+    const tour = 'https://iamducnhat.github.io/purrgress/tour.html?lang=' + lang
+    for (const suffix of ['', '#roadmap', '&view=roadmap'])
+      assert.ok(readme.includes('](' + tour + suffix + ')'), file + ' ' + suffix)
+    const rows = readme
+      .split('## ' + t.roadmap + '\n')[1]
+      .split('\n')
+      .filter((line) => line.startsWith('|'))
+      .slice(2)
+    assert.equal(rows.length, priorities.length)
+    priorities.forEach(({ id, items }, i) => {
+      assert.ok(rows[i].startsWith('| ' + t[id] + ' |'))
+      const first = rows[i].indexOf(t[items[0]][0])
+      assert.ok(first > 0 && first < rows[i].indexOf(t[items[1]][0]))
+    })
+  }
+})
