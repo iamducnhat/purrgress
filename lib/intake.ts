@@ -1,3 +1,6 @@
+import { LocalizedError } from './i18n.ts'
+import { briefHeadings, briefInstructions } from './brief-instructions.ts'
+import type { Language } from './languages'
 import type { Cadence, PlanGoal, PlanMilestone, PlanPeriod, PlanPerson, ProjectPlan } from './types'
 import { makePeriods, todayInZone } from './schedule.ts'
 
@@ -5,7 +8,7 @@ export type Brief = {
   name: string
   objective: string
   criteria: string
-  language: 'vi' | 'en'
+  language: Language
   timeZone: string
   startDate: string
   endDate: string
@@ -23,7 +26,7 @@ export type Brief = {
   constraints: string
 }
 
-export function newBrief(): Brief {
+export function newBrief(language: Language = 'vi'): Brief {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const timeZone = !zone || zone === 'Asia/Saigon' ? 'Asia/Ho_Chi_Minh' : zone
   const startDate = todayInZone(timeZone)
@@ -34,7 +37,7 @@ export function newBrief(): Brief {
     name: '',
     objective: '',
     criteria: '',
-    language: 'vi',
+    language,
     timeZone,
     startDate,
     endDate,
@@ -60,8 +63,7 @@ export function extractLines(text: string): string[] {
 }
 
 export function periodsForBrief(brief: Brief) {
-  const { startDate, endDate, language, cadence, custom, sprintDays, count, alignMonday, labels } =
-    brief
+  const { startDate, endDate, language, cadence, custom, sprintDays, count, alignMonday, labels } = brief
   const options = { startDate, endDate, language, cadence }
   if (cadence === 'custom') return makePeriods({ ...options, custom })
   const periods = makePeriods({
@@ -111,22 +113,23 @@ export function basicPlan(brief: Brief): ProjectPlan {
 export function promptForPlan(prompt: string, plan: ProjectPlan, brief: Brief, shareNotes: boolean) {
   // Replace the fill-in line only. Retain all schema and tracking rules, even
   // in an older prompt that has the tracking section below that line.
-  const base = prompt.replace(/^BRIEF CỦA TÔI\r?\n\[[^\r\n]*\]\s*/m, '').trim()
+  const field = new RegExp(
+    '^(' + Object.values(briefHeadings).join('|') + ')\\r?\\n\\[[^\\r\\n]*\\]\\s*',
+    'm',
+  )
+  const base = prompt.replace(field, '').trim()
   const selected = {
     plan,
     constraints: brief.constraints.trim(),
     ...(shareNotes ? { sourceExcerpts: [{ id: 'D1', text: brief.documents }] } : {}),
   }
-  return (
-    base +
-    '\n\nBRIEF CỦA TÔI\n' +
-    'Đây là khung dự án đã duyệt. Giữ nguyên các trường project, periods, people, goals và các mốc đã chốt, gồm cả ID. ' +
-    'Hãy bổ sung tasks và các liên kết taskIds tương ứng tại milestones dựa trên đầu ra cần có. ' +
-    'Không tự thêm người. Để trống assigneeIds nếu không có người trong people. ' +
-    'Nếu một ràng buộc khiến kế hoạch không khả thi, hỏi lại trước khi tạo tệp. ' +
-    'Viết nội dung theo project.language. Nếu có subtasks, chuyển schemaVersion thành "1.1". Chỉ xuất Project Plan, không đưa constraints hoặc sourceExcerpts vào tệp.\n' +
-    JSON.stringify(selected, null, 2)
-  )
+  return [
+    base,
+    '',
+    briefHeadings[brief.language],
+    briefInstructions[brief.language],
+    JSON.stringify(selected, null, 2),
+  ].join('\n')
 }
 
 // A file can supply arbitrary period IDs and calendars. Match calendar dates
@@ -197,29 +200,28 @@ export function revisePlan(before: ProjectPlan, brief: Brief): ProjectPlan {
   const periods = new Set(next.periods.map((p) => p.id))
   for (const task of before.tasks) {
     const missing = task.assigneeIds.find((id) => !people.has(id))
-    if (missing)
-      throw new Error(
-        '“' +
-          task.title +
-          '” vẫn được giao cho ' +
-          before.people.find((p) => p.id === missing)?.name +
-          '. Hãy đổi người phụ trách trước.',
+    if (missing) {
+      const name = before.people.find((p) => p.id === missing)?.name
+      throw new LocalizedError((tr) =>
+        tr('“{0}” vẫn được giao cho {1}. Hãy đổi người phụ trách trước.', task.title, name),
       )
+    }
     if (!goals.has(task.goalId))
-      throw new Error(
-        '“' + task.title + '” vẫn thuộc mục tiêu vừa bỏ. Hãy chuyển việc này sang mục tiêu khác trước.',
+      throw new LocalizedError((tr) =>
+        tr('“{0}” vẫn thuộc mục tiêu vừa bỏ. Hãy chuyển việc này sang mục tiêu khác trước.', task.title),
       )
     if (!periods.has(task.periodId))
-      throw new Error(
-        '“' + task.title + '” nằm trong kỳ vừa bỏ. Hãy chuyển việc này sang kỳ khác trước.',
+      throw new LocalizedError((tr) =>
+        tr('“{0}” nằm trong kỳ vừa bỏ. Hãy chuyển việc này sang kỳ khác trước.', task.title),
       )
     if (task.dueDate && (task.dueDate < next.project.startDate || task.dueDate > next.project.endDate))
-      throw new Error('Hạn của “' + task.title + '” nằm ngoài lịch mới.')
+      throw new LocalizedError((tr) => tr('Hạn của “{0}” nằm ngoài lịch mới.', task.title))
   }
   for (const gate of next.milestones) {
-    if (!periods.has(gate.periodId)) throw new Error('Chọn lại kỳ cho mốc “' + gate.name + '”.')
+    if (!periods.has(gate.periodId))
+      throw new LocalizedError((tr) => tr('Chọn lại kỳ cho mốc “{0}”.', gate.name))
     if (gate.dueDate && (gate.dueDate < next.project.startDate || gate.dueDate > next.project.endDate))
-      throw new Error('Hạn của mốc “' + gate.name + '” nằm ngoài lịch mới.')
+      throw new LocalizedError((tr) => tr('Hạn của mốc “{0}” nằm ngoài lịch mới.', gate.name))
   }
   return { ...next, schemaVersion: before.schemaVersion, tasks: before.tasks }
 }

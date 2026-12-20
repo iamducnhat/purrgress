@@ -1,5 +1,6 @@
 'use client'
 
+import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 
 type Props = {
@@ -20,6 +21,7 @@ function parts(value: number | null) {
 // The contract stores whole minutes. Keep the fields independent while
 // typing, so a cleared value stays distinct from explicitly offering zero.
 export default function DurationField({ label, value, limit, onChange }: Props) {
+  const tr = useLanguage()
   const [fields, setFields] = useState(() => parts(value))
   function change(hours: string, minutes: string) {
     if (!/^\d*$/.test(hours) || !/^\d*$/.test(minutes)) return
@@ -33,7 +35,7 @@ export default function DurationField({ label, value, limit, onChange }: Props) 
         <label>
           <input
             type="number"
-            aria-label={label + ' · Giờ'}
+            aria-label={tr('{0} · Giờ', label)}
             inputMode="numeric"
             min={0}
             max={Math.floor(limit / 60)}
@@ -41,12 +43,12 @@ export default function DurationField({ label, value, limit, onChange }: Props) 
             placeholder="—"
             onChange={(e) => change(e.target.value, fields.minutes)}
           />
-          <span>giờ</span>
+          <span>{tr('giờ')}</span>
         </label>
         <label>
           <input
             type="number"
-            aria-label={label + ' · Phút'}
+            aria-label={tr('{0} · Phút', label)}
             inputMode="numeric"
             min={0}
             max={Math.max(0, limit - Number(fields.hours) * 60)}
@@ -57,7 +59,7 @@ export default function DurationField({ label, value, limit, onChange }: Props) 
               if (Number(fields.minutes) >= 60) setFields(parts(value))
             }}
           />
-          <span>phút</span>
+          <span>{tr('phút')}</span>
         </label>
       </div>
     </fieldset>

@@ -40,6 +40,8 @@
     "node_modules",
     ".local",
     "reference",
-    "output"
+    "output",
+    "dist",
+    "out"
   ]
 }

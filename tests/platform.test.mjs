@@ -218,3 +218,21 @@ test('AI tracking uses source quantities, local IDs, parent ownership and zero i
   data.tasks[0].parts = [item, item]
   assert.throws(() => applyPlatform(source, data))
 })
+
+test('attached particles and CJK word boundaries still require the complete unit next to the count', () => {
+  for (const [language, constraints, unit, wrong, deadline] of [
+    ['ja', '全１２ページを書く。', 'ページ', 'ペー', '12日以内に原稿を書く。'],
+    ['ko', '원고 12쪽을 쓰세요.', '쪽', '장', '12일 안에 원고를 쓰세요.'],
+    ['zh-Hans', '写完12章小说。', '章', '页', '在12天内写完小说。'],
+  ]) {
+    const base = { ...brief.base, project: { ...brief.base.project, language } }
+    const data = responseFixture()
+    const part = { title: 'Draft', kind: 'slider', steps: 12, unit, group: null }
+    data.tasks[0].parts = [part]
+    const plan = applyPlatform({ ...brief, base, constraints }, data).plan
+    assert.equal(plan.tasks[0].subtasks[0].unit, unit)
+    assert.throws(() => applyPlatform({ ...brief, base, constraints: deadline }, data), /unexpected_number/)
+    data.tasks[0].parts = [{ ...part, unit: wrong }]
+    assert.throws(() => applyPlatform({ ...brief, base, constraints }, data), /unexpected_number/)
+  }
+})

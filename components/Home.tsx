@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import CatSticker from '@/components/CatSticker'
 import {
   ArrowRight,
@@ -26,6 +27,7 @@ type Props = {
 const marks = { done: CheckCircle2, ready: Circle, blocked: Hourglass, in_progress: CircleDot }
 
 export default function Home({ theme, sample, onCreate, onImport, onSample, onTheme }: Props) {
+  const tr = useLanguage()
   const current = THEMES.find((t) => t.id === theme) ?? THEMES[1]
   const index = indexPlan(sample)
   const tasks = byAction(sample.tasks, index, true)
@@ -39,11 +41,15 @@ export default function Home({ theme, sample, onCreate, onImport, onSample, onTh
     <section className="pt-welcome">
       <div className="pt-hello">
         <h1>
-          Bạn đang làm
+          {tr('Bạn đang làm')}
           <br />
-          dự án gì?
+          {tr('dự án gì?')}
         </h1>
-        <p>Tự chia việc hoặc nhờ AI bạn đang dùng lập kế hoạch. Theo dõi tiến độ và xem ai đang chờ ai.</p>
+        <p>
+          {tr(
+            'Tự chia việc hoặc nhờ AI bạn đang dùng lập kế hoạch. Theo dõi tiến độ và xem ai đang chờ ai.',
+          )}
+        </p>
         <form
           className="pt-project-start"
           onSubmit={(event) => {
@@ -51,24 +57,24 @@ export default function Home({ theme, sample, onCreate, onImport, onSample, onTh
             onCreate(String(new FormData(event.currentTarget).get('name') ?? '').trim())
           }}
         >
-          <label htmlFor="home-name">Tên dự án</label>
+          <label htmlFor="home-name">{tr('Tên dự án')}</label>
           <div>
             <input
               name="name"
               id="home-name"
               maxLength={160}
-              placeholder="Mở tiệm bánh cuối tuần"
+              placeholder={tr('Tiệm bánh Mơ')}
               autoComplete="off"
             />
             <button className="primary-action" type="submit">
-              Tạo dự án <ArrowRight size={17} />
+              {tr('Tạo dự án')} <ArrowRight size={17} />
             </button>
           </div>
         </form>
         <button type="button" className="pt-bring" onClick={onImport}>
           <FileJson2 size={20} />
-          <strong>Nhập JSON</strong>
-          <span>Lấy hướng dẫn cho AI, thả tệp hoặc dán kết quả</span>
+          <strong>{tr('Nhập JSON')}</strong>
+          <span>{tr('Lấy hướng dẫn cho AI, thả tệp hoặc dán kết quả')}</span>
           <ArrowUpRight size={16} />
         </button>
       </div>
@@ -78,7 +84,7 @@ export default function Home({ theme, sample, onCreate, onImport, onSample, onTh
             className="pt-cover"
             type="button"
             onClick={() => onSample()}
-            aria-label={'Mở bảng mẫu ' + sample.project.name}
+            aria-label={tr('Mở bảng mẫu {0}', sample.project.name)}
           >
             <NightCover />
           </button>
@@ -86,20 +92,18 @@ export default function Home({ theme, sample, onCreate, onImport, onSample, onTh
             className="pt-perch"
             type="button"
             onClick={onTheme}
-            aria-label={'Đổi giao diện ' + current.name}
+            aria-label={tr('Đổi giao diện {0}', current.name)}
             aria-haspopup="dialog"
-            title="Chọn giao diện"
+            title={tr('Chọn giao diện')}
           >
             <CatSticker cat={current} />
           </button>
           <div className="pt-book-body">
             <button type="button" className="pt-book-title" onClick={() => onSample()}>
               <strong>{sample.project.name}</strong>
-              <span>
-                {done}/{tasks.length} việc
-              </span>
+              <span> {tr('{0}/{1} việc', done, tasks.length)} </span>
             </button>
-            <ProgressLine done={done} total={tasks.length} label="Tiến độ bảng mẫu" />
+            <ProgressLine done={done} total={tasks.length} label={tr('Tiến độ bảng mẫu')} />
             <div className="pt-peek">
               {[first, after].map((t) => {
                 if (!t) return null
@@ -115,14 +119,14 @@ export default function Home({ theme, sample, onCreate, onImport, onSample, onTh
                   >
                     <Icon size={16} />
                     <strong>{t.title}</strong>
-                    <span>{filterNames[state]}</span>
+                    <span>{tr.message(filterNames[state])}</span>
                   </button>
                 )
               })}
             </div>
           </div>
           <button type="button" className="pt-try" onClick={() => onSample()}>
-            Thử một dự án mẫu <ArrowRight size={17} />
+            {tr('Thử một dự án mẫu')} <ArrowRight size={17} />
           </button>
         </div>
       </div>

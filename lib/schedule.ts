@@ -1,3 +1,5 @@
+import { LocalizedError, type Message, type Translator } from './i18n.ts'
+import { periodName, type Language } from './languages.ts'
 import type { Cadence, PlanPeriod } from './types'
 
 const DAY_MS = 86_400_000
@@ -14,26 +16,27 @@ export type MakePeriodsOptions = {
   alignMonday?: boolean
   labels?: string[]
   custom?: PlanPeriod[]
-  language?: 'vi' | 'en'
+  language?: Language
 }
 
 type DateParts = { value: string; day: number }
 
-function fail(message: string): never {
-  throw new Error(message)
+type Phrase = (tr: Translator) => string
+function fail(message: Message | Phrase): never {
+  throw new LocalizedError(typeof message === 'string' ? (tr) => tr(message) : message)
 }
 
-function parseDate(value: string, field: string): DateParts {
-  if (field === 'startDate') field = 'Ngày bắt đầu'
-  if (field === 'endDate') field = 'Ngày kết thúc'
-  if (typeof value !== 'string' || !DATE_PATTERN.test(value)) fail(`${field} phải có dạng YYYY-MM-DD.`)
+function parseDate(value: string, field: string | Phrase): DateParts {
+  const label = (tr: Translator) => (typeof field === 'string' ? field : field(tr))
+  if (typeof value !== 'string' || !DATE_PATTERN.test(value))
+    fail((tr) => tr('{0} phải có dạng YYYY-MM-DD.', label(tr)))
   const timestamp = Date.parse(`${value}T00:00:00Z`)
   if (
     value.startsWith('0000-') ||
     !Number.isFinite(timestamp) ||
     new Date(timestamp).toISOString().slice(0, 10) !== value
   )
-    fail(`${field} không phải ngày lịch hợp lệ.`)
+    fail((tr) => tr('{0} không phải ngày lịch hợp lệ.', label(tr)))
   return { value, day: Math.floor(timestamp / DAY_MS) }
 }
 
@@ -47,8 +50,8 @@ function inclusiveDays(start: number, end: number): number {
 
 function validateProjectRange(options: MakePeriodsOptions): { start: DateParts; end: DateParts } {
   if (!CADENCES.has(options.cadence)) fail('Cách chia kỳ này chưa được hỗ trợ.')
-  const start = parseDate(options.startDate, 'startDate')
-  const end = parseDate(options.endDate, 'endDate')
+  const start = parseDate(options.startDate, (tr) => tr('Ngày bắt đầu'))
+  const end = parseDate(options.endDate, (tr) => tr('Ngày kết thúc'))
   if (start.day > end.day) fail('Ngày kết thúc không thể sớm hơn ngày bắt đầu.')
   if (
     options.count !== undefined &&
@@ -60,25 +63,15 @@ function validateProjectRange(options: MakePeriodsOptions): { start: DateParts; 
       fail('labels phải có tối đa 200 phần tử.')
     options.labels.forEach((label, index) => {
       if (typeof label !== 'string' || label.trim().length === 0)
-        fail(`labels[${index}] không được rỗng.`)
+        fail((tr) => tr('labels[{0}] không được rỗng.', index))
     })
   }
   if (options.custom !== undefined && !Array.isArray(options.custom)) fail('custom phải là một mảng kỳ.')
   return { start, end }
 }
 
-function labelFor(cadence: Cadence, index: number, language: 'vi' | 'en'): string {
-  const number = index + 1
-  if (language === 'en') {
-    if (cadence === 'week') return `Week ${number}`
-    if (cadence === 'sprint') return `Sprint ${number}`
-    if (cadence === 'month') return `Month ${number}`
-    return `Phase ${number}`
-  }
-  if (cadence === 'week') return `Tuần ${number}`
-  if (cadence === 'sprint') return `Sprint ${number}`
-  if (cadence === 'month') return `Tháng ${number}`
-  return `Giai đoạn ${number}`
+function labelFor(cadence: Cadence, index: number, language: Language): string {
+  return periodName(language, cadence, index + 1)
 }
 
 function withLabels(periods: PlanPeriod[], options: MakePeriodsOptions): PlanPeriod[] {
@@ -172,7 +165,7 @@ function buildPhasePeriods(start: DateParts, end: DateParts, count: number): Pla
 function validateGeneratedCount(periods: PlanPeriod[], count: number | undefined): void {
   if (periods.length < 1 || periods.length > 200) fail('Số kỳ phải nằm trong giới hạn 1 đến 200.')
   if (count !== undefined && count !== periods.length)
-    fail(`Khoảng ngày này tạo ra ${periods.length} kỳ, không phải ${count} kỳ.`)
+    fail((tr) => tr('Khoảng ngày này tạo ra {0} kỳ, không phải {1} kỳ.', periods.length, count))
 }
 
 function validateCustomPeriods(
@@ -185,18 +178,19 @@ function validateCustomPeriods(
   if (count !== undefined && count !== custom.length) fail('count phải bằng số kỳ trong custom.')
   let previousEnd = Number.NEGATIVE_INFINITY
   return custom.map((period, index) => {
-    if (!period || typeof period !== 'object') fail(`Kỳ ${index + 1} phải là một kỳ.`)
+    if (!period || typeof period !== 'object') fail((tr) => tr('Kỳ {0} phải là một kỳ.', index + 1))
     if (typeof period.id !== 'string' || !ID_PATTERN.test(period.id))
-      fail(`Mã kỳ ${index + 1} không hợp lệ.`)
+      fail((tr) => tr('Mã kỳ {0} không hợp lệ.', index + 1))
     if (typeof period.label !== 'string' || period.label.trim().length === 0)
-      fail(`Nhập tên cho kỳ ${index + 1}.`)
-    const periodStart = parseDate(period.startDate, `Ngày bắt đầu kỳ ${index + 1}`)
-    const periodEnd = parseDate(period.endDate, `Ngày kết thúc kỳ ${index + 1}`)
-    if (periodStart.day > periodEnd.day) fail(`Kỳ ${index + 1} có ngày bắt đầu sau ngày kết thúc.`)
+      fail((tr) => tr('Nhập tên cho kỳ {0}.', index + 1))
+    const periodStart = parseDate(period.startDate, (tr) => tr('Ngày bắt đầu kỳ {0}', index + 1))
+    const periodEnd = parseDate(period.endDate, (tr) => tr('Ngày kết thúc kỳ {0}', index + 1))
+    if (periodStart.day > periodEnd.day)
+      fail((tr) => tr('Kỳ {0} có ngày bắt đầu sau ngày kết thúc.', index + 1))
     if (periodStart.day < start.day || periodEnd.day > end.day)
-      fail(`Kỳ ${index + 1} phải nằm trong khoảng dự án.`)
+      fail((tr) => tr('Kỳ {0} phải nằm trong khoảng dự án.', index + 1))
     if (periodStart.day <= previousEnd)
-      fail(`Kỳ ${index + 1} cần bắt đầu sau ngày kết thúc của kỳ trước.`)
+      fail((tr) => tr('Kỳ {0} cần bắt đầu sau ngày kết thúc của kỳ trước.', index + 1))
     previousEnd = periodEnd.day
     return { id: period.id, label: period.label, startDate: period.startDate, endDate: period.endDate }
   })
@@ -230,7 +224,7 @@ export function todayInZone(timeZone: string, now: Date = new Date()): string {
       day: '2-digit',
     })
   } catch {
-    fail(`timeZone không hợp lệ: ${timeZone}.`)
+    fail((tr) => tr('timeZone không hợp lệ: {0}.', timeZone))
   }
   const parts = formatter.formatToParts(now)
   const year = parts.find((part) => part.type === 'year')?.value
@@ -249,10 +243,10 @@ export function periodForDate(
   const parsed = periods
     .map((period, index) => {
       if (!period || typeof period.id !== 'string' || period.id.length === 0)
-        fail(`periods[${index}].id không hợp lệ.`)
+        fail((tr) => tr('periods[{0}].id không hợp lệ.', index))
       const start = parseDate(period.startDate, `periods[${index}].startDate`)
       const end = parseDate(period.endDate, `periods[${index}].endDate`)
-      if (start.day > end.day) fail(`periods[${index}] có startDate sau endDate.`)
+      if (start.day > end.day) fail((tr) => tr('periods[{0}] có startDate sau endDate.', index))
       return { period, start: start.day, end: end.day }
     })
     .sort((left, right) => left.start - right.start)
@@ -280,12 +274,7 @@ export function periodForDate(
 
 // When a generated calendar is opened for editing it usually already covers the
 // entire project. Offer an explicit split instead of inserting overlapping dates.
-export function extendCalendar(
-  periods: PlanPeriod[],
-  endDate: string,
-  id: string,
-  language: 'vi' | 'en',
-) {
+export function extendCalendar(periods: PlanPeriod[], endDate: string, id: string, language: Language) {
   const prior = periods.at(-1)
   if (
     !prior ||
@@ -297,7 +286,7 @@ export function extendCalendar(
     prior.endDate > endDate
   )
     return null
-  const next = { id, label: (language === 'en' ? 'Period ' : 'Kỳ ') + (periods.length + 1), endDate }
+  const next = { id, label: periodName(language, 'custom', periods.length + 1), endDate }
   if (prior.endDate < endDate) {
     const start = Date.parse(prior.endDate + 'T00:00:00Z')
     if (!Number.isFinite(start)) return null

@@ -1,3 +1,5 @@
+import type { Language } from './languages'
+
 export type Cadence = 'week' | 'sprint' | 'month' | 'phase' | 'custom'
 export type TaskStatus = 'todo' | 'in_progress' | 'done'
 export type Priority = 'P0' | 'P1' | 'P2'
@@ -67,7 +69,7 @@ export type ProjectPlan = {
     name: string
     objective: string
     successCriteria: string[]
-    language: 'vi' | 'en'
+    language: Language
     timeZone: string
     startDate: string
     endDate: string

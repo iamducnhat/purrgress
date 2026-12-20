@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import Tracking from './Tracking'
 import { metrics } from '@/lib/subtasks'
 import { duration } from '@/lib/duration'
@@ -87,17 +88,18 @@ export default function Inspector({
   status,
   onProgress,
 }: Props) {
+  const tr = useLanguage()
   const before = t.dependsOn.map((id) => lookup.byId.get(id)!).filter(Boolean)
   const after = lookup.next.get(t.id) ?? []
   const waiting = waitingFor(t, lookup)
-  const obstacle = restriction ?? cardAction(t, lookup)
+  const obstacle = restriction ?? cardAction(t, lookup, tr)
   const people = t.assigneeIds.map((id) => lookup.people.get(id)?.name ?? id)
   const period = lookup.periods.get(t.periodId)
   const goal = lookup.goals.get(t.goalId)
   const done = t.status === 'done'
   const progress = t.subtasks ? metrics(t.subtasks).percent : null
   return (
-    <BoardDialog title={'Chi tiết ' + t.title} onClose={close} sheet>
+    <BoardDialog title={tr('Chi tiết {0}', t.title)} onClose={close} sheet>
       <div className="pt-sheet-head">
         {previous ? (
           <button type="button" className="pt-prev" onClick={back}>
@@ -115,24 +117,30 @@ export default function Inspector({
                 className="pt-quiet"
                 disabled={pending}
                 onClick={edit}
-                aria-label="Sửa"
+                aria-label={tr('Sửa')}
               >
                 <Pencil size={15} />
-                Sửa
+                {tr('Sửa')}
               </button>
               <button
                 type="button"
                 className="pt-ghost pt-remove"
                 disabled={pending}
-                aria-label="Xóa"
-                title="Xóa"
+                aria-label={tr('Xóa')}
+                title={tr('Xóa')}
                 onClick={remove}
               >
                 <Trash2 size={16} />
               </button>
             </>
           )}
-          <button type="button" className="pt-ghost" aria-label="Đóng" title="Đóng" onClick={close}>
+          <button
+            type="button"
+            className="pt-ghost"
+            aria-label={tr('Đóng')}
+            title={tr('Đóng')}
+            onClick={close}
+          >
             <X size={20} />
           </button>
         </div>
@@ -143,7 +151,7 @@ export default function Inspector({
             <StateMark task={t} lookup={lookup} />
             <span>
               <Flag size={13} />
-              {priorityLabel[t.priority]}
+              {tr.message(priorityLabel[t.priority])}
             </span>
           </div>
           <h2>{t.title}</h2>
@@ -161,31 +169,33 @@ export default function Inspector({
           <div>
             <dt>
               <Users size={15} />
-              Phụ trách
+              {tr('Phụ trách')}
             </dt>
-            <dd>{people.join(', ') || (lookup.people.size ? 'Chưa phân công' : 'Bạn')}</dd>
+            <dd>{people.join(', ') || (lookup.people.size ? tr('Chưa phân công') : tr('Bạn'))}</dd>
           </div>
           <div>
             <dt>
               <CalendarDays size={15} />
-              Hạn
+              {tr('Hạn')}
             </dt>
             <dd>
-              {t.dueDate ? timeLabel(t.dueDate) : 'Chưa đặt hạn'}
+              {t.dueDate ? timeLabel(t.dueDate, tr.language) : tr('Chưa đặt hạn')}
               {previous && period ? ' · ' + period.label : ''}
             </dd>
           </div>
           <div>
             <dt>
               <Clock3 size={15} />
-              Ước lượng
+              {tr('Ước lượng')}
             </dt>
-            <dd>{t.effortMinutes === null ? 'Chưa ước lượng' : duration(t.effortMinutes)}</dd>
+            <dd>
+              {t.effortMinutes === null ? tr('Chưa ước lượng') : duration(t.effortMinutes, tr.language)}
+            </dd>
           </div>
           <div>
             <dt>
               <Target size={15} />
-              Mục tiêu
+              {tr('Mục tiêu của việc')}
             </dt>
             <dd>{goal?.name}</dd>
           </div>
@@ -193,14 +203,14 @@ export default function Inspector({
         <div className="pt-condition">
           <h3>
             <CheckCheck size={17} />
-            Tiêu chí hoàn thành
+            {tr('Tiêu chí hoàn thành')}
           </h3>
           <p>{t.definitionOfDone}</p>
         </div>
         {before.length > 0 && (
           <section>
             <h3>
-              Việc cần xong trước{' '}
+              {tr('Việc cần xong trước')}{' '}
               <small>
                 {before.length - waiting.length}/{before.length}
               </small>
@@ -212,14 +222,14 @@ export default function Inspector({
         )}
         {!!(t.inputs.length + t.outputs.length) && (
           <div className="pt-io-pair">
-            <IOList label="Đầu vào" items={t.inputs} />
-            <IOList label="Đầu ra" items={t.outputs} />
+            <IOList label={tr('Đầu vào')} items={t.inputs} />
+            <IOList label={tr('Đầu ra')} items={t.outputs} />
           </div>
         )}
         {after.length > 0 && (
           <section>
             <h3>
-              Công việc tiếp theo <small>{after.length}</small>
+              {tr('Công việc tiếp theo')} <small>{after.length}</small>
             </h3>
             {after.map((item) => (
               <TaskReference key={item.id} item={item} lookup={lookup} open={open} />
@@ -230,12 +240,12 @@ export default function Inspector({
       <footer className="pt-sheet-foot">
         {message && (
           <p role="alert" className="form-error">
-            {message}
+            {tr.message(message)}
             {retry && (
               <>
                 {' '}
                 <button type="button" disabled={pending} className="pt-link" onClick={retry}>
-                  Thử lưu lại
+                  {tr('Thử lưu lại')}
                 </button>
               </>
             )}
@@ -245,7 +255,11 @@ export default function Inspector({
         <div className="pt-sheet-tools">
           {progress !== null && (
             <span className="pt-parts-hint" role="status" data-done={done}>
-              {pending ? 'Đang lưu…' : done ? 'Đã xong mọi phần' : progress + '% hoàn thành'}
+              {pending
+                ? tr('Đang lưu…')
+                : done
+                  ? tr('Đã xong mọi phần')
+                  : tr('{0}% hoàn thành', progress)}
               <span className="pt-rollup" aria-hidden="true">
                 <i style={{ width: progress + '%' }} />
               </span>
@@ -254,7 +268,7 @@ export default function Inspector({
           {waiting.length > 0 ? (
             <button className="pt-quiet" type="button" onClick={() => open(waiting[0])}>
               <CornerDownRight size={15} />
-              Xem việc cần làm
+              {tr('Xem việc cần làm')}
             </button>
           ) : (
             !t.subtasks &&
@@ -269,12 +283,12 @@ export default function Inspector({
                 {t.status === 'todo' ? (
                   <>
                     <Play size={14} />
-                    Bắt đầu
+                    {tr('Bắt đầu')}
                   </>
                 ) : (
                   <>
                     <Pause size={14} />
-                    Tạm dừng
+                    {tr('Tạm dừng')}
                   </>
                 )}
               </button>
@@ -287,7 +301,7 @@ export default function Inspector({
               disabled={pending}
               onClick={close}
             >
-              Đóng chi tiết
+              {tr('Đóng chi tiết')}
             </button>
           ) : (
             <button
@@ -299,12 +313,12 @@ export default function Inspector({
               {done ? (
                 <>
                   <RotateCcw size={15} />
-                  Mở lại
+                  {tr('Mở lại')}
                 </>
               ) : (
                 <>
                   <Check size={16} />
-                  Đánh dấu xong
+                  {tr('Đánh dấu xong')}
                 </>
               )}
             </button>

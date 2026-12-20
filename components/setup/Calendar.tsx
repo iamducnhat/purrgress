@@ -1,3 +1,7 @@
+import { errorText, type Translator } from '@/lib/i18n'
+import { periodName } from '@/lib/languages'
+import { useLanguage } from '@/components/Language'
+import { periodLabel } from '../board/board-logic'
 import { ChevronDown, PenLine, Plus } from 'lucide-react'
 import { extendCalendar } from '@/lib/schedule'
 import type { Brief } from '@/lib/intake'
@@ -43,16 +47,11 @@ function Rhythm({ mode }: { mode: Cadence }) {
   )
 }
 
-export function dates(period: PlanPeriod) {
-  const date = (value: string) => value.split('-').reverse().join('/')
-  return date(period.startDate) + ' – ' + date(period.endDate)
-}
-
-export function calendar(brief: Brief) {
+export function calendar(brief: Brief, tr: Translator) {
   try {
     return { items: periodsForBrief(brief), error: '' }
   } catch (error) {
-    return { items: [], error: error instanceof Error ? error.message : 'Kiểm tra lại khoảng ngày.' }
+    return { items: [], error: errorText(error, tr, 'Kiểm tra lại khoảng ngày.') }
   }
 }
 
@@ -65,6 +64,7 @@ export default function Calendar({
   patch: (values: Partial<Brief>) => void
   periods: PlanPeriod[]
 }) {
+  const tr = useLanguage()
   const { startDate, endDate, cadence, custom, labels } = brief
   function switchMode(mode: Cadence) {
     if (mode === 'custom' && !custom.length) {
@@ -72,7 +72,7 @@ export default function Calendar({
         cadence: mode,
         custom: periods.length
           ? periods.map((t) => ({ ...t }))
-          : [{ id: 'p1', label: 'Kỳ 1', startDate, endDate }],
+          : [{ id: 'p1', label: periodName(brief.language, 'custom', 1), startDate, endDate }],
       })
     } else patch({ cadence: mode })
   }
@@ -89,7 +89,7 @@ export default function Calendar({
     <>
       <div className="form-pair">
         <label className="field">
-          Ngày bắt đầu
+          {tr('Ngày bắt đầu')}
           <input
             required
             type="date"
@@ -100,7 +100,7 @@ export default function Calendar({
           />
         </label>
         <label className="field">
-          Hạn cuối
+          {tr('Hạn cuối')}
           <input
             required
             type="date"
@@ -112,7 +112,7 @@ export default function Calendar({
         </label>
       </div>
       <fieldset className="schedule-type">
-        <legend>Cách chia kỳ</legend>
+        <legend>{tr('Cách chia kỳ')}</legend>
         <div className="pt-rhythms">
           {Object.entries(choices).map(([id, label]) => (
             <button
@@ -123,14 +123,14 @@ export default function Calendar({
               onClick={() => switchMode(id as Cadence)}
             >
               <Rhythm mode={id as Cadence} />
-              {label}
+              {tr.message(label)}
             </button>
           ))}
         </div>
       </fieldset>
       {cadence === 'sprint' && (
         <label className="field">
-          Số ngày mỗi sprint
+          {tr('Số ngày mỗi sprint')}
           <input
             type="number"
             required
@@ -142,7 +142,7 @@ export default function Calendar({
       )}
       {cadence === 'phase' && (
         <label className="field">
-          Số giai đoạn
+          {tr('Số giai đoạn')}
           <input
             type="number"
             required
@@ -160,30 +160,30 @@ export default function Calendar({
             checked={brief.alignMonday}
             onChange={(e) => patch({ alignMonday: e.target.checked })}
           />
-          Các tuần sau bắt đầu từ thứ Hai
+          {tr('Các tuần sau bắt đầu từ thứ Hai')}
         </label>
       )}
       {cadence === 'custom' ? (
         <>
           <p className="microcopy">
-            Mỗi kỳ tính cả ngày đầu và ngày cuối. Bạn có thể để khoảng nghỉ giữa các kỳ.
+            {tr('Mỗi kỳ tính cả ngày đầu và ngày cuối. Bạn có thể để khoảng nghỉ giữa các kỳ.')}
           </p>
           <div className="repeat-list">
             {custom.map((period, i) => (
               <div className="repeat-item" key={period.id}>
                 <div className="item-heading">
-                  <h3>Kỳ {i + 1}</h3>
+                  <h3>{tr('Kỳ {0}', i + 1)}</h3>
                   <button
                     disabled={custom.length === 1}
                     type="button"
                     className="text-action"
                     onClick={() => patch({ custom: custom.filter((_, j) => j !== i) })}
                   >
-                    Bỏ kỳ
+                    {tr('Bỏ kỳ')}
                   </button>
                 </div>
                 <label className="field">
-                  Tên kỳ
+                  {tr('Tên kỳ')}
                   <input
                     required
                     maxLength={160}
@@ -193,7 +193,7 @@ export default function Calendar({
                 </label>
                 <div className="form-pair">
                   <label className="field">
-                    Từ
+                    {tr('Từ')}
                     <input
                       required
                       min={startDate}
@@ -204,7 +204,7 @@ export default function Calendar({
                     />
                   </label>
                   <label className="field">
-                    Đến
+                    {tr('Đến')}
                     <input
                       required
                       min={period.startDate}
@@ -225,7 +225,7 @@ export default function Calendar({
             onClick={append}
           >
             <Plus size={15} />
-            {splitting ? 'Tách đôi kỳ cuối' : 'Thêm kỳ'}
+            {splitting ? tr('Tách đôi kỳ cuối') : tr('Thêm kỳ')}
           </button>
         </>
       ) : (
@@ -233,16 +233,16 @@ export default function Calendar({
           <details className="period-names">
             <summary>
               <PenLine size={15} />
-              Đặt tên riêng cho từng kỳ
+              {tr('Đặt tên riêng cho từng kỳ')}
               <ChevronDown size={15} />
             </summary>
             <div className="repeat-list">
               {periods.map((p, i) => (
                 <label className="field" key={p.id}>
-                  {dates(p)}
+                  {periodLabel(p.startDate, p.endDate, tr.language)}
                   <input
                     maxLength={160}
-                    placeholder={'Kỳ ' + (i + 1)}
+                    placeholder={tr('Kỳ {0}', i + 1)}
                     value={labels[i] ?? ''}
                     onChange={(e) => {
                       const next = Array.from(

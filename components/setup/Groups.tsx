@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import DurationField from '../DurationField'
 import { Plus, Target, UsersRound } from 'lucide-react'
 import { initials } from '../board/view'
@@ -10,18 +11,21 @@ export default function Groups({
   brief: Brief
   patch: (data: Partial<Brief>) => void
 }) {
+  const tr = useLanguage()
   const { people, goals } = brief
   return (
     <>
       <div className="pt-group-title">
         <h2>
           <UsersRound size={18} />
-          Người tham gia
+          {tr('Người tham gia')}
         </h2>
         <p>
           {people.length
-            ? 'Ghi tên và vai trò của từng người. Sau khi tạo dự án, bạn có thể mời họ nhận vai trò trên bảng.'
-            : 'Bạn làm một mình? Cứ để trống phần này.'}
+            ? tr(
+                'Ghi tên và vai trò của từng người. Sau khi tạo dự án, bạn có thể mời họ nhận vai trò trên bảng.',
+              )
+            : tr('Bạn làm một mình? Cứ để trống phần này.')}
         </p>
       </div>
       {people.map((person, i) => (
@@ -30,20 +34,20 @@ export default function Groups({
             <h3>
               <span className="pt-avatar" data-tint={i % 3}>
                 {initials(person.name) || i + 1}
-              </span>
-              Thành viên {i + 1}
+              </span>{' '}
+              {tr('Thành viên {0}', i + 1)}{' '}
             </h3>
             <button
               className="text-action"
               type="button"
               onClick={() => patch({ people: people.filter((_, j) => j !== i) })}
             >
-              Bỏ thành viên
+              {tr('Bỏ thành viên')}
             </button>
           </div>
           <div className="form-pair">
             <label className="field">
-              Tên hiển thị
+              {tr('Tên hiển thị')}
               <input
                 maxLength={160}
                 required
@@ -57,11 +61,11 @@ export default function Groups({
               />
             </label>
             <label className="field">
-              Vai trò công việc
+              {tr('Vai trò công việc')}
               <input
                 maxLength={160}
                 required
-                placeholder="Biên tập"
+                placeholder={tr('Biên tập')}
                 value={person.role}
                 onChange={(e) =>
                   patch({
@@ -72,7 +76,7 @@ export default function Groups({
             </label>
           </div>
           <DurationField
-            label="Thời gian mỗi tuần"
+            label={tr('Thời gian mỗi tuần')}
             limit={10080}
             value={person.capacityMinutesPerWeek}
             onChange={(value) =>
@@ -82,7 +86,7 @@ export default function Groups({
             }
           />
           {person.capacityMinutesPerWeek === 0 && (
-            <span className="pt-hint">AI sẽ không giao việc cho người có 0 giờ mỗi tuần.</span>
+            <span className="pt-hint">{tr('AI sẽ không giao việc cho người có 0 giờ mỗi tuần.')}</span>
           )}
         </div>
       ))}
@@ -105,37 +109,39 @@ export default function Groups({
         }
       >
         <Plus size={16} />
-        Thêm thành viên
+        {tr('Thêm thành viên')}
       </button>
       <div className="pt-group-title pt-separated">
         <h2>
           <Target size={18} />
-          Mục tiêu
+          {tr('Mục tiêu')}
         </h2>
         <p>
           {goals.length
-            ? 'Bảng sẽ theo dõi tiến độ của từng mục tiêu.'
-            : 'Bạn có thể theo dõi riêng từng phần, chẳng hạn nội dung và thiết kế. Để nguyên nếu cả dự án có chung một mục tiêu.'}
+            ? tr('Bảng sẽ theo dõi tiến độ của từng mục tiêu.')
+            : tr(
+                'Bạn có thể theo dõi riêng từng phần, chẳng hạn nội dung và thiết kế. Để nguyên nếu cả dự án có chung một mục tiêu.',
+              )}
         </p>
       </div>
       {goals.map((goal, i) => (
         <div className="repeat-item" key={goal.id}>
           <div className="item-heading">
-            <h3>Mục tiêu {i + 1}</h3>
+            <h3>{tr('Mục tiêu {0}', i + 1)}</h3>
             <button
               className="text-action"
               type="button"
               onClick={() => patch({ goals: goals.filter((_, j) => j !== i) })}
             >
-              Bỏ mục tiêu
+              {tr('Bỏ mục tiêu')}
             </button>
           </div>
           <label className="field">
-            Tên mục tiêu
+            {tr('Tên mục tiêu')}
             <input
               required
               maxLength={160}
-              placeholder="Nội dung"
+              placeholder={tr('Nội dung')}
               value={goal.name}
               onChange={(e) =>
                 patch({ goals: goals.map((g, j) => (j === i ? { ...g, name: e.target.value } : g)) })
@@ -143,11 +149,11 @@ export default function Groups({
             />
           </label>
           <label className="field">
-            Điều kiện đạt
+            {tr('Điều kiện đạt')}
             <input
               required
               maxLength={1000}
-              placeholder="Bài đã qua biên tập và được duyệt."
+              placeholder={tr('Bài đã qua biên tập và được duyệt.')}
               value={goal.successCriteria}
               onChange={(e) =>
                 patch({
@@ -172,7 +178,7 @@ export default function Groups({
         }
       >
         <Plus size={16} />
-        {goals.length ? 'Thêm mục tiêu' : 'Chia mục tiêu riêng'}
+        {goals.length ? tr('Thêm mục tiêu') : tr('Chia mục tiêu riêng')}
       </button>
     </>
   )

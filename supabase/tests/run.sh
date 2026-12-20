@@ -47,7 +47,7 @@ listen="$(psql "${psql_args[@]}" -Atc "SHOW listen_addresses")"
 [[ -z "$listen" ]] || { echo "Cluster không ở chế độ chỉ Unix socket." >&2; exit 1; }
 "$NODE_BIN" "$here/../../scripts/migration.mjs" --check
 "$NODE_BIN" "$here/documents.mjs" >"$tmp/documents.sql"
-for file in "$here/bootstrap.sql" "$here"/../migrations/*.sql "$tmp/documents.sql" "$here/access.sql" "$here/progress.sql" "$here/planner.sql"; do
+for file in "$here/bootstrap.sql" "$here"/../migrations/*.sql "$tmp/documents.sql" "$here/languages.sql" "$here/access.sql" "$here/progress.sql" "$here/planner.sql"; do
   if ! psql "${psql_args[@]}" -q -f "$file" >>"$tmp/tests.log" 2>&1; then
     tail -n 16 "$tmp/tests.log" |cut -c1-440 >&2
     exit 1

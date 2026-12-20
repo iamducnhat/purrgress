@@ -7,25 +7,33 @@
 
 **Lập kế hoạch với AI bạn quen dùng, rồi làm từng việc theo nhịp của mình.**
 
-[Mở Purrgress](https://iamducnhat.github.io/purrgress/) · [Thử tích việc cuối](https://iamducnhat.github.io/purrgress/?theme=calico-cat&mode=dark&show=finish#demo) · [Tự chạy trên máy](./docs/HOSTING.md) · [English](./README.md)
+[Mở Purrgress](https://iamducnhat.github.io/purrgress/?lang=vi) · [Thử tích việc cuối](https://iamducnhat.github.io/purrgress/?lang=vi&theme=calico-cat&mode=dark&show=finish#demo) · [Tự chạy trên máy](./docs/HOSTING.md) · [English](./README.md)
 
-Bạn đang làm một cuốn sách ảnh. Đã chọn được 18 tấm, còn chờ hai người đồng ý cho in. Hôm nay bạn vẫn có thể viết chú thích. Riêng chuyện gửi nhà in thì phải đợi.
+Bạn đã chọn được 18 tấm cho cuốn sách ảnh, còn chờ hai người đồng ý cho in. Trong lúc đợi, bạn có thể chọn giấy. Khi cả hai gật đầu, bạn chốt 12 tấm đưa vào sách.
 
 Mở Purrgress là thấy việc nào làm được ngay, việc nào còn chờ ai và xong một việc thì làm tiếp được những gì. Thử mở cuốn sách mẫu, tích việc cuối rồi nhìn chú mèo ở góc trái nhé.
 
 <picture>
   <source media="(max-width: 540px)" srcset="./docs/assets/phone.jpg">
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/night.jpg">
-  <img src="./docs/assets/day.jpg" alt="Bảng Hà Nội sau 10 giờ với bốn kỳ làm sách, cột mục tiêu, nhóm thực hiện và các việc còn chờ nhau.">
+  <img src="./docs/assets/day.jpg" alt="Bảng Hà Nội sau 10 giờ bằng tiếng Anh. Dự án làm sách kéo dài bốn tuần, có một việc đã xong và hai việc đang chờ người trong ảnh đồng ý cho in.">
 </picture>
 
-## Mang kế hoạch từ cuộc trò chuyện với AI sang đây
+## Nhập kế hoạch từ AI
 
-1. Chép [hướng dẫn tiếng Việt](./docs/ai/EXTERNAL-PROMPT.txt) hoặc [tiếng Anh](./docs/ai/EXTERNAL-PROMPT.en.txt). Điền mô tả dự án ở cuối rồi gửi cho AI bạn đang dùng. Chỉ gửi những tài liệu bạn muốn chia sẻ với dịch vụ đó.
-2. Chọn **Nhập JSON**. Thả tệp vào hoặc dán câu trả lời. Purrgress kiểm tra lịch, người phụ trách và các việc phải làm trước.
-3. Đọc lại bản nháp. Nếu hai việc chờ nhau thành vòng, mở **Nhờ AI sửa tệp** rồi chép danh sách lỗi về cuộc trò chuyện cũ. Bạn duyệt xong mới tạo dự án.
+1. Chọn **Nhập JSON**, rồi bấm **Chép hướng dẫn cho AI**. Dán vào cuộc trò chuyện với AI bạn đang dùng, mô tả dự án và trả lời những câu hỏi còn thiếu.
+2. Thả tệp JSON vào Purrgress hoặc dán câu trả lời. Kiểm tra lịch, người phụ trách và những việc cần làm trước. Nếu tệp có lỗi, bấm **Chép yêu cầu sửa** rồi gửi lại cho AI trong cuộc trò chuyện cũ.
+3. Bấm **Xem trước dự án**. Chỉnh từng việc ngay trên bảng, rồi bấm **Tạo dự án** khi đã ưng ý.
 
-Bạn cũng có thể chọn **Tạo dự án** và tự chia việc. Nếu đã điền lịch, thành viên và mục tiêu, mục **Nhờ AI lập kế hoạch** sẽ soạn sẵn hướng dẫn theo những gì bạn vừa điền. Không cần nhập khóa API.
+Bạn cũng có thể bấm **Tạo dự án** ngay từ đầu để tự chia việc. Nếu đã điền lịch, thành viên và mục tiêu, **Nhờ AI lập kế hoạch** sẽ soạn hướng dẫn theo những gì bạn vừa điền. Bản web không cần khóa API. Hãy đọc lại nội dung trước khi gửi cho AI.
+
+## Chọn ngôn ngữ
+
+Bấm biểu tượng quả địa cầu trên thanh trên cùng để đổi tiếng hiển thị. Khi tạo dự án, bạn chọn riêng ngôn ngữ cho tên kỳ mặc định và hướng dẫn gửi cho AI. Đổi tiếng hiển thị vẫn giữ nguyên những việc và ghi chú bạn đã viết.
+
+Bạn cũng có thể lấy sẵn hướng dẫn ở đây.
+
+[English](./docs/ai/EXTERNAL-PROMPT.en.txt) · [Tiếng Việt](./docs/ai/EXTERNAL-PROMPT.txt) · [日本語](./docs/ai/EXTERNAL-PROMPT.ja.txt) · [한국어](./docs/ai/EXTERNAL-PROMPT.ko.txt) · [简体中文](./docs/ai/EXTERNAL-PROMPT.zh-Hans.txt) · [Français](./docs/ai/EXTERNAL-PROMPT.fr.txt) · [Español](./docs/ai/EXTERNAL-PROMPT.es.txt) · [Português](./docs/ai/EXTERNAL-PROMPT.pt.txt)
 
 ## Mỗi việc có cách theo dõi riêng
 
@@ -33,7 +41,7 @@ Bạn cũng có thể chọn **Tạo dự án** và tự chia việc. Nếu đã
 - **Chỉnh màu ảnh** thì kéo thanh tiến độ đến tấm thứ 7 trong số 12 tấm.
 - **Hoàn thiện cuốn sách** thì vừa đếm số trang, vừa tích từng mục trong hai nhóm in ấn và giao sách.
 
-[Thử việc có cả thanh trượt lẫn ô tích](https://iamducnhat.github.io/purrgress/?theme=tabby-cat&show=progress#demo) hoặc xem [tệp JSON mẫu](./contracts/examples/tracking.json). Cùng một dự án có thể xem theo danh sách, bảng cột hoặc sơ đồ phụ thuộc. Có sáu giao diện mèo. Tabby và Calico có thể tự đổi sáng tối theo thiết bị.
+[Thử việc có cả thanh trượt lẫn ô tích](https://iamducnhat.github.io/purrgress/?lang=vi&theme=tabby-cat&show=progress#demo) hoặc xem [tệp JSON mẫu](./contracts/examples/tracking.json). Cùng một dự án có thể xem theo danh sách, bảng cột hoặc sơ đồ phụ thuộc. Có sáu giao diện mèo. Tabby và Calico có thể tự đổi sáng tối theo thiết bị.
 
 ## Giữ một bản sao
 

@@ -1,5 +1,7 @@
 'use client'
 
+import { useLanguage } from '@/components/Language'
+import { feedback, type Feedback } from '@/lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -18,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import type { PlanIssue, ProjectPlan, ValidationResult } from '@/lib/types'
+import { examplePlan } from '@/lib/example-language'
 import studio from '@/contracts/examples/studio.json'
 import solo from '@/contracts/examples/solo.json'
 import schema from '@/contracts/project-plan.v1.schema.json'
@@ -50,22 +53,26 @@ const referenceFiles = [
 ] as const
 
 function ImportGuide({ prompt }: { prompt: string }) {
+  const tr = useLanguage()
   return (
     <aside className="pt-import-guide">
       <section>
         <div className="pt-side-title">
           <MessagesSquare size={18} />
-          <h2>Nhờ AI tạo tệp JSON</h2>
+          <h2>{tr('Nhờ AI tạo tệp JSON')}</h2>
         </div>
         <ol className="pt-how">
           <li>
-            <span>1</span>Chép hướng dẫn vào cuộc trò chuyện với AI bạn dùng.
+            <span>1</span>
+            {tr('Chép hướng dẫn vào cuộc trò chuyện với AI bạn dùng.')}
           </li>
           <li>
-            <span>2</span>Mô tả dự án, trả lời câu hỏi rồi lấy tệp JSON.
+            <span>2</span>
+            {tr('Mô tả dự án, trả lời câu hỏi rồi lấy tệp JSON.')}
           </li>
           <li>
-            <span>3</span>Thả tệp hoặc dán kết quả vào đây để duyệt.
+            <span>3</span>
+            {tr('Thả tệp hoặc dán kết quả vào đây để duyệt.')}
           </li>
         </ol>
         <CopyPrompt text={prompt} />
@@ -74,7 +81,7 @@ function ImportGuide({ prompt }: { prompt: string }) {
       <section>
         <div className="pt-side-title">
           <FileText size={17} />
-          <h2>Tệp tham khảo</h2>
+          <h2>{tr('Tệp tham khảo')}</h2>
         </div>
         <div className="pt-files">
           {referenceFiles.map(([label, name, file]) => (
@@ -82,9 +89,11 @@ function ImportGuide({ prompt }: { prompt: string }) {
               key={name}
               className="download-line"
               type="button"
-              onClick={() => download(file, name)}
+              onClick={() =>
+                download('project' in file ? examplePlan(file as ProjectPlan, tr.language) : file, name)
+              }
             >
-              {label}
+              {tr.message(label)}
               <span>
                 {name.endsWith('.schema.json') ? 'schema.json' : name}
                 <Download size={14} />
@@ -98,6 +107,7 @@ function ImportGuide({ prompt }: { prompt: string }) {
 }
 
 function Summary({ plan }: { plan: ProjectPlan }) {
+  const tr = useLanguage()
   const links = plan.tasks.reduce((sum, t) => sum + t.dependsOn.length, 0)
   return (
     <div className="pt-import-result" role="status">
@@ -105,12 +115,18 @@ function Summary({ plan }: { plan: ProjectPlan }) {
       <div>
         <strong>{plan.project.name}</strong>
         <p>
-          {periodLabel(plan.project.startDate, plan.project.endDate)} · {plan.periods.length} kỳ ·{' '}
-          {plan.tasks.length} việc · {plan.people.length ? plan.people.length + ' người' : 'Cá nhân'}
+          {' '}
+          {tr(
+            '{0} · {1} kỳ · {2} việc ·',
+            periodLabel(plan.project.startDate, plan.project.endDate, tr.language),
+            plan.periods.length,
+            plan.tasks.length,
+          )}{' '}
+          {plan.people.length ? tr('{0} người', plan.people.length) : tr('Cá nhân')}
         </p>
       </div>
       <span>
-        <Workflow size={16} /> {links} liên kết
+        <Workflow size={16} /> {tr('{0} liên kết', links)}{' '}
       </span>
     </div>
   )
@@ -125,9 +141,10 @@ export default function ImportPlan({
   brief,
   prompt,
 }: Props) {
+  const tr = useLanguage()
   const [validation, setValidation] = useState<{ value: string; result: ValidationResult } | null>(null)
   const [failed, setFailed] = useState('')
-  const [cursor, setCursor] = useState('')
+  const [cursor, setCursor] = useState<Feedback>('')
   const [previous, setPrevious] = useState<{ text: string; name: string } | null>(null)
   const [dragging, setDragging] = useState(false)
   const [pending, setPending] = useState(false)
@@ -140,7 +157,7 @@ export default function ImportPlan({
   const errors = result?.issues.filter((i) => i.severity === 'error') ?? []
   const warnings = result?.issues.filter((i) => i.severity === 'warning') ?? []
   const items = errors.length ? errors : warnings
-  const changes = result?.plan && brief ? briefChanges(brief, result.plan) : []
+  const changes = result?.plan && brief ? briefChanges(brief, result.plan, tr) : []
   const block = errors.some((i) => i.code === 'invalid_json') ? fromAnswer(source) : null
 
   useEffect(() => {
@@ -186,7 +203,7 @@ export default function ImportPlan({
   function check() {
     const checked = result ?? parseProjectPlanJson(source)
     setValidation({ value: source, result: checked })
-    if (checked.plan) onValid(checked.plan, briefChanges(brief ?? null, checked.plan))
+    if (checked.plan) onValid(checked.plan, briefChanges(brief ?? null, checked.plan, tr))
   }
 
   function jump(issue: PlanIssue) {
@@ -195,7 +212,7 @@ export default function ImportPlan({
     element.focus()
     const at = sourceRange(element.value, issue)
     if (!at) {
-      setCursor('Kiểm tra cú pháp trong ô JSON.')
+      setCursor(feedback('Kiểm tra cú pháp trong ô JSON.'))
       return
     }
     element.setSelectionRange(at.from, at.to)
@@ -203,9 +220,9 @@ export default function ImportPlan({
     element.scrollTop = Math.max(0, (at.line - 1) * lineHeight - element.clientHeight / 2)
     element.scrollIntoView({ block: 'nearest' })
     setCursor(
-      'Dòng ' +
-        at.line +
-        (issue.code === 'schema_required' ? ' · Bổ sung trường còn thiếu trong mục này' : ''),
+      issue.code === 'schema_required'
+        ? feedback('Dòng {0} · Bổ sung trường còn thiếu trong mục này', at.line)
+        : feedback('Dòng {0}', at.line),
     )
   }
 
@@ -232,16 +249,16 @@ export default function ImportPlan({
         }}
       >
         <div className="pt-import-title">
-          <h1>Nhập dự án</h1>
-          <span>Project Plan 1.0 và 1.1</span>
+          <h1>{tr('Nhập dự án')}</h1>
+          <span>{tr('Project Plan 1.0 và 1.1')}</span>
         </div>
-        <p className="pt-hint">Bạn sẽ được xem và sửa từng việc trên bảng trước khi lưu.</p>
+        <p className="pt-hint">{tr('Bạn sẽ được xem và sửa từng việc trên bảng trước khi lưu.')}</p>
         <input
           hidden
           ref={input}
           type="file"
           accept=".json,application/json"
-          aria-label="Tệp JSON"
+          aria-label={tr('Tệp JSON')}
           onChange={(e) => {
             void read(e.target.files)
             e.target.value = ''
@@ -259,19 +276,23 @@ export default function ImportPlan({
             {filename ? <FileJson2 size={28} /> : <FileUp size={28} />}
           </span>
           <span>
-            <strong>{pending ? 'Đang đọc tệp…' : filename || 'Chọn tệp JSON'}</strong>{' '}
+            <strong>{pending ? tr('Đang đọc tệp…') : filename || tr('Chọn tệp JSON')}</strong>{' '}
             <small>
-              {dragging ? 'Thả để đọc tệp' : filename ? 'Chọn tệp khác' : 'hoặc thả tệp vào đây'} ·
-              UTF-8 · Tối đa 2 MiB
+              {dragging
+                ? tr('Thả để đọc tệp')
+                : filename
+                  ? tr('Chọn tệp khác')
+                  : tr('hoặc thả tệp vào đây')}{' '}
+              {tr('· UTF-8 · Tối đa 2 MiB')}
             </small>
           </span>
         </button>
         {failed && (
           <div role="alert" className="form-error issues">
-            {failed}
+            {tr.message(failed)}
             {payload && (
               <button type="button" className="pt-link" onClick={() => setFailed('')}>
-                Giữ nội dung trước
+                {tr('Giữ nội dung trước')}
               </button>
             )}
           </div>
@@ -279,7 +300,7 @@ export default function ImportPlan({
         <div className="pt-json-top">
           <label htmlFor="pt-json">
             <Braces size={16} />
-            Nội dung JSON
+            {tr('Nội dung JSON')}
           </label>
           {previous ? (
             <button
@@ -288,20 +309,22 @@ export default function ImportPlan({
               onClick={() => change(previous.text, previous.name)}
             >
               <Undo2 size={14} />
-              Hoàn tác
+              {tr('Hoàn tác')}
             </button>
           ) : source ? (
             <button type="button" className="pt-link" onClick={() => replace('')}>
               <X size={14} />
-              Xóa nội dung
+              {tr('Xóa nội dung')}
             </button>
           ) : (
             <button
               type="button"
               className="pt-link"
-              onClick={() => replace(JSON.stringify(studio, null, 2))}
+              onClick={() =>
+                replace(JSON.stringify(examplePlan(studio as ProjectPlan, tr.language), null, 2))
+              }
             >
-              Thử với tệp mẫu
+              {tr('Thử với tệp mẫu')}
             </button>
           )}
         </div>
@@ -315,7 +338,7 @@ export default function ImportPlan({
             autoCorrect="off"
             aria-invalid={!!errors.length}
             wrap="off"
-            placeholder={'Dán JSON vào đây\n\n{\n  "schemaVersion": "1.0",\n  "project": { … }\n}'}
+            placeholder={tr('Dán JSON vào đây\n\n{\n  "schemaVersion": "1.0",\n  "project": { … }\n}')}
             value={source}
             rows={8}
             onChange={(e) => change(e.target.value)}
@@ -323,24 +346,24 @@ export default function ImportPlan({
           {payload && (
             <div className="pt-json-meta" role="status">
               <span>
-                {cursor ||
+                {tr.message(cursor) ||
                   (pending
-                    ? 'Đang đọc…'
+                    ? tr('Đang đọc…')
                     : !result
-                      ? 'Đang kiểm tra…'
+                      ? tr('Đang kiểm tra…')
                       : errors.length
-                        ? 'Cần kiểm tra'
-                        : 'JSON hợp lệ')}
+                        ? tr('Cần kiểm tra')
+                        : tr('JSON hợp lệ'))}
               </span>
-              <span>{source.length.toLocaleString('vi-VN')} ký tự</span>
+              <span>{tr('{0} ký tự', source.length.toLocaleString(tr.language))}</span>
             </div>
           )}
         </div>
         {block && (
           <div className="pt-take-json">
-            <span>Câu trả lời có cả phần giải thích. Bạn có thể tách riêng JSON.</span>
+            <span>{tr('Câu trả lời có cả phần giải thích. Bạn có thể tách riêng JSON.')}</span>
             <button className="pt-quiet" type="button" onClick={() => replace(block)}>
-              Tách JSON
+              {tr('Tách JSON')}
             </button>
           </div>
         )}
@@ -352,41 +375,53 @@ export default function ImportPlan({
             <h2>
               <CircleAlert size={16} />
               {errors.length
-                ? 'Cần sửa ' + errors.length + ' lỗi trước khi tiếp tục'
-                : 'Kiểm tra lại lịch'}
+                ? tr('Cần sửa {0} lỗi trước khi tiếp tục', errors.length)
+                : tr('Kiểm tra lại lịch')}
             </h2>
             {items.slice(0, 10).map((issue, i) => (
               <button type="button" key={i} onClick={() => jump(issue)}>
                 <span>
-                  {issue.path && <code>{issue.path}</code>} {issue.message}
+                  {issue.path && <code>{issue.path}</code>} {tr.issue(issue.message)}
                 </span>
                 <ArrowUpRight size={14} />
               </button>
             ))}
             {items.length > 10 && (
-              <p>Còn {items.length - 10} mục. Hãy sửa những dòng trên rồi kiểm tra lại.</p>
+              <p>{tr('Còn {0} mục. Hãy sửa những dòng trên rồi kiểm tra lại.', items.length - 10)}</p>
             )}
           </section>
         )}
         {!failed && !block && errors.length > 0 && (
           <details className="pt-repair">
-            <summary>Nhờ AI sửa tệp</summary>
-            <p>Dán danh sách lỗi vào cuộc trò chuyện đã tạo tệp. Nội dung chép chỉ gồm yêu cầu sửa và tối đa 20 lỗi.</p>
-            <CopyPrompt text={repairText(errors)} title="Chép yêu cầu sửa" filename="purrgress-fix.txt" />
+            <summary>{tr('Nhờ AI sửa tệp')}</summary>
+            <p>
+              {tr(
+                'Dán danh sách lỗi vào cuộc trò chuyện đã tạo tệp. Nội dung chép chỉ gồm yêu cầu sửa và tối đa 20 lỗi.',
+              )}
+            </p>
+            <CopyPrompt
+              text={repairText(errors, tr)}
+              title={tr('Chép yêu cầu sửa')}
+              filename="purrgress-fix.txt"
+            />
           </details>
         )}
         {result?.plan && !failed && <Summary plan={result.plan} />}
         {!failed && changes.length > 0 && (
           <div className="issues gentle pt-differences" role="status">
-            <strong>Tệp khác với thông tin bạn đã nhập</strong>
-            <ul>{changes.map((note) => <li key={note}>{note}</li>)}</ul>
-            <p>Bạn vẫn có thể xem trước và chỉnh lại trên bảng.</p>
+            <strong>{tr('Tệp khác với thông tin bạn đã nhập')}</strong>
+            <ul>
+              {changes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+            <p>{tr('Bạn vẫn có thể xem trước và chỉnh lại trên bảng.')}</p>
           </div>
         )}
         <div className="pt-step-end">
           <button className="pt-link" type="button" onClick={onBack}>
             <ArrowLeft size={16} />
-            Quay lại
+            {tr('Quay lại')}
           </button>
           <button
             className="primary-action"
@@ -394,7 +429,7 @@ export default function ImportPlan({
             disabled={!payload || pending || !!failed || !!errors.length}
             onClick={check}
           >
-            Xem trước dự án
+            {tr('Xem trước dự án')}
             <ArrowRight size={16} />
           </button>
         </div>

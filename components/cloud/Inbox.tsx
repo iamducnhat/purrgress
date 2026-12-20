@@ -1,3 +1,6 @@
+import { useLanguage } from '@/components/Language'
+import { feedback, type Feedback } from '@/lib/i18n'
+import type { Translator } from '@/lib/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
@@ -48,27 +51,27 @@ const icons = {
   restored: FolderOpen,
   milestone: Flag,
 }
-const describe = (e: Activity) => {
-  const who = e.author ?? 'Thành viên'
+const describe = (e: Activity, tr: Translator) => {
+  const who = e.author ?? tr('Thành viên')
   const actions = {
-    joined: who + ' đã tham gia dự án',
-    paired: who + ' đã nhận vai trò',
-    unpaired: who + ' đã gỡ liên kết',
-    declined: 'Lời mời đã bị từ chối',
-    assigned: who + ' đã giao việc cho bạn',
-    ready: 'Bạn có thể bắt đầu việc này',
-    updated: who + ' đã chỉnh sửa kế hoạch',
-    progress: who + ' đã cập nhật tiến độ',
-    completed: who + ' đã hoàn tất công việc',
-    reopened: who + ' đã mở lại công việc',
-    archived: who + ' đã lưu trữ dự án',
-    restored: who + ' đã khôi phục dự án',
-    milestone: 'Đã đạt mốc bàn giao',
+    joined: tr('{0} đã tham gia dự án', who),
+    paired: tr('{0} đã nhận vai trò', who),
+    unpaired: tr('{0} đã gỡ liên kết', who),
+    declined: tr('Lời mời đã bị từ chối'),
+    assigned: tr('{0} đã giao việc cho bạn', who),
+    ready: tr('Bạn có thể bắt đầu việc này'),
+    updated: tr('{0} đã chỉnh sửa kế hoạch', who),
+    progress: tr('{0} đã cập nhật tiến độ', who),
+    completed: tr('{0} đã hoàn tất công việc', who),
+    reopened: tr('{0} đã mở lại công việc', who),
+    archived: tr('{0} đã lưu trữ dự án', who),
+    restored: tr('{0} đã khôi phục dự án', who),
+    milestone: tr('Đã đạt mốc bàn giao'),
   }
   return actions[e.kind]
 }
-function date(iso: string) {
-  return new Date(iso).toLocaleString('vi-VN', {
+function date(iso: string, tr: Translator) {
+  return new Date(iso).toLocaleString(tr.language, {
     hour: '2-digit',
     minute: '2-digit',
     day: '2-digit',
@@ -83,9 +86,10 @@ type Props = {
   enter: (id: string, taskId?: string) => Promise<string | null>
 }
 export default function Inbox({ cloud, canEnter, enter }: Props) {
+  const tr = useLanguage()
   const [opened, setOpened] = useState(false)
   const [feed, setFeed] = useState<InboxData | null>(null)
-  const [notice, setNotice] = useState<{ text: string; id?: string } | null>(null)
+  const [notice, setNotice] = useState<{ text: Feedback; id?: string } | null>(null)
   const [issue, setIssue] = useState('')
   const [pending, setPending] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -191,14 +195,14 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
         if (account) cloud.updateLink(board.id, account, board.person)
         setNotice({
           text: inv.person
-            ? 'Đã ghép với ' + inv.person + ' trong “' + inv.project + '”.'
-            : 'Đã tham gia “' + inv.project + '”.',
+            ? feedback('Đã ghép với {0} trong “{1}”.', inv.person, inv.project)
+            : feedback('Đã tham gia “{0}”.', inv.project),
           id: board.id,
         })
         void cloud.refresh()
       } else {
         await rpc('decline', { invitation: inv.id })
-        setNotice({ text: 'Đã từ chối lời mời từ “' + inv.project + '”.' })
+        setNotice({ text: feedback('Đã từ chối lời mời từ “{0}”.', inv.project) })
       }
       setFeed((old) =>
         old ? { ...old, invitations: old.invitations.filter((i) => i.id !== inv.id) } : old,
@@ -241,8 +245,8 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
         className="pt-bell"
         aria-haspopup="dialog"
         aria-expanded={opened}
-        aria-label={total ? 'Thông báo, ' + total + ' mục cần xem' : 'Thông báo'}
-        title={total ? total + ' mục cần xem' : 'Thông báo'}
+        aria-label={total ? tr('Thông báo, {0} mục cần xem', total) : tr('Thông báo')}
+        title={total ? tr('{0} mục cần xem', total) : tr('Thông báo')}
         onClick={() => {
           setOpened(true)
           setNotice(null)
@@ -255,8 +259,8 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
         {total > 0 && <span aria-hidden="true">{total > 99 ? '99+' : total}</span>}
       </button>
       {opened && (
-        <BoardDialog title="Thông báo" sheet onClose={close}>
-          <SheetHeader name="Thông báo" icon={Bell} close={close} pending={locked} />
+        <BoardDialog title={tr('Thông báo')} sheet onClose={close}>
+          <SheetHeader name={tr('Thông báo')} icon={Bell} close={close} pending={locked} />
           <div className="pt-inbox" ref={view}>
             <div className="pt-inbox-tools">
               <button
@@ -265,7 +269,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                 aria-pressed={!unreadOnly}
                 onClick={() => firstPage(false)}
               >
-                Tất cả
+                {tr('Tất cả')}
               </button>
               <button
                 type="button"
@@ -273,13 +277,13 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                 aria-pressed={unreadOnly}
                 onClick={() => firstPage(true)}
               >
-                Chưa đọc {total || ''}
+                {tr('Chưa đọc')} {total || ''}
               </button>
               <button
                 className="pt-ghost"
                 type="button"
-                title="Tải lại thông báo"
-                aria-label="Tải lại thông báo"
+                title={tr('Tải lại thông báo')}
+                aria-label={tr('Tải lại thông báo')}
                 disabled={locked || refreshing}
                 onClick={() => void load(true)}
               >
@@ -293,23 +297,23 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                 disabled={locked}
                 onClick={() => firstPage(unreadOnly)}
               >
-                Về hoạt động mới nhất
+                {tr('Về hoạt động mới nhất')}
               </button>
             )}
             {refreshing && feed && !events.length && (
               <p role="status" className="pt-hint">
-                Đang tải thông báo…
+                {tr('Đang tải thông báo…')}
               </p>
             )}
             {issue && (
               <p role="alert" className="form-error">
-                {issue}
+                {tr.message(issue)}
               </p>
             )}
             {notice && (
               <div className="pt-inbox-receipt" role="status">
                 <Check size={16} />
-                <span>{notice.text}</span>
+                <span>{tr.message(notice.text)}</span>
                 {notice.id && canEnter && (
                   <button
                     type="button"
@@ -317,7 +321,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                     disabled={locked}
                     onClick={() => jump(notice.id!)}
                   >
-                    Mở dự án
+                    {tr('Mở dự án')}
                     <ArrowUpRight size={14} />
                   </button>
                 )}
@@ -325,19 +329,21 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
             )}
             {!feed && !issue && (
               <p role="status" className="pt-hint">
-                Đang tải thông báo…
+                {tr('Đang tải thông báo…')}
               </p>
             )}
             {!cursor && (feed?.invitations.length ?? 0) > 0 && (
               <section className="pt-invites">
                 <h3>
-                  Lời mời <small>{feed?.invitations.length}</small>
+                  {tr('Lời mời')} <small>{feed?.invitations.length}</small>
                 </h3>
                 {feed?.invitations.map((inv) => (
                   <article key={inv.id}>
                     <div className="pt-invite-source">
                       <Mail size={16} />
-                      {inv.sender} {inv.pair ? 'mời bạn nhận vai trò' : 'mời bạn tham gia'}
+                      {inv.pair
+                        ? tr('{0} mời bạn nhận vai trò', inv.sender)
+                        : tr('{0} mời bạn tham gia', inv.sender)}
                     </div>
                     <h4>{inv.project}</h4>
                     {inv.person && (
@@ -346,20 +352,27 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                         {inv.title && ' · ' + inv.title}
                       </p>
                     )}
-                    <p>Quyền trên bảng · {roleText[inv.role]}</p>
+                    <p>{tr('Quyền trên bảng · {0}', tr.message(roleText[inv.role]))}</p>
                     {inv.role === 'contributor' && (
                       <p>
-                        Bạn chỉ có thể cập nhật tiến độ những việc giao cho {inv.person}, kể cả việc
-                        con.
+                        {' '}
+                        {tr(
+                          'Bạn chỉ có thể cập nhật tiến độ những việc giao cho {0}, kể cả việc con.',
+                          inv.person,
+                        )}{' '}
                       </p>
                     )}
                     {inv.person && inv.role === 'viewer' && (
                       <p>
-                        Bạn sẽ nhận thông báo khi có việc giao cho {inv.person}. Bạn chỉ có quyền xem.
+                        {' '}
+                        {tr(
+                          'Bạn sẽ nhận thông báo khi có việc giao cho {0}. Bạn chỉ có quyền xem.',
+                          inv.person,
+                        )}{' '}
                       </p>
                     )}
                     <small>
-                      Hết hạn <time dateTime={inv.expiresAt}>{date(inv.expiresAt)}</time>
+                      {tr('Hết hạn')} <time dateTime={inv.expiresAt}>{date(inv.expiresAt, tr)}</time>
                     </small>
                     {declining === inv.id ? (
                       <div className="pt-invite-actions">
@@ -369,7 +382,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                           disabled={locked}
                           onClick={() => setDeclining('')}
                         >
-                          Quay lại
+                          {tr('Quay lại')}
                         </button>
                         <button
                           type="button"
@@ -377,7 +390,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                           disabled={locked}
                           onClick={() => answer(inv, false)}
                         >
-                          Xác nhận từ chối
+                          {tr('Xác nhận từ chối')}
                         </button>
                       </div>
                     ) : (
@@ -389,7 +402,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                           onClick={() => answer(inv, true)}
                         >
                           <Check size={15} />
-                          {inv.person ? 'Nhận vai trò' : 'Tham gia'}
+                          {inv.person ? tr('Nhận vai trò') : tr('Tham gia')}
                         </button>
                         <button
                           type="button"
@@ -397,7 +410,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                           disabled={locked}
                           onClick={() => setDeclining(inv.id)}
                         >
-                          Từ chối
+                          {tr('Từ chối')}
                         </button>
                       </div>
                     )}
@@ -408,7 +421,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
             {feed && (events.length > 0 || feed.unread > 0) && (
               <section className="pt-activity">
                 <div className="pt-feed-head">
-                  <h3>Hoạt động</h3>
+                  <h3>{tr('Hoạt động')}</h3>
                   {feed.unread > 0 && (
                     <button
                       type="button"
@@ -417,14 +430,15 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                       onClick={() => void action(() => mark())}
                     >
                       <CheckCheck size={15} />
-                      Đọc tất cả
+                      {tr('Đọc tất cả')}
                     </button>
                   )}
                 </div>
                 {!canEnter && (
                   <p className="pt-hint">
-                    Bạn có thể đánh dấu đã đọc ngay bây giờ. Soạn xong dự án này, bạn sẽ mở được bảng
-                    khác.
+                    {tr(
+                      'Bạn có thể đánh dấu đã đọc ngay bây giờ. Soạn xong dự án này, bạn sẽ mở được bảng khác.',
+                    )}
                   </p>
                 )}
                 {events.map((e) => {
@@ -443,11 +457,11 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                           <Icon size={17} />
                         </span>
                         <span>
-                          <strong>{describe(e)}</strong>
+                          <strong>{describe(e, tr)}</strong>
                           {e.subject && <span>{e.subject}</span>}
                           {e.detail && <span>{e.detail}</span>}
                           <small>
-                            {e.project} · <time dateTime={e.at}>{date(e.at)}</time>
+                            {e.project} · <time dateTime={e.at}>{date(e.at, tr)}</time>
                           </small>
                         </span>
                       </button>
@@ -455,8 +469,8 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                         <button
                           type="button"
                           className="pt-event-unread"
-                          title="Đánh dấu đã đọc"
-                          aria-label={'Đánh dấu đã đọc · ' + (e.subject || e.project)}
+                          title={tr('Đánh dấu đã đọc')}
+                          aria-label={tr('Đánh dấu đã đọc · {0}', e.subject || e.project)}
                           disabled={locked}
                           onClick={() => void action(() => mark(e.id))}
                         >
@@ -469,17 +483,12 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
               </section>
             )}
             {feed?.more && (
-              <button
-                type="button"
-                className="pt-quiet"
-                disabled={locked || refreshing}
-                onClick={older}
-              >
-                Hoạt động cũ hơn
+              <button type="button" className="pt-quiet" disabled={locked || refreshing} onClick={older}>
+                {tr('Hoạt động cũ hơn')}
               </button>
             )}
             {cursor && !refreshing && !events.length && (
-              <p className="pt-hint">Đã hết hoạt động trên trang này.</p>
+              <p className="pt-hint">{tr('Đã hết hoạt động trên trang này.')}</p>
             )}
             {!cursor &&
               feed &&
@@ -490,10 +499,12 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
               !(unreadOnly && feed.unread > 0) && (
                 <div className="pt-inbox-empty">
                   <Bell size={23} />
-                  <h3>{unreadOnly ? 'Bạn đã đọc hết' : 'Chưa có thông báo'}</h3>
+                  <h3>{unreadOnly ? tr('Bạn đã đọc hết') : tr('Chưa có thông báo')}</h3>
                   {!unreadOnly && (
                     <p>
-                      Khi có lời mời, việc mới hoặc thay đổi trong dự án bạn quản lý, bạn sẽ thấy ở đây.
+                      {tr(
+                        'Khi có lời mời, việc mới hoặc thay đổi trong dự án bạn quản lý, bạn sẽ thấy ở đây.',
+                      )}
                     </p>
                   )}
                 </div>

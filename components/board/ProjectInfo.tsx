@@ -1,14 +1,6 @@
+import { useLanguage } from '@/components/Language'
 import { zoneName } from '@/lib/zone-name'
-import {
-  CalendarDays,
-  CheckCheck,
-  Clock3,
-  Flag,
-  Pencil,
-  Target,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
+import { CalendarDays, CheckCheck, Clock3, Flag, Pencil, Target, X, type LucideIcon } from 'lucide-react'
 import type { PlanMilestone, ProjectPlan } from '@/lib/types'
 import type { assessWorkload } from '@/lib/workload'
 import { ProgressDial, ProgressLine } from '../Progress'
@@ -30,6 +22,7 @@ export function SheetHeader({
   edit,
   pending,
 }: Actions & { name: string; icon?: LucideIcon }) {
+  const tr = useLanguage()
   return (
     <div className="pt-sheet-head">
       <span className="pt-sheet-kind">
@@ -41,16 +34,22 @@ export function SheetHeader({
           <button
             type="button"
             className="pt-quiet pt-edit-info"
-            title="Sửa thông tin"
-            aria-label="Sửa thông tin"
+            title={tr('Sửa thông tin')}
+            aria-label={tr('Sửa thông tin')}
             disabled={pending}
             onClick={edit}
           >
             <Pencil size={15} />
-            <span>Sửa thông tin</span>
+            <span>{tr('Sửa thông tin')}</span>
           </button>
         )}
-        <button type="button" className="pt-ghost" onClick={close} aria-label="Đóng" title="Đóng">
+        <button
+          type="button"
+          className="pt-ghost"
+          onClick={close}
+          aria-label={tr('Đóng')}
+          title={tr('Đóng')}
+        >
           <X size={20} />
         </button>
       </div>
@@ -65,11 +64,12 @@ type InfoProps = Actions & {
 }
 
 export default function ProjectInfo({ plan, load, person, close, ...controls }: InfoProps) {
+  const tr = useLanguage()
   const { project, goals, tasks, periods } = plan
   const done = tasks.filter((t) => t.status === 'done').length
   return (
-    <BoardDialog sheet title="Thông tin dự án" onClose={close}>
-      <SheetHeader name="Thông tin dự án" close={close} {...controls} />
+    <BoardDialog sheet title={tr('Thông tin dự án')} onClose={close}>
+      <SheetHeader name={tr('Thông tin dự án')} close={close} {...controls} />
       <div className="pt-inspector pt-project-info">
         <div className="pt-description">
           <div className="pt-detail-title">
@@ -80,18 +80,22 @@ export default function ProjectInfo({ plan, load, person, close, ...controls }: 
         </div>
         <div className="pt-project-dates">
           <span>
-            <CalendarDays size={16} />
-            {periodLabel(project.startDate, project.endDate)} · {periods.length} kỳ
+            <CalendarDays size={16} />{' '}
+            {tr(
+              '{0} · {1} kỳ',
+              periodLabel(project.startDate, project.endDate, tr.language),
+              periods.length,
+            )}{' '}
           </span>
           <span>
             <Clock3 size={16} />
-            {zoneName(project.timeZone)}
+            {zoneName(project.timeZone, tr.language)}
           </span>
         </div>
         <section className="pt-condition">
           <h3>
             <CheckCheck size={17} />
-            Kết quả cần đạt
+            {tr('Kết quả cần đạt')}
           </h3>
           <ol>
             {project.successCriteria.map((c, i) => (
@@ -102,7 +106,7 @@ export default function ProjectInfo({ plan, load, person, close, ...controls }: 
         <section className="pt-progress-goals">
           <h3>
             <Target size={17} />
-            Tiến độ theo mục tiêu
+            {tr('Tiến độ theo mục tiêu')}
           </h3>
           {goals.map((g) => {
             const group = tasks.filter((t) => t.goalId === g.id)
@@ -111,7 +115,7 @@ export default function ProjectInfo({ plan, load, person, close, ...controls }: 
               <div key={g.id}>
                 <div>
                   <strong>{g.name}</strong>
-                  <span>{group.length ? count + '/' + group.length : 'Chưa có việc'}</span>
+                  <span>{group.length ? count + '/' + group.length : tr('Chưa có việc')}</span>
                 </div>
                 {!!group.length && <ProgressLine done={count} total={group.length} label={g.name} />}
                 <p>{g.successCriteria}</p>
@@ -136,12 +140,13 @@ export function MilestoneInfo({
   close: () => void
   open: (id: string) => void
 }) {
+  const tr = useLanguage()
   const work = item.taskIds.map((id) => lookup.byId.get(id)!)
   const done = work.filter((t) => t.status === 'done').length
   const period = lookup.periods.get(item.periodId)
   return (
-    <BoardDialog sheet title={'Mốc ' + item.name} onClose={close}>
-      <SheetHeader name="Mốc bàn giao" icon={Flag} close={close} />
+    <BoardDialog sheet title={tr('Mốc {0}', item.name)} onClose={close}>
+      <SheetHeader name={tr('Mốc bàn giao')} icon={Flag} close={close} />
       <div className="pt-inspector pt-project-info">
         <div className="pt-description">
           <div className="pt-detail-title">
@@ -151,20 +156,22 @@ export function MilestoneInfo({
           <div className="pt-project-dates">
             <span>
               <CalendarDays size={16} />
-              {item.dueDate ? 'Hạn ' + timeLabel(item.dueDate) : 'Chưa đặt hạn'} · {period?.label}
+              {item.dueDate
+                ? tr('Hạn {0}', timeLabel(item.dueDate, tr.language))
+                : tr('Chưa đặt hạn')} · {period?.label}
             </span>
           </div>
         </div>
         <div className="pt-condition">
           <h3>
             <CheckCheck size={17} />
-            Tiêu chí nghiệm thu
+            {tr('Tiêu chí nghiệm thu')}
           </h3>
           <p>{item.criteria}</p>
         </div>
         <section>
           <h3>
-            Công việc liên quan{' '}
+            {tr('Công việc liên quan')}{' '}
             {work.length > 0 && (
               <small>
                 {done}/{work.length}
@@ -174,7 +181,7 @@ export function MilestoneInfo({
           {work.length ? (
             work.map((task) => <TaskReference key={task.id} item={task} lookup={lookup} open={open} />)
           ) : (
-            <p className="pt-hint">Chưa có công việc liên quan.</p>
+            <p className="pt-hint">{tr('Chưa có công việc liên quan.')}</p>
           )}
         </section>
       </div>

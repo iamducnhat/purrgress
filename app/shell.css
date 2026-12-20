@@ -150,6 +150,9 @@ button.primary-action,
   flex: none;
   min-height: 36px;
 }
+.pt-keep .keep-short {
+  display: none;
+}
 .pt-keep {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -211,7 +214,9 @@ button.primary-action,
     color: var(--pt-ink);
   }
 }
-@media (max-width: 1040px) {
+@media (max-width: 1280px) {
+  .pt-keep .keep-short { display: block; }
+  .pt-keep .keep-long { display: none; }
   .pt-keep input {
     grid-row: auto;
   }
@@ -245,7 +250,6 @@ button.primary-action,
     column-gap: 6px;
     margin-inline-end: 4px;
   }
-  .pt-keep > span > span,
   .topbar:has(.pt-keep) :is(.brand-lockup strong, .choose-theme span) {
     display: none;
   }

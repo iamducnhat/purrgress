@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import { metrics } from '@/lib/subtasks'
 import { ListChecks, SlidersHorizontal } from 'lucide-react'
 import { duration } from '@/lib/duration'
@@ -32,12 +33,13 @@ const statusIcons = {
 const labels = { ready: 'Sẵn sàng', in_progress: 'Đang làm', blocked: 'Đang chờ', done: 'Đã xong' }
 
 export function StateMark({ task, lookup }: { task: PlanTask; lookup: BoardIndex }) {
+  const tr = useLanguage()
   const value = taskState(task, lookup)
   const Icon = statusIcons[value]
   return (
     <span className="pt-state" data-state={value}>
       <Icon size={15} />
-      {labels[value]}
+      {tr.message(labels[value])}
     </span>
   )
 }
@@ -51,6 +53,7 @@ export function IOList({
   items: PlanTaskIO[]
   preview?: boolean
 }) {
+  const tr = useLanguage()
   if (!items.length && preview) return null
   const shown = preview ? items.slice(0, 2) : items
   return (
@@ -68,19 +71,20 @@ export function IOList({
           ))}
         </ul>
       ) : (
-        <p>Chưa có mục nào.</p>
+        <p>{tr('Chưa có mục nào.')}</p>
       )}
-      {items.length > shown.length && <small>+{items.length - shown.length} mục</small>}
+      {items.length > shown.length && <small>{tr('+{0} mục', items.length - shown.length)}</small>}
     </section>
   )
 }
 
 export function Owners({ task, lookup }: { task: PlanTask; lookup: BoardIndex }) {
+  const tr = useLanguage()
   const names = task.assigneeIds
     .map((id) => lookup.people.get(id)?.name)
     .filter((name): name is string => !!name)
   if (!names.length)
-    return <span className="pt-owners no-owner">{lookup.people.size ? 'Chưa giao' : 'Bạn'}</span>
+    return <span className="pt-owners no-owner">{lookup.people.size ? tr('Chưa giao') : tr('Bạn')}</span>
   return (
     <span className="pt-owners" title={names.join(', ')}>
       <span className="pt-owner-stack" aria-hidden="true">
@@ -126,8 +130,9 @@ export default function TaskRow({
   onOpen: (id: string) => void
   onToggle: () => void
 }) {
+  const tr = useLanguage()
   const goal = lookup.goals.get(task.goalId)
-  const problem = restricted ?? cardAction(task, lookup)
+  const problem = restricted ?? cardAction(task, lookup, tr)
   const waiting = waitingFor(task, lookup)
   const first = lookup.byId.get(waiting[0])
   const contact = first?.assigneeIds.map((id) => lookup.people.get(id)?.name).filter(Boolean) ?? []
@@ -146,7 +151,7 @@ export default function TaskRow({
     task.effortMinutes === null ? null : (
       <>
         <Clock3 size={13} />
-        {duration(task.effortMinutes)}
+        {duration(task.effortMinutes, tr.language)}
       </>
     )
   return (
@@ -165,9 +170,9 @@ export default function TaskRow({
         <button
           type="button"
           className="pt-tick pt-parts-open"
-          title={problem ?? 'Xem tiến độ từng phần'}
+          title={problem ?? tr('Xem tiến độ từng phần')}
           aria-haspopup="dialog"
-          aria-label={'Tiến độ của ' + task.title + ', ' + info.percent + '%'}
+          aria-label={tr('Tiến độ của {0}, {1}%', task.title, info.percent)}
           onClick={() => onOpen(task.id)}
         >
           {first ? (
@@ -183,13 +188,17 @@ export default function TaskRow({
       ) : (
         <label
           className="pt-tick"
-          title={problem ?? (task.status === 'done' ? 'Mở lại' : 'Đánh dấu xong')}
+          title={problem ?? (task.status === 'done' ? tr('Mở lại') : tr('Đánh dấu xong'))}
         >
           <input
             type="checkbox"
             checked={task.status === 'done'}
             disabled={!!problem}
-            aria-label={(task.status === 'done' ? 'Mở lại ' : 'Đánh dấu xong ') + task.title}
+            aria-label={
+              task.status === 'done'
+                ? tr('Mở lại “{0}”', task.title)
+                : tr('Đánh dấu xong “{0}”', task.title)
+            }
             onChange={onToggle}
           />
           <span aria-hidden="true">
@@ -216,13 +225,13 @@ export default function TaskRow({
           {info && (
             <span
               className="pt-parts-inline"
-              title={info.done + '/' + info.total + ' việc con đã xong'}
+              title={tr('{0}/{1} việc con đã xong', info.done, info.total)}
             >
               <span aria-hidden="true">
                 <i style={{ width: info.percent + '%' }} />
               </span>
               {linear
-                ? linear.value + '/' + linear.steps + ' ' + (linear.unit ?? 'nấc')
+                ? linear.value + '/' + linear.steps + ' ' + (linear.unit ?? tr('nấc'))
                 : info.percent + '%'}
             </span>
           )}
@@ -230,17 +239,17 @@ export default function TaskRow({
           <span>{goal?.name}</span>
           <span
             className="pt-compact-stat"
-            title={priorityLabel[task.priority]}
+            title={tr.message(priorityLabel[task.priority])}
             role="img"
-            aria-label={priorityLabel[task.priority]}
+            aria-label={tr.message(priorityLabel[task.priority])}
           >
             {priority}
           </span>
           {effort && <span className="pt-compact-stat">{effort}</span>}
           {!first && task.status !== 'done' && !!lookup.next.get(task.id)?.length && (
-            <span className="pt-next-number" title="Số việc cần đầu ra này">
-              <CornerDownRight size={13} />
-              {lookup.next.get(task.id)?.length} việc tiếp theo
+            <span className="pt-next-number" title={tr('Số việc cần đầu ra này')}>
+              <CornerDownRight size={13} />{' '}
+              {tr('{0} việc tiếp theo', lookup.next.get(task.id)?.length)}{' '}
             </span>
           )}
         </div>
@@ -255,13 +264,13 @@ export default function TaskRow({
             <CornerDownRight size={14} />
             <span>
               {contact.length
-                ? 'Chờ ' +
-                  contact[0] +
-                  (contact.length > 1 ? ' +' + (contact.length - 1) : '') +
-                  ' · '
-                : 'Chờ '}
-              “{first.title}”
-              {waiting.length > 1 ? ' và ' + (waiting.length - 1) + ' việc khác' : ''}
+                ? tr(
+                    'Chờ {0} · “{1}”',
+                    contact[0] + (contact.length > 1 ? ' +' + (contact.length - 1) : ''),
+                    first.title,
+                  )
+                : tr('Chờ “{0}”', first.title)}
+              {waiting.length > 1 ? ' ' + tr('và {0} việc khác', waiting.length - 1) : ''}
             </span>
             <ArrowUpRight size={13} />
           </button>
@@ -270,24 +279,24 @@ export default function TaskRow({
       <StateMark task={task} lookup={lookup} />
       <span
         className="pt-wide"
-        title={priorityLabel[task.priority]}
+        title={tr.message(priorityLabel[task.priority])}
         role="img"
-        aria-label={priorityLabel[task.priority]}
+        aria-label={tr.message(priorityLabel[task.priority])}
       >
         {priority}
       </span>
-      <span className="pt-wide">{effort ?? <Minus size={14} aria-label="Chưa ước lượng" />}</span>
+      <span className="pt-wide">{effort ?? <Minus size={14} aria-label={tr('Chưa ước lượng')} />}</span>
       <Owners task={task} lookup={lookup} />
       <span
         className="pt-task-due"
         data-late={late}
-        title={task.dueDate ? timeLabel(task.dueDate) : 'Chưa đặt hạn'}
+        title={task.dueDate ? timeLabel(task.dueDate, tr.language) : tr('Chưa đặt hạn')}
       >
-        {late && <small>Quá hạn</small>}
+        {late && <small>{tr('Quá hạn')}</small>}
         {task.dueDate ? (
-          <time dateTime={task.dueDate}>{timeLabel(task.dueDate).slice(0, 5)}</time>
+          <time dateTime={task.dueDate}>{timeLabel(task.dueDate, tr.language, false)}</time>
         ) : (
-          <Minus size={14} aria-label="Chưa đặt hạn" />
+          <Minus size={14} aria-label={tr('Chưa đặt hạn')} />
         )}
       </span>
       <ChevronRight className="pt-row-end" size={15} />
@@ -295,11 +304,11 @@ export default function TaskRow({
         <div className="pt-transfer">
           {task.inputs.length + task.outputs.length > 0 ? (
             <>
-              <IOList label="Đầu vào" items={task.inputs} preview />
+              <IOList label={tr('Đầu vào')} items={task.inputs} preview />
               {!!task.inputs.length && !!task.outputs.length && (
                 <ArrowRight className="pt-flow-arrow" size={18} />
               )}
-              <IOList label="Đầu ra" items={task.outputs} preview />
+              <IOList label={tr('Đầu ra')} items={task.outputs} preview />
             </>
           ) : (
             <p>{task.description}</p>

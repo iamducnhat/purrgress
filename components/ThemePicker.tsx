@@ -1,5 +1,6 @@
 'use client'
 
+import { useLanguage } from '@/components/Language'
 import CatSticker, { portraitUrl } from '@/components/CatSticker'
 import { Check } from 'lucide-react'
 import { useBeforeLeave } from './Navigation'
@@ -30,6 +31,7 @@ export default function ThemePicker({
   onSave: () => void
   onClose: () => void
 }) {
+  const tr = useLanguage()
   const prefersDark = useSystemDark()
   const panel = useRef<HTMLElement>(null)
   const [first] = useState(theme)
@@ -105,11 +107,11 @@ export default function ThemePicker({
         ref={panel}
         className="theme-onboarding-modal pt-picker"
         role="dialog"
-        aria-label="Chọn giao diện"
+        aria-label={tr('Chọn giao diện')}
         aria-modal="true"
       >
         <div className="pt-picker-title">
-          <h2>Chọn giao diện</h2>
+          <h2>{tr('Chọn giao diện')}</h2>
           {dualCoat(theme) && <AppearanceSwitcher mode={mode} onChange={onModeChange} />}
         </div>
         <div className="theme-onboarding-grid">
@@ -125,7 +127,7 @@ export default function ThemePicker({
                 type="button"
                 className={'theme-onboarding-card' + (theme === item.id ? ' active' : '')}
                 aria-label={item.name}
-                title={item.name + ' · ' + item.style}
+                title={tr(item.avatarAlt)}
                 aria-pressed={theme === item.id}
                 onClick={() => onChange(item.id)}
               >
@@ -152,10 +154,10 @@ export default function ThemePicker({
         </div>
         <div className="theme-actions">
           <button className="pt-quiet" type="button" onClick={dismiss}>
-            Hủy
+            {tr('Hủy')}
           </button>
           <button className="primary-action theme-onboarding-confirm" type="button" onClick={onSave}>
-            Xác nhận
+            {tr('Xác nhận')}
           </button>
           <span className="visually-hidden" role="status">
             {theme === first ? '' : THEMES.find((t) => t.id === theme)?.name}

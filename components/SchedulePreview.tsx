@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import { Flag } from 'lucide-react'
 import type { PlanMilestone, PlanPeriod, PlanTask } from '@/lib/types'
 import { periodLabel } from './board/board-logic'
@@ -15,6 +16,7 @@ export default function SchedulePreview({
   tasks?: PlanTask[]
   openPeriod?: (id: string) => void
 }) {
+  const tr = useLanguage()
   if (!periods.length) return null
   const beginning = day(periods[0].startDate),
     span = day(periods.at(-1)!.endDate) - beginning + 1
@@ -36,13 +38,14 @@ export default function SchedulePreview({
     <div className={'pt-schedule schedule-preview' + (tasks ? ' pt-schedule-progress' : '')}>
       {!tasks && (
         <div className="pt-time-length">
-          {span.toLocaleString('vi-VN')} ngày <span>·</span> {periods.length} kỳ
+          {' '}
+          {tr('{0} ngày', span)} <span>·</span> {tr('{0} kỳ', periods.length)}{' '}
         </div>
       )}
       <div
         className="pt-time-list timeline-list"
         role="list"
-        aria-label={tasks ? 'Tiến độ từng kỳ' : 'Lịch dự kiến'}
+        aria-label={tasks ? tr('Tiến độ từng kỳ') : tr('Lịch dự kiến')}
       >
         {periods.map((p, i) => {
           const n = counts.get(p.id)
@@ -50,7 +53,7 @@ export default function SchedulePreview({
           const content = (
             <>
               <span className="pt-time-label">{p.label}</span>
-              <span className="pt-when">{periodLabel(p.startDate, p.endDate)}</span>
+              <span className="pt-when">{periodLabel(p.startDate, p.endDate, tr.language)}</span>
               <span className="pt-time-track">
                 {tasks ? (
                   <>

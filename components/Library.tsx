@@ -1,5 +1,6 @@
 'use client'
 
+import { useLanguage } from '@/components/Language'
 import { useMemo, useState } from 'react'
 import {
   ArrowRight,
@@ -79,6 +80,7 @@ export default function Library({
   onImport: () => void
   onSample: () => void
 }) {
+  const tr = useLanguage()
   const [query, setQuery] = useState('')
   const term = searchText(query.trim())
   const projects = cloud.info?.projects ?? []
@@ -104,7 +106,7 @@ export default function Library({
   return (
     <section className="pt-library">
       <div className="pt-library-heading">
-        <h1>Dự án của bạn</h1>
+        <h1>{tr('Dự án của bạn')}</h1>
         <div className="pt-actions">
           <button
             className="pt-quiet"
@@ -112,7 +114,7 @@ export default function Library({
             onClick={onImport}
           >
             <FileJson2 size={16} />
-            Nhập JSON
+            {tr('Nhập JSON')}
           </button>
           <button
             className="primary-action"
@@ -120,7 +122,7 @@ export default function Library({
             onClick={() => onCreate()}
           >
             <Plus size={17} />
-            Tạo dự án
+            {tr('Tạo dự án')}
           </button>
         </div>
       </div>
@@ -129,15 +131,15 @@ export default function Library({
           <FilePenLine size={21} />
           <div>
             <span>{draftHint}</span>
-            <strong>{draftName || 'Dự án chưa đặt tên'}</strong>
+            <strong>{draftName || tr('Dự án chưa đặt tên')}</strong>
           </div>
           <button className="pt-quiet" onClick={() => onDraft?.()}>
-            Tiếp tục bản nháp <ArrowRight size={15} />
+            {tr('Tiếp tục bản nháp')} <ArrowRight size={15} />
           </button>
           <button
             className="pt-ghost pt-remove"
-            title="Bỏ nháp"
-            aria-label="Bỏ nháp"
+            title={tr('Bỏ nháp')}
+            aria-label={tr('Bỏ nháp')}
             aria-haspopup="dialog"
             onClick={() => setManage('draft')}
           >
@@ -150,8 +152,8 @@ export default function Library({
           <Search size={16} />
           <input
             type="search"
-            aria-label="Tìm dự án"
-            placeholder="Tìm theo tên dự án"
+            aria-label={tr('Tìm dự án')}
+            placeholder={tr('Tìm theo tên dự án')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -162,7 +164,7 @@ export default function Library({
           <div className="pt-library-sub">
             <h2 className="pt-section-title">
               <CloudIcon size={16} />
-              Trên tài khoản <span>{projects.length}</span>
+              {tr('Trên tài khoản')} <span>{projects.length}</span>
             </h2>
             <div className="pt-actions">
               <button
@@ -173,12 +175,12 @@ export default function Library({
                 onClick={onInvite}
               >
                 <MailPlus size={16} />
-                Nhập mã mời
+                {tr('Nhập mã mời')}
               </button>
               <button
                 className="pt-ghost"
-                title="Làm mới"
-                aria-label="Làm mới"
+                title={tr('Làm mới')}
+                aria-label={tr('Làm mới')}
                 disabled={cloud.busy}
                 onClick={() => void cloud.refresh()}
               >
@@ -193,11 +195,15 @@ export default function Library({
             <p className="pt-no-projects">
               {cloud.info
                 ? sandbox
-                  ? 'Khi tạo dự án mới, chọn “Tài khoản của tôi” để thử chia sẻ với một tài khoản khác trên máy này.'
-                  : 'Khi tạo dự án mới, chọn “Tài khoản của tôi” để mở trên nhiều thiết bị hoặc chia sẻ với nhóm.'
+                  ? tr(
+                      'Khi tạo dự án mới, chọn “Tài khoản của tôi” để thử chia sẻ với một tài khoản khác trên máy này.',
+                    )
+                  : tr(
+                      'Khi tạo dự án mới, chọn “Tài khoản của tôi” để mở trên nhiều thiết bị hoặc chia sẻ với nhóm.',
+                    )
                 : cloud.problem
-                  ? 'Chưa tải được dự án.'
-                  : 'Đang mở danh sách…'}
+                  ? tr('Chưa tải được dự án.')
+                  : tr('Đang mở danh sách…')}
             </p>
           )}
         </section>
@@ -207,7 +213,7 @@ export default function Library({
           <div className="pt-library-sub">
             <h2 className="pt-section-title">
               <Laptop size={16} />
-              Trên trình duyệt này <span>{entries.length}</span>
+              {tr('Trên trình duyệt này')} <span>{entries.length}</span>
             </h2>
           </div>
           <div className="pt-shelf">
@@ -225,8 +231,8 @@ export default function Library({
                         </button>
                       </h3>
                       <span>
-                        {periodLabel(p.project.startDate, p.project.endDate)}
-                        {total ? ' · ' + count + '/' + total + ' việc đã xong' : ''}
+                        {periodLabel(p.project.startDate, p.project.endDate, tr.language)}
+                        {total ? ' ' + tr('· {0}/{1} việc đã xong', count, total) : ''}
                       </span>
                     </div>
                     <button
@@ -237,23 +243,23 @@ export default function Library({
                     >
                       <span>
                         {next
-                          ? (next.status === 'in_progress' ? 'Đang làm' : 'Có thể bắt đầu') +
+                          ? (next.status === 'in_progress' ? tr('Đang làm') : tr('Có thể bắt đầu')) +
                             ' · ' +
                             period?.label
                           : total
-                            ? 'Tất cả công việc đã xong'
-                            : 'Bảng đang trống'}
+                            ? tr('Tất cả công việc đã xong')
+                            : tr('Bảng đang trống')}
                       </span>
                       <strong>
-                        {next ? next.title : total ? 'Xem lại dự án' : 'Mở bảng để thêm việc'}{' '}
+                        {next ? next.title : total ? tr('Xem lại dự án') : tr('Mở bảng để thêm việc')}{' '}
                         <ArrowRight size={15} />
                       </strong>
                     </button>
                     <button
                       type="button"
                       className="pt-ghost"
-                      aria-label={'Tùy chọn ' + p.project.name}
-                      title="Tùy chọn dự án"
+                      aria-label={tr('Tùy chọn {0}', p.project.name)}
+                      title={tr('Tùy chọn dự án')}
                       aria-haspopup="dialog"
                       onClick={() => setManage(entry)}
                     >
@@ -263,10 +269,8 @@ export default function Library({
                   <details className="pt-entry-calendar" open={entries.length === 1 && !shared.length}>
                     <summary>
                       <CalendarRange size={15} />
-                      Lịch dự án{' '}
-                      <span>
-                        {p.periods.length} kỳ · {p.milestones.length} mốc
-                      </span>
+                      {tr('Lịch dự án')}{' '}
+                      <span> {tr('{0} kỳ · {1} mốc', p.periods.length, p.milestones.length)} </span>
                       <ChevronDown size={15} />
                     </summary>
                     <SchedulePreview
@@ -284,21 +288,21 @@ export default function Library({
       )}
       {term && !shared.length && !local.length && (
         <p className="pt-no-projects" role="status">
-          Không tìm thấy dự án nào.{' '}
+          {tr('Không tìm thấy dự án nào.')}{' '}
           <button type="button" className="pt-link" onClick={() => setQuery('')}>
-            Xóa tìm kiếm
+            {tr('Xóa tìm kiếm')}
           </button>
         </p>
       )}
       <button type="button" className="pt-sample-link pt-link" onClick={() => onSample()}>
         <CirclePlay size={17} />
-        Thử bảng mẫu
+        {tr('Thử bảng mẫu')}
       </button>
       {manage !== null && (
-        <BoardDialog title={target ? 'Tùy chọn dự án' : 'Bỏ bản nháp'} onClose={close}>
+        <BoardDialog title={target ? tr('Tùy chọn dự án') : tr('Bỏ bản nháp')} onClose={close}>
           <div className="pt-modal-head">
-            <h2>{target ? target.plan.project.name : 'Bỏ bản nháp?'}</h2>
-            <button type="button" className="pt-ghost" aria-label="Đóng" onClick={close}>
+            <h2>{target ? target.plan.project.name : tr('Bỏ bản nháp?')}</h2>
+            <button type="button" className="pt-ghost" aria-label={tr('Đóng')} onClick={close}>
               <X size={18} />
             </button>
           </div>
@@ -311,7 +315,7 @@ export default function Library({
                   className="pt-quiet"
                   onClick={() => download(target.plan, 'project-plan.json')}
                 >
-                  <Download size={16} /> Tải JSON
+                  <Download size={16} /> {tr('Tải JSON')}
                 </button>
                 {onCopy && (
                   <button
@@ -325,7 +329,7 @@ export default function Library({
                     }}
                   >
                     <UploadCloud size={16} />
-                    {busy ? 'Đang chép…' : 'Tạo bản sao trên tài khoản'}
+                    {busy ? tr('Đang chép…') : tr('Tạo bản sao trên tài khoản')}
                   </button>
                 )}
               </div>
@@ -334,18 +338,18 @@ export default function Library({
           {(remove || !target) && (
             <p className="pt-hint">
               {target
-                ? 'Xóa bản lưu trên trình duyệt này? Hãy tải JSON trước nếu bạn muốn giữ một bản.'
-                : 'Các câu trả lời và công việc chưa lưu trong thẻ này sẽ bị xóa.'}
+                ? tr('Xóa bản lưu trên trình duyệt này? Hãy tải JSON trước nếu bạn muốn giữ một bản.')
+                : tr('Các câu trả lời và công việc chưa lưu trong thẻ này sẽ bị xóa.')}
             </p>
           )}
           {error && (
             <p className="form-error" role="alert">
-              {error}
+              {tr.message(error)}
             </p>
           )}
           <div className="pt-actions">
             <button type="button" className="pt-quiet" onClick={close} disabled={busy}>
-              Hủy
+              {tr('Hủy')}
             </button>
             <button
               type="button"
@@ -353,7 +357,7 @@ export default function Library({
               disabled={busy}
               onClick={() => (!remove && target ? setRemove(true) : discard())}
             >
-              {target ? (remove ? 'Xác nhận xóa' : 'Xóa khỏi máy') : 'Bỏ nháp'}
+              {target ? (remove ? tr('Xác nhận xóa') : tr('Xóa khỏi máy')) : tr('Bỏ nháp')}
             </button>
           </div>
         </BoardDialog>

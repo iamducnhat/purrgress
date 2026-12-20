@@ -1,10 +1,12 @@
 'use client'
+import { useLanguage } from '@/components/Language'
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Eye, EyeOff, X } from 'lucide-react'
 import { database, sandbox } from '@/lib/cloud/client'
 import BoardDialog from '../board/BoardDialog'
 
 export default function Account({ close }: { close: () => void }) {
+  const tr = useLanguage()
   const [signup, setSignup] = useState(false)
   const [visible, setVisible] = useState(false)
   const [notice, setNotice] = useState('')
@@ -44,7 +46,7 @@ export default function Account({ close }: { close: () => void }) {
       setPending(false)
     }
   }
-  const heading = signup ? 'Tạo tài khoản' : 'Đăng nhập'
+  const heading = signup ? tr('Tạo tài khoản') : tr('Đăng nhập')
   const dismiss = () => {
     if (!pending) close()
   }
@@ -57,7 +59,7 @@ export default function Account({ close }: { close: () => void }) {
             type="button"
             className="pt-ghost"
             disabled={pending}
-            aria-label="Đóng"
+            aria-label={tr('Đóng')}
             onClick={dismiss}
           >
             <X size={18} />
@@ -65,18 +67,22 @@ export default function Account({ close }: { close: () => void }) {
         </div>
         <p className="pt-hint">
           {signup
-            ? 'Tạo tài khoản để mời nhóm cùng làm. Các dự án đã lưu trên trình duyệt vẫn ở đây.'
-            : 'Đăng nhập để mở dự án của nhóm và nhận lời mời. Bạn tự chọn dự án nào trên máy cần chép lên tài khoản.'}
+            ? tr('Tạo tài khoản để mời nhóm cùng làm. Các dự án đã lưu trên trình duyệt vẫn ở đây.')
+            : tr(
+                'Đăng nhập để mở dự án của nhóm và nhận lời mời. Bạn tự chọn dự án nào trên máy cần chép lên tài khoản.',
+              )}
         </p>
         {sandbox && (
           <p className="pt-sandbox-note">
-            <strong>Thử trên máy này</strong> Dùng địa chỉ như an@example.com và mật khẩu riêng cho bản
-            thử. Bạn sẽ không nhận email.
+            <strong>{tr('Thử trên máy này')}</strong>{' '}
+            {tr(
+              'Dùng địa chỉ như an@example.com và mật khẩu riêng cho bản thử. Bạn sẽ không nhận email.',
+            )}
           </p>
         )}
         <form onSubmit={authenticate} className="form-stack">
           <label className="field">
-            Email
+            {tr('Email')}
             <input
               type="email"
               name="email"
@@ -88,10 +94,10 @@ export default function Account({ close }: { close: () => void }) {
           </label>
           <div className="pt-login-password">
             <label className="field">
-              Mật khẩu
+              {tr('Mật khẩu')}
               <input
                 type={visible ? 'text' : 'password'}
-                placeholder={signup ? 'Ít nhất 8 ký tự' : ''}
+                placeholder={signup ? tr('Ít nhất 8 ký tự') : ''}
                 name="password"
                 required
                 minLength={signup ? 8 : 1}
@@ -102,7 +108,7 @@ export default function Account({ close }: { close: () => void }) {
               type="button"
               className="pt-ghost"
               onClick={() => setVisible(!visible)}
-              aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              aria-label={visible ? tr('Ẩn mật khẩu') : tr('Hiện mật khẩu')}
               aria-pressed={visible}
             >
               {visible ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -110,7 +116,7 @@ export default function Account({ close }: { close: () => void }) {
           </div>
           {notice && (
             <p role="status" className="microcopy">
-              {notice}
+              {tr.message(notice)}
             </p>
           )}
           <div className="pt-actions">
@@ -124,10 +130,10 @@ export default function Account({ close }: { close: () => void }) {
                 setNotice('')
               }}
             >
-              {signup ? 'Đã có tài khoản' : 'Tạo tài khoản'}
+              {signup ? tr('Đã có tài khoản') : tr('Tạo tài khoản')}
             </button>
             <button type="submit" className="primary-action" disabled={pending}>
-              {pending ? 'Đang kết nối…' : heading}
+              {pending ? tr('Đang kết nối…') : heading}
               <ArrowRight size={16} />
             </button>
           </div>

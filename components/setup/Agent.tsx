@@ -1,4 +1,5 @@
 'use client'
+import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 import { validateProjectPlan } from '@/lib/plan-validation'
 
@@ -22,6 +23,7 @@ export async function fetchProposal(ticket: string, signal: AbortSignal) {
 }
 
 export function ConnectAgent() {
+  const tr = useLanguage()
   const [config, setConfig] = useState('')
   const [message, setMessage] = useState('')
   async function open() {
@@ -49,32 +51,34 @@ export function ConnectAgent() {
         if (event.currentTarget.open) void open()
       }}
     >
-      <summary>Kết nối agent qua MCP</summary>
+      <summary>{tr('Kết nối agent qua MCP')}</summary>
       <p>
-        Nếu AI của bạn hỗ trợ MCP qua stdio, hãy thêm máy chủ này trong phần cài đặt của ứng dụng đó. Cấu
-        hình chỉ dành cho máy này.
+        {tr(
+          'Nếu AI của bạn hỗ trợ MCP qua stdio, hãy thêm máy chủ này trong phần cài đặt của ứng dụng đó. Cấu hình chỉ dành cho máy này.',
+        )}
       </p>
       {config && (
         <>
           <textarea
-            aria-label="Cấu hình MCP"
+            aria-label={tr('Cấu hình MCP')}
             readOnly
             rows={6}
             value={config}
             onFocus={(e) => e.target.select()}
           />
           <button className="text-action" type="button" onClick={copy}>
-            Chép cấu hình
+            {tr('Chép cấu hình')}
           </button>
           <p>
-            Nhờ agent kiểm tra kế hoạch rồi gửi bạn đường dẫn xem thử. Bạn có hai giờ để mở bản nháp. Chỉ
-            khi bạn bấm “Tạo dự án”, bảng mới được lưu.
+            {tr(
+              'Nhờ agent kiểm tra kế hoạch rồi gửi bạn đường dẫn xem thử. Bạn có hai giờ để mở bản nháp. Chỉ khi bạn bấm “Tạo dự án”, bảng mới được lưu.',
+            )}
           </p>
         </>
       )}
       {message && (
         <p role="status" className="microcopy">
-          {message}
+          {tr.message(message)}
         </p>
       )}
     </details>

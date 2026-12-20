@@ -34,7 +34,7 @@ export type Role = 'owner' | 'editor' | 'contributor' | 'viewer'
 export const roleText: Record<Role, string> = {
   owner: 'Chủ dự án',
   editor: 'Biên tập',
-  contributor: 'Thành viên',
+  contributor: 'Người đóng góp',
   viewer: 'Chỉ xem',
 }
 type Header = {
@@ -131,8 +131,7 @@ export type InboxData = {
 }
 export type Invitation = { code: string; expiresAt: string }
 export type Change =
-  | { taskId: string; status: TaskStatus }
-  | { taskId: string; subtaskId: string; value: number }
+  { taskId: string; status: TaskStatus } | { taskId: string; subtaskId: string; value: number }
 type RpcName =
   | 'overview'
   | 'archive'

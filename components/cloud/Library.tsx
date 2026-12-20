@@ -1,4 +1,5 @@
 'use client'
+import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 import {
   CircleUserRound,
@@ -46,6 +47,7 @@ export default function CloudLibrary({
   join: boolean
   close: () => void
 }) {
+  const tr = useLanguage()
   const [joining, setJoining] = useState(join)
   const [changing, setChanging] = useState(false)
   const [logout, setLogout] = useState(false)
@@ -93,13 +95,13 @@ export default function CloudLibrary({
     }
   }
   return (
-    <BoardDialog title={joining ? 'Nhập mã mời' : 'Tài khoản'} onClose={dismiss}>
+    <BoardDialog title={joining ? tr('Nhập mã mời') : tr('Tài khoản')} onClose={dismiss}>
       <div className="pt-modal-head">
-        <h2>{joining ? 'Nhập mã mời' : 'Tài khoản'}</h2>
+        <h2>{joining ? tr('Nhập mã mời') : tr('Tài khoản')}</h2>
         <button
           type="button"
           className="pt-ghost"
-          aria-label="Đóng"
+          aria-label={tr('Đóng')}
           onClick={dismiss}
           disabled={disabled}
         >
@@ -108,7 +110,7 @@ export default function CloudLibrary({
       </div>
       <p className="pt-address">
         <CircleUserRound size={19} />
-        {logout ? 'Đang đăng xuất…' : cloud.account?.email}
+        {logout ? tr('Đang đăng xuất…') : cloud.account?.email}
       </p>
       {joining ? (
         <form
@@ -125,7 +127,7 @@ export default function CloudLibrary({
           }}
         >
           <label className="field">
-            Mã mời dự án
+            {tr('Mã mời dự án')}
             <textarea
               rows={3}
               autoComplete="off"
@@ -139,19 +141,19 @@ export default function CloudLibrary({
             />
           </label>
           <p className="pt-hint">
-            Dùng đúng email nhận lời mời. Mỗi mã có hiệu lực 48 giờ và dùng được một lần.
+            {tr('Dùng đúng email nhận lời mời. Mỗi mã có hiệu lực 48 giờ và dùng được một lần.')}
           </p>
           {issue && (
             <p className="form-error" role="alert">
-              {issue}
+              {tr.message(issue)}
             </p>
           )}
           <div className="pt-actions">
             <button type="button" disabled={disabled} className="pt-quiet" onClick={dismiss}>
-              Hủy
+              {tr('Hủy')}
             </button>
             <button className="primary-action" disabled={disabled} type="submit">
-              {cloud.busy ? 'Đang tham gia…' : 'Tham gia'}
+              {cloud.busy ? tr('Đang tham gia…') : tr('Tham gia')}
             </button>
           </div>
         </form>
@@ -160,7 +162,7 @@ export default function CloudLibrary({
           {cloud.info &&
             (display === null ? (
               <div className="pt-profile-preview">
-                <span>{cloud.info.displayName || 'Chưa đặt tên hiển thị'}</span>
+                <span>{cloud.info.displayName || tr('Chưa đặt tên hiển thị')}</span>
                 <button
                   type="button"
                   className="pt-link"
@@ -171,7 +173,7 @@ export default function CloudLibrary({
                   }}
                 >
                   <Pencil size={13} />
-                  Đổi tên hiển thị
+                  {tr('Đổi tên hiển thị')}
                 </button>
               </div>
             ) : (
@@ -183,7 +185,7 @@ export default function CloudLibrary({
                 }}
               >
                 <label className="field">
-                  Tên hiển thị
+                  {tr('Tên hiển thị')}
                   <input
                     type="text"
                     autoComplete="nickname"
@@ -194,7 +196,9 @@ export default function CloudLibrary({
                   />
                 </label>
                 <p className="pt-hint">
-                  Tên này hiện trong nhóm và thông báo. Để trống sẽ dùng phần trước dấu @ trong email.
+                  {tr(
+                    'Tên này hiện trong nhóm và thông báo. Để trống sẽ dùng phần trước dấu @ trong email.',
+                  )}
                 </p>
                 <div>
                   <button
@@ -203,11 +207,11 @@ export default function CloudLibrary({
                     disabled={disabled}
                     onClick={() => setDisplay(null)}
                   >
-                    Hủy
+                    {tr('Hủy')}
                   </button>
                   <button type="submit" className="primary-action" disabled={disabled}>
                     <Check size={14} />
-                    Lưu tên
+                    {tr('Lưu tên')}
                   </button>
                 </div>
               </form>
@@ -217,13 +221,13 @@ export default function CloudLibrary({
               <div className="pt-library-sub">
                 <h3>
                   <CloudIcon size={17} />
-                  Tài khoản của tôi
+                  {tr('Tài khoản của tôi')}
                 </h3>
-                <strong>Gói {tiers[personal.tier]}</strong>
+                <strong>{tr('Gói {0}', tiers[personal.tier])}</strong>
               </div>
               {sandbox && (
                 <div className="pt-trial">
-                  <div role="group" aria-label="Dùng thử gói" aria-busy={changing}>
+                  <div role="group" aria-label={tr('Dùng thử gói')} aria-busy={changing}>
                     {(Object.keys(tiers) as TrialTier[]).map((tier) => (
                       <button
                         key={tier}
@@ -236,7 +240,7 @@ export default function CloudLibrary({
                       </button>
                     ))}
                   </div>
-                  <p className="pt-hint">Chọn gói để thử hạn mức trên máy này. Không thu phí.</p>
+                  <p className="pt-hint">{tr('Chọn gói để thử hạn mức trên máy này. Không thu phí.')}</p>
                 </div>
               )}
               {usage && (
@@ -244,21 +248,27 @@ export default function CloudLibrary({
                   <Meter
                     value={usage.projects}
                     limit={usage.projectLimit}
-                    label="Dự án đang theo dõi"
+                    label={tr('Dự án đang theo dõi')}
                   />
-                  <Meter value={usage.seats} limit={usage.seatLimit} label="Thành viên, gồm cả bạn" />
+                  <Meter
+                    value={usage.seats}
+                    limit={usage.seatLimit}
+                    label={tr('Thành viên, gồm cả bạn')}
+                  />
                   {usage.monthlyAiLimit > 0 ? (
                     <Meter
                       value={usage.aiUsed}
                       limit={usage.monthlyAiLimit}
-                      label="Lượt AI trong tháng (UTC)"
+                      label={tr('Lượt AI trong tháng (UTC)')}
                     />
                   ) : (
                     <p className="pt-hint">
                       <WandSparkles size={16} />
                       {sandbox
-                        ? 'AI trên máy và nhập JSON dùng được ở cả ba gói thử.'
-                        : 'Gói này chưa có lượt AI của ứng dụng. Bạn có thể nhập kế hoạch từ AI khác bằng JSON.'}
+                        ? tr('AI trên máy và nhập JSON dùng được ở cả ba gói thử.')
+                        : tr(
+                            'Gói này chưa có lượt AI của ứng dụng. Bạn có thể nhập kế hoạch từ AI khác bằng JSON.',
+                          )}
                     </p>
                   )}
                 </>
@@ -267,24 +277,25 @@ export default function CloudLibrary({
           )}
           {issue && (
             <p className="form-error" role="alert">
-              {issue}
+              {tr.message(issue)}
             </p>
           )}
           {usage &&
             ((usage.projectLimit !== null && usage.projects > usage.projectLimit) ||
               (usage.seatLimit !== null && usage.seats > usage.seatLimit)) && (
               <p className="pt-sandbox-note" role="status">
-                Đã vượt hạn mức của gói này. Dự án và quyền hiện có vẫn được giữ nguyên.
+                {tr('Đã vượt hạn mức của gói này. Dự án và quyền hiện có vẫn được giữ nguyên.')}
               </p>
             )}
           <p className="pt-hint">
             <Users size={16} />
-            Chủ dự án quyết định bạn được xem hay sửa từng bảng. Đổi gói cá nhân vẫn giữ nguyên các
-            quyền đó.
+            {tr(
+              'Chủ dự án quyết định bạn được xem hay sửa từng bảng. Đổi gói cá nhân vẫn giữ nguyên các quyền đó.',
+            )}
           </p>
           {cloud.problem && (
             <p className="form-error" role="alert">
-              {cloud.problem}
+              {tr.message(cloud.problem)}
             </p>
           )}
           <div className="pt-actions">
@@ -299,7 +310,7 @@ export default function CloudLibrary({
               }}
             >
               <LogOut size={16} />
-              Đăng xuất
+              {tr('Đăng xuất')}
             </button>
             <button
               className="primary-action"
@@ -311,7 +322,7 @@ export default function CloudLibrary({
               }}
             >
               <MailPlus size={16} />
-              Nhập mã mời
+              {tr('Nhập mã mời')}
             </button>
           </div>
         </>

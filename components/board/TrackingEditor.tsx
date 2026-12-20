@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import { useId, useState, useEffect, useRef } from 'react'
 import {
   ArrowDown,
@@ -62,13 +63,14 @@ function ModeIcon({ mode }: { mode: Mode }) {
 }
 
 function PartSummary({ part, grouping }: { part: Subtask; grouping: boolean }) {
+  const tr = useLanguage()
   const bits = [
     part.kind === 'slider'
-      ? part.value + '/' + (part.steps || '…') + ' ' + (part.unit?.trim() || 'nấc')
+      ? part.value + '/' + (part.steps || '…') + ' ' + (part.unit?.trim() || tr('nấc'))
       : part.value
-        ? 'Đã xong'
+        ? tr('Đã xong')
         : '',
-    grouping ? part.group?.trim() || 'Chọn nhóm' : '',
+    grouping ? part.group?.trim() || tr('Chọn nhóm') : '',
   ]
   return <span>{bits.filter(Boolean).join(' · ')}</span>
 }
@@ -89,6 +91,7 @@ function modeFor(parts: Subtask[]): Mode {
 }
 type Props = { items: Subtask[]; update: (parts: Subtask[]) => void; onWarning: (on: boolean) => void }
 export default function TrackingEditor({ items, update, onWarning }: Props) {
+  const tr = useLanguage()
   const [mode, setMode] = useState(() => modeFor(items))
   const [grouping, setGrouping] = useState(() => items.some((x) => !!x.group))
   const [existing] = useState(() => new Set(items.map((p) => p.id)))
@@ -145,21 +148,23 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
   }
   function addGroup() {
     let i = groups.length + 1
-    while (groups.includes('Nhóm ' + i)) i++
+    while (groups.includes(tr('Nhóm {0}', i))) i++
     setGrouping(true)
-    add('check', 'Nhóm ' + i)
+    add('check', tr('Nhóm {0}', i))
   }
   return (
-    <section className="pt-build" aria-label="Cách theo dõi">
+    <section className="pt-build" aria-label={tr('Cách theo dõi')}>
       <h4>
-        Cách theo dõi
+        {tr('Cách theo dõi')}
         {items.length > 1 && (
           <small>
-            {items.length} việc con{groups.length ? ' · ' + groups.length + ' nhóm' : ''}
+            {' '}
+            {tr('{0} việc con', items.length)}
+            {groups.length ? ' ' + tr('· {0} nhóm', groups.length) : ''}
           </small>
         )}
       </h4>
-      <div className="pt-mode-buttons" role="group" aria-label="Chọn cách theo dõi">
+      <div className="pt-mode-buttons" role="group" aria-label={tr('Chọn cách theo dõi')}>
         {modes.map(({ id, label }) => (
           <button
             key={id}
@@ -169,24 +174,27 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
             onClick={() => choose(id)}
           >
             <ModeIcon mode={id} />
-            {label}
+            {tr.message(label)}
           </button>
         ))}
       </div>
       {!!items.length && (
         <p className="pt-build-guide">
           {mode === 'linear'
-            ? 'Đọc một cuốn sách 12 chương? Đặt 12 nấc, mỗi nấc một chương.'
+            ? tr('Đọc một cuốn sách 12 chương? Đặt 12 nấc, mỗi nấc một chương.')
             : mode === 'list'
-              ? 'Đánh dấu từng việc con khi làm xong. Xong hết thì việc chính cũng hoàn thành.'
-              : 'Mỗi việc con góp một phần bằng nhau, dù bạn dùng ô tích hay thanh trượt.'}
+              ? tr('Đánh dấu từng việc con khi làm xong. Xong hết thì việc chính cũng hoàn thành.')
+              : tr('Mỗi việc con góp một phần bằng nhau, dù bạn dùng ô tích hay thanh trượt.')}
         </p>
       )}
       {warning && (
         <div className="pt-build-warning" role="alert">
           <p>
-            Thay đổi này sẽ bỏ {items.filter((p) => !warning.next.includes(p)).length} việc con cùng
-            tiến độ đã ghi. Bạn muốn tiếp tục?
+            {' '}
+            {tr(
+              'Thay đổi này sẽ bỏ {0} việc con cùng tiến độ đã ghi. Bạn muốn tiếp tục?',
+              items.filter((p) => !warning.next.includes(p)).length,
+            )}{' '}
           </p>
           <div>
             <button
@@ -195,14 +203,14 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
               ref={warningChoice}
               onClick={() => changeWarning(null)}
             >
-              Giữ lại
+              {tr('Giữ lại')}
             </button>
             <button
               type="button"
               className="pt-quiet pt-remove"
               onClick={() => apply(warning.next, warning.mode)}
             >
-              Bỏ việc con
+              {tr('Bỏ việc con')}
             </button>
           </div>
         </div>
@@ -212,9 +220,9 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
           <div key={part.id} className="pt-build-item">
             <div className="pt-build-line">
               {part.kind === 'check' ? (
-                <CheckSquare size={17} aria-label="Ô tích" />
+                <CheckSquare size={17} aria-label={tr('Ô tích')} />
               ) : (
-                <SlidersHorizontal size={17} aria-label="Thanh trượt" />
+                <SlidersHorizontal size={17} aria-label={tr('Thanh trượt')} />
               )}
               <label className="field">
                 <textarea
@@ -227,8 +235,8 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
                       e.currentTarget.blur()
                     }
                   }}
-                  aria-label={'Tên việc con ' + (i + 1)}
-                  placeholder={part.kind === 'check' ? 'Việc cần làm' : 'Đọc bản thảo'}
+                  aria-label={tr('Tên việc con {0}', i + 1)}
+                  placeholder={part.kind === 'check' ? tr('Việc cần làm') : tr('Đọc bản thảo')}
                   value={part.title}
                   onChange={(e) => patch(i, { title: e.target.value.replace(/[\n\r]+/g, ' ') })}
                 />
@@ -240,7 +248,7 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
                       type="button"
                       className="pt-ghost"
                       disabled={i === 0}
-                      aria-label={'Đưa việc con ' + (i + 1) + ' lên'}
+                      aria-label={tr('Đưa việc con {0} lên', i + 1)}
                       onClick={() => move(i, -1)}
                     >
                       <ArrowUp size={15} />
@@ -249,7 +257,7 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
                       type="button"
                       className="pt-ghost"
                       disabled={i === items.length - 1}
-                      aria-label={'Đưa việc con ' + (i + 1) + ' xuống'}
+                      aria-label={tr('Đưa việc con {0} xuống', i + 1)}
                       onClick={() => move(i, 1)}
                     >
                       <ArrowDown size={15} />
@@ -260,7 +268,7 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
                   <button
                     type="button"
                     className="pt-ghost pt-remove"
-                    aria-label={'Xóa việc con ' + (i + 1)}
+                    aria-label={tr('Xóa việc con {0}', i + 1)}
                     onClick={() =>
                       requestChange(
                         items.filter((x) => x !== part),
@@ -285,7 +293,7 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
                   }
                 >
                   <summary>
-                    <span className="visually-hidden">Tùy chọn việc con {i + 1} </span>
+                    <span className="visually-hidden">{tr('Tùy chọn việc con {0}', i + 1)} </span>
                     <PartSummary part={part} grouping={grouping} />
                     <ChevronDown size={14} />
                   </summary>
@@ -293,12 +301,12 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
                     {part.kind === 'slider' && (
                       <>
                         <label className="field">
-                          <span>Số nấc</span>
+                          <span>{tr('Số nấc')}</span>
                           <input
                             type="number"
                             inputMode="numeric"
                             required
-                            aria-label={'Số nấc · việc con ' + (i + 1)}
+                            aria-label={tr('Số nấc · việc con {0}', i + 1)}
                             min={Math.max(2, part.value)}
                             max={10000}
                             step={1}
@@ -307,11 +315,11 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
                           />
                         </label>
                         <label className="field">
-                          <span>Đơn vị</span>
+                          <span>{tr('Đơn vị')}</span>
                           <input
                             maxLength={32}
-                            placeholder="chương"
-                            aria-label={'Đơn vị · việc con ' + (i + 1)}
+                            placeholder={tr('chương')}
+                            aria-label={tr('Đơn vị · việc con {0}', i + 1)}
                             value={part.unit ?? ''}
                             onChange={(e) => patch(i, { unit: e.target.value })}
                           />
@@ -320,12 +328,12 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
                     )}
                     {grouping && (
                       <label className="field pt-group-field">
-                        <span>Nhóm</span>
+                        <span>{tr('Nhóm')}</span>
                         <input
                           maxLength={80}
                           list={listId}
-                          placeholder="Chọn hoặc đặt tên"
-                          aria-label={'Nhóm · việc con ' + (i + 1)}
+                          placeholder={tr('Chọn hoặc đặt tên')}
+                          aria-label={tr('Nhóm · việc con {0}', i + 1)}
                           value={part.group ?? ''}
                           onChange={(e) => patch(i, { group: e.target.value })}
                         />
@@ -334,7 +342,7 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
                   </div>
                 </details>
               ) : (
-                <small className="pt-child-finished">Đã xong</small>
+                <small className="pt-child-finished">{tr('Đã xong')}</small>
               ))}
           </div>
         ))}
@@ -351,34 +359,34 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
               <>
                 <button type="button" className="pt-quiet" onClick={() => add('check')}>
                   <Plus size={14} />
-                  Thêm ô tích
+                  {tr('Thêm ô tích')}
                 </button>
                 {mode === 'mixed' && (
                   <button type="button" className="pt-quiet" onClick={() => add('slider')}>
                     <Plus size={14} />
-                    Thêm thanh trượt
+                    {tr('Thêm thanh trượt')}
                   </button>
                 )}
                 {grouping ? (
                   <button type="button" className="pt-quiet" onClick={addGroup}>
                     <Plus size={14} />
-                    Thêm nhóm
+                    {tr('Thêm nhóm')}
                   </button>
                 ) : null}
               </>
             ) : (
-              <span>Tối đa 100 việc con.</span>
+              <span>{tr('Tối đa 100 việc con.')}</span>
             )}
             {!grouping && (
               <button type="button" className="pt-quiet" onClick={() => setGrouping(true)}>
-                Chia nhóm
+                {tr('Chia nhóm')}
               </button>
             )}
           </div>
         )}
         {grouping && !!items.length && (
           <p className="pt-build-guide">
-            Đặt cùng tên nhóm để các việc nằm cạnh nhau. Bạn cũng có thể để trống.
+            {tr('Đặt cùng tên nhóm để các việc nằm cạnh nhau. Bạn cũng có thể để trống.')}
           </p>
         )}
       </div>

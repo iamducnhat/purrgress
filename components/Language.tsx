@@ -1,0 +1,88 @@
+'use client'
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
+import { Globe2 } from 'lucide-react'
+import {
+  browserLanguage,
+  isLanguage,
+  LANGUAGES,
+  LANGUAGE_KEY,
+  LANGUAGE_NAMES,
+  type Language,
+} from '@/lib/languages'
+import { translator, type Translator } from '@/lib/i18n'
+
+const Context = createContext<{ tr: Translator; select: (language: Language) => void } | null>(null)
+const subscribe = () => () => {}
+const serverLanguage = () => 'en' as const
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const initial = useSyncExternalStore(subscribe, browserLanguage, serverLanguage)
+  const [selected, setSelected] = useState<Language>()
+  const language = selected ?? initial
+  const tr = useMemo(() => translator(language), [language])
+  const select = useCallback((next: Language) => {
+    setSelected(next)
+    try {
+      localStorage.setItem(LANGUAGE_KEY, next)
+    } catch {
+      // A private tab can still switch languages in memory.
+    }
+    const url = new URL(location.href)
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', next)
+      window.history.replaceState(window.history.state, '', url)
+    }
+  }, [])
+  const value = useMemo(() => ({ tr, select }), [tr, select])
+  useLayoutEffect(() => {
+    document.documentElement.lang = language
+    const description = document.querySelector('meta[name="description"]')
+    description?.setAttribute(
+      'content',
+      tr('Lên kế hoạch và theo dõi công việc cho cá nhân và nhóm nhỏ.'),
+    )
+  }, [language, tr])
+  return <Context.Provider value={value}>{children}</Context.Provider>
+}
+
+export function useLanguage() {
+  const value = useContext(Context)
+  if (!value) throw Error('Missing LanguageProvider')
+  return value.tr
+}
+
+export function LanguagePicker() {
+  const tr = useLanguage()
+  const context = useContext(Context)
+  const label = tr('Ngôn ngữ giao diện')
+  return (
+    <label className="pg-language" title={label + ' · ' + LANGUAGE_NAMES[tr.language]}>
+      <Globe2 size={16} aria-hidden="true" />
+      <span aria-hidden="true">{tr.language.slice(0, 2).toUpperCase()}</span>
+      <select
+        value={tr.language}
+        aria-label={label}
+        onChange={(event) => {
+          const next = event.currentTarget.value
+          if (isLanguage(next)) context?.select(next)
+        }}
+      >
+        {LANGUAGES.map((tag) => (
+          <option lang={tag} key={tag} value={tag}>
+            {LANGUAGE_NAMES[tag]}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}

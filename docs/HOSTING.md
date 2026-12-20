@@ -4,7 +4,7 @@ Start with the browser edition if you want a personal tracker. Move to the Next.
 
 | Feature | Static site | Next.js on your machine | Next.js with Supabase |
 | --- | --- | --- | --- |
-| Guest projects, six themes, JSON import and export | Yes | Yes | Yes |
+| Guest projects, eight languages, six themes, JSON import and export | Yes | Yes | Yes |
 | Plan in an external AI chat | Yes | Yes | Yes |
 | Local MCP proposals and the optional Mac planner | — | Loopback only | Loopback only |
 | Shared boards, account pairing, invitations and activity | — | — | Yes |
@@ -28,7 +28,9 @@ For a public site, upload only the contents of `out/` to an HTTPS host. Serve Ja
 
 The static build uses no environment files, authentication SDK or model endpoint. The app can read a file you select, prepare text for you to copy and validate the JSON you bring back. Your host may keep ordinary request logs. A chat service sees the text you decide to send it.
 
-**Back up before switching hosts.** A saved project belongs to a browser profile and origin. Changing the host, protocol or port gives you a different store. Two paths on the same origin share storage. Give private work a dedicated origin. Use **Tải JSON** for each project and **Nhập JSON** to restore it on the destination. Check the restored board before clearing anything.
+**Back up before switching hosts.** A saved project belongs to a browser profile and origin. Changing the host, protocol or port gives you a different store. Two paths on the same origin share storage. Give private work a dedicated origin. Use **Export JSON** for each project and **Import JSON** to restore it on the destination. Check the restored board before clearing anything.
+
+Use the globe to switch languages. To open a demo in a particular language, add `?lang=ja` before `#demo`. Links accept `en`, `vi`, `ja`, `ko`, `zh-Hans`, `fr`, `es` and `pt`. Without a link preference, Purrgress tries the language you last picked, then your browser’s languages, then English.
 
 ### GitHub Pages
 
@@ -42,7 +44,7 @@ See [GitHub’s guide to custom Pages workflows](https://docs.github.com/en/page
 
 Run `npm run local` on macOS or a Unix-like development machine. The script installs dependencies if needed, builds the app and starts a local server at [127.0.0.1:4783](http://127.0.0.1:4783/). On a Mac it also tries to build the on-device planner. You can still use JSON and MCP if Apple Intelligence is unavailable.
 
-1. Choose **Nhập JSON → Kết nối agent qua MCP**. Copy the generated configuration into a client that supports MCP over stdio. It uses your Node executable, the absolute path to [scripts/mcp.mjs](../scripts/mcp.mjs) and the current port. Recopy it after moving the project.
+1. Choose **Import JSON → Connect an agent via MCP**. Copy the generated configuration into a client that supports MCP over stdio. It uses your Node executable, the absolute path to [scripts/mcp.mjs](../scripts/mcp.mjs) and the current port. Recopy it after moving the project.
 2. Ask the agent to call `get_plan_schema`, write a plan, run `validate_plan` with `planJSON` and fix any errors. Have it call `propose_project` when it has a valid file.
 3. Open the returned link on the same machine within two hours. Review the draft before saving it. Keep the full link private. It contains the key to the draft.
 
@@ -67,7 +69,7 @@ Use a TLS reverse proxy on a trusted host when publishing this server. Keep `TRA
 Start with a dedicated Supabase project. Before touching an existing database, back it up and compare its migration history. The [database guide](../supabase/README.md) covers a local sandbox, recovery and how to verify access with two accounts.
 
 1. Enable email and password sign-in with confirmed addresses. Set the intended site and redirect URLs in Auth.
-2. For a fresh database apply [the base schema](../supabase/migrations/20261218000100_progress_tracker.sql), [the project library](../supabase/migrations/20261219000100_project_library.sql), then [progress and inbox](../supabase/migrations/20261219000200_tracking_inbox.sql) once each, in that order. Expose the `public` schema through the Data API. Keep `tracker_internal` private.
+2. For a fresh database apply [the base schema](../supabase/migrations/20261218000100_progress_tracker.sql), [the project library](../supabase/migrations/20261219000100_project_library.sql), [progress and inbox](../supabase/migrations/20261219000200_tracking_inbox.sql) and [project languages](../supabase/migrations/20261220000100_project_languages.sql) once each, in that order. If the database is already at 0.4, apply only the project languages migration. Expose the `public` schema through the Data API. Keep `tracker_internal` private.
 3. Copy [the environment template](../.env.example) to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` without a trailing slash and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the project’s `sb_publishable_` key. Rebuild Next.js. Both values ship to the browser. Never put a service key, database password or model credential in them. Read [Supabase’s API key guide](https://supabase.com/docs/guides/api/api-keys).
 4. Use two separate browser profiles to test. As the owner, copy a local board to your account and pair a name on the board with a confirmed address. In the second profile accept the invitation from the bell. Verify the person can update an assigned task and cannot edit unrelated tasks with contributor access. Check that revoking access takes effect.
 5. Keep a backup schedule for the database. An exported plan restores the work and its progress. Memberships, notifications and account links stay in the database.

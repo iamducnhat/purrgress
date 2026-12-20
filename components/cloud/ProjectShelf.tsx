@@ -1,5 +1,6 @@
 'use client'
 
+import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 import { Archive, ArchiveRestore, ArrowRight, ArrowUpRight, ChevronDown, X } from 'lucide-react'
 import { roleText, type SharedEntry } from '@/lib/cloud/client'
@@ -21,6 +22,7 @@ export default function ProjectShelf({
   enter: (taskId?: string) => void
   searching: boolean
 }) {
+  const tr = useLanguage()
   const [target, setTarget] = useState<SharedEntry | null>(null)
   const [issue, setIssue] = useState('')
   const [busy, setBusy] = useState(false)
@@ -50,17 +52,17 @@ export default function ProjectShelf({
   }
   function card(p: SharedEntry) {
     const { next, role } = p
-    const action = p.archived ? 'Khôi phục' : 'Lưu trữ'
+    const action = p.archived ? tr('Khôi phục') : tr('Lưu trữ')
     const Act = p.archived ? ArchiveRestore : Archive
     const allDone = p.total > 0 && p.done === p.total
     const note = p.archived
-      ? 'Đã lưu trữ'
+      ? tr('Đã lưu trữ')
       : allDone
-        ? 'Tất cả công việc đã xong'
+        ? tr('Tất cả công việc đã xong')
         : p.person
-          ? 'Bạn chưa có việc cần làm'
+          ? tr('Bạn chưa có việc cần làm')
           : !p.total
-            ? 'Bảng đang trống'
+            ? tr('Bảng đang trống')
             : ''
     return (
       <article key={p.id} className="pt-entry">
@@ -70,7 +72,7 @@ export default function ProjectShelf({
             <h3>
               <button
                 type="button"
-                aria-label={roleText[role] + ' · ' + p.name}
+                aria-label={tr.message(roleText[role]) + ' · ' + p.name}
                 disabled={saving}
                 onClick={() => void open(p)}
               >
@@ -79,10 +81,10 @@ export default function ProjectShelf({
               </button>
             </h3>
             <span>
-              {roleText[role]}
-              {p.total ? ' · ' + p.done + '/' + p.total + ' việc đã xong' : ''}
+              {tr.message(roleText[role])}
+              {p.total ? ' ' + tr('· {0}/{1} việc đã xong', p.done, p.total) : ''}
             </span>
-            {p.startDate && p.endDate && <span>{periodLabel(p.startDate, p.endDate)}</span>}
+            {p.startDate && p.endDate && <span>{periodLabel(p.startDate, p.endDate, tr.language)}</span>}
           </div>
           <button
             className="pt-next-work"
@@ -91,9 +93,9 @@ export default function ProjectShelf({
             aria-haspopup={next ? 'dialog' : undefined}
             onClick={() => void open(p, next?.id)}
           >
-            <span>{next ? states[next.state] + ' · ' + next.period : note}</span>
+            <span>{next ? tr.message(states[next.state]) + ' · ' + next.period : note}</span>
             <strong>
-              {next?.title ?? (p.archived || allDone ? 'Xem lại dự án' : 'Mở bảng')}
+              {next?.title ?? (p.archived || allDone ? tr('Xem lại dự án') : tr('Mở bảng'))}
               <ArrowRight size={15} />
             </strong>
           </button>
@@ -104,7 +106,7 @@ export default function ProjectShelf({
               disabled={saving}
               onClick={() => setTarget(p)}
               aria-label={action + ' ' + p.name}
-              title={action + ' dự án'}
+              title={p.archived ? tr('Khôi phục dự án') : tr('Lưu trữ dự án')}
               aria-haspopup="dialog"
             >
               <Act size={18} />
@@ -121,20 +123,23 @@ export default function ProjectShelf({
       {!!archived.length && (
         <details className="pt-archived" open={searching || !current.length}>
           <summary>
-            <Archive size={16} /> Đã lưu trữ <span>{archived.length}</span>
+            <Archive size={16} /> {tr('Đã lưu trữ')} <span>{archived.length}</span>
             <ChevronDown size={15} />
           </summary>
           <div className="pt-shelf">{archived.map(card)}</div>
         </details>
       )}
       {target && (
-        <BoardDialog title={target.archived ? 'Khôi phục dự án' : 'Lưu trữ dự án'} onClose={close}>
+        <BoardDialog
+          title={target.archived ? tr('Khôi phục dự án') : tr('Lưu trữ dự án')}
+          onClose={close}
+        >
           <div className="pt-modal-head">
-            <h2>{target.archived ? 'Khôi phục dự án?' : 'Lưu trữ dự án?'}</h2>
+            <h2>{target.archived ? tr('Khôi phục dự án?') : tr('Lưu trữ dự án?')}</h2>
             <button
               className="pt-ghost"
               type="button"
-              aria-label="Đóng"
+              aria-label={tr('Đóng')}
               onClick={close}
               disabled={saving}
             >
@@ -144,17 +149,21 @@ export default function ProjectShelf({
           <strong className="pt-project-ref">{target.name}</strong>
           <p className="pt-hint">
             {target.archived
-              ? 'Dự án sẽ được tính vào hạn mức của bạn. Các thành viên có thể tiếp tục làm việc theo quyền đã cấp.'
-              : 'Cả nhóm vẫn xem và tải JSON được. Mọi người chỉ có thể sửa sau khi bạn khôi phục. Dự án sẽ ngừng tính vào hạn mức, các thành viên vẫn giữ chỗ trong nhóm.'}
+              ? tr(
+                  'Dự án sẽ được tính vào hạn mức của bạn. Các thành viên có thể tiếp tục làm việc theo quyền đã cấp.',
+                )
+              : tr(
+                  'Cả nhóm vẫn xem và tải JSON được. Mọi người chỉ có thể sửa sau khi bạn khôi phục. Dự án sẽ ngừng tính vào hạn mức, các thành viên vẫn giữ chỗ trong nhóm.',
+                )}
           </p>
           {issue && (
             <p className="form-error" role="alert">
-              {issue}
+              {tr.message(issue)}
             </p>
           )}
           <div className="pt-actions">
             <button className="pt-quiet" type="button" disabled={saving} onClick={close}>
-              Hủy
+              {tr('Hủy')}
             </button>
             <button
               type="button"
@@ -162,7 +171,7 @@ export default function ProjectShelf({
               disabled={saving}
               onClick={() => void change()}
             >
-              {saving ? 'Đang lưu…' : target.archived ? 'Khôi phục dự án' : 'Lưu trữ dự án'}
+              {saving ? tr('Đang lưu…') : target.archived ? tr('Khôi phục dự án') : tr('Lưu trữ dự án')}
             </button>
           </div>
         </BoardDialog>

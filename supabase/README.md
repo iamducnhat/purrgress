@@ -1,6 +1,6 @@
 # Tài khoản và cộng tác trong Purrgress
 
-Đây là phần tùy chọn cho máy chủ Next.js. Bản web tĩnh lưu dự án trên trình duyệt. Ba migration trong thư mục này dành cho một dự án Supabase riêng. Nếu bạn đã chạy chúng, hãy kiểm tra lịch sử migration trước khi nâng cấp.
+Đây là phần tùy chọn cho máy chủ Next.js. Bản web tĩnh lưu dự án trên trình duyệt. Bốn migration trong thư mục này dành cho một dự án Supabase riêng. Nếu bạn đã chạy chúng, hãy kiểm tra lịch sử migration trước khi nâng cấp.
 
 ## Chạy thử một nhóm trên máy
 
@@ -28,12 +28,12 @@ Lúc máy chủ chạy, PostgreSQL dùng một thư mục kết nối tạm có 
 
 Những số này phục vụ kiểm tra hành vi. [Bộ đổi gói cục bộ](preview/tiers.sql) nằm ngoài migrations, yêu cầu cờ của sandbox và chỉ đổi gói cá nhân. Không cài tệp này trên dịch vụ thật. Hạ gói giữ nguyên các bảng và quyền cũ. Người dùng có thể lưu trữ dự án hoặc gỡ quyền để dành chỗ mới. Không có biểu mẫu nhập khóa cá nhân hoặc thanh toán.
 
-Khi mở lại sandbox 0.3 có chữ ký schema hợp lệ, lệnh mặc định tạo bản sao `before-0.4.dump` trong thư mục dữ liệu riêng, kiểm tra danh mục bằng `pg_restore` rồi chạy migration trong giao dịch. Nếu bị ngắt sau khi commit, nhật ký nâng cấp giúp tránh áp dụng lại. Không dùng `--reuse` cho lần nâng cấp đầu tiên. Tệp sao lưu chứa dữ liệu tài khoản và dự án, cần giữ riêng như cơ sở dữ liệu gốc. Bản sao này chỉ áp dụng cho sandbox cục bộ.
+Khi nhận ra sandbox 0.3 hoặc 0.4, lệnh mặc định tạo bản sao `before-0.5.dump` trong thư mục dữ liệu riêng. Lệnh kiểm tra danh mục bằng `pg_restore` rồi chạy các migration còn thiếu trong cùng một giao dịch. Nếu bị ngắt sau khi commit, nhật ký nâng cấp giúp tránh áp dụng lại. Không dùng `--reuse` cho lần nâng cấp đầu tiên. Tệp sao lưu chứa dữ liệu tài khoản và dự án, cần giữ riêng như cơ sở dữ liệu gốc. Bản sao này chỉ áp dụng cho sandbox cục bộ.
 
 ## Cấu hình một dự án Supabase riêng
 
 1. Dùng cơ sở dữ liệu mới có Supabase Auth, `auth.users`, `auth.uid()` cùng các vai trò `anon` và `authenticated`. Bật đăng nhập email và mật khẩu, yêu cầu xác nhận email. Khai báo đúng địa chỉ trang ứng dụng trong cài đặt Auth. Khi dùng thử, chọn địa chỉ nhận thư mà bạn kiểm soát.
-2. Với cơ sở dữ liệu mới, chạy theo thứ tự [khởi tạo 0.2](migrations/20261218000100_progress_tracker.sql), [thư viện 0.3](migrations/20261219000100_project_library.sql) và [tiến độ và thông báo 0.4](migrations/20261219000200_tracking_inbox.sql). Trên cơ sở dữ liệu hiện có, sao lưu và chỉ chạy các tệp còn thiếu bằng tài khoản quản trị. Mỗi tệp là một giao dịch.
+2. Với cơ sở dữ liệu mới, chạy theo thứ tự [khởi tạo 0.2](migrations/20261218000100_progress_tracker.sql), [thư viện 0.3](migrations/20261219000100_project_library.sql), [tiến độ và thông báo 0.4](migrations/20261219000200_tracking_inbox.sql) và [ngôn ngữ dự án 0.5](migrations/20261220000100_project_languages.sql). Trên cơ sở dữ liệu hiện có, sao lưu và chỉ chạy các tệp còn thiếu bằng tài khoản quản trị. Mỗi tệp là một giao dịch.
 3. Để `public` trong danh sách schema của Data API. Giữ `tracker_internal` riêng. Kiểm tra `public.tracker_v1` gọi được từ phiên đã đăng nhập và bị từ chối với khách. Xem tài liệu Supabase về [hàm trong cơ sở dữ liệu](https://supabase.com/docs/guides/database/functions) và [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).
 4. Lấy URL của dự án và [publishable key](https://supabase.com/docs/guides/api/api-keys). Đặt `NEXT_PUBLIC_SUPABASE_URL` và `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` vào `.env.local` tại gốc dự án trước khi build. URL không có dấu gạch chéo cuối. Khóa cần bắt đầu bằng `sb_publishable_`. Hai biến này sẽ có mặt trong trình duyệt. Giữ thông tin quản trị, khóa AI và mật khẩu cơ sở dữ liệu ngoài hai biến đó.
 5. Chạy `npm run local`. Đăng ký hai tài khoản thử trong hai hồ sơ trình duyệt khác nhau. Sau khi xác nhận email, đăng nhập, tạo dự án với nơi lưu **Tài khoản của tôi** hoặc chọn chép một dự án cục bộ lên tài khoản. Dự án trên máy vẫn được giữ riêng.
@@ -122,7 +122,7 @@ Lần sau cập nhật dòng duy nhất bằng `update`. Đặt `daily_attempt_l
 
 ## Kiểm thử độc lập
 
-`npm run test:db` tạo PostgreSQL 17 tạm, dùng Unix socket, giả lập danh tính Auth và chạy đúng migration. Các đoạn SQL nguồn ở `supabase/sql`. `node scripts/migration.mjs` sinh tệp bổ sung 0.4 và kiểm tra mã băm của hai tệp 0.2 và 0.3 đã phát hành. `node scripts/migration.mjs --check` kiểm tra ba tệp. Bài thử SQL bắt đầu từ dữ liệu 0.2 đã có dự án, vai trò và mã mời. Dùng thêm `python3 -B supabase/tests/upgrade-preview.py` và `python3 -B supabase/tests/restart.py` khi các cổng sandbox đang trống để thử trên hai cụm tạm với Auth thật.
+`npm run test:db` tạo PostgreSQL 17 tạm, dùng Unix socket, giả lập danh tính Auth và chạy đúng migration. Các đoạn SQL nguồn ở `supabase/sql`. `node scripts/migration.mjs` giữ nguyên các bản 0.2 đến 0.4 và tạo bản 0.5 để kiểm tra ngôn ngữ trong cả hai định dạng tệp. `node scripts/migration.mjs --check` đối chiếu cả bốn tệp. Bài thử SQL bắt đầu từ dữ liệu 0.2 đã có dự án, vai trò và mã mời. Khi các cổng sandbox đang trống, chạy `python3 -B supabase/tests/upgrade-preview.py` để thử nâng cấp từ 0.3 và 0.4, rồi chạy `python3 -B supabase/tests/restart.py` để thử khởi động lại. Cả hai lệnh dùng dữ liệu tạm và nhận đường dẫn tới thư mục chứa Auth và PostgREST làm đối số cuối.
 
 Để kiểm tra JWT thật, đặt các tệp thực thi `auth`, `postgrest` và thư mục `migrations/` của Auth ở một thư mục ngoài mã nguồn. Bản kiểm thử dùng [Supabase Auth v2.200.0](https://github.com/supabase/auth/releases/tag/v2.200.0) và [PostgREST v16.8](https://github.com/PostgREST/postgrest/releases/tag/v16.8) trên macOS arm64. Chạy với tài khoản thường và PostgreSQL 17. Có thể đặt `PG17_BIN` khi thư mục công cụ khác Homebrew trên Apple Silicon.
 

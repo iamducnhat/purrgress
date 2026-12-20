@@ -1,5 +1,6 @@
 'use client'
 
+import { useLanguage } from '@/components/Language'
 import { useSyncExternalStore } from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { APPEARANCES, type Appearance } from '@/lib/themes'
@@ -29,17 +30,19 @@ type Props = {
 }
 
 export default function AppearanceSwitcher({ mode, onChange }: Props) {
+  const tr = useLanguage()
   return (
-    <div className="pt-appearance" role="radiogroup" aria-label="Chế độ màu">
+    <div className="pt-appearance" role="radiogroup" aria-label={tr('Chế độ màu')}>
       {APPEARANCES.map((value, index) => {
-        const { name, Icon } = choices[value]
+        const { name: source, Icon } = choices[value]
+        const name = tr.message(source)
         return (
           <button
             key={value}
             type="button"
             role="radio"
             aria-label={name}
-            title={value === 'system' ? 'Theo hệ thống' : name}
+            title={value === 'system' ? tr('Theo hệ thống') : name}
             aria-checked={mode === value}
             tabIndex={mode === value ? 0 : -1}
             onClick={() => onChange(value)}

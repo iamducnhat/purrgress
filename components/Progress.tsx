@@ -1,24 +1,18 @@
+import { useLanguage } from '@/components/Language'
 import { pct } from './board/view'
 
-export function ProgressDial({
-  done,
-  total,
-  label = 'Tiến độ dự án',
-}: {
-  done: number
-  total: number
-  label?: string
-}) {
+export function ProgressDial({ done, total, label }: { done: number; total: number; label?: string }) {
+  const tr = useLanguage()
   const progress = pct(done, total)
   return (
     <span
       className="pt-dial"
       role="progressbar"
-      aria-label={label}
+      aria-label={label ?? tr('Tiến độ dự án')}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={progress}
-      aria-valuetext={total ? done + ' / ' + total + ' việc' : 'Chưa có việc'}
+      aria-valuetext={total ? tr('{0} / {1} việc', done, total) : tr('Chưa có việc')}
     >
       <svg viewBox="0 0 80 80" aria-hidden="true">
         <circle

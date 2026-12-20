@@ -237,18 +237,25 @@ def backend(bin_dir, *, sandbox=False, persistent=None):
         if sandbox:
             files.append(repo / "supabase/preview/tiers.sql")
         signature = hashlib.sha256(b"\0".join(f.read_bytes() for f in files)).hexdigest()
-        previous_files = [f for f in files if f.name != "20261219000200_tracking_inbox.sql"]
-        previous_signature = hashlib.sha256(b"\0".join(f.read_bytes() for f in previous_files)).hexdigest()
+        # Authorized upgrades are exact prefixes of this project's migration
+        # chain, plus the sandbox's own tier setup. Never infer a version from
+        # filenames in a user's database directory.
+        upgrades = {}
+        if sandbox:
+            for count in (2, 3):
+                prior = [*files[:count], files[-1]]
+                prior_hash = hashlib.sha256(b"\0".join(f.read_bytes() for f in prior)).hexdigest()
+                upgrades[prior_hash] = files[count:-1]
         fresh = not data.exists()
-        upgrading = False
+        pending_migrations = []
         marker = storage / "schema"
         key = storage / "auth-secret"
         if fresh:
             secret = secrets.token_hex(44)
             key.write_text(secret)
         else:
-            if marker.is_file() and sandbox and marker.read_text() == previous_signature != signature:
-                upgrading = True
+            if marker.is_file() and marker.read_text() in upgrades:
+                pending_migrations = upgrades[marker.read_text()]
             elif not marker.exists() or marker.read_text() != signature:
                 raise SystemExit("Unknown database version. The existing sandbox was left unchanged.")
             secret = key.read_text().strip()
@@ -327,10 +334,10 @@ def backend(bin_dir, *, sandbox=False, persistent=None):
                         "set tracker.preview='local';\n" if sandbox and file.name == "tiers.sql" else ""
                     )
                     sql(prefix + file.read_text())
-            elif upgrading:
-                # Only the known 0.3 sandbox may take this path. User data and
+            elif pending_migrations:
+                # Only a known 0.3 or 0.4 sandbox may take this path. User data and
                 # auth are never reinitialized, even if the upgrade fails.
-                stamp = storage / "before-0.4.dump"
+                stamp = storage / "before-0.5.dump"
                 if not stamp.exists():
                     with tempfile.NamedTemporaryFile(dir=storage, prefix="backup-", delete=False) as temp:
                         backup = Path(temp.name)
@@ -343,9 +350,14 @@ def backend(bin_dir, *, sandbox=False, persistent=None):
                         backup.unlink(missing_ok=True)
                 # Recording the applied hash inside the same transaction makes
                 # a power loss before the local marker replacement recoverable.
-                migration = next(f for f in files if f not in previous_files).read_text()
-                if not migration.rstrip().endswith("commit;"):
-                    raise SystemExit("Expected a transactional migration.")
+                parts = []
+                for script in pending_migrations:
+                    migration = script.read_text().strip()
+                    _, separator, body = migration.partition("\nbegin;")
+                    if not separator or not body.endswith("commit;"):
+                        raise SystemExit("Expected a transactional migration.")
+                    parts.append(body[:-7])
+                migration = "begin;\n" + "\n".join(parts)
                 sql(f"""create table if not exists tracker_internal.local_upgrade_log(signature text primary key);
                     revoke all on tracker_internal.local_upgrade_log from public,anon,authenticated;
                     alter table tracker_internal.local_upgrade_log enable row level security;
@@ -353,12 +365,12 @@ def backend(bin_dir, *, sandbox=False, persistent=None):
                     \\gset
                     \\if :upgraded
                     \\else
-                    {migration.rstrip()[:-7]}
+                    {migration}
                     insert into tracker_internal.local_upgrade_log values('{signature}');
                     commit;
                     \\endif
                     """)
-            if fresh or upgrading:
+            if fresh or pending_migrations:
                 temporary_marker = marker.with_suffix(".new")
                 temporary_marker.write_text(signature)
                 temporary_marker.replace(marker)

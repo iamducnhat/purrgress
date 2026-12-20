@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import { Link2, Link2Off, X } from 'lucide-react'
 import { useState } from 'react'
 import { cloudMessage, roleText, rpc, type SharedBoard } from '@/lib/cloud/client'
@@ -5,6 +6,7 @@ import type { Cloud } from '@/lib/cloud/use-cloud'
 import BoardDialog from '../board/BoardDialog'
 
 export default function LinkedRole({ cloud, board }: { cloud: Cloud; board: SharedBoard }) {
+  const tr = useLanguage()
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -48,13 +50,13 @@ export default function LinkedRole({ cloud, board }: { cloud: Cloud; board: Shar
         </span>
       </button>
       {open && (
-        <BoardDialog title="Vai trò của bạn" onClose={close}>
+        <BoardDialog title={tr('Vai trò của bạn')} onClose={close}>
           <div className="pt-account">
             <div className="pt-modal-head">
-              <h2>Vai trò của bạn</h2>
+              <h2>{tr('Vai trò của bạn')}</h2>
               <button
                 type="button"
-                aria-label="Đóng"
+                aria-label={tr('Đóng')}
                 className="pt-ghost"
                 disabled={pending}
                 onClick={close}
@@ -67,23 +69,24 @@ export default function LinkedRole({ cloud, board }: { cloud: Cloud; board: Shar
                 {member.name} · {member.role}
               </strong>
               <p>{cloud.account.email}</p>
-              <p>Quyền trên bảng · {roleText[board.role]}</p>
+              <p>{tr('Quyền trên bảng · {0}', tr.message(roleText[board.role]))}</p>
             </div>
             <p className="pt-hint">
-              Khi bỏ ghép, công việc vẫn thuộc về {member.name}.{' '}
+              {' '}
+              {tr('Khi bỏ ghép, công việc vẫn thuộc về {0}.', member.name)}{' '}
               {board.role === 'contributor'
-                ? 'Bạn chỉ còn quyền xem.'
-                : 'Quyền của bạn trên bảng được giữ nguyên.'}{' '}
-              Chủ dự án có thể mời bạn nhận lại vai trò này.
+                ? tr('Bạn chỉ còn quyền xem.')
+                : tr('Quyền của bạn trên bảng được giữ nguyên.')}{' '}
+              {tr('Chủ dự án có thể mời bạn nhận lại vai trò này.')}
             </p>
             {error && (
               <p className="form-error" role="alert">
-                {error}
+                {tr.message(error)}
               </p>
             )}
             <div className="pt-actions">
               <button type="button" className="pt-quiet" disabled={pending} onClick={close}>
-                Giữ liên kết
+                {tr('Giữ liên kết')}
               </button>
               <button
                 type="button"
@@ -92,7 +95,7 @@ export default function LinkedRole({ cloud, board }: { cloud: Cloud; board: Shar
                 onClick={() => void unlink()}
               >
                 <Link2Off size={15} />
-                Bỏ ghép
+                {tr('Bỏ ghép')}
               </button>
             </div>
           </div>

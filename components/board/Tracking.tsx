@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import { useId, useRef, useState, type PointerEvent } from 'react'
 import { Check } from 'lucide-react'
 import type { Subtask } from '@/lib/types'
@@ -12,13 +13,14 @@ type Props = {
 type Control = Omit<Props, 'parts'> & { part: Subtask }
 
 function Scale({ part, locked, pending, onProgress }: Control) {
+  const tr = useLanguage()
   const [preview, setPreview] = useState<number | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [error, setError] = useState(false)
   const gesture = useRef<'pointer' | 'key' | null>(null)
   const value = preview ?? part.value
   const busy = locked || pending
-  const unit = part.unit || 'nấc'
+  const unit = part.unit || tr('nấc')
   const errorId = useId()
   const rangeId = useId()
   // Small counts have one segment per unit. A long measurement stays continuous.
@@ -32,8 +34,7 @@ function Scale({ part, locked, pending, onProgress }: Control) {
     // The visual endpoints are inset by half the handle. Read the actual size
     // so zoom and a different handle in forced-colors mode keep both ends reachable.
     const { left, width } = event.currentTarget.getBoundingClientRect()
-    const radius =
-      (event.currentTarget.parentElement?.querySelector('.pt-grip')?.clientWidth ?? 0) / 2
+    const radius = (event.currentTarget.parentElement?.querySelector('.pt-grip')?.clientWidth ?? 0) / 2
     const fraction = (event.clientX - left - radius) / Math.max(1, width - 2 * radius)
     return Math.round(part.steps * Math.min(1, Math.max(0, fraction)))
   }
@@ -72,7 +73,7 @@ function Scale({ part, locked, pending, onProgress }: Control) {
             aria-invalid={error}
             aria-errormessage={error ? errorId : undefined}
             aria-describedby={rangeId}
-            aria-label={'Số đã làm · ' + part.title}
+            aria-label={tr('Số đã làm · {0}', part.title)}
             style={{ width: Math.max(2, String(part.steps).length) + 0.75 + 'ch' }}
             readOnly={busy}
             onFocus={(e) => e.currentTarget.select()}
@@ -110,7 +111,8 @@ function Scale({ part, locked, pending, onProgress }: Control) {
         </label>
       </div>
       <span id={rangeId} hidden>
-        Từ 0 đến {part.steps} {unit}
+        {' '}
+        {tr('Từ 0 đến {0} {1}', part.steps, unit)}{' '}
       </span>
       <div className="pt-scale-input">
         <div className="pt-scale-track" aria-hidden="true" data-stepped={!!segments}>
@@ -201,7 +203,14 @@ function Scale({ part, locked, pending, onProgress }: Control) {
       </div>
       {error && (
         <p id={errorId} className="form-error" role="alert">
-          Nhập số nguyên từ 0 đến {part.steps}. Tiến độ vẫn là {part.value}/{part.steps} {unit}.
+          {' '}
+          {tr(
+            'Nhập số nguyên từ 0 đến {0}. Tiến độ vẫn là {1}/{2} {3}.',
+            part.steps,
+            part.value,
+            part.steps,
+            unit,
+          )}{' '}
         </p>
       )}
     </div>
@@ -230,16 +239,13 @@ function Part(control: Control) {
   )
 }
 export default function Tracking({ parts, ...control }: Props) {
+  const tr = useLanguage()
   const info = metrics(parts)
   return (
-    <section className="pt-parts" aria-label="Tiến độ từng phần" aria-busy={control.pending}>
+    <section className="pt-parts" aria-label={tr('Tiến độ từng phần')} aria-busy={control.pending}>
       <h3>
-        {parts.length === 1 ? 'Tiến độ' : 'Việc con'}
-        {parts.length > 1 && (
-          <small>
-            Đã xong {info.done}/{info.total}
-          </small>
-        )}
+        {parts.length === 1 ? tr('Tiến độ') : tr('Việc con')}
+        {parts.length > 1 && <small> {tr('Đã xong {0}/{1}', info.done, info.total)} </small>}
       </h3>
       {sections(parts).map((group) => (
         <div className="pt-parts-group" key={group.label}>

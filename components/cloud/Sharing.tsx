@@ -1,4 +1,5 @@
 'use client'
+import { useLanguage } from '@/components/Language'
 import { useEffect, useState } from 'react'
 import {
   rpc,
@@ -23,6 +24,7 @@ export default function Sharing({
   close: () => void
   cloud: Cloud
 }) {
+  const tr = useLanguage()
   const [access, setAccess] = useState<ProjectAccess | null>(null)
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('viewer')
@@ -104,22 +106,29 @@ export default function Sharing({
   const available = board.plan.people.filter((p) => !access?.members.some((m) => m.person === p.id))
   const self = cloud.account?.id
   const hints: Record<string, string> = {
-    viewer: 'Đọc công việc và xem tiến độ. Không thể sửa bảng.',
-    contributor: 'Chỉ cập nhật tiến độ và việc con được giao cho người bạn chọn.',
-    editor:
+    viewer: tr('Đọc công việc và xem tiến độ. Không thể sửa bảng.'),
+    contributor: tr('Chỉ cập nhật tiến độ và việc con được giao cho người bạn chọn.'),
+    editor: tr(
       'Sửa thông tin, lịch, danh sách thành viên và công việc. Chỉ chủ dự án được cấp hoặc gỡ quyền truy cập.',
+    ),
   }
   return (
     <BoardDialog
-      title="Chia sẻ dự án"
+      title={tr('Chia sẻ dự án')}
       onClose={() => {
         if (!busy) close()
       }}
       sheet
     >
       <div className="pt-sheet-head">
-        <h3>Chia sẻ dự án</h3>
-        <button type="button" className="pt-ghost" aria-label="Đóng" disabled={busy} onClick={close}>
+        <h3>{tr('Chia sẻ dự án')}</h3>
+        <button
+          type="button"
+          className="pt-ghost"
+          aria-label={tr('Đóng')}
+          disabled={busy}
+          onClick={close}
+        >
           <X size={18} />
         </button>
       </div>
@@ -127,8 +136,9 @@ export default function Sharing({
         <h2>{board.plan.project.name}</h2>
         {board.archived ? (
           <p className="pt-hint">
-            Dự án đang được lưu trữ. Bạn có thể gỡ quyền hoặc hủy mã mời. Muốn mời thêm người, hãy khôi
-            phục dự án trước.
+            {tr(
+              'Dự án đang được lưu trữ. Bạn có thể gỡ quyền hoặc hủy mã mời. Muốn mời thêm người, hãy khôi phục dự án trước.',
+            )}
           </p>
         ) : (
           <form
@@ -140,7 +150,7 @@ export default function Sharing({
           >
             <fieldset disabled={busy} className="form-stack">
               <label className="field">
-                Email người nhận
+                {tr('Email người nhận')}
                 <input
                   type="email"
                   autoComplete="off"
@@ -155,7 +165,7 @@ export default function Sharing({
                 />
               </label>
               <label className="field">
-                Quyền trên bảng
+                {tr('Quyền trên bảng')}
                 <select
                   value={role}
                   onChange={(e) => {
@@ -163,17 +173,19 @@ export default function Sharing({
                     setRole(e.target.value)
                   }}
                 >
-                  <option value="viewer">Chỉ xem</option>
+                  <option value="viewer">{tr('Chỉ xem')}</option>
                   <option disabled={!available.length} value="contributor">
-                    Cập nhật việc được giao
+                    {tr('Cập nhật việc được giao')}
                   </option>
-                  <option value="editor">Sửa kế hoạch</option>
+                  <option value="editor">{tr('Sửa kế hoạch')}</option>
                 </select>
               </label>
               <p className="pt-hint pt-capability">{hints[role]}</p>
               {board.plan.people.length > 0 && (
                 <label className="field">
-                  {role === 'contributor' ? 'Người trên bảng' : 'Ghép vai trò trên bảng (tùy chọn)'}
+                  {role === 'contributor'
+                    ? tr('Người trên bảng')
+                    : tr('Ghép vai trò trên bảng (tùy chọn)')}
                   <select
                     required={role === 'contributor'}
                     value={person}
@@ -182,7 +194,9 @@ export default function Sharing({
                       setPerson(e.target.value)
                     }}
                   >
-                    <option value="">{role === 'contributor' ? 'Chọn người' : 'Chưa ghép'}</option>
+                    <option value="">
+                      {role === 'contributor' ? tr('Chọn người') : tr('Chưa ghép')}
+                    </option>
                     {available.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} · {p.role}
@@ -194,28 +208,32 @@ export default function Sharing({
             </fieldset>
             <p className="pt-hint">
               {sandbox
-                ? 'Thử với email @example.com trên máy này. Bạn có thể nhận lời trong cửa sổ riêng tư.'
-                : 'Người nhận cần đăng nhập bằng email đã xác nhận.'}{' '}
-              Lời mời có hiệu lực 48 giờ. Người nhận mở chuông thông báo hoặc nhập mã mời. Mời lại cùng
-              email hoặc vai trò sẽ hủy lời mời cũ.
+                ? tr(
+                    'Thử với email @example.com trên máy này. Bạn có thể nhận lời trong cửa sổ riêng tư.',
+                  )
+                : tr('Người nhận cần đăng nhập bằng email đã xác nhận.')}{' '}
+              {tr(
+                'Lời mời có hiệu lực 48 giờ. Người nhận mở chuông thông báo hoặc nhập mã mời. Mời lại cùng email hoặc vai trò sẽ hủy lời mời cũ.',
+              )}
             </p>
             <div className="pt-actions">
               <button className="primary-action" type="submit" disabled={!access || busy}>
                 <MailPlus size={16} />
-                Gửi lời mời
+                {tr('Gửi lời mời')}
               </button>
             </div>
           </form>
         )}
         {created && (
           <p className="pt-hint" role="status">
-            Đã gửi lời mời trong ứng dụng. Bạn cũng có thể chia sẻ mã dùng một lần.
+            {tr('Đã gửi lời mời trong ứng dụng. Bạn cũng có thể chia sẻ mã dùng một lần.')}
           </p>
         )}
         {created && (
           <div className="form-stack pt-invitation">
             <label className="field">
-              Mã mời cho {address}
+              {' '}
+              {tr('Mã mời cho {0}', address)}{' '}
               <textarea
                 rows={2}
                 readOnly
@@ -236,30 +254,30 @@ export default function Sharing({
                 }
               }}
             >
-              <Copy size={15} /> Chép mã
+              <Copy size={15} /> {tr('Chép mã')}
             </button>
           </div>
         )}
         {!access && !message && (
           <p className="pt-hint" role="status">
-            Đang tải quyền truy cập…
+            {tr('Đang tải quyền truy cập…')}
           </p>
         )}
         {message && (
           <p role="status" className="microcopy">
-            {message}
+            {tr.message(message)}
           </p>
         )}
         {access && (
           <section className="pt-roster">
             <h3>
-              <UsersRound size={16} />
-              Đang có quyền · {access.members.length}
+              <UsersRound size={16} /> {tr('Đang có quyền · {0}', access.members.length)}{' '}
             </h3>
             {board.plan.people.length > 0 && (
               <p className="pt-hint">
-                Ghép tài khoản với một người trên bảng để họ nhận thông báo khi có việc. Thao tác này
-                giữ nguyên quyền truy cập.
+                {tr(
+                  'Ghép tài khoản với một người trên bảng để họ nhận thông báo khi có việc. Thao tác này giữ nguyên quyền truy cập.',
+                )}
               </p>
             )}
             {access.members.map((m) => {
@@ -272,7 +290,7 @@ export default function Sharing({
                     <div>
                       <strong>{m.name}</strong>
                       <span>
-                        {roleText[m.role]}
+                        {tr.message(roleText[m.role])}
                         {label(m.person)}
                       </span>
                     </div>
@@ -287,32 +305,30 @@ export default function Sharing({
                             : setConfirm(m.userId)
                         }
                       >
-                        {confirm === m.userId ? 'Xác nhận gỡ' : 'Gỡ quyền'}
+                        {confirm === m.userId ? tr('Xác nhận gỡ') : tr('Gỡ quyền')}
                       </button>
                     )}
                   </div>
                   {m.person ? (
                     confirm === 'unlink-' + m.userId ? (
-                      <div className="pt-pair-choice" role="group" aria-label="Xác nhận bỏ ghép">
+                      <div className="pt-pair-choice" role="group" aria-label={tr('Xác nhận bỏ ghép')}>
                         <p>
                           {m.role === 'contributor'
-                            ? 'Sau khi bỏ ghép, tài khoản này chỉ còn quyền xem.'
-                            : 'Quyền trên bảng vẫn giữ nguyên.'}{' '}
-                          Các việc đã giao sẽ được giữ lại.
+                            ? tr('Sau khi bỏ ghép, tài khoản này chỉ còn quyền xem.')
+                            : tr('Quyền trên bảng vẫn giữ nguyên.')}{' '}
+                          {tr('Các việc đã giao sẽ được giữ lại.')}
                         </p>
                         <div>
                           <button className="pt-quiet" type="button" onClick={() => setConfirm('')}>
-                            Hủy
+                            {tr('Hủy')}
                           </button>
                           <button
                             className="pt-quiet pt-remove"
                             type="button"
                             disabled={busy}
-                            onClick={() =>
-                              void change('unpair', { userId: m.userId, person: m.person })
-                            }
+                            onClick={() => void change('unpair', { userId: m.userId, person: m.person })}
                           >
-                            Xác nhận bỏ ghép
+                            {tr('Xác nhận bỏ ghép')}
                           </button>
                         </div>
                       </div>
@@ -327,23 +343,24 @@ export default function Sharing({
                         }}
                       >
                         <Link2Off size={14} />
-                        Bỏ ghép
+                        {tr('Bỏ ghép')}
                       </button>
                     )
                   ) : (
                     !board.archived &&
                     (pendingPair ? (
-                      <small>Đang chờ ghép{label(pendingPair.person)}</small>
+                      <small>{tr('Đang chờ ghép') + label(pendingPair.person)}</small>
                     ) : pairing === m.userId ? (
                       <div className="pt-pair-choice">
                         <label className="field">
-                          Chọn vai trò của {m.name}
+                          {' '}
+                          {tr('Chọn vai trò của {0}', m.name)}{' '}
                           <select
                             value={target}
                             onChange={(e) => setTarget(e.target.value)}
                             disabled={busy}
                           >
-                            <option value="">Chọn người trên bảng</option>
+                            <option value="">{tr('Chọn người trên bảng')}</option>
                             {available.map((p) => (
                               <option key={p.id} value={p.id}>
                                 {p.name} · {p.role}
@@ -352,11 +369,11 @@ export default function Sharing({
                           </select>
                         </label>
                         {target && access.pending.some((p) => p.person === target) && (
-                          <p>Ghép người này sẽ hủy lời mời cũ cho cùng vai trò.</p>
+                          <p>{tr('Ghép người này sẽ hủy lời mời cũ cho cùng vai trò.')}</p>
                         )}
                         <div>
                           <button type="button" className="pt-quiet" onClick={() => setPairing('')}>
-                            Hủy
+                            {tr('Hủy')}
                           </button>
                           <button
                             type="button"
@@ -364,7 +381,7 @@ export default function Sharing({
                             disabled={!target || busy}
                             onClick={() => void change('pair', { userId: m.userId, person: target })}
                           >
-                            {isSelf ? 'Ghép với tôi' : 'Mời nhận vai trò'}
+                            {isSelf ? tr('Ghép với tôi') : tr('Mời nhận vai trò')}
                           </button>
                         </div>
                       </div>
@@ -381,7 +398,7 @@ export default function Sharing({
                           }}
                         >
                           <Link2 size={14} />
-                          Ghép vai trò
+                          {tr('Ghép vai trò')}
                         </button>
                       )
                     ))
@@ -394,8 +411,7 @@ export default function Sharing({
         {!!access?.pending.length && (
           <section className="pt-roster">
             <h3>
-              <KeyRound size={16} />
-              Chờ xác nhận · {access.pending.length}
+              <KeyRound size={16} /> {tr('Chờ xác nhận · {0}', access.pending.length)}{' '}
             </h3>
             {access.pending.map((i) => (
               <div key={i.id} className="pt-person-row">
@@ -405,18 +421,21 @@ export default function Sharing({
                 <div>
                   <strong>
                     {i.recipient}
-                    {i.pairUser ? ' · Ghép vai trò' : ''}
+                    {i.pairUser ? ' ' + tr('· Ghép vai trò') : ''}
                   </strong>
                   <span>
-                    {roleText[i.role]}
+                    {tr.message(roleText[i.role])}
                     {label(i.person)}
                   </span>
                   <small>
-                    Hết hạn{' '}
-                    {new Date(i.expiresAt).toLocaleString('vi-VN', {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                    })}
+                    {' '}
+                    {tr(
+                      'Hết hạn {0}',
+                      new Date(i.expiresAt).toLocaleString(tr.language, {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      }),
+                    )}{' '}
                   </small>
                 </div>
                 <button
@@ -425,7 +444,7 @@ export default function Sharing({
                   disabled={busy}
                   onClick={() => void change('revoke', { invitation: i.id })}
                 >
-                  {i.pairUser ? 'Hủy lời mời nhận vai trò' : 'Hủy mã'}
+                  {i.pairUser ? tr('Hủy lời mời nhận vai trò') : tr('Hủy mã')}
                 </button>
               </div>
             ))}

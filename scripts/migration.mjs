@@ -67,12 +67,23 @@ if (
 )
   throw Error('Add schema changes in a new migration.')
 const grants = sql('99-grants.sql')
-const content = [
+// Keep the published validator byte-for-byte intact, including its original
+// language list. The new migration only replaces the validation functions.
+const previousSchema = (contract) => {
+  const before = structuredClone(contract)
+  before.properties.project.properties.language.enum = ['vi', 'en']
+  return JSON.stringify(before)
+}
+const previousValidator = sql('02-validate.sql')
+  .replace('__PLAN_SCHEMA__', () => previousSchema(schema))
+  .replace('__TRACKING_SCHEMA__', () => previousSchema(next))
+  .replace('__TIME_ZONES__', () => JSON.stringify(timezones))
+const tracking = [
   '-- 0.4 • Generated from supabase/sql by scripts/migration.mjs. Apply once after 0.3.',
   'begin;',
   'set local search_path = pg_catalog;',
   sql('06-activity.sql'),
-  validate,
+  previousValidator,
   sql('03-projects.sql'),
   sql('04-sharing.sql'),
   sql('07-inbox.sql'),
@@ -81,7 +92,17 @@ const content = [
 ]
   .join('\n\n')
   .replace(/^create function /gm, 'create or replace function ')
-const path = 'supabase/migrations/20261219000200_tracking_inbox.sql'
+if (read('supabase/migrations/20261219000200_tracking_inbox.sql') !== tracking)
+  throw Error('The 0.4 migration must not be edited. Add a new migration instead.')
+
+const content = [
+  '-- 0.5 • Accept localized Project Plan files. Existing rows and grants stay intact.',
+  'begin;',
+  'set local search_path = pg_catalog;',
+  validate.replace(/^create function /gm, 'create or replace function '),
+  'commit;',
+].join('\n\n') + '\n'
+const path = 'supabase/migrations/20261220000100_project_languages.sql'
 if (process.argv.includes('--check')) {
-  if (read(path) !== content) throw Error('Tracking and inbox migration differs from SQL sources')
+  if (read(path) !== content) throw Error('Language migration differs from SQL sources')
 } else writeFileSync(join(root, path), content)

@@ -1,6 +1,6 @@
 # Checking Purrgress 1.0
 
-The results below come from local runs with sample data. A passing local run tells you which paths were exercised. Check your own public host, email delivery and provider configuration before inviting people.
+These checks use sample projects on a local machine. Before inviting people, test your own host, email delivery and provider settings.
 
 ## Browser and server builds
 
@@ -16,11 +16,13 @@ npm run test:web
 npm run build
 ```
 
-The tests cover file parsing, schedule changes, workload, blockers, progress, editing, role checks, planning, local MCP, appearance and the brand. The browser validator and generated migration checks run at the end of `npm test`. Static tests read the built files, check relative references at the root and under two prefixes, and look for server code or credentials in the bundle.
+The tests cover file parsing, schedules, workload, blockers, progress, editing, roles, planning, local MCP, appearance and the brand. They also check the translations and placeholders, then export and reopen three examples in each of the eight languages. The browser validator and generated migration checks run at the end of `npm test`. Static tests read the built files, check relative references at the root and under two prefixes, and look for server code or credentials in the bundle.
 
 ### Browser walkthrough
 
-- Tested the sample in Black Cat, Ginger, White Pearl, Russian Blue, Tabby light and dark, and Calico light and dark at 320, 390, 1024 and 1440 CSS pixels. The board stayed within the viewport in all 32 layouts.
+- Opened the sample in all eight languages in Black Cat, Ginger, White Pearl, Russian Blue and both light and dark modes of Tabby and Calico. The board fit at 320, 390, 1024 and 1440 CSS pixels in all 256 combinations.
+- Checked the toolbar in all eight languages at 29 widths from 320 to 1440 CSS pixels. The controls stayed apart. After completing a task, switched languages while the notice was visible. The newly available task had the same title in the notice and the list.
+- Opened a Japanese project in French, saved it to a local test account and reloaded it in Portuguese. The project text stayed in Japanese.
 - Entered a brief, copied the external prompt, pasted invalid JSON with circular dependencies, jumped to the flagged field, then opened the corrected draft. Checked the mobile repair text with sample data.
 - Saved a guest project and reloaded it. A checked item and a slider at 2 of 12 produced 58% in a two-part task. Finishing it unlocked the next task.
 - Opened the last-task sample at 91%, checked the final task and saw 100% and the Purrfect wordmark. Reopening the task restored the normal wordmark.
@@ -45,11 +47,13 @@ The contract tests check the schema, example plans, dependency errors, prompts a
 
 | Command | Environment | What passed locally |
 | --- | --- | --- |
-| `npm run test:db` | Non-root user, PostgreSQL 17 | 206 checks on a temporary cluster, including access rules, quotas, links, stale revisions and overlapping writes. |
+| `npm run test:db` | Non-root user, PostgreSQL 17 | 215 checks on a temporary cluster, including access rules, quotas, links, stale revisions and overlapping writes. |
 | `npm run test:account` | PostgreSQL 17, local Auth and PostgREST binaries | Four local sessions, shared updates, revoked access, stale writes, simulated model requests and replay protection. |
-| `npm run test:ai` | Supported Mac with both languages available and `npm run local` running in another terminal | The on-device model returned valid drafts for the solo, photo book and studio briefs. The checks cover milestones, dependencies, goal coverage and retained facts. |
+| `npm run test:ai` | Supported Mac with English and Vietnamese available and `npm run local` running in another terminal | The on-device model returned valid drafts for the solo, photo book and studio briefs. The checks cover milestones, dependencies, goal coverage and retained facts. |
 
-In the disposable browser build, the owner imported a four-task project, saved it to their account, reloaded it and invited a second user into the design role. That user accepted from the bell and completed an assigned task. The owner saw 50% and three notifications covering the role, task and milestone. The separate restart test retained the account, project, revision and owner after a shutdown.
+To test every language available to the on-device model, run `npm run test:ai -- --languages`. Both sample projects passed in all eight languages on the test Mac. The checks compare the project, people, periods and goals with the original brief, validate the task graph and trace each milestone to its deliverable. Read the task titles and assumptions yourself. A valid file can still contain a bad suggestion.
+
+In the disposable browser build, the owner imported a four-task project, saved it to their account, reloaded it and invited a second user into the design role. That user accepted from the bell and completed an assigned task. The owner saw 50% and three notifications covering the role, task and milestone. The restart test retained the account, project, revision and owner after a shutdown. Upgrades from local sandbox versions 0.3 and 0.4 to 0.5 kept the saved data and recovered from an interrupted upgrade.
 
 Run `npm run test:account -- /path/to/test-binaries --browser` for the temporary UI. The test ports (4786 through 4789) are separate from the static preview. Run `python3 -B supabase/tests/restart.py /path/to/test-binaries` with the local sandbox stopped to exercise persistence.
 

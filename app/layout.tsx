@@ -19,16 +19,17 @@ import './coats.css'
 import './interactions.css'
 import './appearance.css'
 import './purrgress.css'
+import './languages.css'
 
 export const metadata: Metadata = {
   title: 'Purrgress',
-  description: 'Lên kế hoạch và theo dõi công việc cho cá nhân và nhóm nhỏ.',
+  description: 'Plan projects and track tasks on your own or with a small team.',
   robots: { index: false, follow: false },
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="vi" data-theme="tabby-cat" data-scheme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="tabby-cat" data-scheme="light" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         {children}

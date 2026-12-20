@@ -1,10 +1,11 @@
+import { useLanguage } from '@/components/Language'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { calendarPage, monthIndex } from '@/lib/month-view'
 import type { PlanPeriod } from '@/lib/types'
 import { periodLabel, timeLabel } from '../board/board-logic'
 
-const week = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+import { weekDays, monthName } from '@/lib/calendar-format'
 
 export default function MonthView({
   periods,
@@ -15,6 +16,7 @@ export default function MonthView({
   start: string
   end: string
 }) {
+  const tr = useLanguage()
   const [cursor, setCursor] = useState(start)
   const [month, setMonth] = useState(monthIndex(start))
   const calendar = useRef<HTMLDivElement>(null)
@@ -52,39 +54,39 @@ export default function MonthView({
     )
   }
   return (
-    <section className="pt-month" aria-label="Lịch theo ngày">
+    <section className="pt-month" aria-label={tr('Lịch theo ngày')}>
       <div className="pt-month-tools">
         <button
           type="button"
           className="pt-ghost"
-          aria-label="Tháng trước"
+          aria-label={tr('Tháng trước')}
           disabled={selected === low}
           onClick={() => turn(selected - 1)}
         >
           <ChevronLeft size={16} />
         </button>
-        <h3 aria-live="polite">
-          Tháng {current} <span>/</span> {year}
-        </h3>
+        <h3 aria-live="polite">{monthName(year, current, tr.language)}</h3>
         <button
           type="button"
           className="pt-ghost"
-          aria-label="Tháng sau"
+          aria-label={tr('Tháng sau')}
           disabled={selected === high}
           onClick={() => turn(selected + 1)}
         >
           <ChevronRight size={16} />
         </button>
       </div>
-      <div ref={calendar} className="pt-days" role="group" aria-label="Chọn ngày để xem kỳ">
-        {week.map((d) => (
+      <div ref={calendar} className="pt-days" role="group" aria-label={tr('Chọn ngày để xem kỳ')}>
+        {weekDays(tr.language).map((d) => (
           <span key={d}>{d}</span>
         ))}
         {days.map((d, i) => {
           const p = periods[d.index]
           const left = !i || days[i - 1].index !== d.index || (i + offset) % 7 === 0
           const right = i === days.length - 1 || days[i + 1].index !== d.index || (i + offset) % 7 === 6
-          const label = timeLabel(d.date) + (p ? ' · ' + p.label : d.within ? ' · Khoảng nghỉ' : '')
+          const label =
+            timeLabel(d.date, tr.language) +
+            (p ? ' · ' + p.label : d.within ? ' · ' + tr('Khoảng nghỉ') : '')
           return (
             <button
               type="button"
@@ -107,9 +109,11 @@ export default function MonthView({
         })}
       </div>
       <div className="pt-day-note" role="status">
-        <strong>{period?.label ?? 'Khoảng nghỉ'}</strong>
+        <strong>{period?.label ?? tr('Khoảng nghỉ')}</strong>
         <span>
-          {period ? periodLabel(period.startDate, period.endDate) : active && timeLabel(active.date)}
+          {period
+            ? periodLabel(period.startDate, period.endDate, tr.language)
+            : active && timeLabel(active.date, tr.language)}
         </span>
       </div>
     </section>

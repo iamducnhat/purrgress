@@ -38,7 +38,8 @@ test('public package excludes private configuration, API calls, service client a
   }
   assert.match(html, /Content-Security-Policy/)
   assert.match(html, /no-referrer/)
-  assert.match(html, /<html lang="vi"/)
+  assert.match(html, /<html lang="en"/)
+  assert.match(html, /<noscript>Enable JavaScript to open Purrgress\.<\/noscript>/)
   assert.ok(read('NOTICE.txt').includes('lucide-react'))
   assert.ok(read('LICENSE.txt').includes('Nguyen Duc Nhat'))
   assert.deepEqual(readFileSync('out/pdf.worker.min.mjs'), readFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs'))

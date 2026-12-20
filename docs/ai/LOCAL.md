@@ -2,9 +2,11 @@
 
 Bạn có thể dừng ở bản nháp, đổi người, bỏ một việc, sửa đầu vào hoặc lên lịch lại rồi mới tạo dự án. Ứng dụng không có ô nhập khóa AI cá nhân. Mỗi cách lập kế hoạch dưới đây cho phép bạn kiểm tra điểm đến của dữ liệu trước khi dùng.
 
+Khi tạo dự án, mục **Ngôn ngữ dự án** quyết định ngôn ngữ của bản kế hoạch AI và tên các kỳ tạo tự động. Bạn có thể dùng giao diện tiếng Việt để lập kế hoạch tiếng Anh, Nhật, Hàn, Trung giản thể, Pháp, Tây Ban Nha hoặc Bồ Đào Nha. Trình đơn quả địa cầu chỉ đổi tiếng hiển thị.
+
 ## AI trên Mac
 
-Chạy `npm run local`. Lệnh `npm run prepare:apple` tạo chương trình Swift cục bộ và in các ngôn ngữ hiện có. Khi mô hình sẵn sàng, bước cuối có nút **Nhờ AI chia việc**. Trang gửi bản mô tả đến `/api/plan` trên chính máy. Bộ xử lý dùng [Foundation Models và guided generation của Apple](https://developer.apple.com/videos/play/wwdc2025/259/) qua `platform/apple/Planner.swift`. Không gửi yêu cầu này đến OpenAI hay cấp công cụ cho mô hình.
+Chạy `npm run local`. Lệnh `npm run prepare:apple` tạo chương trình Swift cục bộ và in các ngôn ngữ hiện có. Khi mô hình sẵn sàng và hỗ trợ ngôn ngữ dự án, bước cuối có nút **Nhờ AI chia việc**. Trang gửi bản mô tả đến `/api/plan` trên chính máy. Bộ xử lý dùng [Foundation Models và guided generation của Apple](https://developer.apple.com/videos/play/wwdc2025/259/) qua `platform/apple/Planner.swift`. Không gửi yêu cầu này đến OpenAI hay cấp công cụ cho mô hình.
 
 Bắt đầu bằng các câu ngắn. Tách rõ thứ đã có, việc cần làm và giới hạn.
 
@@ -19,7 +21,7 @@ Chưa gửi sách cho người tham gia.
 
 Ứng dụng cấp ID, kiểm tra chỉ số mà mô hình trả về, đối chiếu kỳ và từ chối đồ thị sai. Việc mới ở trạng thái chờ làm. Người có 0 giờ không được tự động giao việc. Bản trên Mac để trống số phút ước tính. Bạn có thể điền ước tính trên từng thẻ để bảng tính tải theo kỳ.
 
-Sau khi tạo việc, nếu còn đủ thời gian và ngữ cảnh, mô hình xem lại danh sách để nối từng tiêu chí với thẻ liên quan. Lượt đối chiếu này hỗ trợ tối đa 10 tiêu chí và chỉ được chọn trong các việc đã có. Ứng dụng đối chiếu thêm những cụm số đi cùng đơn vị như “24 trang” nếu có đúng một việc chứa cụm đó. Khi không tìm được liên kết, ứng dụng vẫn giữ tiêu chí để bạn kiểm tra. Mở **Việc nào đáp ứng từng tiêu chí?** và bấm tên việc để xem hoặc sửa thẻ. Liên kết gợi ý chỉ có trên bản nháp và không làm tăng tiến độ.
+Sau khi tạo việc, nếu còn đủ thời gian và ngữ cảnh, mô hình xem lại danh sách để nối từng tiêu chí với thẻ liên quan. Lượt đối chiếu này hỗ trợ tối đa 10 tiêu chí và chỉ được chọn trong các việc đã có. Ứng dụng đối chiếu thêm những cụm số đi cùng đơn vị như “24 trang” nếu có đúng một việc chứa cụm đó. Khi không tìm được liên kết, ứng dụng vẫn giữ tiêu chí để bạn kiểm tra. Mở **Từng tiêu chí đã có việc tương ứng chưa?** và bấm tên việc để xem hoặc sửa thẻ. Liên kết gợi ý chỉ có trên bản nháp và không làm tăng tiến độ.
 
 Giới hạn mỗi lần sinh là 6 mục tiêu, 6 mốc, 12 người, 24 kỳ và tối đa 5.000 ký tự ghi chú cộng trích đoạn. Gói yêu cầu tối đa 48 KiB. Mô hình trên máy có thể cần nội dung ngắn hơn tùy ngôn ngữ. Một lượt có tối đa 90 giây và có thể hủy. Khi gặp lỗi, giữ nguyên phần đã điền để sửa hoặc tự thêm việc. Giới hạn sinh kế hoạch tách khỏi giới hạn nhập tệp.
 
@@ -37,7 +39,7 @@ Với AI nền tảng, máy chủ yêu cầu trường `parts` đúng cấu trú
 
 ## Tệp và AI của riêng bạn
 
-- **Nhập JSON** có sẵn [hướng dẫn để sao chép](EXTERNAL-PROMPT.txt), [schema](../../contracts/project-plan.v1.schema.json) và các tệp mẫu. Có thể kéo một tệp JSON UTF-8 tối đa 2 MiB, chọn từ máy hoặc dán văn bản. Lỗi có đường dẫn đến trường cần sửa.
+- **Nhập JSON** có [hướng dẫn bằng tám ngôn ngữ](../../README.vi.md#chọn-ngôn-ngữ), [schema 1.0](../../contracts/project-plan.v1.schema.json), [schema 1.1](../../contracts/project-plan.v1.1.schema.json) và ba tệp mẫu theo ngôn ngữ giao diện. Có thể kéo một tệp JSON UTF-8 tối đa 2 MiB, chọn từ máy hoặc dán văn bản. Lỗi có đường dẫn đến trường cần sửa.
 - **Nhờ AI lập kế hoạch** ở bước cuối điền sẵn lịch, dữ liệu của người tham gia và các giới hạn bạn vừa nhập. Phần gửi sang ứng dụng khác có thể chứa tên thành viên. Hãy đọc trước khi dán. Bạn quyết định nhà cung cấp nhận nội dung nào.
 - **PDF có chữ, DOCX, TXT và Markdown** được đọc ngay trong trình duyệt. Mỗi tệp tối đa 8 MiB. PDF đọc tới 60 trang đầu, DOCX lấy phần thân và bảng. Mỗi lượt đọc giữ tối đa 102.400 ký tự để chọn lọc. Không thực hiện OCR, chạy macro hay tự mở liên kết trong tài liệu. Bạn có thể dán một đoạn thay cho tệp. Sau khi thay đổi tài liệu, hãy kiểm tra lại lựa chọn gửi đoạn trích.
 
@@ -53,6 +55,8 @@ Chạy `npm run local` trên máy của bạn. Trong **Nhập JSON**, mở **K�
 
 ## Những điểm chính người dùng cần kiểm tra
 
-Thử đi từ mốc cuối về từng việc tạo ra nó. Mỗi liên kết phải trả lời được “mình đang đợi đầu ra nào?”. Kiểm tra lại vai trò, số lượng, hạn và phạm vi. Một từ phủ định trong tiếng Việt hoặc tiếng Anh, chẳng hạn “chưa gửi cho cả lớp”, có thể được phát hiện nếu diễn đạt rõ. Quy tắc kiểm tra không hiểu mọi ẩn ý hoặc mọi cách viết số. Cùng một con số xuất hiện trong nguồn cũng chưa chắc được gắn đúng với vật cần đếm.
+Hãy bắt đầu từ mốc cuối rồi xem ngược lại từng việc. Với mỗi liên kết, bạn cần biết việc sau dùng kết quả nào của việc trước. Kiểm tra cả người phụ trách, hạn và số lượng. Tài liệu ghi 24 trang, nhưng mô hình có thể nhầm thành 24 cuốn.
+
+Ứng dụng nhận ra một số giới hạn viết rõ trong cả tám ngôn ngữ, chẳng hạn “không đăng ảnh”. Khi bạn chỉ định ai được nhận bản thử, ứng dụng chỉ kiểm tra được một số cách diễn đạt bằng tiếng Việt và tiếng Anh. Hãy đọc lại tên người nhận trước khi duyệt.
 
 [Bộ tình huống](EVALUATIONS.md) và [schema phản hồi](RESPONSES.md) giúp kiểm thử các bước đọc yêu cầu, soát và sửa bản nháp. Xem [kết quả đã kiểm chứng](../qa/RESULTS.md) trước khi chọn cách triển khai.

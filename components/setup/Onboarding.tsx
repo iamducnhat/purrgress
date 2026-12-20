@@ -1,6 +1,9 @@
 'use client'
 
-import { useRef, useState, useLayoutEffect, type FormEvent } from 'react'
+import { errorText } from '@/lib/i18n'
+
+import { useLanguage } from '@/components/Language'
+import { useMemo, useRef, useState, useLayoutEffect, type FormEvent } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,6 +24,7 @@ import { CopyPrompt, IssueList } from '../Files'
 import BoardDialog from '../board/BoardDialog'
 import ProjectPreview from './ProjectPreview'
 import { zoneName } from '@/lib/zone-name'
+import { isLanguage, LANGUAGES, LANGUAGE_NAMES } from '@/lib/languages'
 import zones from '@/lib/timezones.v1.json'
 import Calendar, { calendar } from './Calendar'
 import Generate from './Generate'
@@ -29,7 +33,7 @@ import Documents from './Documents'
 import Groups from './Groups'
 import { useBeforeLeave } from '../Navigation'
 
-const steps = ['Dự án', 'Lịch', 'Phân công', 'Kế hoạch']
+const steps = ['Tổng quan', 'Lịch', 'Phân công', 'Kế hoạch']
 const headings = [
   'Bạn muốn hoàn thành gì?',
   'Dự án kéo dài bao lâu?',
@@ -52,8 +56,6 @@ type Props = {
   accountId?: string
 }
 
-const zoneOptions = [...zones].sort((a, b) => zoneName(a).localeCompare(zoneName(b), 'vi'))
-
 export default function Onboarding({
   brief,
   setBrief,
@@ -68,6 +70,7 @@ export default function Onboarding({
   hasDraft = false,
   settings,
 }: Props) {
+  const tr = useLanguage()
   const [furthest, setFurthest] = useState(step)
   const [leave, setLeave] = useState(false)
   const [before] = useState(brief)
@@ -78,14 +81,19 @@ export default function Onboarding({
   const [busy, setBusy] = useState(false)
   const [peek, setPeek] = useState(false)
   const [showPrompt, setShowPrompt] = useState(false)
-  const { items: periods, error } = calendar(brief)
+  const zoneOptions = useMemo(
+    () =>
+      [...zones].sort((a, b) =>
+        zoneName(a, tr.language).localeCompare(zoneName(b, tr.language), tr.language),
+      ),
+    [tr.language],
+  )
+  const { items: periods, error } = calendar(brief, tr)
   const { milestones } = brief
   const newRow = useRef<number | null>(null)
   useLayoutEffect(() => {
     if (newRow.current === null) return
-    const row = form.current?.querySelectorAll<HTMLElement>('.setup-fields .repeat-item')[
-      newRow.current
-    ]
+    const row = form.current?.querySelectorAll<HTMLElement>('.setup-fields .repeat-item')[newRow.current]
     newRow.current = null
     row?.querySelector<HTMLInputElement>('input')?.focus()
   }, [brief])
@@ -95,8 +103,7 @@ export default function Onboarding({
       (name) => fields[name] && fields[name]!.length > brief[name].length,
     )
     if (added && (added !== 'custom' || brief.cadence === 'custom'))
-      newRow.current =
-        added === 'goals' ? brief.people.length + brief.goals.length : brief[added].length
+      newRow.current = added === 'goals' ? brief.people.length + brief.goals.length : brief[added].length
     setBrief({ ...brief, ...fields })
     if ('documents' in fields) setIncludeDocs(false)
   }
@@ -138,7 +145,7 @@ export default function Onboarding({
           severity: 'error',
           code: 'dates',
           path: '',
-          message: err instanceof Error ? err.message : 'Kiểm tra lại ngày.',
+          message: errorText(err, tr, 'Kiểm tra lại ngày.'),
         },
       ])
       return null
@@ -164,7 +171,7 @@ export default function Onboarding({
             severity: 'error',
             path: '',
             code: 'change',
-            message: error instanceof Error ? error.message : 'Chưa lưu được dự án.',
+            message: errorText(error, tr, 'Chưa lưu được dự án.'),
           },
         ])
       } finally {
@@ -178,7 +185,7 @@ export default function Onboarding({
           {
             path: '',
             code: 'required',
-            message: 'Điền tên dự án, mô tả và tiêu chí hoàn thành.',
+            message: tr('Điền tên dự án, mô tả và tiêu chí hoàn thành.'),
             severity: 'error',
           },
         ])
@@ -214,7 +221,7 @@ export default function Onboarding({
         {
           path: '',
           code: 'name',
-          message: 'Điền nốt thông tin hoặc bỏ dòng để trống.',
+          message: tr('Điền nốt thông tin hoặc bỏ dòng để trống.'),
           severity: 'error',
         },
       ])
@@ -230,14 +237,17 @@ export default function Onboarding({
   const planForPrompt =
     !settings && step === 3 && !error ? validateProjectPlan(basicPlan(brief)).plan : null
   const prompt = planForPrompt ? promptForPlan(template, planForPrompt, brief, includeDocs) : ''
-  const stepsTitle = 'Bước ' + (step + 1) + ' / 4'
+  const stepsTitle = tr('Bước {0} / 4', step + 1)
   const preview = (
     <ProjectPreview brief={brief} periods={periods} step={step} error={error} editing={!!settings} />
   )
   return (
     <div className="pt-intake">
       <div className="pt-intake-top">
-        <nav className="pt-steps" aria-label={settings ? 'Thông tin cần sửa' : 'Các bước tạo dự án'}>
+        <nav
+          className="pt-steps"
+          aria-label={settings ? tr('Thông tin cần sửa') : tr('Các bước tạo dự án')}
+        >
           {steps.map((label, i) => (
             <button
               type="button"
@@ -258,7 +268,7 @@ export default function Onboarding({
               }}
             >
               <span aria-hidden="true">{!settings && i < step ? <Check size={14} /> : i + 1}</span>
-              {settings && i === 3 ? 'Cột mốc' : label}
+              {settings && i === 3 ? tr('Cột mốc') : tr.message(label)}
             </button>
           ))}
         </nav>
@@ -266,74 +276,85 @@ export default function Onboarding({
       <form ref={form} className="pt-setup setup-panel" onSubmit={submit}>
         <div className="pt-setup-heading">
           <div>
-            <span className="pt-steps-mobile">{settings ? 'Sửa dự án' : stepsTitle}</span>
+            <span className="pt-steps-mobile">{settings ? tr('Sửa dự án') : stepsTitle}</span>
             <h1>
               {settings
-                ? ['Thông tin dự án', 'Lịch dự án', 'Mục tiêu và thành viên', 'Mốc bàn giao'][step]
-                : headings[step]}
+                ? [
+                    tr('Thông tin dự án'),
+                    tr('Lịch dự án'),
+                    tr('Mục tiêu và thành viên'),
+                    tr('Mốc bàn giao'),
+                  ][step]
+                : tr.message(headings[step])}
             </h1>
           </div>
           <button
             className="pt-quiet pt-preview-action"
             type="button"
             aria-haspopup="dialog"
-            aria-label="Xem trước"
+            aria-label={tr('Xem trước')}
             onClick={() => setPeek(true)}
           >
             <Eye size={17} />
-            <span>Xem trước</span>
+            <span>{tr('Xem trước')}</span>
           </button>
         </div>
         <fieldset key={step} className="form-stack setup-fields" disabled={busy || docBusy}>
           {step === 0 && (
             <>
               <label className="field">
-                Tên dự án
+                {tr('Tên dự án')}
                 <input
                   required
                   maxLength={160}
                   value={brief.name}
-                  placeholder="Bản tin thứ Sáu"
+                  placeholder={tr('Bản tin thứ Sáu')}
                   onChange={(e) => patch({ name: e.target.value })}
                 />
               </label>
               <label className="field">
-                Bạn làm gì và dành cho ai?
+                {tr('Bạn làm gì và dành cho ai?')}
                 <textarea
                   required
                   maxLength={4000}
                   rows={3}
                   value={brief.objective}
-                  placeholder="Viết bản tin hằng tuần về các câu lạc bộ cho tân sinh viên."
+                  placeholder={tr('Viết bản tin hằng tuần về các câu lạc bộ cho tân sinh viên.')}
                   onChange={(e) => patch({ objective: e.target.value })}
                 />
               </label>
               <label className="field">
-                Khi nào bạn coi là đã xong?{' '}
+                {tr('Khi nào bạn coi là đã xong?')}{' '}
                 <span className="pt-field-note" aria-hidden="true">
-                  Mỗi dòng một tiêu chí
+                  {tr('Mỗi dòng một tiêu chí')}
                 </span>
                 <textarea
                   required
                   rows={3}
                   value={brief.criteria}
-                  placeholder="Đã gửi thử số đầu tiên cho ban cán sự."
+                  placeholder={tr('Đã gửi thử số đầu tiên cho ban cán sự.')}
                   onChange={(e) => patch({ criteria: e.target.value })}
                 />
               </label>
               <div className="form-pair">
                 <label className="field">
-                  Ngôn ngữ dự án
+                  {tr('Ngôn ngữ dự án')}
                   <select
                     value={brief.language}
-                    onChange={(e) => patch({ language: e.target.value as 'vi' | 'en' })}
+                    onChange={(e) => {
+                      const language = e.target.value
+                      if (isLanguage(language)) patch({ language })
+                    }}
                   >
-                    <option value="vi">Tiếng Việt</option>
-                    <option value="en">English</option>
+                    {LANGUAGES.map((language) => (
+                      <option key={language} value={language} lang={language}>
+                        {LANGUAGE_NAMES[language]}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className="field">
-                  Múi giờ
+                  {tr('Múi giờ')}
                   <select
                     name="timezone"
                     title={brief.timeZone}
@@ -342,11 +363,11 @@ export default function Onboarding({
                     onChange={(e) => patch({ timeZone: e.target.value })}
                   >
                     {!zones.includes(brief.timeZone) && (
-                      <option value={brief.timeZone}>{zoneName(brief.timeZone)}</option>
+                      <option value={brief.timeZone}>{zoneName(brief.timeZone, tr.language)}</option>
                     )}
                     {zoneOptions.map((zone) => (
                       <option key={zone} value={zone}>
-                        {zoneName(zone)}
+                        {zoneName(zone, tr.language)}
                       </option>
                     ))}
                   </select>
@@ -370,51 +391,51 @@ export default function Onboarding({
               <div className="pt-group-title">
                 <h2>
                   <Flag size={17} />
-                  Mốc bàn giao
+                  {tr('Mốc bàn giao')}
                 </h2>
-                <p>Thêm mốc nếu bạn cần duyệt hoặc bàn giao vào một ngày cụ thể.</p>
+                <p>{tr('Thêm mốc nếu bạn cần duyệt hoặc bàn giao vào một ngày cụ thể.')}</p>
               </div>
               {milestones.map((m, i) => (
                 <div className="repeat-item" key={m.id}>
                   <div className="item-heading">
-                    <h3>Mốc {i + 1}</h3>
+                    <h3>{tr('Mốc {0}', i + 1)}</h3>
                     <button
                       type="button"
                       className="text-action"
                       onClick={() => patch({ milestones: milestones.filter((_, j) => i !== j) })}
                     >
-                      Bỏ mốc
+                      {tr('Bỏ mốc')}
                     </button>
                   </div>
                   <label className="field">
-                    Tên mốc
+                    {tr('Tên mốc')}
                     <input
                       required
                       maxLength={160}
-                      placeholder="Duyệt số đầu tiên"
+                      placeholder={tr('Duyệt số đầu tiên')}
                       value={m.name}
                       onChange={(e) => editMilestone(i, { name: e.target.value })}
                     />
                   </label>
                   <label className="field">
-                    Đến lúc ấy cần có gì?
+                    {tr('Đến lúc ấy cần có gì?')}
                     <input
                       required
                       maxLength={2000}
-                      placeholder="Có bản gửi thử và đã kiểm tra các đường dẫn."
+                      placeholder={tr('Có bản gửi thử và đã kiểm tra các đường dẫn.')}
                       value={m.criteria}
                       onChange={(e) => editMilestone(i, { criteria: e.target.value })}
                     />
                   </label>
                   <div className="form-pair">
                     <label className="field">
-                      Kỳ bàn giao
+                      {tr('Kỳ bàn giao')}
                       <select
                         required
                         value={periods.some((p) => p.id === m.periodId) ? m.periodId : ''}
                         onChange={(e) => editMilestone(i, { periodId: e.target.value })}
                       >
-                        <option value="">Chọn lại kỳ</option>
+                        <option value="">{tr('Chọn lại kỳ')}</option>
                         {periods.map((p) => (
                           <option value={p.id} key={p.id}>
                             {p.label}
@@ -423,7 +444,7 @@ export default function Onboarding({
                       </select>
                     </label>
                     <label className="field">
-                      Ngày bàn giao (nếu có)
+                      {tr('Ngày bàn giao (nếu có)')}
                       <input
                         type="date"
                         min={periods.find((p) => p.id === m.periodId)?.startDate ?? brief.startDate}
@@ -456,25 +477,25 @@ export default function Onboarding({
                 }
               >
                 <Plus size={16} />
-                Thêm mốc
+                {tr('Thêm mốc')}
               </button>
               {!settings && (
                 <>
                   <div className="pt-group-title pt-separated">
                     <h2>
                       <NotebookPen size={17} />
-                      Ghi chú cho AI
+                      {tr('Ghi chú cho AI')}
                     </h2>
                   </div>
                   <label className="field">
-                    Bạn đã có gì? Còn điều gì cần lưu ý?
+                    {tr('Bạn đã có gì? Còn điều gì cần lưu ý?')}
                     <textarea
                       rows={3}
                       value={brief.constraints}
                       maxLength={12000}
-                      placeholder={
-                        'Đã có danh sách câu lạc bộ.\nGửi thử cho ban cán sự, chưa gửi cho cả lớp.'
-                      }
+                      placeholder={tr(
+                        'Đã có danh sách câu lạc bộ.\nGửi thử cho ban cán sự, chưa gửi cho cả lớp.',
+                      )}
                       onChange={(e) => patch({ constraints: e.target.value })}
                     />
                   </label>
@@ -495,10 +516,10 @@ export default function Onboarding({
         {settings ? (
           <div className="pt-step-end">
             <button type="button" disabled={busy} className="pt-quiet" onClick={back}>
-              Hủy
+              {tr('Hủy')}
             </button>
             <button type="submit" disabled={busy} className="primary-action">
-              {busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+              {busy ? tr('Đang lưu…') : tr('Lưu thay đổi')}
             </button>
           </div>
         ) : step === 3 && onSuggestion && onImport ? (
@@ -508,7 +529,7 @@ export default function Onboarding({
                 <div className="pt-alt-methods">
                   <button type="submit" className="pt-quiet" disabled={docBusy}>
                     <ListPlus size={17} />
-                    {hasDraft ? 'Giữ danh sách việc' : 'Tự thêm việc'}
+                    {hasDraft ? tr('Giữ danh sách việc') : tr('Tự thêm việc')}
                   </button>
                   <button
                     type="button"
@@ -517,23 +538,24 @@ export default function Onboarding({
                     onClick={() => setShowPrompt(!showPrompt)}
                   >
                     <MessagesSquare size={16} />
-                    Nhờ AI lập kế hoạch <ChevronDown size={15} />
+                    {tr('Nhờ AI lập kế hoạch')} <ChevronDown size={15} />
                   </button>
                 </div>
                 {showPrompt &&
                   (prompt ? (
                     <div className="inline-prompt external-copy">
                       <p className="microcopy">
-                        Chép hướng dẫn rồi dán vào ứng dụng AI bạn dùng. Xem lại lịch, tên thành viên
-                        và ghi chú{includeDocs ? ' cùng tài liệu bạn đã chọn' : ''} trước khi gửi.
+                        {tr('Chép hướng dẫn rồi dán vào ứng dụng AI bạn dùng.')}{' '}
+                        {tr('Xem lại lịch, tên thành viên và ghi chú trước khi gửi.')}
+                        {includeDocs ? ' ' + tr('Kiểm tra cả tài liệu bạn đã chọn.') : ''}
                       </p>
-                      <CopyPrompt text={prompt} title="Chép hướng dẫn" />
+                      <CopyPrompt text={prompt} title={tr('Chép hướng dẫn')} />
                       <button type="button" className="pt-quiet" onClick={() => onImport(prompt)}>
-                        Dán JSON từ AI <ArrowRight size={15} />
+                        {tr('Dán JSON từ AI')} <ArrowRight size={15} />
                       </button>
                     </div>
                   ) : (
-                    <p className="microcopy">Điền nốt thông tin còn thiếu để chép hướng dẫn.</p>
+                    <p className="microcopy">{tr('Điền nốt thông tin còn thiếu để chép hướng dẫn.')}</p>
                   ))}
               </>
             )}
@@ -559,42 +581,47 @@ export default function Onboarding({
           <div className="pt-step-end">
             <button type="button" className="pt-link" onClick={back}>
               <ArrowLeft size={16} />
-              Quay lại
+              {tr('Quay lại')}
             </button>
             <button type="submit" className="primary-action" disabled={step === 1 && !!error}>
-              Tiếp tục <ArrowRight size={16} />
+              {tr('Tiếp tục')} <ArrowRight size={16} />
             </button>
           </div>
         )}
         {!settings && step === 3 && !busy && (
           <button type="button" className="pt-link pt-step-back" disabled={docBusy} onClick={back}>
             <ArrowLeft size={16} />
-            Quay lại
+            {tr('Quay lại')}
           </button>
         )}
       </form>
       <aside className="pt-live">{preview}</aside>
       {leave && (
-        <BoardDialog title="Bỏ thay đổi?" onClose={() => setLeave(false)}>
+        <BoardDialog title={tr('Bỏ thay đổi?')} onClose={() => setLeave(false)}>
           <div className="pt-modal-head">
-            <h2>Bỏ thay đổi?</h2>
+            <h2>{tr('Bỏ thay đổi?')}</h2>
           </div>
-          <p className="pt-hint">Thông tin dự án sẽ trở về lần lưu gần nhất.</p>
+          <p className="pt-hint">{tr('Thông tin dự án sẽ trở về lần lưu gần nhất.')}</p>
           <div className="pt-actions">
             <button type="button" className="pt-quiet" onClick={onBack}>
-              Bỏ thay đổi
+              {tr('Bỏ thay đổi')}
             </button>
             <button type="button" className="primary-action" onClick={() => setLeave(false)}>
-              Tiếp tục sửa
+              {tr('Tiếp tục sửa')}
             </button>
           </div>
         </BoardDialog>
       )}
       {peek && (
-        <BoardDialog title="Xem trước dự án" onClose={() => setPeek(false)}>
+        <BoardDialog title={tr('Xem trước dự án')} onClose={() => setPeek(false)}>
           <div className="task-editor-head">
-            <h3>{settings ? 'Sửa dự án' : stepsTitle}</h3>
-            <button type="button" className="pt-ghost" aria-label="Đóng" onClick={() => setPeek(false)}>
+            <h3>{settings ? tr('Sửa dự án') : stepsTitle}</h3>
+            <button
+              type="button"
+              className="pt-ghost"
+              aria-label={tr('Đóng')}
+              onClick={() => setPeek(false)}
+            >
               <X size={19} />
             </button>
           </div>

@@ -185,8 +185,13 @@ class PromptContractTests(unittest.TestCase):
                 self.assertEqual(set(skeleton), set(RESPONSES["$defs"][stage]["required"]))
 
     def test_external_prompt_example(self):
-        example = example_from_prompt((AI / "EXTERNAL-PROMPT.txt").read_text(encoding="utf-8"))
-        self.assertEqual(validate(encoded(example)), [])
+        for language in PLAN["properties"]["project"]["properties"]["language"]["enum"]:
+            with self.subTest(language=language):
+                suffix = "" if language == "vi" else "." + language
+                path = AI / f"EXTERNAL-PROMPT{suffix}.txt"
+                example = example_from_prompt(path.read_text(encoding="utf-8"))
+                self.assertEqual(example["project"]["language"], language)
+                self.assertEqual(validate(encoded(example)), [])
 
     def test_evaluation_cases(self):
         data = load(AI / "eval-cases.json")
@@ -201,7 +206,7 @@ class PromptContractTests(unittest.TestCase):
             with self.subTest(case=case["id"]):
                 self.assertRegex(case["id"], r"^[a-z][a-z0-9-]*$")
                 self.assertIn(case["expected"], allowed[case["stage"]])
-                self.assertIn(case["language"], ("vi", "en"))
+                self.assertIn(case["language"], PLAN["properties"]["project"]["properties"]["language"]["enum"])
                 self.assertTrue(case["brief"].strip() and case["checks"])
                 self.assertTrue(all(s.strip() for s in case["checks"]))
                 if "fixture" not in case:

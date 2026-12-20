@@ -57,7 +57,7 @@ Xuất đúng một object JSON UTF-8. Dùng đủ từng khóa như ví dụ. T
 }
 
 TỰ KIỂM TRA TRƯỚC KHI TRẢ KẾT QUẢ
-- Dùng schemaVersion "1.0" cho bảng thông thường. Nếu có việc con, đổi thành "1.1" cho toàn bộ tệp. language là vi hoặc en. timeZone là tên IANA. cadence nhận week, sprint, month, phase hoặc custom.
+- Dùng schemaVersion "1.0" cho bảng thông thường. Nếu có việc con, đổi thành "1.1" cho toàn bộ tệp. Đặt project.language là vi trừ khi tôi chọn en, ja, ko, zh-Hans, fr, es hoặc pt. Viết nội dung theo ngôn ngữ đã chọn. timeZone là tên IANA. cadence nhận week, sprint, month, phase hoặc custom.
 - Phải có ít nhất một tiêu chí thành công cấp dự án, một kỳ và một mục tiêu. goals[].successCriteria là một chuỗi. project.successCriteria là mảng chuỗi. Mọi trường chữ cần có nội dung. inputs, outputs, milestones, people, taskIds, assigneeIds, tasks và dependsOn có thể là [] khi đúng ngữ cảnh.
 - ID dài tối đa 64 ký tự, bắt đầu bằng chữ thường a–z và chỉ chứa chữ thường ASCII, số, dấu gạch ngang hoặc gạch dưới. Không trùng ID trong cùng danh sách, không trùng khóa JSON. Không dùng tên hiển thị để tham chiếu.
 - Ngày là YYYY-MM-DD tính cả hai đầu. Kỳ nằm trong dự án, theo thứ tự ngày, không chồng nhau. Hạn khi có nằm trong dự án. Việc và mốc có thể tham chiếu công việc cùng kỳ hoặc kỳ trước.

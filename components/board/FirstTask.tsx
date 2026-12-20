@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import CatSticker from '@/components/CatSticker'
 import { Plus } from 'lucide-react'
 import { THEMES, type ThemeId } from '@/lib/themes'
@@ -12,6 +13,7 @@ type Props = {
 }
 
 export default function FirstTask({ theme, period, assignment, reviewing, pending, create }: Props) {
+  const tr = useLanguage()
   const cat = THEMES.find((item) => item.id === theme) ?? THEMES[1]
   return (
     <section className="pt-first">
@@ -56,21 +58,19 @@ export default function FirstTask({ theme, period, assignment, reviewing, pendin
         </svg>
         <CatSticker cat={cat} />
       </div>
-      <h2>{create ? 'Bạn bắt đầu từ đâu?' : 'Chưa có công việc'}</h2>
+      <h2>{create ? tr('Bạn bắt đầu từ đâu?') : tr('Chưa có công việc')}</h2>
       <p>
         {create ? (
           assignment ? (
-            <>
-              Giao việc cho <strong>{assignment}</strong> ở <strong>{period}</strong>.
-            </>
+            tr('Giao việc cho {0} ở {1}.', assignment, period)
           ) : (
             <>
-              Thêm việc đầu tiên vào <strong>{period}</strong>.
-              {reviewing && ' Bạn cũng có thể tạo dự án trước và thêm việc sau.'}
+              {tr('Thêm việc đầu tiên vào {0}.', period)}
+              {reviewing && ' ' + tr('Bạn cũng có thể tạo dự án trước và thêm việc sau.')}
             </>
           )
         ) : (
-          'Khi nhóm thêm công việc, bạn sẽ thấy ở đây.'
+          tr('Khi nhóm thêm công việc, bạn sẽ thấy ở đây.')
         )}
       </p>
       {create && (
@@ -82,7 +82,7 @@ export default function FirstTask({ theme, period, assignment, reviewing, pendin
           disabled={pending}
         >
           <Plus size={16} />
-          Thêm công việc
+          {tr('Thêm công việc')}
         </button>
       )}
     </section>

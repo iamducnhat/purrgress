@@ -1,4 +1,5 @@
 'use client'
+import { useLanguage } from '@/components/Language'
 import { useMemo } from 'react'
 import {
   ArrowLeft,
@@ -40,26 +41,31 @@ export function ReviewChecks({
   inspect: (taskId: string) => void
   limits: string
 }) {
+  const tr = useLanguage()
   const issues = useMemo(() => validateProjectPlan(plan).issues, [plan])
   const tasks = new Map(plan.tasks.map((t) => [t.id, t]))
   const gaps = coverage.filter((r) => !r.tasks.some((id) => tasks.has(id))).length
   if (!coverage.length && !notes.length && !issues.length && !limits) return null
   return (
-    <section className="pt-check-review" aria-label="Kiểm tra bản nháp">
+    <section className="pt-check-review" aria-label={tr('Kiểm tra bản nháp')}>
       {!!coverage.length && (
         <details className="review-notes pt-review-detail">
           <summary>
             <ListChecks size={18} />
-            <span>Từng tiêu chí đã có việc tương ứng chưa?</span>
-            <small>{gaps ? gaps + ' tiêu chí chưa gắn việc' : coverage.length + ' tiêu chí'}</small>
+            <span>{tr('Từng tiêu chí đã có việc tương ứng chưa?')}</span>
+            <small>
+              {gaps ? tr('{0} tiêu chí chưa gắn việc', gaps) : tr('{0} tiêu chí', coverage.length)}
+            </small>
             <ChevronDown size={16} />
           </summary>
           <div className="pt-evidence">
             <div>
-              <p className="pt-hint">Mở từng việc để kiểm tra. AI có thể bỏ sót hoặc gắn nhầm việc.</p>
+              <p className="pt-hint">
+                {tr('Mở từng việc để kiểm tra. AI có thể bỏ sót hoặc gắn nhầm việc.')}
+              </p>
               {!!limits && (
                 <div className="pt-review-constraints">
-                  <strong>Ghi chú của bạn</strong>
+                  <strong>{tr('Ghi chú của bạn')}</strong>
                   <p>{limits}</p>
                 </div>
               )}
@@ -89,8 +95,8 @@ export function ReviewChecks({
                           <span className="pt-hint">
                             <CircleAlert size={15} />
                             {ids.length
-                              ? 'Việc đã bị xóa. Kiểm tra lại trước khi tạo dự án.'
-                              : 'AI chưa chỉ ra việc tương ứng. Kiểm tra hoặc thêm việc trên bảng.'}
+                              ? tr('Việc đã bị xóa. Kiểm tra lại trước khi tạo dự án.')
+                              : tr('AI chưa chỉ ra việc tương ứng. Kiểm tra hoặc thêm việc trên bảng.')}
                           </span>
                         )}
                       </div>
@@ -106,7 +112,7 @@ export function ReviewChecks({
         <details className="review-notes pt-review-detail">
           <summary>
             <CircleAlert size={17} />
-            <span>{notes.length} điểm cần xem lại trong đề xuất ban đầu</span>
+            <span>{tr('{0} điểm cần xem lại trong đề xuất ban đầu', notes.length)}</span>
             <ChevronDown size={16} />
           </summary>
           <ul>
@@ -119,7 +125,7 @@ export function ReviewChecks({
       {!coverage.length && !!limits && (
         <details className="pt-review-detail">
           <summary>
-            Ghi chú của bạn
+            {tr('Ghi chú của bạn')}
             <ChevronDown size={16} />
           </summary>
           <p className="pt-hint">{limits}</p>
@@ -145,15 +151,16 @@ export function ReviewBar({
   back: () => void
   confirm: () => void
 }) {
+  const tr = useLanguage()
   const imported = origin === 'import' || origin === 'agent'
   const links = plan.tasks.reduce((n, t) => n + t.dependsOn.length, 0)
   const Icon = imported ? FileJson2 : ClipboardCheck
   const available = cloud.info?.workspaces.filter((w) => w.canCreate)
   return (
-    <section className="pt-review-bar" aria-label="Tạo dự án từ bản nháp">
+    <section className="pt-review-bar" aria-label={tr('Tạo dự án từ bản nháp')}>
       {warning && (
         <p className="form-error pt-review-issue" role="alert">
-          {warning}
+          {tr.message(warning)}
         </p>
       )}
       <div className="pt-review-stat">
@@ -161,30 +168,30 @@ export function ReviewBar({
         <div>
           <strong>
             {plan.tasks.length
-              ? plan.tasks.length + ' việc trong ' + plan.periods.length + ' kỳ'
-              : 'Bảng chưa có việc'}
+              ? tr('{0} việc trong {1} kỳ', plan.tasks.length, plan.periods.length)
+              : tr('Bảng chưa có việc')}
           </strong>
           <span>
-            {sourceNames[origin]}
-            {links ? ' · ' + links + ' liên kết' : ''} ·{' '}
-            {cloud.account ? 'Chưa lưu' : 'Sẽ lưu trên trình duyệt'}
+            {tr.message(sourceNames[origin])}
+            {links ? ' ' + tr('· {0} liên kết', links) : ''} ·{' '}
+            {cloud.account ? tr('Chưa lưu') : tr('Sẽ lưu trên trình duyệt')}
           </span>
         </div>
       </div>
       {cloud.account && cloud.info && available && (
         <label className="pt-save-place">
           {cloud.destination ? <CloudIcon size={15} /> : <Laptop size={15} />}
-          <span>Nơi lưu</span>
+          <span>{tr('Nơi lưu')}</span>
           <select
-            aria-label="Nơi lưu"
+            aria-label={tr('Nơi lưu')}
             value={cloud.destination}
             disabled={cloud.busy}
             onChange={(e) => cloud.setDestination(e.target.value)}
           >
-            <option value="">Trình duyệt này</option>
+            <option value="">{tr('Trình duyệt này')}</option>
             {available.map((w) => (
               <option key={w.id} value={w.id}>
-                {w.id === cloud.info?.personal ? 'Tài khoản của tôi' : w.name}
+                {w.id === cloud.info?.personal ? tr('Tài khoản của tôi') : w.name}
               </option>
             ))}
           </select>
@@ -193,10 +200,10 @@ export function ReviewBar({
       <div className="pt-actions">
         <button type="button" className="pt-quiet" disabled={cloud.busy} onClick={back}>
           <ArrowLeft size={15} />
-          {imported ? 'Sửa JSON' : 'Sửa thông tin'}
+          {imported ? tr('Sửa JSON') : tr('Sửa thông tin')}
         </button>
         <button type="button" className="primary-action" disabled={cloud.busy} onClick={confirm}>
-          {cloud.busy ? 'Đang lưu…' : 'Tạo dự án'}
+          {cloud.busy ? tr('Đang lưu…') : tr('Tạo dự án')}
           <ArrowRight size={16} />
         </button>
       </div>

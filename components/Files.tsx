@@ -1,5 +1,6 @@
 'use client'
 
+import { useLanguage } from '@/components/Language'
 import { Copy, Download } from 'lucide-react'
 import { useState } from 'react'
 import type { PlanIssue } from '@/lib/types'
@@ -18,11 +19,16 @@ export function download(data: unknown, filename: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1500)
 }
 
-export function CopyPrompt({ text, title = 'Chép hướng dẫn cho AI', filename = 'purrgress-prompt.txt' }: {
+export function CopyPrompt({
+  text,
+  title,
+  filename = 'purrgress-prompt.txt',
+}: {
   text: string
   title?: string
   filename?: string
 }) {
+  const tr = useLanguage()
   const [notice, setNotice] = useState('')
   return (
     <div className="prompt-options">
@@ -42,25 +48,21 @@ export function CopyPrompt({ text, title = 'Chép hướng dẫn cho AI', filena
           }}
         >
           <Copy size={15} />
-          {title}
+          {title ?? tr('Chép hướng dẫn cho AI')}
         </button>
-        <button
-          type="button"
-          className="pt-link"
-          onClick={() => download(text, filename)}
-        >
-          <Download size={15} /> Tải .txt
+        <button type="button" className="pt-link" onClick={() => download(text, filename)}>
+          <Download size={15} /> {tr('Tải .txt')}
         </button>
       </div>
       {notice && (
         <p role="status" className="microcopy">
-          {notice}
+          {tr.message(notice)}
         </p>
       )}
       <details className="prompt-view">
-        <summary>Xem nội dung trước khi chia sẻ</summary>
+        <summary>{tr('Xem nội dung trước khi chia sẻ')}</summary>
         <textarea
-          aria-label="Nội dung gửi cho AI"
+          aria-label={tr('Nội dung gửi cho AI')}
           readOnly
           value={text}
           rows={9}
@@ -72,6 +74,7 @@ export function CopyPrompt({ text, title = 'Chép hướng dẫn cho AI', filena
 }
 
 export function IssueList({ issues }: { issues: PlanIssue[] }) {
+  const tr = useLanguage()
   if (!issues.length) return null
   const errors = issues.filter((i) => i.severity === 'error')
   const items = errors.length ? errors : issues
@@ -81,17 +84,19 @@ export function IssueList({ issues }: { issues: PlanIssue[] }) {
       className={errors.length ? 'form-error issues' : 'issues gentle'}
     >
       <strong>
-        {errors.length ? 'Cần sửa ' + errors.length + ' lỗi trước khi tiếp tục' : 'Kiểm tra lại lịch'}
+        {errors.length
+          ? tr('Cần sửa {0} lỗi trước khi tiếp tục', errors.length)
+          : tr('Kiểm tra lại lịch')}
       </strong>
       <ul>
         {items.slice(0, 10).map((item, index) => (
           <li key={index}>
-            {item.path && <code>{item.path}</code>} {item.message}
+            {item.path && <code>{item.path}</code>} {tr.issue(item.message)}
           </li>
         ))}
       </ul>
       {items.length > 10 && (
-        <p>Còn {items.length - 10} mục. Hãy sửa những mục trên rồi kiểm tra lại.</p>
+        <p>{tr('Còn {0} mục. Hãy sửa những mục trên rồi kiểm tra lại.', items.length - 10)}</p>
       )}
     </div>
   )

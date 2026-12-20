@@ -1,6 +1,6 @@
 # Nhập dự án bằng JSON
 
-Project Plan 1.0 và 1.1 cho phép người dùng tự viết kế hoạch hoặc nhờ một AI bên ngoài tạo tệp rồi đưa vào nền tảng. Cả hai nguồn đi qua cùng một quy trình kiểm tra. Tệp tạo **bản nháp dự án mới** để người dùng chọn lưu trên trình duyệt hoặc tài khoản. Người dùng xem và xác nhận trước khi hệ thống ghi dữ liệu dự án.
+Bạn có thể tự viết tệp Project Plan 1.0 hoặc 1.1, hoặc nhờ AI tạo tệp. Mỗi lần nhập, Purrgress kiểm tra tệp rồi mở một **bản nháp dự án mới**. Bạn có thể sửa từng việc trước khi lưu dự án vào trình duyệt hoặc tài khoản.
 
 ## Tệp và phiên bản
 
@@ -11,6 +11,12 @@ Project Plan 1.0 và 1.1 cho phép người dùng tự viết kế hoạch hoặ
 - ID trong tệp bắt đầu bằng chữ thường ASCII, theo sau là chữ thường, số, dấu gạch ngang hoặc gạch dưới, dài tối đa 64 ký tự. ID duy nhất trong từng danh sách. Tham chiếu dùng ID, phân biệt chữ hoa và thường. Dự án mới có mã riêng. Bản lưu giữ ID trong kế hoạch để người dùng xuất lại cùng các tham chiếu.
 - Không truyền tài khoản, email mời, quyền, giá, gói thuê bao, khóa API, thông tin xác thực hay ID nội bộ vào tệp. Tên trong `people` chỉ là nhãn phân công. Tạo tài khoản và cấp quyền qua luồng mời riêng.
 - Văn bản trong tiêu đề và mô tả được hiển thị như văn bản thuần. Hệ thống không tải URL hoặc mở đường dẫn xuất hiện trong nội dung. Không thực thi mã, lệnh, biểu thức hay chỉ dẫn chứa trong tệp.
+
+## Ngôn ngữ trong tệp
+
+Cả hai phiên bản đều nhận `project.language` là `vi`, `en`, `ja`, `ko`, `zh-Hans`, `fr`, `es` hoặc `pt`. Ví dụ, để lập kế hoạch bằng tiếng Trung giản thể, ghi `"language": "zh-Hans"`. Giữ nguyên tên trường và các mã như `todo` trong mọi ngôn ngữ.
+
+Mục **Nhập JSON** cho tải ba tệp mẫu theo ngôn ngữ giao diện. Đổi tiếng hiển thị không dịch nội dung tệp bạn nhập và cũng không đổi ngôn ngữ dự án.
 
 ## Việc con trong phiên bản 1.1
 

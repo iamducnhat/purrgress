@@ -1,5 +1,6 @@
 'use client'
 
+import { useLanguage } from '@/components/Language'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { FileUp, X } from 'lucide-react'
 import { fromAnswer } from '@/lib/plan-validation'
@@ -33,6 +34,7 @@ export default function QuickImport({
   open: (source: ImportSource) => void
   busy: boolean
 }) {
+  const tr = useLanguage()
   const [drag, setDrag] = useState(false)
   const [error, setError] = useState('')
   const submit = useEffectEvent((source: ImportSource) => {
@@ -106,16 +108,16 @@ export default function QuickImport({
       <div className="pt-drop-veil" role="status">
         <div>
           <FileUp size={36} />
-          <strong>Thả tệp JSON để xem trước</strong>
-          <span>Một tệp, tối đa 2 MiB</span>
+          <strong>{tr('Thả tệp JSON để xem trước')}</strong>
+          <span>{tr('Một tệp, tối đa 2 MiB')}</span>
         </div>
       </div>
     )
   if (error)
     return (
       <div className="pt-version" role="alert">
-        <span>{error}</span>
-        <button className="pt-ghost" type="button" aria-label="Đóng" onClick={() => setError('')}>
+        <span>{tr.message(error)}</span>
+        <button className="pt-ghost" type="button" aria-label={tr('Đóng')} onClick={() => setError('')}>
           <X size={18} />
         </button>
       </div>

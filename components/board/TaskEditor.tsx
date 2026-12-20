@@ -1,4 +1,6 @@
 'use client'
+import { useLanguage } from '@/components/Language'
+import { feedback, type Feedback } from '@/lib/i18n'
 import TrackingEditor from './TrackingEditor'
 import { rollup } from '@/lib/subtasks'
 import DurationField from '../DurationField'
@@ -19,6 +21,7 @@ function IOEditor({
   items: PlanTaskIO[]
   onChange: (items: PlanTaskIO[]) => void
 }) {
+  const tr = useLanguage()
   const change = (index: number, field: keyof PlanTaskIO, value: string) =>
     onChange(items.map((item, i) => (i === index ? { ...item, [field]: value } : item)))
   return (
@@ -27,7 +30,7 @@ function IOEditor({
       {items.map((item, i) => (
         <div className="board-io-edit" key={i}>
           <label className="field">
-            <span>Tiêu đề</span>
+            <span>{tr('Tiêu đề')}</span>
             <input
               required
               maxLength={160}
@@ -36,7 +39,7 @@ function IOEditor({
             />
           </label>
           <label className="field">
-            <span>Chi tiết</span>
+            <span>{tr('Chi tiết')}</span>
             <textarea
               required
               maxLength={3000}
@@ -49,7 +52,7 @@ function IOEditor({
             type="button"
             onClick={() => onChange(items.filter((_, index) => index !== i))}
           >
-            Xóa mục
+            {tr('Xóa mục')}
           </button>
         </div>
       ))}
@@ -60,7 +63,7 @@ function IOEditor({
         onClick={() => onChange([...items, { title: '', details: '' }])}
       >
         <Plus size={14} />
-        Thêm mục
+        {tr('Thêm mục')}
       </button>
     </section>
   )
@@ -77,6 +80,7 @@ export default function TaskEditor({
   onClose: () => void
   onSave: (task: PlanTask, milestones: string[]) => Promise<string | null>
 }) {
+  const tr = useLanguage()
   const [draft, setDraft] = useState<PlanTask>(() => structuredClone(task))
   const [links, setLinks] = useState(() =>
     plan.milestones.filter((m) => m.taskIds.includes(task.id)).map((m) => m.id),
@@ -86,7 +90,7 @@ export default function TaskEditor({
   const periodNumber = plan.periods.findIndex((p) => p.id === draft.periodId)
   const position = new Map(plan.periods.map((p, i) => [p.id, i]))
   const choices = plan.tasks.filter((t) => t.id !== draft.id)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<Feedback | null>(null)
   const update = <K extends keyof PlanTask>(key: K, value: PlanTask[K]) =>
     setDraft((prev) => ({ ...prev, [key]: value }))
   const toggle = (key: 'assigneeIds' | 'dependsOn', id: string) => {
@@ -117,7 +121,7 @@ export default function TaskEditor({
       return
     }
     if (draft.inputs.concat(draft.outputs).some((item) => !item.title.trim() || !item.details.trim())) {
-      setError('Mỗi đầu vào và đầu ra cần có tiêu đề và mô tả.')
+      setError(feedback('Mỗi đầu vào và đầu ra cần có tiêu đề và mô tả.'))
       return
     }
     const invalid = plan.milestones.find(
@@ -125,7 +129,10 @@ export default function TaskEditor({
     )
     if (invalid) {
       setError(
-        'Việc này kết thúc sau mốc “' + invalid.name + '”. Bạn có thể đổi kỳ hoặc bỏ liên kết với mốc này.',
+        feedback(
+          'Việc này kết thúc sau mốc “{0}”. Bạn có thể đổi kỳ hoặc bỏ liên kết với mốc này.',
+          invalid.name,
+        ),
       )
       return
     }
@@ -146,10 +153,16 @@ export default function TaskEditor({
     }
   }
   return (
-    <BoardDialog title={editing ? 'Sửa công việc' : 'Thêm công việc'} onClose={leave} sheet>
+    <BoardDialog title={editing ? tr('Sửa công việc') : tr('Thêm công việc')} onClose={leave} sheet>
       <div className="pt-sheet-head">
-        <h3>{editing ? 'Sửa công việc' : 'Thêm công việc'}</h3>
-        <button type="button" className="pt-ghost" aria-label="Đóng" disabled={saving} onClick={leave}>
+        <h3>{editing ? tr('Sửa công việc') : tr('Thêm công việc')}</h3>
+        <button
+          type="button"
+          className="pt-ghost"
+          aria-label={tr('Đóng')}
+          disabled={saving}
+          onClick={leave}
+        >
           <X size={20} />
         </button>
       </div>
@@ -165,40 +178,40 @@ export default function TaskEditor({
       >
         <div className="pt-task-fields" inert={leaving}>
           <label className="field pt-title-field">
-            <span>Tên công việc</span>
+            <span>{tr('Tên công việc')}</span>
             <input
               required
               maxLength={200}
-              placeholder="Việc cần làm"
+              placeholder={tr('Việc cần làm')}
               value={draft.title}
               onChange={(e) => update('title', e.target.value)}
             />
           </label>
           <label className="field">
-            <span>Mô tả</span>
+            <span>{tr('Mô tả')}</span>
             <textarea
               required
               maxLength={4000}
               rows={3}
-              placeholder="Bắt đầu từ đâu? Cần chú ý điều gì?"
+              placeholder={tr('Bắt đầu từ đâu? Cần chú ý điều gì?')}
               value={draft.description}
               onChange={(e) => update('description', e.target.value)}
             />
           </label>
           <label className="field">
-            <span>Khi nào việc này được tính là xong?</span>
+            <span>{tr('Khi nào việc này được tính là xong?')}</span>
             <textarea
               required
               maxLength={3000}
               rows={2}
-              placeholder="Kết quả nào có thể kiểm tra được?"
+              placeholder={tr('Kết quả nào có thể kiểm tra được?')}
               value={draft.definitionOfDone}
               onChange={(e) => update('definitionOfDone', e.target.value)}
             />
           </label>
           <div className="board-form-grid">
             <label className="field">
-              <span>Kỳ</span>
+              <span>{tr('Kỳ')}</span>
               <select value={draft.periodId} onChange={(e) => update('periodId', e.target.value)}>
                 {plan.periods.map((p) => (
                   <option value={p.id} key={p.id}>
@@ -208,7 +221,7 @@ export default function TaskEditor({
               </select>
             </label>
             <label className="field">
-              <span>Mục tiêu</span>
+              <span>{tr('Mục tiêu của việc')}</span>
               <select value={draft.goalId} onChange={(e) => update('goalId', e.target.value)}>
                 {plan.goals.map((g) => (
                   <option value={g.id} key={g.id}>
@@ -218,32 +231,32 @@ export default function TaskEditor({
               </select>
             </label>
             <label className="field">
-              <span>Ưu tiên</span>
+              <span>{tr('Ưu tiên')}</span>
               <select
                 value={draft.priority}
                 onChange={(e) => update('priority', e.target.value as Priority)}
               >
                 {Object.entries(priorityLabel).map(([p, label]) => (
                   <option key={p} value={p}>
-                    {label}
+                    {tr.message(label)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="field">
-              <span>{draft.subtasks ? 'Trạng thái tự động' : 'Trạng thái'}</span>
+              <span>{draft.subtasks ? tr('Trạng thái tự động') : tr('Trạng thái')}</span>
               <select
                 disabled={!!draft.subtasks}
                 value={draft.status}
                 onChange={(e) => update('status', e.target.value as TaskStatus)}
               >
-                <option value="todo">Chưa làm</option>
-                <option value="in_progress">Đang làm</option>
-                <option value="done">Đã xong</option>
+                <option value="todo">{tr('Chưa làm')}</option>
+                <option value="in_progress">{tr('Đang làm')}</option>
+                <option value="done">{tr('Đã xong')}</option>
               </select>
             </label>
             <label className="field">
-              <span>Hạn</span>
+              <span>{tr('Hạn')}</span>
               <input
                 type="date"
                 min={plan.project.startDate}
@@ -253,7 +266,7 @@ export default function TaskEditor({
               />
             </label>
             <DurationField
-              label="Ước lượng"
+              label={tr('Ước lượng')}
               value={draft.effortMinutes}
               limit={1000000}
               onChange={(value) => update('effortMinutes', value)}
@@ -261,7 +274,7 @@ export default function TaskEditor({
           </div>
           {plan.people.length > 0 && (
             <fieldset className="board-fieldset">
-              <legend>Người phụ trách</legend>
+              <legend>{tr('Người phụ trách')}</legend>
               <div className="board-check-list">
                 {plan.people.map((p) => (
                   <label className="check-pill" key={p.id}>
@@ -296,12 +309,13 @@ export default function TaskEditor({
             >
               <summary>
                 <GitFork size={16} />
-                Việc cần làm trước và mốc bàn giao <small>{draft.dependsOn.length + links.length}</small>
+                {tr('Việc cần làm trước và mốc bàn giao')}{' '}
+                <small>{draft.dependsOn.length + links.length}</small>
                 <ChevronDown size={15} />
               </summary>
               {plan.milestones.length > 0 && (
                 <fieldset className="board-fieldset">
-                  <legend>Cần cho mốc nào?</legend>
+                  <legend>{tr('Cần cho mốc nào?')}</legend>
                   <div className="board-check-list board-dependencies">
                     {plan.milestones.map((m) => (
                       <label key={m.id} className="check-pill">
@@ -325,10 +339,10 @@ export default function TaskEditor({
               )}
               {choices.length > 0 && (
                 <fieldset className="board-fieldset">
-                  <legend>Việc nào cần xong trước?</legend>
+                  <legend>{tr('Việc nào cần xong trước?')}</legend>
                   {choices.length > 10 && (
                     <label className="field">
-                      Tìm việc trong dự án
+                      {tr('Tìm việc trong dự án')}
                       <input value={match} onChange={(e) => setMatch(e.target.value)} />
                     </label>
                   )}
@@ -350,48 +364,52 @@ export default function TaskEditor({
                           {t.title}
                           <small>
                             {plan.periods[position.get(t.periodId) ?? 0]?.label}
-                            {(position.get(t.periodId) ?? 0) > periodNumber ? ' · Kỳ sau' : ''}
+                            {(position.get(t.periodId) ?? 0) > periodNumber ? ' ' + tr('· Kỳ sau') : ''}
                           </small>
                         </span>
                       </label>
                     ))}
-                    {!filteredChoices.length && <span>Không tìm thấy việc nào.</span>}
+                    {!filteredChoices.length && <span>{tr('Không tìm thấy việc nào.')}</span>}
                   </div>
                 </fieldset>
               )}
             </details>
           )}
           <section className="pt-edit-io">
-            <IOEditor label="Đầu vào" items={draft.inputs} onChange={(v) => update('inputs', v)} />
-            <IOEditor label="Đầu ra" items={draft.outputs} onChange={(v) => update('outputs', v)} />
+            <IOEditor label={tr('Đầu vào')} items={draft.inputs} onChange={(v) => update('inputs', v)} />
+            <IOEditor
+              label={tr('Đầu ra')}
+              items={draft.outputs}
+              onChange={(v) => update('outputs', v)}
+            />
           </section>
         </div>
         <div className="pt-sheet-foot">
           {error && !leaving && (
             <p className="form-error" role="alert">
-              {error}
+              {tr.message(error)}
             </p>
           )}
           {leaving ? (
             <>
-              <p role="alert">Bạn còn thay đổi chưa lưu. Bỏ phần vừa sửa?</p>
+              <p role="alert">{tr('Bạn còn thay đổi chưa lưu. Bỏ phần vừa sửa?')}</p>
               <div className="pt-sheet-tools">
                 <button type="button" className="pt-quiet pt-remove" onClick={onClose}>
-                  Bỏ thay đổi
+                  {tr('Bỏ thay đổi')}
                 </button>
                 <button type="button" className="primary-action" onClick={() => setLeaving(false)}>
-                  Tiếp tục sửa
+                  {tr('Tiếp tục sửa')}
                 </button>
               </div>
             </>
           ) : (
             <div className="pt-sheet-tools">
               <button className="pt-quiet" type="button" onClick={leave}>
-                Hủy
+                {tr('Hủy')}
               </button>
               <button className="primary-action" type="submit" disabled={saving || changingParts}>
                 <Check size={15} />
-                {saving ? 'Đang lưu…' : 'Lưu công việc'}
+                {saving ? tr('Đang lưu…') : tr('Lưu công việc')}
               </button>
             </div>
           )}

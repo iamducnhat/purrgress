@@ -7,6 +7,7 @@ select public.tracker_v1('invite',jsonb_build_object('id',:'pid','email','tester
 reset role;
 \ir ../migrations/20261219000100_project_library.sql
 \ir ../migrations/20261219000200_tracking_inbox.sql
+\ir ../migrations/20261220000100_project_languages.sql
 set role authenticated;
 select tests.expect('upgraded owner keeps their version and full plan',
   public.tracker_v1('get',jsonb_build_object('id',:'pid')) @> jsonb_build_object('plan',tests.studio(),'revision',1,'archived',false,'role','owner'));

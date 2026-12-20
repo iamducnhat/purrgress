@@ -57,7 +57,7 @@ Return one UTF-8 JSON object. Include each key shown below and replace all sampl
 }
 
 CHECK THE FILE
-- Use schemaVersion "1.0" unless any task has subtasks. In that case use "1.1" for the entire file. The language must be en or vi. Use an IANA time zone. For cadence choose week, sprint, month, phase or custom.
+- Use schemaVersion "1.0" unless any task has subtasks. In that case use "1.1" for the entire file. Set project.language to en unless I specify vi, ja, ko, zh-Hans, fr, es or pt. Write all display text in that language. Use an IANA time zone. For cadence choose week, sprint, month, phase or custom.
 - Include at least one project success criterion, one period and one goal. project.successCriteria is an array of strings. goals[].successCriteria is one string. Text must have content. Where appropriate, inputs, outputs, milestones, people, taskIds, assigneeIds, tasks and dependsOn may be [].
 - Each ID starts with a lowercase ASCII letter. Use only lowercase ASCII letters, numbers, underscores and hyphens, up to 64 characters. Keep IDs unique within their lists and JSON keys unique within their objects. Refer to IDs, never display names.
 - Use inclusive YYYY-MM-DD dates. Order periods by date and keep them within the project without overlaps. Keep due dates within the project. A task or milestone can reference tasks in its own period or an earlier one.

@@ -4,13 +4,14 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve, relative } from 'node:path'
 import { svgFile } from '../brand/purrgress/artwork.mjs'
 import { parseProjectPlanJson } from '../lib/plan-validation.ts'
+import { LANGUAGES } from '../lib/languages.ts'
 import { THEMES } from '../lib/themes.ts'
 
 const read = (file) => readFileSync(file, 'utf8')
 
-test('the two prompts contain valid plans and working check and slider examples', () => {
-  for (const language of ['en', 'vi']) {
-    const path = 'docs/ai/EXTERNAL-PROMPT' + (language === 'en' ? '.en' : '') + '.txt'
+test('all translated prompts contain valid plans and working check and slider examples', () => {
+  for (const language of LANGUAGES) {
+    const path = 'docs/ai/EXTERNAL-PROMPT' + (language === 'vi' ? '' : '.' + language) + '.txt'
     const prompt = read(path)
     const source = prompt.match(/\n(\{\n[\s\S]+?\n\})\n/)?.[1]
     assert.ok(source, path)

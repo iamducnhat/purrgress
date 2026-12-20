@@ -1,3 +1,4 @@
+import type { Translator } from '../../lib/i18n'
 import { replaceTask } from '../../lib/subtasks.ts'
 import type { ProjectPlan, PlanTask } from '@/lib/types'
 
@@ -26,15 +27,19 @@ export function indexPlan(plan: ProjectPlan) {
 
 export type BoardIndex = ReturnType<typeof indexPlan>
 
-export function cardAction(task: PlanTask, index: BoardIndex) {
+export function cardAction(task: PlanTask, index: BoardIndex, tr?: Translator) {
   if (task.status === 'done') {
     // Committed plans are DAGs. An active descendant must have an active direct parent.
     const lockedBy = (index.next.get(task.id) ?? []).filter((t) => t.status !== 'todo')
-    return lockedBy.length ? 'Mở lại “' + lockedBy[0].title + '” trước.' : null
+    if (!lockedBy.length) return null
+    return tr
+      ? tr('Mở lại “{0}” trước.', lockedBy[0].title)
+      : 'Mở lại “' + lockedBy[0].title + '” trước.'
   }
   const waiting = task.dependsOn.filter((id) => index.byId.get(id)?.status !== 'done')
   if (!waiting.length) return null
-  return 'Đang chờ ' + waiting.map((id) => '“' + (index.byId.get(id)?.title ?? id) + '”').join(', ')
+  const names = waiting.map((id) => '“' + (index.byId.get(id)?.title ?? id) + '”').join(', ')
+  return tr ? tr('Đang chờ {0}', names) : 'Đang chờ ' + names
 }
 
 export function moveTask(plan: ProjectPlan, task: PlanTask, milestones: string[]): ProjectPlan {
@@ -60,17 +65,7 @@ export function searchText(text: string) {
     .replaceAll('đ', 'd')
 }
 
-export function timeLabel(value: string) {
-  const [year, month, day] = value.split('-')
-  return day + '/' + month + '/' + year
-}
-
-export function periodLabel(start: string, end: string) {
-  if (start === end) return timeLabel(start)
-  const [y, m, d] = start.split('-')
-  const [ey, em] = end.split('-')
-  return (y !== ey ? timeLabel(start) : m !== em ? d + '/' + m : d) + ' – ' + timeLabel(end)
-}
+export { timeLabel, periodLabel } from '../../lib/calendar-format.ts'
 
 export function blockingTasks(plan: ProjectPlan, task: PlanTask): PlanTask[] {
   return task.dependsOn
@@ -126,10 +121,7 @@ export function taskEditProblem(plan: ProjectPlan, task: PlanTask): string | nul
     return 'Chọn từ 2 đến 10.000 nấc. Tổng số nấc cần bằng hoặc lớn hơn số đã làm.'
   if (!task.title.trim() || !task.description.trim() || !task.definitionOfDone.trim())
     return 'Cần tên, mô tả và tiêu chí hoàn thành công việc.'
-  if (
-    !plan.periods.some((p) => p.id === task.periodId) ||
-    !plan.goals.some((g) => g.id === task.goalId)
-  )
+  if (!plan.periods.some((p) => p.id === task.periodId) || !plan.goals.some((g) => g.id === task.goalId))
     return 'Kỳ hoặc mục tiêu không còn tồn tại.'
   if (task.assigneeIds.some((id) => !plan.people.some((p) => p.id === id)))
     return 'Có người phụ trách không còn tồn tại.'

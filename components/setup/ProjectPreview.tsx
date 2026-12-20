@@ -1,3 +1,5 @@
+import { useLanguage } from '@/components/Language'
+import { LANGUAGE_NAMES } from '@/lib/languages'
 import { duration } from '@/lib/duration'
 import { CalendarDays, Check, CircleDashed, Flag, Target, UsersRound } from 'lucide-react'
 import { extractLines, type Brief } from '@/lib/intake'
@@ -20,6 +22,7 @@ export default function ProjectPreview({
   error: string
   editing: boolean
 }) {
+  const tr = useLanguage()
   const criteria = extractLines(brief.criteria)
   const objectives = brief.goals
   const first = periods[0],
@@ -30,11 +33,11 @@ export default function ProjectPreview({
         <div className="pt-stamp">
           <span>
             <CircleDashed size={15} />
-            {editing ? 'Sau khi sửa' : 'Xem trước'}
+            {editing ? tr('Sau khi sửa') : tr('Xem trước')}
           </span>
-          <span>{brief.language === 'vi' ? 'Tiếng Việt' : 'English'}</span>
+          <span>{LANGUAGE_NAMES[brief.language]}</span>
         </div>
-        <h2>{brief.name.trim() || 'Dự án mới'}</h2>
+        <h2>{brief.name.trim() || tr('Dự án mới')}</h2>
         {step !== 1 && !!brief.objective.trim() && <p>{brief.objective.trim()}</p>}
         {criteria.length > 0 && step !== 1 && (
           <ul className="pt-checks">
@@ -55,15 +58,17 @@ export default function ProjectPreview({
               <ul className="pt-people">
                 {brief.people.map((p, i) => (
                   <li key={p.id} title={p.role}>
-                    <span className="pt-avatar" data-tint={i%3}>{initials(p.name) || String(i + 1)}</span>
-                    <strong>{p.name || 'Thành viên ' + (i + 1)}</strong>
+                    <span className="pt-avatar" data-tint={i % 3}>
+                      {initials(p.name) || String(i + 1)}
+                    </span>
+                    <strong>{p.name || tr('Thành viên {0}', i + 1)}</strong>
                     {(p.role || p.capacityMinutesPerWeek !== null) && (
                       <small>
                         {[
                           p.role,
                           p.capacityMinutesPerWeek === null
                             ? ''
-                            : duration(p.capacityMinutesPerWeek) + '/tuần',
+                            : tr('{0}/tuần', duration(p.capacityMinutesPerWeek, tr.language)),
                         ]
                           .filter(Boolean)
                           .join(' · ')}
@@ -73,7 +78,7 @@ export default function ProjectPreview({
                 ))}
               </ul>
             ) : (
-              <span>Cá nhân</span>
+              <span>{tr('Cá nhân')}</span>
             )}
           </div>
           <div>
@@ -81,17 +86,17 @@ export default function ProjectPreview({
             {objectives.length ? (
               <ul className="pt-objectives">
                 {objectives.map((g, i) => (
-                  <li key={g.id}>{g.name || 'Mục tiêu ' + (i + 1)}</li>
+                  <li key={g.id}>{g.name || tr('Mục tiêu {0}', i + 1)}</li>
                 ))}
               </ul>
             ) : (
-              <span>1 mục tiêu chung</span>
+              <span>{tr('1 mục tiêu chung')}</span>
             )}
           </div>
           {brief.milestones.length > 0 && (
             <div>
               <Flag size={15} />
-              <span>{brief.milestones.length} mốc bàn giao</span>
+              <span>{tr('{0} mốc bàn giao', brief.milestones.length)}</span>
             </div>
           )}
         </div>
@@ -100,11 +105,13 @@ export default function ProjectPreview({
         <div className="pt-stamp">
           <span>
             <CalendarDays size={15} />
-            {step === 0 ? 'Lịch dự kiến' : 'Lịch dự án'}
+            {step === 0 ? tr('Lịch dự kiến') : tr('Lịch dự án')}
           </span>
           {!!first && !!last && (
             <span>
-              {step === 1 ? periods.length + ' kỳ' : periodLabel(brief.startDate, brief.endDate)}
+              {step === 1
+                ? tr('{0} kỳ', periods.length)
+                : periodLabel(brief.startDate, brief.endDate, tr.language)}
             </span>
           )}
         </div>
@@ -113,7 +120,7 @@ export default function ProjectPreview({
             <>
               <MonthView periods={periods} start={brief.startDate} end={brief.endDate} />
               <details className="pt-show-calendar">
-                <summary>Xem tất cả các kỳ</summary>
+                <summary>{tr('Xem tất cả các kỳ')}</summary>
                 <SchedulePreview periods={periods} milestones={brief.milestones} />
               </details>
             </>
@@ -121,7 +128,7 @@ export default function ProjectPreview({
             <SchedulePreview periods={periods} milestones={brief.milestones} />
           )
         ) : (
-          <p className="pt-hint">{error || 'Chọn ngày bắt đầu và hạn cuối để xem lịch.'}</p>
+          <p className="pt-hint">{error || tr('Chọn ngày bắt đầu và hạn cuối để xem lịch.')}</p>
         )}
       </div>
     </div>

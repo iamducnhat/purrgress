@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, GitFork, RotateCcw, CornerDownLeft } from 'lucide-react'
 import type { PlanTask } from '@/lib/types'
@@ -9,6 +10,7 @@ import { waitingFor } from './view'
 type Props = { tasks: PlanTask[]; lookup: BoardIndex; open: (id: string) => void }
 
 export default function Dependencies({ tasks, lookup, open }: Props) {
+  const tr = useLanguage()
   const [center, setCenter] = useState('')
   const candidate =
     tasks.find((t) => waitingFor(t, lookup).length) ??
@@ -32,8 +34,9 @@ export default function Dependencies({ tasks, lookup, open }: Props) {
             <>
               {' '}
               ·{' '}
-              <time dateTime={t.dueDate} title={timeLabel(t.dueDate)}>
-                Hạn {timeLabel(t.dueDate).slice(0, 5)}
+              <time dateTime={t.dueDate} title={timeLabel(t.dueDate, tr.language)}>
+                {' '}
+                {tr('Hạn {0}', timeLabel(t.dueDate, tr.language, false))}{' '}
               </time>
             </>
           )}
@@ -43,8 +46,8 @@ export default function Dependencies({ tasks, lookup, open }: Props) {
           <Owners task={t} lookup={lookup} />
           {!main && (
             <button
-              aria-label={'Theo dõi liên kết của ' + t.title}
-              title="Xem các liên kết của việc này"
+              aria-label={tr('Theo dõi liên kết của {0}', t.title)}
+              title={tr('Xem các liên kết của việc này')}
               onClick={() => setCenter(t.id)}
             >
               <GitFork size={15} />
@@ -55,11 +58,11 @@ export default function Dependencies({ tasks, lookup, open }: Props) {
     )
   }
   return (
-    <section className="pt-map" aria-label="Sơ đồ phụ thuộc">
+    <section className="pt-map" aria-label={tr('Sơ đồ phụ thuộc')}>
       <div className="pt-map-tool">
         <label>
           <GitFork size={16} />
-          <span className="visually-hidden">Theo dõi liên kết của việc</span>
+          <span className="visually-hidden">{tr('Theo dõi liên kết của việc')}</span>
           <select value={focus.id} onChange={(e) => setCenter(e.target.value)}>
             {outside && <option value={focus.id}>{focus.title}</option>}
             {tasks.map((t) => (
@@ -73,39 +76,41 @@ export default function Dependencies({ tasks, lookup, open }: Props) {
           <button
             type="button"
             className="pt-quiet"
-            aria-label="Về ban đầu"
-            title="Về ban đầu"
+            aria-label={tr('Về ban đầu')}
+            title={tr('Về ban đầu')}
             onClick={() => setCenter('')}
           >
             <RotateCcw size={13} />
-            <span>Về ban đầu</span>
+            <span>{tr('Về ban đầu')}</span>
           </button>
         )}
       </div>
       <div className="pt-path">
         <div>
           <h3>
-            Cần xong trước <small>{before.length}</small>
+            {tr('Cần xong trước')} <small>{before.length}</small>
           </h3>
-          <div>{before.length ? before.map((t) => node(t)) : <p>Không chờ việc khác.</p>}</div>
+          <div>{before.length ? before.map((t) => node(t)) : <p>{tr('Không chờ việc khác.')}</p>}</div>
         </div>
         <ArrowRight size={18} className="pt-edge" data-connected={before.length > 0} />
         <div>
-          <h3>Đang xem</h3>
+          <h3>{tr('Đang xem')}</h3>
           <div>{node(focus, true)}</div>
         </div>
         <ArrowRight size={18} className="pt-edge" data-connected={after.length > 0} />
         <div>
           <h3>
-            Việc tiếp theo <small>{after.length}</small>
+            {tr('Việc tiếp theo')} <small>{after.length}</small>
           </h3>
-          <div>{after.length ? after.map((t) => node(t)) : <p>Không còn việc phụ thuộc.</p>}</div>
+          <div>
+            {after.length ? after.map((t) => node(t)) : <p>{tr('Không còn việc phụ thuộc.')}</p>}
+          </div>
         </div>
       </div>
       <p className="pt-map-note">
         <CornerDownLeft size={14} />
-        Bấm tên việc để xem chi tiết. Dùng <GitFork size={14} /> để theo dõi các việc liên quan ở kỳ
-        khác.
+        {tr('Bấm tên việc để xem chi tiết. Dùng')} <GitFork size={14} />{' '}
+        {tr('để theo dõi các việc liên quan ở kỳ khác.')}
       </p>
     </section>
   )

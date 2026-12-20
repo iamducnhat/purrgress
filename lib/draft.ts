@@ -1,3 +1,4 @@
+import { isLanguage } from './languages.ts'
 import type { Brief } from './intake.ts'
 import type { Coverage } from './planning/proposal.ts'
 import type { ProjectPlan } from './types.ts'
@@ -47,7 +48,7 @@ function validBrief(v: unknown): v is Brief {
       'cadence',
       'constraints',
     ) &&
-    (v.language === 'en' || v.language === 'vi') &&
+    isLanguage(v.language) &&
     ['week', 'month', 'sprint', 'phase', 'custom'].includes(String(v.cadence)) &&
     typeof v.alignMonday === 'boolean' &&
     Number.isFinite(v.count) &&

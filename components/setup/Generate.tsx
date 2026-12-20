@@ -1,5 +1,8 @@
 'use client'
 
+import { useLanguage } from '@/components/Language'
+import { feedback, type Feedback } from '@/lib/i18n'
+import type { Language } from '@/lib/languages'
 import { ArrowRight, ChevronDown, Cloud, Laptop } from 'lucide-react'
 import { plannerLimits } from '@/lib/planning/limits'
 import { platformContext } from '@/lib/planning/context'
@@ -10,17 +13,21 @@ import { database } from '@/lib/cloud/client'
 import { validateProjectPlan } from '@/lib/plan-validation'
 
 const units = { people: 'người', periods: 'kỳ', goals: 'mục tiêu', milestones: 'mốc' }
-function limitHint(limits: ReturnType<typeof plannerLimits>) {
+function limitHint(limits: ReturnType<typeof plannerLimits>, tr: import('@/lib/i18n').Translator) {
   const { textExcess, textLimit, groups } = limits
   const notes = []
   if (textExcess > 0) {
     notes.push(
-      `Rút bớt ${textExcess.toLocaleString('vi-VN')} ký tự để vừa giới hạn ${textLimit.toLocaleString('vi-VN')} ký tự cho ghi chú và trích đoạn.`,
+      tr(
+        'Rút bớt {0} ký tự để vừa giới hạn {1} ký tự cho ghi chú và trích đoạn.',
+        textExcess.toLocaleString(tr.language),
+        textLimit.toLocaleString(tr.language),
+      ),
     )
   }
   if (groups.length) {
-    const list = groups.map(({ key, max }) => `${max} ${units[key]}`).join(', ')
-    notes.push(`AI hỗ trợ tối đa ${list} mỗi lần lập kế hoạch.`)
+    const list = groups.map(({ key, max }) => `${max} ${tr.message(units[key])}`).join(', ')
+    notes.push(tr('AI hỗ trợ tối đa {0} mỗi lần lập kế hoạch.', list))
   }
   return notes.join(' ')
 }
@@ -56,7 +63,7 @@ const messages: Record<string, string> = {
 type Props = {
   accountId?: string
   base: ProjectPlan | null
-  language: 'vi' | 'en'
+  language: Language
   validate: () => ProjectPlan | null
   constraints: string
   excerpts: string
@@ -101,11 +108,12 @@ export default function Generate({
   disabled,
   replace,
 }: Props) {
+  const tr = useLanguage()
   const [languages, setLanguages] = useState<string[] | null>(null)
   const [checking, setChecking] = useState(!!accountId)
   const [accountBalance, setBalance] = useState<Balance | null>(null)
   const [useProvider, setUseProvider] = useState(false)
-  const [problem, setProblem] = useState('')
+  const [problem, setProblem] = useState<Feedback>('')
   const controller = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -162,12 +170,8 @@ export default function Generate({
               body: JSON.stringify(brief),
             })
       const result = await response.json()
-      if (
-        result.error === 'clarify' &&
-        typeof result.question === 'string' &&
-        !control.signal.aborted
-      ) {
-        setProblem('AI cần bạn làm rõ trong phần ghi chú. ' + result.question)
+      if (result.error === 'clarify' && typeof result.question === 'string' && !control.signal.aborted) {
+        setProblem(feedback('AI cần bạn làm rõ trong phần ghi chú. {0}', result.question))
         return
       }
       if (control.signal.aborted) return
@@ -191,8 +195,10 @@ export default function Generate({
           : ''
       setProblem(
         hostMessage ||
-          messages[code] ||
-          'Bản AI đề xuất còn lỗi. Thông tin bạn nhập vẫn còn nguyên. Bạn có thể thử lại hoặc tự thêm việc.',
+          (Object.hasOwn(messages, code) && messages[code]) ||
+          feedback(
+            'Bản AI đề xuất còn lỗi. Thông tin bạn nhập vẫn còn nguyên. Bạn có thể thử lại hoặc tự thêm việc.',
+          ),
       )
     } finally {
       if (!control.signal.aborted) {
@@ -205,20 +211,24 @@ export default function Generate({
   if (!languages || checking)
     return (
       <p className="microcopy" role="status">
-        Đang kiểm tra AI…
+        {tr('Đang kiểm tra AI…')}
       </p>
     )
   if (!local && !hosted)
-    return <p className="microcopy">{languages.length ? messages.language : messages.unavailable}</p>
+    return (
+      <p className="microcopy">
+        {languages.length ? tr.message(messages.language) : tr.message(messages.unavailable)}
+      </p>
+    )
   const limits = plannerLimits(base, constraints.trim(), excerpts.trim())
   const blocked =
     hosted && accountBalance
       ? accountBalance.paused
-        ? messages.ai_paused
+        ? tr.message(messages.ai_paused)
         : accountBalance.busy
-          ? 'Đang tạo một kế hoạch khác.'
+          ? tr('Đang tạo một kế hoạch khác.')
           : accountBalance.remaining <= 0
-            ? messages.ai_limit
+            ? tr.message(messages.ai_limit)
             : ''
       : ''
   return (
@@ -228,18 +238,18 @@ export default function Generate({
           {hosted ? (
             <>
               <Cloud size={17} />
-              AI của ứng dụng
+              {tr('AI của ứng dụng')}
             </>
           ) : (
             <>
               <Laptop size={17} />
-              AI trên máy
+              {tr('AI trên máy')}
             </>
           )}
         </div>
       )}
       {!busy && local && accountBalance && (
-        <div className="engine-choice" role="group" aria-label="Chọn AI">
+        <div className="engine-choice" role="group" aria-label={tr('Chọn AI')}>
           <button
             type="button"
             aria-pressed={!hosted}
@@ -248,7 +258,7 @@ export default function Generate({
               setProblem('')
             }}
           >
-            Trên máy
+            {tr('Trên máy')}
           </button>
           <button
             type="button"
@@ -258,7 +268,7 @@ export default function Generate({
               setProblem('')
             }}
           >
-            Của ứng dụng
+            {tr('Của ứng dụng')}
           </button>
         </div>
       )}
@@ -270,35 +280,42 @@ export default function Generate({
               <i />
               <i />
             </span>
-            <span>Đang chia việc và xếp lịch…</span>
+            <span>{tr('Đang chia việc và xếp lịch…')}</span>
           </div>
           <button type="button" className="text-action" onClick={cancel}>
-            Dừng
+            {tr('Dừng')}
           </button>
         </>
       ) : (
         <>
           <p className="microcopy" role={limits.exceeds ? 'status' : undefined}>
             {blocked ||
-              limitHint(limits) ||
+              limitHint(limits, tr) ||
               (hosted
-                ? 'OpenAI sẽ nhận mô tả, lịch, vai trò, tiêu chí, mốc và ghi chú' +
-                  (excerpts ? ' cùng trích đoạn đã chọn' : '') +
-                  '. Bản nháp hợp lệ dùng 1 lượt. Bạn còn ' +
-                  accountBalance?.remaining +
-                  ' lượt tháng này.'
-                : 'AI gợi ý ai làm việc gì và theo thứ tự nào.' +
-                  (excerpts ? ' Có dùng trích đoạn đã chọn.' : '') +
-                  ' Bạn duyệt trước khi lưu.')}
+                ? (excerpts
+                    ? tr(
+                        'OpenAI sẽ nhận mô tả, lịch, vai trò, tiêu chí, mốc, ghi chú và trích đoạn đã chọn.',
+                      )
+                    : tr('OpenAI sẽ nhận mô tả, lịch, vai trò, tiêu chí, mốc và ghi chú.')) +
+                  ' ' +
+                  tr(
+                    'Bản nháp hợp lệ dùng 1 lượt. Bạn còn {0} lượt tháng này.',
+                    accountBalance?.remaining,
+                  )
+                : excerpts
+                  ? tr(
+                      'AI sẽ dùng trích đoạn đã chọn để gợi ý cách giao việc và thứ tự thực hiện. Bạn duyệt trước khi lưu.',
+                    )
+                  : tr('AI gợi ý ai làm việc gì và theo thứ tự nào. Bạn duyệt trước khi lưu.'))}
             {replace &&
               !blocked &&
               !limits.exceeds &&
-              ' Bản mới sẽ thay danh sách việc trong bản nháp này.'}
+              ' ' + tr('Bản mới sẽ thay danh sách việc trong bản nháp này.')}
           </p>
           {hosted && base && !blocked && !limits.exceeds && (
             <details className="pt-ai-data">
               <summary>
-                Dữ liệu gửi đến OpenAI
+                {tr('Dữ liệu gửi đến OpenAI')}
                 <ChevronDown size={15} />
               </summary>
               <pre tabIndex={0}>
@@ -317,7 +334,11 @@ export default function Generate({
               onClick={draft}
               disabled={disabled || limits.exceeds}
             >
-              {hosted ? 'Tạo với AI · 1 lượt' : replace ? 'Chia lại với AI' : 'Nhờ AI chia việc'}{' '}
+              {hosted
+                ? tr('Tạo với AI · 1 lượt')
+                : replace
+                  ? tr('Chia lại với AI')
+                  : tr('Nhờ AI chia việc')}{' '}
               <ArrowRight size={16} />
             </button>
           )}
@@ -325,7 +346,7 @@ export default function Generate({
       )}
       {problem && (
         <p role="alert" className="form-error">
-          {problem}
+          {tr.message(problem)}
         </p>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/Language'
 import {
   AlertCircle,
   Camera,
@@ -29,9 +30,9 @@ import { ProgressDial } from '../Progress'
 const railKey = 'progress-tracker:compact-sidebar'
 const glyphs = [Compass, Flag, Layers, Box, Aperture, Star, Lightbulb, Palette]
 function glyphFor(label: string, i: number) {
-  if (/^ảnh$|hình ảnh|photo/i.test(label)) return Camera
-  if (/lời kể|nội dung|viết|writing/i.test(label)) return PenLine
-  if (/ấn phẩm|sách|book/i.test(label)) return BookOpen
+  if (/^ảnh$|hình ảnh|photo|foto|写真|사진|照片/i.test(label)) return Camera
+  if (/lời kể|nội dung|viết|writing|stories|récits|relatos|語り|이야기|口述/i.test(label)) return PenLine
+  if (/ấn phẩm|sách|book|livre|libro|livro|製本|책|成书/i.test(label)) return BookOpen
   return glyphs[i % glyphs.length]
 }
 
@@ -62,6 +63,7 @@ export default function BoardFilters({
   overload,
   person,
 }: Props) {
+  const tr = useLanguage()
   const [folded, setFolded] = useState(() => {
     try {
       return localStorage.getItem(railKey) === '1'
@@ -89,15 +91,21 @@ export default function BoardFilters({
   const { goals, people } = groupSummary(tasks)
   const done = plan.tasks.filter((t) => t.status === 'done').length
   return (
-    <aside className="pt-sidebar" data-folded={folded} aria-label="Tiến độ và bộ lọc">
+    <aside className="pt-sidebar" data-folded={folded} aria-label={tr('Tiến độ và bộ lọc')}>
       <div className="pt-rail-body">
-        <section className="pt-totals" aria-label="Tổng quan">
+        <section className="pt-totals" aria-label={tr('Tổng quan')}>
           <ProgressDial done={done} total={plan.tasks.length} />
           <div>
-            <h2>Tiến độ dự án</h2>
+            <h2>{tr('Tiến độ dự án')}</h2>
             <p data-digits={Math.min(9, String(done).length + String(plan.tasks.length).length + 1)}>
               <strong>{plan.tasks.length ? done + '/' + plan.tasks.length : '0'}</strong>{' '}
-              <span>{plan.tasks.length ? 'việc đã xong' : 'công việc'}</span>
+              <span>
+                {plan.tasks.length === 0
+                  ? tr('công việc')
+                  : plan.tasks.length === 1
+                    ? tr('việc hoàn tất')
+                    : tr('việc đã xong')}
+              </span>
             </p>
           </div>
         </section>
@@ -108,17 +116,18 @@ export default function BoardFilters({
           onClick={() => setOpened(!opened)}
         >
           <Filter size={15} />
-          Mục tiêu và thành viên{member !== null || goal ? ' •' : ''}
+          {tr('Mục tiêu và thành viên')}
+          {member !== null || goal ? ' •' : ''}
           <ChevronDown size={15} />
         </button>
         <div className="pt-filters" data-open={opened}>
           <section>
             <h3 className="pt-section-title">
               <Target size={15} />
-              Mục tiêu
+              {tr('Mục tiêu')}
             </h3>
             <div className="pt-filter-rows">
-              {[{ id: '', name: 'Tất cả' }, ...plan.goals].map((g, index) => {
+              {[{ id: '', name: tr('Tất cả') }, ...plan.goals].map((g, index) => {
                 const Glyph = glyphFor(g.name, Math.max(0, index - 1))
                 const summary = goals.get(g.id)
                 return (
@@ -130,11 +139,7 @@ export default function BoardFilters({
                     title={
                       g.name +
                       ' · ' +
-                      (g.id
-                        ? summary?.total
-                          ? summary.done + '/' + summary.total
-                          : '—'
-                        : tasks.length)
+                      (g.id ? (summary?.total ? summary.done + '/' + summary.total : '—') : tasks.length)
                     }
                     onClick={() => setGoal(goal === g.id ? '' : g.id)}
                   >
@@ -144,12 +149,8 @@ export default function BoardFilters({
                       <Glyph className="pt-goal-icon" size={16} aria-hidden="true" />
                     )}
                     <span>{g.name}</span>
-                    <small title={g.id ? 'Đã xong / tổng số việc' : 'Tổng số việc'}>
-                      {g.id
-                        ? summary?.total
-                          ? summary.done + '/' + summary.total
-                          : '—'
-                        : tasks.length}
+                    <small title={g.id ? tr('Đã xong / tổng số việc') : tr('Tổng số việc')}>
+                      {g.id ? (summary?.total ? summary.done + '/' + summary.total : '—') : tasks.length}
                     </small>
                   </button>
                 )
@@ -160,7 +161,7 @@ export default function BoardFilters({
             <section>
               <h3 className="pt-section-title">
                 <Users size={15} />
-                Thành viên
+                {tr('Thành viên')}
               </h3>
               <div className="pt-filter-rows">
                 {plan.people.map((p, i) => (
@@ -177,7 +178,7 @@ export default function BoardFilters({
                     </span>
                     <span>
                       {p.name}
-                      {p.id === person ? ' (bạn)' : ''}
+                      {p.id === person ? ' ' + tr('(bạn)') : ''}
                     </span>
                     <small>{people.get(p.id) ?? 0}</small>
                   </button>
@@ -186,19 +187,19 @@ export default function BoardFilters({
                   <button
                     type="button"
                     className="pt-filter-item"
-                    title="Chưa phân công"
+                    title={tr('Chưa phân công')}
                     aria-pressed={member === ''}
                     onClick={() => setMember(member === '' ? null : '')}
                   >
                     <UserRound size={15} />
-                    <span>Chưa phân công</span>
+                    <span>{tr('Chưa phân công')}</span>
                     <small>{people.get('') ?? 0}</small>
                   </button>
                 )}
               </div>
               <button
                 className="pt-load-link"
-                title={overload ?? 'Xem phân bổ thời gian'}
+                title={overload ?? tr('Xem phân bổ thời gian')}
                 type="button"
                 aria-haspopup="dialog"
                 onClick={showLoad}
@@ -210,7 +211,7 @@ export default function BoardFilters({
                 ) : (
                   <>
                     <ChartNoAxesColumn className="pt-load-icon" size={17} />
-                    <span>Xem phân bổ thời gian</span>
+                    <span>{tr('Xem phân bổ thời gian')}</span>
                   </>
                 )}
               </button>
@@ -222,8 +223,8 @@ export default function BoardFilters({
             type="button"
             className="pt-fold"
             aria-expanded={!folded}
-            aria-label={folded ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-            title={folded ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            aria-label={folded ? tr('Mở rộng thanh bên') : tr('Thu gọn thanh bên')}
+            title={folded ? tr('Mở rộng thanh bên') : tr('Thu gọn thanh bên')}
             onClick={toggleRail}
           >
             {folded ? (
@@ -231,7 +232,7 @@ export default function BoardFilters({
             ) : (
               <>
                 <PanelLeftClose size={17} />
-                <span>Thu gọn</span>
+                <span>{tr('Thu gọn')}</span>
               </>
             )}
           </button>

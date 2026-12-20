@@ -2,17 +2,31 @@
 // no account, no proposal write, and no request to a paid service.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { examplePlan } from '../lib/example-language.ts'
+import { LANGUAGES } from '../lib/languages.ts'
+import { validateProjectPlan } from '../lib/plan-validation.ts'
 
 const url = 'http://127.0.0.1:4783'
 const route = url + '/api/plan'
 const status = await (await fetch(route, { redirect: 'error' })).json()
 if (!status.languages?.length)
   throw new Error('Local planner not enabled. Start npm run local on a supported Mac.')
-const cases = ['solo', 'photo-book', 'studio']
+const multilingual = process.argv.includes('--languages')
+const cases = multilingual ? ['solo', 'studio'] : ['solo', 'photo-book', 'studio']
+const supported = LANGUAGES.filter((language) => status.languages.includes(language))
+assert(supported.length, 'No supported planning languages on this device')
+if (multilingual) console.log('Testing on-device planning in ' + supported.join(', '))
+
 for (const name of cases) {
-  const base = JSON.parse(
+  const original = JSON.parse(
     readFileSync(new URL('../contracts/examples/' + name + '.json', import.meta.url)),
   )
+  for (const language of multilingual ? supported : [original.project.language]) {
+    await check(name, structuredClone(examplePlan(original, language)))
+  }
+}
+
+async function check(name, base) {
   assert(status.languages.includes(base.project.language))
   base.tasks = []
   for (const m of base.milestones) m.taskIds = []
@@ -29,7 +43,8 @@ for (const name of cases) {
     body: JSON.stringify({ base, constraints, excerpts: '' }),
   })
   const { plan, error, notes, coverage } = await response.json()
-  assert(response.ok, error || String(response.status))
+  assert(response.ok, name + ' · ' + base.project.language + ' · ' + (error || response.status))
+  assert.deepEqual(validateProjectPlan(plan).plan, plan)
   for (const field of ['project', 'people', 'periods', 'goals'])
     assert.deepEqual(plan[field], base[field])
   const byId = new Map(plan.tasks.map((t) => [t.id, t]))
@@ -60,6 +75,7 @@ for (const name of cases) {
   console.log(
     JSON.stringify({
       name,
+      language: base.project.language,
       ms: Date.now() - start,
       goals: plan.goals.length,
       checks: notes.length,

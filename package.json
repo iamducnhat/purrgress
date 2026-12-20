@@ -19,7 +19,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs tests/*.test.ts brand/purrgress/*.test.mjs && node --experimental-strip-types contracts/check-browser.mjs && node scripts/migration.mjs --check",
     "test:db": "bash supabase/tests/run.sh",
     "test:account": "python3 -B supabase/tests/stack.py",
-    "test:ai": "node scripts/check-planner.mjs",
+    "test:ai": "node --experimental-strip-types scripts/check-planner.mjs",
     "local": "sh scripts/local.sh",
     "sandbox": "python3 -B supabase/sandbox.py",
     "build:web": "node --experimental-strip-types scripts/build-web.mjs",

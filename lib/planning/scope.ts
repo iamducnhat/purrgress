@@ -9,19 +9,40 @@ const normalized = (s: string) =>
     .replace(/[^\p{L}\p{N}']+/gu, ' ')
     .trim()
 const forbidden =
-  /^(?:(?:tuyệt đối )?(?:chưa|đừng|không|không được|không cần|tránh|cấm)|do not|don't|don't ever|never|avoid|no)\s+(.+)$/u
-const conditional = /\s(?:nếu|khi|trừ khi|trước khi|cho tới|unless|until|before|if|without)\s/u
+  /^(?:(?:tuyệt đối )?(?:chưa|đừng|không|không được|không cần|tránh|cấm)|do not|don't|don't ever|never|avoid|ne pas|ne jamais|no|nunca|não)\s+(.+)$/u
+const conditional =
+  /\s(?:nếu|khi|trừ khi|trước khi|cho tới|unless|until|before|if|without|avant|si|sauf|hasta|antes|salvo|se|até|exceto)\s/u
+
+// Only recognize explicit, unconditional clauses. Preserve the action in the
+// same form a planner would use for a task title, including its verb ending.
+function excludedAction(part: string) {
+  const clause = normalized(part)
+  const words = forbidden.exec(clause)?.[1]?.replace(/^(?:được|cần)\s+/u, '')
+  if (words) return words
+  const chinese = /^(?:请勿|不要|不得|禁止)\s*(.+)$/u.exec(clause)?.[1]
+  if (chinese && !/如果|除非|之前|以后|直到|时再|但是/u.test(chinese)) return chinese
+  const japanese = /^(.+?)しない(?:でください|こと)?$/u.exec(clause)?.[1]
+  if (japanese && !/場合|まで|なら|たら|とき|前に|後に/u.test(japanese)) return japanese + 'する'
+  const korean = /^(.+?)하지 (?:마세요|말 것|않기)$/u.exec(clause)?.[1]
+  if (korean && !/경우|때|전에|까지|다면|후에/u.test(korean)) return korean + '하기'
+  return undefined
+}
 export function exclusions(input: PlanRequest) {
   const { project } = input.base
   const parts = [project.objective, ...project.successCriteria, input.constraints]
     .join('\n')
     .toLowerCase()
-    .split(/[\n\r,.;!?]+|\s+(?:và|nhưng|and|but)\s+/u)
+    .split(/[\n\r,.;!?，。；！？]+|\s+(?:và|nhưng|and|but)\s+/u)
   const out = new Set<string>()
   for (const part of parts) {
-    const phrase = forbidden.exec(normalized(part))?.[1]?.replace(/^(?:được|cần)\s+/u, '')
+    const phrase = excludedAction(part)
     if (!phrase || phrase.length < 4 || phrase.length > 135 || conditional.test(phrase)) continue
-    if (/^(?:kể|tính|có|quá|vượt|hơn|exceed|more than|later than)\s/u.test(phrase)) continue
+    if (
+      /^(?:kể|tính|có|quá|vượt|hơn|exceed|more than|later than|dépasser|plus de|superar|más de|mais de|ultrapassar)\s/u.test(
+        phrase,
+      )
+    )
+      continue
     out.add(phrase)
   }
   return [...out].slice(0, 32)
@@ -31,7 +52,7 @@ export function outOfScope(title: string, limits: string[]) {
   return limits.some((phrase) => {
     const i = words.indexOf(' ' + phrase + ' ')
     if (i < 0) return false
-    return !/(?:^| )(?:không|đừng|tránh|ngăn|chưa|do not|never|avoid|prevent|no)$/.test(
+    return !/(?:^| )(?:không|đừng|tránh|ngăn|chưa|do not|never|avoid|prevent|no|ne pas|ne jamais|não|nunca|请勿|不要|不得|禁止)$/.test(
       words.slice(0, i),
     )
   })

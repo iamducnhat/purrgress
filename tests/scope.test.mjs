@@ -40,7 +40,11 @@ test('optional leaf outside scope can be skipped but a prerequisite cannot silen
   const work = [item('Soạn thư'), item('Kiểm tra thư', [1]), item('Gửi thư', [2])]
   const clean = guardLocalFacts(input.base, { tasks: work }, prompt)
   assert.equal(clean.tasks.length, 2)
-  assert(clean.gates[0].includes('ngoài phạm vi'))
+  assert.match(clean.gates[0], /outside your brief/)
+  const vi = { ...input.base, project: { ...input.base.project, language: 'vi' } }
+  const localized = guardLocalFacts(vi, { tasks: work }, plannerInput({ ...input, base: vi }))
+  assert.deepEqual(localized.tasks, clean.tasks)
+  assert.match(localized.gates[0], /ngoài phạm vi/)
   assert.throws(
     () => guardLocalFacts(input.base, { tasks: [...work, item('Đọc phản hồi', [3])] }, prompt),
     /out_of_scope/,
@@ -96,4 +100,63 @@ test('only the stated constraints can limit an audience', () => {
   assert.ok(!audienceConflict('Do not send the newsletter to new subscribers', en))
   assert.equal(deliveryLimit({ ...request(), excerpts: 'Only send this to Alice.' }), null)
   assert.equal(deliveryLimit(request('Chỉ gửi cho nhóm nếu được duyệt')), null)
+})
+
+test('a ready input and an explicit exclusion stay separate in each planning language', () => {
+  for (const [language, material, avoid, task, conditional] of [
+    [
+      'fr',
+      'J’ai déjà les photos',
+      'Ne pas publier les photos',
+      'Publier les photos',
+      'Ne pas publier les photos avant validation',
+    ],
+    [
+      'es',
+      'Ya tengo las fotos',
+      'No publicar las fotos',
+      'Publicar las fotos',
+      'No publicar las fotos hasta el lunes',
+    ],
+    [
+      'pt',
+      'Já tenho as fotos',
+      'Não publicar as fotos',
+      'Publicar as fotos',
+      'Não publicar as fotos antes da revisão',
+    ],
+    [
+      'ja',
+      '用意済みの写真',
+      '写真を公開しないでください',
+      '写真を公開する',
+      '承認されるまで写真を公開しない',
+    ],
+    [
+      'ko',
+      '이미 준비한 사진',
+      '사진을 공개하지 마세요',
+      '사진을 공개하기',
+      '승인 전에는 사진을 공개하지 마세요',
+    ],
+    ['zh-Hans', '已有照片', '请勿公开照片', '公开照片', '请勿在确认之前公开照片'],
+    ['vi', 'Đã có ảnh', 'Không đăng ảnh', 'Đăng ảnh', 'Không đăng ảnh trước khi duyệt'],
+    [
+      'en',
+      'Already have photos',
+      'Do not publish the photos',
+      'Publish the photos',
+      'Do not publish the photos until Monday',
+    ],
+  ]) {
+    const input = request(material + '\n' + avoid)
+    input.base.project = { ...input.base.project, language }
+    const context = plannerInput(input)
+    assert(context.resources.includes(material), language)
+    assert(!context.resources.includes(avoid), language)
+    assert(outOfScope(task, context.avoid), language)
+    assert(!outOfScope(avoid, context.avoid), language)
+    assert.deepEqual(exclusions(request(conditional)), [], language)
+    assert.deepEqual(exclusions({ ...request(), excerpts: avoid }), [], language)
+  }
 })

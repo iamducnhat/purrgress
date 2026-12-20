@@ -1,6 +1,9 @@
 'use client'
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { LanguageProvider, LanguagePicker, useLanguage } from './Language'
+import { browserLanguage, type Language } from '@/lib/languages'
+import { examplePlan } from '@/lib/example-language'
 import CatSticker from '@/components/CatSticker'
 import { completion, sample, targetPeriod } from '@/brand/purrgress/sample.mjs'
 import { duration } from '@/brand/purrgress/motion.mjs'
@@ -82,7 +85,18 @@ function describeError(error: unknown) {
   return STORAGE_ERROR
 }
 
-export default function Workspace({ externalPrompt }: { externalPrompt: string }) {
+type PromptProps = { prompts: Record<Language, string> }
+
+export default function Workspace(props: PromptProps) {
+  return (
+    <LanguageProvider>
+      <Editor {...props} />
+    </LanguageProvider>
+  )
+}
+
+function Editor({ prompts }: PromptProps) {
+  const tr = useLanguage()
   const [cue, setCue] = useState<Celebration | null>(null)
   useEffect(() => {
     if (!cue) return
@@ -116,7 +130,8 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
   const [initialTask, setInitialTask] = useState<string>()
   const [restart, setRestart] = useState<{ kind: 'brief' | 'import'; file?: ImportSource } | null>(null)
   const [incomingFile, setIncomingFile] = useState<string>()
-  const [demo, setDemo] = useState(SAMPLE_PLAN)
+  const [example, setDemo] = useState(SAMPLE_PLAN)
+  const demo = useMemo(() => examplePlan(SAMPLE_PLAN, tr.language, example), [example, tr.language])
   const [draft, setDraft] = useState<ProjectPlan | null>(null)
   const [incoming, setIncoming] = useState('')
   const [keep, setKeep] = useState(false)
@@ -174,15 +189,14 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
           setStage('board')
         }
         if (library.skipped)
-          setStorageWarning(
-            'Một số bản lưu không đọc được. Các bản đó vẫn còn nguyên trên trình duyệt.',
-          )
+          setStorageWarning('Một số bản lưu không đọc được. Các bản đó vẫn còn nguyên trên trình duyệt.')
       } catch {
         setStorageWarning(STORAGE_ERROR)
       }
-      const ticket = process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
-        ? undefined
-        : /^#review=([\w-]{43})$/.exec(window.location.hash)?.[1]
+      const ticket =
+        process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
+          ? undefined
+          : /^#review=([\w-]{43})$/.exec(window.location.hash)?.[1]
       if (!ticket) {
         try {
           const backup = restoreDraft(sessionStorage.getItem(DRAFT_KEY))
@@ -200,7 +214,10 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
             if (backup.mode === 'import' && backup.brief) {
               try {
                 const plain = validateProjectPlan(basicPlan(backup.brief)).plan
-                if (plain) setCustomPrompt(promptForPlan(externalPrompt, plain, backup.brief, false))
+                if (plain)
+                  setCustomPrompt(
+                    promptForPlan(prompts[backup.brief.language], plain, backup.brief, false),
+                  )
               } catch {
                 /* An unfinished calendar can still return to editing. */
               }
@@ -259,7 +276,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
         return
       }
       if (screen === 'brief' && !restored) {
-        setBrief(newBrief())
+        setBrief(newBrief(browserLanguage()))
         setStage('brief')
       }
       if (screen === 'import' && !restored) setStage('import')
@@ -288,7 +305,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
       alive = false
       controller.abort()
     }
-  }, [externalPrompt])
+  }, [prompts])
 
   // The server checks the signed-in person's membership before returning a
   // board. A reload never substitutes a local project for a shared one.
@@ -432,7 +449,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
           openDraft()
           return
         }
-        if (!brief) setBrief(newBrief())
+        if (!brief) setBrief(newBrief(tr.language))
         const saved = place.step ?? (brief ? step : 0)
         setStep(Number.isInteger(saved) && saved >= 0 && saved <= 3 ? saved : 0)
         go('brief')
@@ -529,8 +546,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
     }
     const preserved = coverage.length
       ? plan.project.successCriteria.map(
-          (criterion) =>
-            coverage.find((row) => row.criterion === criterion) ?? { criterion, tasks: [] },
+          (criterion) => coverage.find((row) => row.criterion === criterion) ?? { criterion, tasks: [] },
         )
       : []
     showReview(kept, origin, notes, preserved)
@@ -583,7 +599,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
     }
   }
   async function openFromInbox(id: string, taskId?: string) {
-    if (draftMode(stage)) return 'Hoàn tất bản nháp trước khi mở bảng khác.'
+    if (draftMode(stage)) return tr('Hoàn tất bản nháp trước khi mở bảng khác.')
     const error = await cloud.open(id)
     if (error) return error
     if (stage === 'board') remember('')
@@ -611,7 +627,9 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
     const result = parseProjectPlanJson(JSON.stringify(next))
     if (!result.plan) {
       const issue = result.issues.find((i) => i.severity === 'error')
-      return (issue?.path ?? '') + ' ' + (issue?.message ?? 'Không thể lưu kế hoạch.')
+      return (
+        (issue?.path ?? '') + ' ' + (issue ? tr.issue(issue.message) : tr('Không thể lưu kế hoạch.'))
+      )
     }
     if (stage === 'review') {
       setDraft(result.plan)
@@ -622,7 +640,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
     if (stage === 'cloud') error = await cloud.update(result.plan, change)
     else if (stage === 'board' && active) error = store({ ...active, plan: result.plan })
     else if (stage === 'demo') setDemo(result.plan)
-    else return 'Không tìm thấy dự án đang mở.'
+    else return tr('Không tìm thấy dự án đang mở.')
 
     // An unsaved edit, a deletion and a preview must never claim a win.
     if (!error) {
@@ -635,12 +653,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
     draft ||
     source.trim() ||
     keep ||
-    (brief &&
-      (step ||
-        brief.name.trim() ||
-        brief.objective.trim() ||
-        brief.criteria.trim() ||
-        brief.language !== 'vi'))
+    (brief && (step || brief.name.trim() || brief.objective.trim() || brief.criteria.trim()))
   )
   const canKeepDraft = draftMode(stage) || (stage === 'home' && hasDraft)
   function discard() {
@@ -664,7 +677,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
     setRestart(null)
     setIncomingFile(file?.filename)
     if (kind === 'import' && file) setSource(file.text)
-    if (kind === 'brief') setBrief({ ...newBrief(), name })
+    if (kind === 'brief') setBrief({ ...newBrief(tr.language), name })
     go(kind)
   }
   function remove(entry: Entry) {
@@ -695,7 +708,8 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
           ? demo
           : null
   const boardKey = (remote?.id ?? (stage === 'board' ? active?.id : stage)) + '-' + generation
-  const complete = stage !== 'review' && !!plan?.tasks.length && plan.tasks.every((t) => t.status === 'done')
+  const complete =
+    stage !== 'review' && !!plan?.tasks.length && plan.tasks.every((t) => t.status === 'done')
   const celebrate = cue?.board === boardKey && (cue.kind === 'project') === complete ? cue : null
   const isSample = stage === 'demo' || (stage === 'board' && !!active?.sample)
   const openDraft = () => {
@@ -721,8 +735,10 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
       >
         <span className="sr-only" role="status">
           {celebrate?.kind === 'project'
-            ? 'Purrfect. Bạn đã hoàn thành dự án!'
-            : celebrate ? 'Bạn đã hoàn thành kỳ này!' : ''}
+            ? tr('Purrfect. Bạn đã hoàn thành dự án!')
+            : celebrate
+              ? tr('Bạn đã hoàn thành kỳ này!')
+              : ''}
         </span>
         <header className="topbar">
           <div className="pt-breadcrumb">
@@ -730,7 +746,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
               type="button"
               onClick={home}
               className="brand-lockup pg-lockup"
-              aria-label="Purrgress · Về danh sách"
+              aria-label={tr('Purrgress · Về danh sách')}
             >
               <Brand theme={displayTheme} scheme={scheme} cue={celebrate} perfect={complete} />
             </button>
@@ -741,21 +757,21 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                   type="button"
                   className="pt-home-link"
                   onClick={home}
-                  aria-label="Dự án · Về danh sách"
+                  aria-label={tr('Dự án · Về danh sách')}
                 >
                   <FolderClosed size={15} />
-                  Dự án
+                  {tr('Dự án')}
                 </button>
                 <ChevronRight size={14} />
                 <span className="pt-current">
                   {stage === 'demo'
-                    ? 'Bảng mẫu'
+                    ? tr('Bảng mẫu')
                     : stage === 'review'
-                      ? 'Duyệt bản nháp'
+                      ? tr('Duyệt bản nháp')
                       : stage === 'brief'
-                        ? 'Tạo dự án'
+                        ? tr('Tạo dự án')
                         : stage === 'import'
-                          ? 'Nhập JSON'
+                          ? tr('Nhập JSON')
                           : plan?.project.name}
                 </span>
               </>
@@ -767,31 +783,32 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                 <input
                   type="checkbox"
                   checked={keep}
-                  aria-label="Giữ nháp khi tải lại thẻ này"
+                  aria-label={tr('Giữ nháp khi tải lại thẻ này')}
                   aria-describedby="draft-hint"
                   onChange={(e) => (e.target.checked ? setKeep(true) : forgetDraft())}
                 />
-                <span>
-                  Giữ nháp<span> khi tải lại</span>
-                </span>
+                <span className="keep-long">{tr('Giữ nháp khi tải lại thẻ này')}</span>
+                <span className="keep-short">{tr('Giữ nháp')}</span>
                 <small id="draft-hint">
                   {keep
-                    ? 'Chỉ trong thẻ này. Bạn cần chọn lại tài liệu.'
-                    : 'Tải lại trang sẽ mất bản nháp.'}
+                    ? tr('Chỉ trong thẻ này. Bạn cần chọn lại tài liệu.')
+                    : tr('Tải lại trang sẽ mất bản nháp.')}
                 </small>
               </label>
             )}
-            {stage === 'demo' && <span className="pt-sandbox">Tải lại để khôi phục bảng mẫu</span>}
+            {stage === 'demo' && (
+              <span className="pt-sandbox">{tr('Tải lại để khôi phục bảng mẫu')}</span>
+            )}
             {plan && (
               <button
                 type="button"
                 className="pt-quiet export-action"
-                aria-label="Tải JSON"
-                title="Tải JSON"
+                aria-label={tr('Tải JSON')}
+                title={tr('Tải JSON')}
                 onClick={() => download(plan, 'project-plan.json')}
               >
                 <Download size={16} />
-                <span>Tải JSON</span>
+                <span>{tr('Tải JSON')}</span>
               </button>
             )}
             {ready && cloud.account && (
@@ -807,24 +824,25 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                 type="button"
                 className="pt-quiet pt-user"
                 aria-haspopup="dialog"
-                aria-label={cloud.account ? 'Tài khoản' : 'Đăng nhập'}
-                title={cloud.account?.email || 'Đăng nhập'}
+                aria-label={cloud.account ? tr('Tài khoản') : tr('Đăng nhập')}
+                title={cloud.account?.email || tr('Đăng nhập')}
                 onClick={() => {
                   if (cloud.account) void cloud.refresh()
                   setAccountPanel('account')
                 }}
               >
                 <CircleUserRound size={17} />
-                <span>{cloud.account ? 'Tài khoản' : 'Đăng nhập'}</span>
+                <span>{cloud.account ? tr('Tài khoản') : tr('Đăng nhập')}</span>
               </button>
             )}
+            <LanguagePicker />
             <button
               type="button"
               className="choose-theme"
               disabled={!ready}
               aria-haspopup="dialog"
-              aria-label={current.name + ' · Chọn giao diện'}
-              title="Chọn giao diện"
+              aria-label={tr('{0} · Chọn giao diện', current.name)}
+              title={tr('Chọn giao diện')}
               onClick={chooseTheme}
             >
               <CatSticker cat={current} />
@@ -835,7 +853,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
         </header>
         {process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' && incoming && (
           <div className="control-panel draft-row" role="status">
-            <strong>Agent vừa gửi một bản nháp.</strong>
+            <strong>{tr('Agent vừa gửi một bản nháp.')}</strong>
             <div className="tool-line">
               <a
                 className="action"
@@ -843,10 +861,10 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                 target="_blank"
                 href={'/#review=' + incoming}
               >
-                Mở ở thẻ mới ↗
+                {tr('Mở ở thẻ mới ↗')}
               </a>
               <button className="text-action" type="button" onClick={() => setIncoming('')}>
-                Bỏ qua
+                {tr('Bỏ qua')}
               </button>
             </div>
           </div>
@@ -856,8 +874,8 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
             <RefreshCw size={17} />
             <span>
               {latest
-                ? 'Dự án vừa được sửa trong thẻ khác.'
-                : 'Bản lưu ở thẻ khác đã bị xóa hoặc không đọc được. Bạn vẫn có thể tải JSON.'}
+                ? tr('Dự án vừa được sửa trong thẻ khác.')
+                : tr('Bản lưu ở thẻ khác đã bị xóa hoặc không đọc được. Bạn vẫn có thể tải JSON.')}
             </span>
             {latest ? (
               <button
@@ -870,33 +888,33 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                   window.scrollTo(0, 0)
                 }}
               >
-                Mở bản mới nhất
+                {tr('Mở bản mới nhất')}
               </button>
             ) : (
               <button className="pt-quiet" type="button" onClick={home}>
-                Về danh sách
+                {tr('Về danh sách')}
               </button>
             )}
           </div>
         )}
         {cloud.problem && stage !== 'review' && (
           <p className="form-error" role="alert">
-            {cloud.problem}
+            {tr.message(cloud.problem)}
           </p>
         )}
         {storageWarning && (
           <p className="form-error" role="alert">
-            {storageWarning}
+            {tr.message(storageWarning)}
           </p>
         )}
         {warning && stage !== 'review' && (
           <p className="form-error" role="alert">
-            {warning}
+            {tr.message(warning)}
           </p>
         )}
         {!ready ? (
           <div className="loading-state" role="status">
-            Đang mở dự án…
+            {tr('Đang mở dự án…')}
           </div>
         ) : (
           <>
@@ -930,10 +948,10 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                   draftName={draft?.project.name || brief?.name || ''}
                   draftHint={
                     lastDraftMode === 'review'
-                      ? 'Bản nháp · Chờ duyệt'
+                      ? tr('Bản nháp · Chờ duyệt')
                       : lastDraftMode === 'import'
-                        ? 'Bản nháp · Nhập JSON'
-                        : 'Bản nháp · Bước ' + (step + 1) + '/4'
+                        ? tr('Bản nháp · Nhập JSON')
+                        : tr('Bản nháp · Bước {0}/4', step + 1)
                   }
                   resume={resume}
                   hasDraft={hasDraft}
@@ -955,20 +973,22 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                 <Home sample={demo} theme={theme} onTheme={chooseTheme} {...launch} />
               ))}
             {stage === 'home' && restart && (
-              <BoardDialog title="Đang có một bản nháp" onClose={() => setRestart(null)}>
+              <BoardDialog title={tr('Đang có một bản nháp')} onClose={() => setRestart(null)}>
                 <div className="pt-modal-head">
-                  <h2>Bạn muốn giữ bản nháp?</h2>
+                  <h2>{tr('Bạn muốn giữ bản nháp?')}</h2>
                 </div>
                 <p className="pt-hint">
-                  Nếu bắt đầu lại, bạn sẽ mất những gì vừa nhập cho{' '}
-                  {draft?.project.name || brief?.name || 'dự án này'}.
+                  {tr(
+                    'Nếu bắt đầu lại, bạn sẽ mất những gì vừa nhập cho {0}.',
+                    draft?.project.name || brief?.name || tr('dự án này'),
+                  )}
                 </p>
                 <div className="pt-actions">
                   <button
                     className="pt-quiet pt-remove"
                     onClick={() => start(restart.kind, true, '', restart.file)}
                   >
-                    Bỏ nháp và bắt đầu lại
+                    {tr('Bỏ nháp và bắt đầu lại')}
                   </button>
                   <button
                     className="primary-action"
@@ -977,7 +997,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                       openDraft()
                     }}
                   >
-                    Tiếp tục bản nháp
+                    {tr('Tiếp tục bản nháp')}
                   </button>
                 </div>
               </BoardDialog>
@@ -995,7 +1015,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                   showReview(plan, source === 'platform' ? 'platform' : 'ai', notes, coverage)
                 }
                 hasDraft={!!draft?.tasks.length && origin !== 'import' && origin !== 'agent'}
-                template={externalPrompt}
+                template={prompts[brief.language]}
                 onImport={(text) => {
                   setCustomPrompt(text)
                   go('import')
@@ -1010,7 +1030,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                   setSource(value)
                   setIncomingFile(undefined)
                 }}
-                prompt={customPrompt || externalPrompt}
+                prompt={customPrompt || prompts[tr.language]}
                 onBack={() => (customPrompt ? go('brief') : home())}
                 brief={customPrompt ? brief : null}
                 onValid={(value, changes) => showReview(value, 'import', changes)}
@@ -1042,32 +1062,32 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
               <div className="shared-head">
                 <span className="pt-sync" data-update={hasNewer} role="status">
                   <CloudCheck size={16} />
-                  <strong>{roleText[remote.role]}</strong>
+                  <strong>{tr.message(roleText[remote.role])}</strong>
                   {remote.person && <LinkedRole board={remote} cloud={cloud} />}
                   <span className="pt-save-label">
                     {cloud.busy
-                      ? 'Đang đồng bộ…'
+                      ? tr('Đang đồng bộ…')
                       : cloud.problem
-                        ? 'Kiểm tra đồng bộ'
+                        ? tr('Kiểm tra đồng bộ')
                         : hasNewer
-                          ? 'Có phiên bản mới'
+                          ? tr('Có phiên bản mới')
                           : remote.archived
-                            ? 'Đã lưu trữ · Chỉ xem'
-                            : 'Đã lưu trên tài khoản'}
+                            ? tr('Đã lưu trữ · Chỉ xem')
+                            : tr('Đã lưu trên tài khoản')}
                   </span>
                 </span>
                 <div className="pt-actions">
                   <button
                     className="pt-link"
                     type="button"
-                    aria-label="Mở bản mới nhất"
+                    aria-label={tr('Mở bản mới nhất')}
                     disabled={cloud.busy}
                     onClick={() => {
                       if (navigation.allow()) void cloud.open(remote.id)
                     }}
                   >
                     <RefreshCw size={15} />
-                    <span>Mở bản mới nhất</span>
+                    <span>{tr('Mở bản mới nhất')}</span>
                   </button>
                   {remote.role === 'owner' && (
                     <button
@@ -1078,7 +1098,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                       onClick={() => setSharing(true)}
                     >
                       <UserRoundPlus size={15} />
-                      Chia sẻ
+                      {tr('Chia sẻ')}
                     </button>
                   )}
                 </div>
@@ -1092,9 +1112,7 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                 ref={stage === 'review' ? reviewBoard : undefined}
                 key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
                 initialPeriodId={stage === 'board' || stage === 'demo' ? initialPeriod : undefined}
-                initialTaskId={
-                  stage === 'board' || stage === 'demo' || remote ? initialTask : undefined
-                }
+                initialTaskId={stage === 'board' || stage === 'demo' || remote ? initialTask : undefined}
                 role={remote?.archived ? 'viewer' : (remote?.role ?? 'owner')}
                 person={remote?.person ?? null}
                 pending={cloud.busy}
@@ -1143,9 +1161,11 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
           <footer className="local-foot">
             {remote ? (
               sandbox ? (
-                'Bảng được lưu trong cơ sở dữ liệu thử trên máy này.'
+                tr('Bảng được lưu trong cơ sở dữ liệu thử trên máy này.')
               ) : (
-                'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.'
+                tr(
+                  'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.',
+                )
               )
             ) : stage === 'board' && active && enabled && localNotice !== active.id ? (
               <button
@@ -1156,18 +1176,18 @@ export default function Workspace({ externalPrompt }: { externalPrompt: string }
                   window.scrollTo(0, 0)
                 }}
               >
-                Bản trên trình duyệt · Tùy chọn sao lưu
+                {tr('Bản trên trình duyệt · Tùy chọn sao lưu')}
               </button>
             ) : stage === 'demo' ? (
-              'Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.'
+              tr('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')
             ) : stage === 'home' && cloud.account ? (
               sandbox ? (
-                'Tài khoản thử và dữ liệu chia sẻ chỉ dùng trên máy này.'
+                tr('Tài khoản thử và dữ liệu chia sẻ chỉ dùng trên máy này.')
               ) : (
-                'Dự án trên trình duyệt chỉ được chép lên tài khoản khi bạn chọn.'
+                tr('Dự án trên trình duyệt chỉ được chép lên tài khoản khi bạn chọn.')
               )
             ) : (
-              'Trình duyệt này lưu dự án của bạn. Bạn có thể tải tệp JSON để sao lưu.'
+              tr('Trình duyệt này lưu dự án của bạn. Bạn có thể tải tệp JSON để sao lưu.')
             )}
           </footer>
         )}

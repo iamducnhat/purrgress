@@ -1,0 +1,119 @@
+.topbar .pg-language {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 38px;
+  height: 38px;
+  color: var(--pt-muted);
+  border-radius: var(--control-radius);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: var(--pt-weight);
+  padding: 0 9px;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+.topbar .pg-language select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.topbar .pg-language:focus-within {
+  outline: 2px solid var(--pt-ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .topbar .pg-language:hover {
+    background: var(--pt-hover);
+    color: var(--text-primary);
+  }
+}
+@media (max-width: 1120px) {
+  .topbar .pt-sandbox {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .topbar .pg-language {
+    padding: 0;
+    height: 40px;
+  }
+  .topbar .pg-language span {
+    display: none;
+  }
+  .topbar .pg-language svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 620px) {
+  .topbar .choose-theme span {
+    display: none;
+  }
+}
+html:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+html:is(:lang(ja), :lang(ko), :lang(zh)) {
+  --pt-letter: 0;
+  --pt-title: 0;
+}
+
+/* The logo already opens the project list. Give the current page and
+   draft controls priority over a second link to the same destination. */
+@media (max-width: 1120px) {
+  .topbar:has(.pt-keep) :is(.choose-theme span, .export-action span) {
+    display: none;
+  }
+  .topbar:has(.pt-keep) .export-action {
+    width: 39px;
+    padding: 0;
+  }
+}
+@media (max-width: 600px) {
+  .topbar:has(.pt-keep) .pt-breadcrumb > :not(.brand-lockup),
+  .topbar:has(.pt-keep) .brand-lockup strong {
+    display: none;
+  }
+  .topbar:has(.pt-keep) .pt-breadcrumb {
+    flex: none;
+  }
+  .topbar:has(.pt-keep) .topbar-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .topbar:has(.pt-keep) .topbar-actions > :not(.pt-keep) {
+    flex: none;
+  }
+  .topbar .pt-keep {
+    min-width: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .topbar .keep-short {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 460px) {
+  .topbar .pt-breadcrumb .pt-home-link,
+  .topbar .pt-breadcrumb .brand-lockup + svg {
+    display: none;
+  }
+  .topbar:not(:has(.pt-keep)) .pt-breadcrumb .pt-home-link + svg {
+    display: block;
+    flex: none;
+  }
+}

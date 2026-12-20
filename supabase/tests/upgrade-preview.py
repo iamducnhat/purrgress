@@ -1,10 +1,11 @@
-"""Migrate an isolated 0.3 sandbox. Never use the operator's data directory."""
+"""Migrate isolated 0.3 and 0.4 sandboxes. Never use the operator's data directory."""
 from pathlib import Path
 import os
 import json
 import secrets
 import shutil
 import subprocess
+import sys
 import tempfile
 from unittest.mock import patch
 from uuid import uuid4
@@ -13,11 +14,12 @@ from restart import backend, post, repo
 import loopback
 
 
-def run():
+def run(version):
     os.umask(0o077)
-    binaries = repo / ".local" / "supabase-bin"
+    binaries = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else repo / ".local" / "supabase-bin"
     sample = json.loads((repo / "contracts/examples/photo-book.json").read_text())
     new = json.loads((repo / "contracts/examples/tracking.json").read_text())
+    new["project"]["language"] = "zh-Hans"
     rpc = "/rest/v1/rpc/tracker_v1"
     owner = {"email": "mai@example.com", "password": secrets.token_urlsafe(24) + "A4c"}
     invited = {"email": "nam@example.com", "password": secrets.token_urlsafe(24) + "B5a"}
@@ -27,7 +29,10 @@ def run():
         directory = old / "supabase/migrations"
         directory.mkdir(parents=True)
         shutil.copytree(repo / "supabase/preview", old / "supabase/preview")
-        for name in ("20261218000100_progress_tracker.sql", "20261219000100_project_library.sql"):
+        scripts = ["20261218000100_progress_tracker.sql", "20261219000100_project_library.sql"]
+        if version == "0.4":
+            scripts.append("20261219000200_tracking_inbox.sql")
+        for name in scripts:
             shutil.copy2(repo / "supabase/migrations" / name, directory / name)
 
         def call(op, auth, **body):
@@ -44,7 +49,7 @@ def run():
                               email=invited["email"])["code"]
         marker = storage / "schema"
         legacy = marker.read_text()
-        backup = storage / "before-0.4.dump"
+        backup = storage / "before-0.5.dump"
 
         # An unrelated schema must never trigger the updater.
         marker.write_text("unknown")
@@ -87,10 +92,12 @@ def run():
                 assert call("inbox", token)["unread"] >= 2
                 board = call("get", guest, id=pid)
                 assert board["revision"] == 3 and board["person"] == "nam"
+                assert board["plan"]["project"]["language"] == "zh-Hans"
                 paper = next(t for t in board["plan"]["tasks"] if t["id"] == "giay")
                 assert paper["subtasks"][0]["value"] == 1 and paper["status"] == "in_progress"
-    print("PASS: 0.3 to 0.4 sandbox, backup, unchanged login, invite, tier, interruption recovery and durable tracking")
+    print(f"PASS: {version} to 0.5 sandbox, backup, login, invite, tier, interruption recovery and localized tracking")
 
 
 if __name__ == "__main__":
-    run()
+    for version in ("0.3", "0.4"):
+        run(version)

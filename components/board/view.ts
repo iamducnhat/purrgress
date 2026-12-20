@@ -1,3 +1,4 @@
+import type { Translator } from '../../lib/i18n'
 import type { PlanTask, ProjectPlan, TaskStatus } from '@/lib/types'
 import { searchText, type BoardIndex } from './board-logic.ts'
 
@@ -14,11 +15,7 @@ export const filterNames: Record<StatusFilter, string> = {
   late: 'Quá hạn',
 }
 export const pct = (done: number, total: number) =>
-  !total || !done
-    ? 0
-    : done >= total
-      ? 100
-      : Math.max(1, Math.min(99, Math.round((done * 100) / total)))
+  !total || !done ? 0 : done >= total ? 100 : Math.max(1, Math.min(99, Math.round((done * 100) / total)))
 export const initials = (name: string) =>
   name
     .trim()
@@ -55,7 +52,8 @@ export function matches(t: PlanTask, index: BoardIndex, filter: StatusFilter, to
   }
 }
 
-export function taskText(t: PlanTask, lookup: BoardIndex) {
+export function taskText(t: PlanTask, lookup: BoardIndex, tr?: Translator) {
+  const label = (value: string) => (tr ? tr.message(value) : value)
   return searchText(
     [
       t.id,
@@ -63,11 +61,11 @@ export function taskText(t: PlanTask, lookup: BoardIndex) {
       t.description,
       t.definitionOfDone,
       t.priority,
-      statusLabel[t.status],
-      filterNames[taskState(t, lookup)],
+      label(statusLabel[t.status]),
+      label(filterNames[taskState(t, lookup)]),
       lookup.goals.get(t.goalId)?.name ?? '',
       lookup.periods.get(t.periodId)?.label ?? '',
-      priorityLabel[t.priority],
+      label(priorityLabel[t.priority]),
       ...(t.subtasks ?? []).flatMap((x) => [x.title, x.unit ?? '', x.group ?? '']),
       ...t.inputs.flatMap((i) => [i.title, i.details]),
       ...t.outputs.flatMap((i) => [i.title, i.details]),

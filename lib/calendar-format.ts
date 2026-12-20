@@ -1,0 +1,48 @@
+import type { Language } from './languages'
+
+const formats = new Map<string, Intl.DateTimeFormat>()
+function formatter(language: Language, year: boolean) {
+  const key = language + (year ? '-full' : '-short')
+  if (!formats.has(key)) {
+    formats.set(
+      key,
+      new Intl.DateTimeFormat(language, {
+        day: 'numeric',
+        month: 'short',
+        year: year ? 'numeric' : undefined,
+        timeZone: 'UTC',
+      }),
+    )
+  }
+  return formats.get(key)!
+}
+
+const asDate = (date: string) => new Date(date + 'T00:00:00Z')
+export function timeLabel(value: string, language: Language = 'vi', year = true) {
+  if (language !== 'vi') return formatter(language, year).format(asDate(value))
+  const [y, month, day] = value.split('-')
+  return day + '/' + month + (year ? '/' + y : '')
+}
+
+export function periodLabel(start: string, end: string, language: Language = 'vi', full = true) {
+  const [y, m, d] = start.split('-')
+  const [ey, em] = end.split('-')
+  const year = full || y !== ey
+  if (start === end) return timeLabel(start, language, year)
+  if (language !== 'vi') return formatter(language, year).formatRange(asDate(start), asDate(end))
+  const first = y !== ey ? timeLabel(start) : m !== em ? d + '/' + m : d
+  return first + ' – ' + timeLabel(end, language, year)
+}
+
+export function weekDays(language: Language) {
+  if (language === 'vi') return ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+  const formatter = new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' })
+  return Array.from({ length: 7 }, (_, i) => formatter.format(Date.UTC(2024, 0, 1 + i)))
+}
+
+export function monthName(year: number, month: number, language: Language) {
+  const date = asDate(String(year).padStart(4, '0') + '-' + String(month).padStart(2, '0') + '-01')
+  return new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    date,
+  )
+}

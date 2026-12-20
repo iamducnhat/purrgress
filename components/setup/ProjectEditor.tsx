@@ -1,4 +1,5 @@
 'use client'
+import { useLanguage } from '@/components/Language'
 import { useState, useEffect } from 'react'
 import type { ProjectPlan } from '@/lib/types'
 import { briefForEditing } from '@/lib/intake'
@@ -13,6 +14,7 @@ export default function ProjectEditor({
   onCancel: () => void
   onSave: (next: ProjectPlan) => Promise<string | null>
 }) {
+  const tr = useLanguage()
   const [original] = useState(plan)
   const [step, setStep] = useState(0)
   const [brief, setBrief] = useState(() => briefForEditing(plan))
@@ -36,7 +38,7 @@ export default function ProjectEditor({
         save: (next) =>
           original !== plan
             ? Promise.resolve(
-                'Bảng đã đổi trong lúc bạn sửa. Hãy về bảng để xem bản mới trước khi chỉnh tiếp.',
+                tr('Bảng đã đổi trong lúc bạn sửa. Hãy về bảng để xem bản mới trước khi chỉnh tiếp.'),
               )
             : onSave(next),
       }}
