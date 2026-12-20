@@ -81,7 +81,7 @@ An invites Linh to edit the photo book. She accepts from the bell. When she fini
 
 ## Roadmap
 
-Here’s the proposed order. We haven’t set release dates.
+Undo and a Today view across projects come first. We haven’t set release dates.
 
 | Priority | Features |
 | --- | --- |

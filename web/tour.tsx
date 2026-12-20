@@ -309,7 +309,7 @@ function Tour() {
         <div>
           <div>
             <h2>{t.roadmap}</h2>
-            <p>{t.proposal}</p>
+            <p>{t.roadmapIntro}</p>
           </div>
           <a className="tour-link" href={'./tour.html' + trial + '&view=roadmap'}>
             {t.roadBoard} <ArrowRight size={17} />

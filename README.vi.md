@@ -81,7 +81,7 @@ An mời Linh nhận vai trò biên tập. Linh bấm chuông để nhận lời
 
 ## Lộ trình
 
-Đây là thứ tự đề xuất. Các tính năng này chưa có ngày phát hành.
+Ưu tiên trước mắt là hoàn tác khi xóa việc và xem việc hôm nay trên mọi dự án. Chưa có ngày phát hành cụ thể.
 
 | Ưu tiên | Tính năng |
 | --- | --- |

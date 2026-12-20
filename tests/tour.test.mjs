@@ -80,7 +80,7 @@ test('incomplete, malformed or out-of-range steps never partially update the pap
   assert.deepEqual(progressExample(), before)
 })
 
-test('every tour has the same proposals and an editable, undated copy that reopens as a project', () => {
+test('every tour has the same priorities and an editable, undated copy that reopens as a project', () => {
   assert.deepEqual(Object.keys(copy).sort(), [...LANGUAGES].sort())
   const day = new Date('2028-02-15T23:58:00Z')
   for (const lang of LANGUAGES) {
@@ -92,6 +92,7 @@ test('every tour has the same proposals and an editable, undated copy that reope
     }
     const board = roundTrip(roadmapPlan(lang, day))
     assert.equal(board.project.language, lang)
+    assert.deepEqual(board.project.successCriteria, [t.roadmapIntro])
     assert.equal(board.project.startDate, '2028-02-15')
     assert.equal(board.project.endDate, '2028-03-13')
     assert.equal(board.milestones.length, 0)
@@ -131,6 +132,7 @@ test('both READMEs link to the tour and list the same priorities in the same ord
     const tour = 'https://iamducnhat.github.io/purrgress/tour.html?lang=' + lang
     for (const suffix of ['', '#roadmap', '&view=roadmap'])
       assert.ok(readme.includes('](' + tour + suffix + ')'), file + ' ' + suffix)
+    assert.ok(readme.includes(t.roadmapIntro), file + ' roadmap intro')
     const rows = readme
       .split('## ' + t.roadmap + '\n')[1]
       .split('\n')

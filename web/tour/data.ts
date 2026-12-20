@@ -20,7 +20,7 @@ export const copy: Record<Language, typeof en> = {
   pt,
 }
 
-// The table and editable copy share the same proposals and order.
+// The table and editable copy share the same priorities and order.
 export const priorities = [
   { id: 'next', priority: 'P0', items: ['undo', 'today'] },
   { id: 'later', priority: 'P1', items: ['templates', 'repeat'] },
@@ -38,7 +38,7 @@ export function roadmapPlan(language: Language, now = new Date()): ProjectPlan {
     project: {
       name: 'Purrgress · ' + t.roadmap,
       objective: t.sandbox,
-      successCriteria: [t.proposal],
+      successCriteria: [t.roadmapIntro],
       language,
       timeZone: 'UTC',
       cadence: 'custom',
