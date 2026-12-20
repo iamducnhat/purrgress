@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --font-tabby: system-ui, var(--font-inter), Arial, Helvetica, sans-serif;
   --font-body: var(--font-inter), Arial, Helvetica, sans-serif;
   --layout-stack-gap: 18px;
   --app-bg: #fafafa;
@@ -92,7 +93,7 @@
 }
 
 :root[data-theme='tabby-cat'] {
-  --font-body: var(--font-inter), Arial, Helvetica, sans-serif;
+  --font-body: var(--font-tabby);
   --app-bg: #fafafa;
   --app-grid: rgba(0, 0, 0, 0.016);
   --page-band: #ffffff;

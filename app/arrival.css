@@ -449,7 +449,7 @@
   font-family: var(--font-jetbrains-mono), monospace;
 }
 .pt-picker .theme-onboarding-card[data-coat='tabby-cat'] {
-  font-family: var(--font-inter), sans-serif;
+  font-family: var(--font-tabby);
 }
 .pt-picker .theme-onboarding-card:not([data-coat='tabby-cat'], [data-coat='black-cat']) {
   font-family: var(--font-special);

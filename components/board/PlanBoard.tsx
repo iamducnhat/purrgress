@@ -540,7 +540,7 @@ export default function PlanBoard({
                   <select value={status} onChange={(e) => chooseStatus(e.target.value as StatusFilter)}>
                     {Object.entries(filterNames).map(([key, label]) => (
                       <option key={key} value={key}>
-                        {label} ({totals[key as StatusFilter]})
+                        {tr.message(label)} ({totals[key as StatusFilter]})
                       </option>
                     ))}
                   </select>

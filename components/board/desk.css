@@ -1712,6 +1712,10 @@
   .pt-rows {
     border-top: 1px solid var(--pt-hair);
   }
+  /* The full-width list already draws the line below the preceding strip. */
+  :is(.pt-filter-summary, .pt-board-message):has(+ .pt-rows) {
+    border-bottom: 0;
+  }
   .pt-task,
   .pt-deadlines {
     padding-inline: var(--pt-inset);

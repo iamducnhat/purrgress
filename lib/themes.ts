@@ -12,7 +12,7 @@ export const THEMES = [
     id: 'tabby-cat',
     name: 'Tabby Cat',
     style: 'Vercel',
-    font: 'Inter / System Sans',
+    font: 'System UI / Inter',
     swatches: ['#ffffff', '#d4d4d4', '#111111'],
     avatarSrc: '/theme-cats/tabbycat_theme_avatar.webp',
     avatarAlt: 'Mèo mướp bạc',
