@@ -2,14 +2,42 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import postcss from 'postcss'
 
 const read = (p) => readFileSync(join('out', p), 'utf8')
 const files = readdirSync('out', { recursive: true, encoding: 'utf8' })
 const entries = files.filter(f => f.endsWith('.js'))
 const html = read('index.html')
+const repository = 'https://github.com/iamducnhat/purrgress'
+
+test('the navbar leaves the page pattern visible immediately below it', () => {
+  const sheet = read(html.match(/href="([^"]+\.css)"/)[1])
+  const patterns = new Map()
+  postcss.parse(sheet).walkRules(/\bbody$/, rule => {
+    rule.walkDecls(/^background(-image)?$/, decl => {
+      if (decl.value.includes('var(--app-grid)')) patterns.set(rule.selector, postcss.list.comma(decl.value))
+    })
+  })
+  assert.ok(patterns.has('body'))
+  for (const [selector, layers] of patterns) {
+    // A fixed-height fill above the pattern used to hide the first several rows.
+    assert.ok(layers[0].includes('var(--app-grid)'), selector)
+  }
+})
+
+test('the public home links to the repository with and without JavaScript', () => {
+  assert.equal(html.split(`href="${repository}"`).length - 1, 1)
+  assert.ok(html.includes(`<a href="${repository}" target="_blank" rel="noopener noreferrer">`))
+  const script = html.match(/<script type="module" src="([^"]+)"/)[1]
+  assert.ok(read(script).includes(repository))
+  assert.ok(read('llms.txt').includes(`[Purrgress on GitHub](${repository})`))
+  assert.ok(!read('tour.html').includes(repository))
+})
 
 test('both root and project subpaths load relative resources including fonts', () => {
-  const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
+  // Only the repository anchor may leave the deployment prefix.
+  const local = html.replace(`<a href="${repository}"`, '<a')
+  const refs = [...local.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
   assert.ok(refs.length >= 4)
   const sheet = read(refs.find(ref => ref.endsWith('.css')))
   for (const m of sheet.matchAll(/url\((?:"([^"]+)"|'([^']+)'|([^)]*))\)/g)) {

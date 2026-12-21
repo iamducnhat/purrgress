@@ -1,4 +1,5 @@
 import { LANGUAGE_NAMES, LANGUAGES } from '../lib/languages.ts'
+import { PUBLIC_SITE, REPOSITORY_URL } from '../lib/public-links.ts'
 import { THEMES } from '../lib/themes.ts'
 import { copy, priorities } from '../web/tour/data.ts'
 
@@ -21,7 +22,6 @@ const rules = [
   'Use IDs in assigneeIds, dependsOn and taskIds. Dependencies point to earlier tasks or tasks in the same period and cannot form loops. New work starts at todo.',
   'Each subtask has an id, title, kind, steps and value. A check has one step. A slider has 2 to 10000 steps and can have a unit. Use integer values from 0 to steps. A group label is optional.',
 ]
-const publicBase = 'https://iamducnhat.github.io/purrgress/'
 export const summary = 'Purrgress is a free project tracker. Build a plan or import JSON from an AI chat. Track tasks, dependencies and milestones in your browser without an account.'
 const resources = [
   ['Product tour', 'tour.html'],
@@ -32,7 +32,7 @@ const resources = [
 ]
 const prompts = LANGUAGES.map((lang) => [LANGUAGE_NAMES[lang], 'plan.' + lang + '.txt'])
 const link = ([label, file]) => '<a href="./' + file + '">' + escape(label) + '</a>'
-const mdLink = ([label, file]) => '- [' + label + '](' + publicBase + file + ')'
+const mdLink = ([label, file]) => '- [' + label + '](' + PUBLIC_SITE + file + ')'
 const list = (items) => '<ul>' + items.map((item) => '<li>' + escape(item) + '</li>').join('') + '</ul>'
 
 export function guideText(example) {
@@ -46,6 +46,7 @@ export function guideText(example) {
     '## Planning prompts',
     prompts.map(mdLink).join('\n'),
     '## Public resources',
+    '- [Purrgress on GitHub](' + REPOSITORY_URL + ')',
     resources.map(mdLink).join('\n'),
     '## JSON example',
     ...rules,
@@ -77,6 +78,7 @@ export function publicGuide(tour, example) {
     '<p>' + summary + '</p>',
     '<p>' + storage + '</p>',
     tour ? '<a href="./index.html">Open Purrgress</a>' : link(resources[0]),
+    tour ? '' : ' · <a href="' + REPOSITORY_URL + '" target="_blank" rel="noopener noreferrer">GitHub ↗</a>',
     ' · <a href="./llms.txt">Plain text overview</a>',
     '<noscript><p>Enable JavaScript to edit a board. You can read this guide and download files without it.</p></noscript>',
     details,

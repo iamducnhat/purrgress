@@ -6,6 +6,7 @@
   --layout-stack-gap: 18px;
   --app-bg: #fafafa;
   --app-grid: rgba(0, 0, 0, 0.028);
+  --app-grid-size: 32px 32px;
   --page-band: #ffffff;
   --surface: #ffffff;
   --surface-raised: #ffffff;
@@ -135,15 +136,6 @@
   --priority-p1-bg: #f3f4f6;
   --priority-p2-text: #525252;
   --priority-p2-bg: #f8fafc;
-}
-
-:root[data-theme='tabby-cat'] body {
-  background:
-    linear-gradient(180deg, var(--page-band) 0 168px, transparent 168px),
-    linear-gradient(var(--app-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--app-grid) 1px, transparent 1px),
-    var(--app-bg);
-  background-size: auto, 32px 32px, 32px 32px, auto;
 }
 
 :root[data-theme='tabby-cat'] .auth-stage,
@@ -353,8 +345,9 @@
 
 :root[data-theme='ginger-cat'] {
   --font-body: var(--font-special);
-  --app-bg: #f4e4c3;
+  --app-bg: linear-gradient(180deg, #f8edd7 0%, #f1ddba 100%);
   --app-grid: rgba(121, 78, 41, 0.12);
+  --app-grid-size: 30px 30px;
   --page-band: #ead0a4;
   --surface: #f8ead0;
   --surface-raised: #fbf0dc;
@@ -398,15 +391,6 @@
   background-image:
     radial-gradient(circle at top left, rgba(255, 249, 238, 0.65), transparent 34%),
     linear-gradient(180deg, rgba(255, 243, 220, 0.78), rgba(244, 228, 195, 0.94));
-}
-
-:root[data-theme='ginger-cat'] body {
-  background:
-    linear-gradient(180deg, rgba(252, 243, 223, 0.96) 0 172px, transparent 172px),
-    linear-gradient(var(--app-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--app-grid) 1px, transparent 1px),
-    linear-gradient(180deg, #f8edd7 0%, #f1ddba 100%);
-  background-size: auto, 30px 30px, 30px 30px, auto;
 }
 
 :root[data-theme='ginger-cat'] .week-nav-wrap,
@@ -645,12 +629,12 @@ body {
   min-height: 100%;
   margin: 0;
   color: var(--text-primary);
+  /* The opaque topbar covers exactly its own height, including when it sticks. */
   background:
-    linear-gradient(180deg, var(--page-band) 0 168px, transparent 168px),
     linear-gradient(var(--app-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--app-grid) 1px, transparent 1px),
     var(--app-bg);
-  background-size: auto, 32px 32px, 32px 32px, auto;
+  background-size: var(--app-grid-size), var(--app-grid-size), auto;
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }

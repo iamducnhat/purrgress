@@ -3,12 +3,14 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LanguageProvider, LanguagePicker, useLanguage } from './Language'
 import { browserLanguage, type Language } from '@/lib/languages'
+import { REPOSITORY_URL } from '@/lib/public-links'
 import { examplePlan } from '@/lib/example-language'
 import CatSticker from '@/components/CatSticker'
 import { completion, sample, targetPeriod } from '@/brand/purrgress/sample.mjs'
 import { duration } from '@/brand/purrgress/motion.mjs'
 import Brand, { type Celebration } from './Brand'
 import {
+  ArrowUpRight,
   ChevronDown,
   ChevronRight,
   Download,
@@ -112,6 +114,7 @@ function Editor({ prompts }: PromptProps) {
   const [localNotice, setLocalNotice] = useState('')
   const [sharing, setSharing] = useState(false)
   const stage = route === 'cloud' && !cloud.current ? 'home' : route
+  const publicHome = ready && stage === 'home' && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
   const remote = stage === 'cloud' ? cloud.current : null
   const hasNewer =
     !!remote && !!cloud.info?.projects.some((p) => p.id === remote.id && p.revision > remote.revision)
@@ -850,6 +853,17 @@ function Editor({ prompts }: PromptProps) {
                 <span>{cloud.account ? tr('Tài khoản') : tr('Đăng nhập')}</span>
               </button>
             )}
+            {publicHome && (
+              <a
+                className="pg-repo"
+                href={REPOSITORY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={'GitHub · Purrgress · ' + tr('Mở ở thẻ mới ↗')}
+              >
+                GitHub <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
+            )}
             <LanguagePicker />
             <button
               type="button"
@@ -1205,7 +1219,7 @@ function Editor({ prompts }: PromptProps) {
             ) : (
               tr('Trình duyệt này lưu dự án của bạn. Bạn có thể tải tệp JSON để sao lưu.')
             )}
-            {process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && stage === 'home' && (
+            {publicHome && (
               <a
                 className="pt-link"
                 href={'./tour.html?lang=' + tr.language + '&theme=' + theme + '&mode=' + mode}
