@@ -95,4 +95,8 @@ An mời Linh nhận vai trò biên tập. Linh bấm chuông để nhận lời
 
 [Định dạng tệp](./docs/engineering/IMPORT.md) · [Đóng góp](./CONTRIBUTING.md) · [Kiểm thử](./docs/qa/RESULTS.md) · [Bảo mật](./SECURITY.md) · [Các phiên bản](./CHANGELOG.md)
 
-Nguyen Duc Nhat viết và phát triển Purrgress. [Giấy phép MIT](./LICENSE) · [Hình ảnh, phông chữ và thư viện](./THIRD_PARTY.md)
+## Giấy phép
+
+Mã nguồn Purrgress được công bố theo [MITNC-1.0](./LICENSE). Giấy phép cho phép sử dụng thương mại và loại trừ Anthropic cùng các bên nêu ở điều 2. [Bản v1.0.0](https://github.com/iamducnhat/purrgress/blob/v1.0.0/LICENSE) vẫn dùng giấy phép MIT.
+
+Nguyen Duc Nhat viết và phát triển Purrgress. [Hình ảnh, phông chữ và thư viện](./THIRD_PARTY.md)

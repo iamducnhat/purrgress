@@ -41,6 +41,8 @@ test('public package excludes private configuration, API calls, service client a
   assert.match(html, /<html lang="en"/)
   assert.match(html, /<noscript><p>Enable JavaScript to edit a board\./)
   assert.ok(read('NOTICE.txt').includes('lucide-react'))
+  assert.equal(read('LICENSE.txt'), readFileSync('LICENSE', 'utf8'))
+  assert.match(read('LICENSE.txt'), /SPDX-License-Identifier: LicenseRef-MITNC-1\.0/)
   assert.ok(read('LICENSE.txt').includes('Nguyen Duc Nhat'))
   assert.deepEqual(readFileSync('out/pdf.worker.min.mjs'), readFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs'))
   assert.deepEqual(readFileSync('app/icon.svg'), readFileSync('out/icon.svg'))
@@ -73,7 +75,8 @@ test('public HTML explains the app, storage and plan format without running Java
     const body = page.split('<body>')[1].split('</body>')[0]
     assert.match(body, /<main class="public-guide">/)
     assert.match(body, /<h1>Purrgress/)
-    assert.match(body, /open-source project tracker/)
+    assert.match(body, /free project tracker/)
+    assert.match(body, /href="\.\/LICENSE\.txt">Purrgress license \(MITNC-1\.0\)/)
     assert.match(body, /Sharing the app link does not share your board/)
     assert.match(body, /Import JSON/)
     assert.match(body, /schemaVersion "1\.0".*"1\.1"/)
@@ -91,6 +94,7 @@ test('public HTML explains the app, storage and plan format without running Java
 
 test('every direct planning link contains the matching public prompt, schema or example', () => {
   const index = read('llms.txt')
+  assert.ok(index.includes('[Purrgress license (MITNC-1.0)](https://iamducnhat.github.io/purrgress/LICENSE.txt)'))
   const links = [
     ...html.matchAll(/href="\.\/plan\.([a-zA-Z-]+)\.txt"/g),
   ].map((match) => match[1])

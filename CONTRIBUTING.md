@@ -2,6 +2,8 @@
 
 A useful bug report can start with one sentence. “I checked the last box on my phone and the next task stayed locked.” Include a few steps that reproduce it on a [sample plan](contracts/examples) and the browser you used. English and Vietnamese are both welcome.
 
+Before submitting a pull request, check that you can share your changes under [MITNC-1.0](./LICENSE). Keep any [third-party notices](./THIRD_PARTY.md) with the files they cover.
+
 ## Running the app
 
 Use Node.js 22.13 or newer. The workflows use Node 24.

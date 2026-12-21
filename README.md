@@ -5,7 +5,7 @@
 
 # Purrgress
 
-**A cozy, open-source project tracker.** Make a plan yourself or bring one from an AI chat.
+**A cozy project tracker that runs in your browser.** Make a plan yourself or bring one from an AI chat.
 
 [Open Purrgress](https://iamducnhat.github.io/purrgress/?lang=en) · [Product tour](https://iamducnhat.github.io/purrgress/tour.html?lang=en) · [Roadmap](https://iamducnhat.github.io/purrgress/tour.html?lang=en#roadmap) · [Host your own](./docs/HOSTING.md) · [Tiếng Việt](./README.vi.md)
 
@@ -95,4 +95,8 @@ Undo and a Today view across projects come first. We haven’t set release dates
 
 [Project file format](./docs/engineering/IMPORT.md) · [Contributing](./CONTRIBUTING.md) · [Checks](./docs/qa/RESULTS.md) · [Security](./SECURITY.md) · [Release notes](./CHANGELOG.md)
 
-Made by [Nguyen Duc Nhat](https://github.com/iamducnhat). [MIT license](./LICENSE) · [Artwork, fonts and dependencies](./THIRD_PARTY.md)
+## License
+
+Purrgress is source-available under [MITNC-1.0](./LICENSE). It permits commercial use and excludes Anthropic and the other parties defined in section 2. The [v1.0.0 release](https://github.com/iamducnhat/purrgress/blob/v1.0.0/LICENSE) remains under MIT.
+
+Made by [Nguyen Duc Nhat](https://github.com/iamducnhat). [Artwork, fonts and dependencies](./THIRD_PARTY.md)

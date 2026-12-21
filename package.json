@@ -49,7 +49,7 @@
     "typescript": "^5"
   },
   "description": "A local-first project tracker for plans made by hand or with your own AI.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/iamducnhat/purrgress.git"

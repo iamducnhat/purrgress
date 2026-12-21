@@ -22,12 +22,13 @@ const rules = [
   'Each subtask has an id, title, kind, steps and value. A check has one step. A slider has 2 to 10000 steps and can have a unit. Use integer values from 0 to steps. A group label is optional.',
 ]
 const publicBase = 'https://iamducnhat.github.io/purrgress/'
-export const summary = 'Purrgress is an open-source project tracker. Build a plan or import JSON from an AI chat. Track tasks, dependencies and milestones in your browser without an account.'
+export const summary = 'Purrgress is a free project tracker. Build a plan or import JSON from an AI chat. Track tasks, dependencies and milestones in your browser without an account.'
 const resources = [
   ['Product tour', 'tour.html'],
   ['Project Plan 1.0 schema', 'project-plan.v1.schema.json'],
   ['Project Plan 1.1 schema', 'project-plan.v1.1.schema.json'],
   ['Photo book with subtasks', 'tracking.json'],
+  ['Purrgress license (MITNC-1.0)', 'LICENSE.txt'],
 ]
 const prompts = LANGUAGES.map((lang) => [LANGUAGE_NAMES[lang], 'plan.' + lang + '.txt'])
 const link = ([label, file]) => '<a href="./' + file + '">' + escape(label) + '</a>'
