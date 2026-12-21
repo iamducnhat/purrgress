@@ -7,7 +7,7 @@
 
 **Lập kế hoạch với AI bạn quen dùng, rồi làm từng việc theo nhịp của mình.**
 
-[Mở Purrgress](https://iamducnhat.github.io/purrgress/?lang=vi) · [Dùng thử](https://iamducnhat.github.io/purrgress/tour.html?lang=vi) · [Lộ trình](https://iamducnhat.github.io/purrgress/tour.html?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [English](./README.md)
+[Mở Purrgress](https://iamducnhat.github.io/purrgress/?lang=vi) · [Dùng thử](https://iamducnhat.github.io/purrgress/tour.html?lang=vi) · [Lộ trình](https://iamducnhat.github.io/purrgress/tour.html?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [Mã nguồn mở](https://github.com/iamducnhat/purrgress/tree/main) · [English](./README.md)
 
 Bạn đã chọn được 18 tấm ảnh cho một cuốn sách. Linh còn chờ hai người đồng ý cho in. Trong lúc đó, [giúp Nam chọn giấy](https://iamducnhat.github.io/purrgress/tour.html?lang=vi) nhé. Khi cả hai gật đầu, nhóm có thể chốt 12 tấm đưa vào sách.
 
@@ -95,8 +95,4 @@ An mời Linh nhận vai trò biên tập. Linh bấm chuông để nhận lời
 
 [Định dạng tệp](./docs/engineering/IMPORT.md) · [Đóng góp](./CONTRIBUTING.md) · [Kiểm thử](./docs/qa/RESULTS.md) · [Bảo mật](./SECURITY.md) · [Các phiên bản](./CHANGELOG.md)
 
-## Giấy phép
-
-Mã nguồn Purrgress được công bố theo [MITNC-1.0](./LICENSE). Giấy phép cho phép sử dụng thương mại và loại trừ Anthropic cùng các bên nêu ở điều 2. [Bản v1.0.0](https://github.com/iamducnhat/purrgress/blob/v1.0.0/LICENSE) vẫn dùng giấy phép MIT.
-
-Nguyen Duc Nhat viết và phát triển Purrgress. [Hình ảnh, phông chữ và thư viện](./THIRD_PARTY.md)
+Nguyen Duc Nhat viết và phát triển Purrgress. [MITNC-1.0](./LICENSE) · [Hình ảnh, phông chữ và thư viện](./THIRD_PARTY.md)
