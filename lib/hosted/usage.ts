@@ -2,7 +2,8 @@ import type { ProjectPlan } from '../types.ts'
 import type { Origin } from '../draft.ts'
 import { createMeasure, referrerGroup, type Measure } from './events.ts'
 
-const key = 'purrgress:usage:v2'
+// Older choices did not describe follow-up edits. Ask again before counting.
+const key = 'purrgress:usage:v3'
 
 export function privacySignal() {
   const browser = navigator as Navigator & { globalPrivacyControl?: boolean }
@@ -18,6 +19,7 @@ export function allowed() {
 }
 export function setUsage(enabled: boolean) {
   try {
+    localStorage.removeItem('purrgress:usage:v2')
     if (enabled && !privacySignal()) localStorage.setItem(key, 'yes')
     else localStorage.removeItem(key)
     return allowed() === enabled
@@ -81,8 +83,28 @@ export function onReview(send: Measure, plan: ProjectPlan, origin: Origin) {
   if (origin === 'agent') send('plan_reviewed', 'mcp')
 }
 
-export function onBoardSave(send: Measure, before: ProjectPlan, after: ProjectPlan, changed?: string) {
+// The existing board revision and save times stay on this device. A second
+// edit on the same UTC date cannot add another cross-day update.
+type SavedEdit = { revision: number; updated: number; savedAt: number }
+export function followup(send: Measure, { revision, updated, savedAt }: SavedEdit) {
+  if (!Number.isSafeInteger(revision) || revision < 1) return
+  if (revision === 1) send('board_edited', 'first_edit')
+  if (!Number.isSafeInteger(updated) || !Number.isSafeInteger(savedAt) || updated <= 0) return
+  const gap = Math.floor(savedAt / 86400000) - Math.floor(updated / 86400000)
+  if (gap <= 0) return
+  const bucket = gap === 1 ? 'next_day' : gap < 7 ? 'days_2_6' : gap < 30 ? 'days_7_29' : 'days_30_plus'
+  send('board_resumed', bucket)
+}
+
+export function onBoardSave(
+  send: Measure,
+  before: ProjectPlan,
+  after: ProjectPlan,
+  changed?: string,
+  history?: SavedEdit,
+) {
   if (example(before) || example(after)) return
+  if (history && JSON.stringify(before) !== JSON.stringify(after)) followup(send, history)
   if (before.tasks.length < after.tasks.length) send('board_action', 'add')
   else if (before.tasks.length > after.tasks.length) send('board_action', 'remove')
   else if (changed) {
@@ -110,8 +132,11 @@ export function onBoardSave(send: Measure, before: ProjectPlan, after: ProjectPl
   onCompleted(send, before, after, changed)
 }
 
-export function onCreated(send: Measure, plan: ProjectPlan, origin: Origin) {
+export function onCreated(send: Measure, plan: ProjectPlan, origin: Origin, referrer?: string) {
   if (example(plan)) return
+  if (referrer !== undefined && ['brief', 'agent', 'import'].includes(origin)) {
+    send('project_source', referrerGroup(referrer))
+  }
   if (origin === 'brief') send('project_created', 'manual')
   if (origin === 'agent') send('project_created', 'mcp')
   if (origin === 'import') {

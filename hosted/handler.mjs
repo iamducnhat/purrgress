@@ -1,4 +1,4 @@
-import { accepts, featureLabels } from '../lib/hosted/events.ts'
+import { accepts, featureLabels, followupLabels } from '../lib/hosted/events.ts'
 import { handleMcp } from './mcp.mjs'
 
 const headers = {
@@ -44,7 +44,11 @@ async function aggregate(db, data) {
     !accepts(data.event, data.label)
   )
     return reply(400)
-  const table = Object.hasOwn(featureLabels, data.event) ? 'feature_totals' : 'daily_totals'
+  const table = Object.hasOwn(featureLabels, data.event)
+    ? 'feature_totals'
+    : Object.hasOwn(followupLabels, data.event)
+      ? 'followup_totals'
+      : 'daily_totals'
   const result = await db
     .prepare(
       'INSERT INTO ' +

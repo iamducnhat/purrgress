@@ -76,7 +76,14 @@ import Onboarding from './setup/Onboarding'
 import { fetchProposal } from './setup/Agent'
 import { fetchReview } from '@/lib/hosted/review'
 import { Privacy } from './HostedTools'
-import { measure, onBoardSave, onCreated, onReview, example as sampleBoard } from '@/lib/hosted/usage'
+import {
+  allowed,
+  measure,
+  onBoardSave,
+  onCreated,
+  onReview,
+  example as sampleBoard,
+} from '@/lib/hosted/usage'
 import ImportPlan from './setup/ImportPlan'
 import QuickImport, { type ImportSource } from './setup/QuickImport'
 
@@ -603,9 +610,10 @@ function Editor({ prompts }: PromptProps) {
     setSource(JSON.stringify(draft, null, 2))
     go('import')
   }
-  function store(entry: Entry): string | null {
+  function store(entry: Entry, onSaved?: (at: number) => void): string | null {
     try {
       const saved = saveEntry(localStorage, entry)
+      onSaved?.(saved.updated)
       setActive(saved)
       setEntries((items) => [saved, ...items.filter((i) => i.id !== entry.id)])
       setStorageWarning('')
@@ -631,7 +639,8 @@ function Editor({ prompts }: PromptProps) {
       navigation.replaceNext()
       forgetDraft()
       if (!online) {
-        if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') onCreated(measure, draft, origin)
+        if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && allowed())
+          onCreated(measure, draft, origin, document.referrer)
         remember(id)
         if (!cloud.account) setLocalNotice(id)
       }
@@ -682,8 +691,12 @@ function Editor({ prompts }: PromptProps) {
       return null
     }
     let error: string | null = null
+    let savedAt = 0
     if (stage === 'cloud') error = await cloud.update(result.plan, change)
-    else if (stage === 'board' && active) error = store({ ...active, plan: result.plan })
+    else if (stage === 'board' && active)
+      error = store({ ...active, plan: result.plan }, (at) => {
+        savedAt = at
+      })
     else if (stage === 'demo') setDemo(result.plan)
     else return tr('Không tìm thấy dự án đang mở.')
 
@@ -693,9 +706,14 @@ function Editor({ prompts }: PromptProps) {
         process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
         stage === 'board' &&
         active &&
-        !active.sample
+        !active.sample &&
+        allowed()
       ) {
-        onBoardSave(measure, active.plan, result.plan, change?.taskId)
+        onBoardSave(measure, active.plan, result.plan, change?.taskId, {
+          revision: active.revision,
+          updated: active.updated,
+          savedAt,
+        })
       }
       const kind = plan && completion(plan, result.plan, change?.taskId)
       setCue(kind ? { kind, board: boardKey } : null)

@@ -4,6 +4,7 @@ SELECT day, event, label, total
 FROM (
   SELECT * FROM daily_totals
   UNION ALL SELECT * FROM feature_totals
+  UNION ALL SELECT * FROM followup_totals
   UNION ALL SELECT * FROM service_totals
 )
 WHERE day >= date('now', '-6 days') AND day <= date('now')

@@ -10,9 +10,18 @@ export const featureLabels = {
   theme_saved: ['black-cat', 'tabby-cat', 'ginger-cat', 'white-pearl', 'calico-cat', 'russian-blue'],
 } as const
 
+const referrals = ['direct_or_other', 'portfolio', 'product_hunt', 'github', 'x', 'internal'] as const
+
+export const followupLabels = {
+  project_source: referrals,
+  board_edited: ['first_edit'],
+  board_resumed: ['next_day', 'days_2_6', 'days_7_29', 'days_30_plus'],
+} as const
+
 export const labels = {
+  ...followupLabels,
   ...featureLabels,
-  product_open: ['direct_or_other', 'portfolio', 'product_hunt', 'github', 'x', 'internal'],
+  product_open: referrals,
   docs_open: ['tour'],
   project_created: ['manual', 'json', 'mcp'],
   plan_imported: ['1.0', '1.1'],

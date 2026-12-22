@@ -178,6 +178,14 @@ test('D1 stores only one daily counter per allowed pair, rejecting unexpected fi
       assert.equal((await tally({ event, label })).status, 204)
     }
   await tally(data)
+  const signals = db.prepare('SELECT * FROM followup_totals').all()
+  assert.equal(signals.length, 11)
+  assert.deepEqual(Object.keys(signals[0]), ['day', 'event', 'label', 'total'])
+  assert.equal((await tally({ event: 'board_resumed', label: '20' })).status, 400)
+  assert.equal((await tally({ event: 'project_source', label: 'https://example.org' })).status, 400)
+  assert.throws(() =>
+    db.prepare("INSERT INTO followup_totals VALUES (date('now'),'board_edited','another-project',1)").run(),
+  )
   const row = db.prepare("SELECT * FROM daily_totals WHERE event='project_created' AND label='manual'").get()
   assert.deepEqual(Object.keys(row), ['day', 'event', 'label', 'total'])
   assert.equal(row.total, 2)
@@ -300,7 +308,7 @@ test('service health separates tool failures and ignores discovery, unknown tool
       ['validate_plan', 'rejected', 1],
     ],
   )
-  for (const table of ['daily_totals', 'feature_totals'])
+  for (const table of ['daily_totals', 'feature_totals', 'followup_totals'])
     assert.equal(db.prepare('SELECT count(*) AS n FROM ' + table).get().n, 0)
 })
 

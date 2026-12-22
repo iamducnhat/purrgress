@@ -12,7 +12,7 @@ export const hostedCopy = {
     privacy: 'Usage data',
     heading: 'Help improve Purrgress',
     counts:
-      'Allow daily counts of visits, referral sources, project creation, JSON imports, task progress, features used and read or save errors.',
+      'Count visits and projects by referral source, JSON imports, first edits, task progress, feature use and read or save errors. If you edit on another day, share a rough range of days since the last save.',
     explain:
       'Your project text, files and links stay out of these counts. No visitor IDs. You can change this choice at any time.',
     leaveOff: 'Leave off',
@@ -35,7 +35,7 @@ export const hostedCopy = {
     privacy: 'Dữ liệu sử dụng',
     heading: 'Giúp Purrgress tốt hơn',
     counts:
-      'Cho phép đếm theo ngày lượt truy cập, nguồn giới thiệu, dự án đã tạo, lần nhập JSON, thao tác cập nhật tiến độ, tính năng đã dùng và lỗi đọc hoặc lưu.',
+      'Đếm lượt truy cập và tạo dự án theo nguồn, lần nhập JSON, lần sửa đầu tiên, tiến độ, tính năng đã dùng và lỗi đọc hoặc lưu. Khi bạn sửa bảng vào ngày khác, chỉ gửi khoảng cách giữa hai lần lưu theo nhóm ngày.',
     explain:
       'Các số đếm này không kèm mã nhận dạng người dùng, nội dung dự án, tệp hay đường dẫn. Bạn có thể đổi lựa chọn bất cứ lúc nào.',
     leaveOff: 'Giữ tắt',
@@ -58,7 +58,7 @@ export const hostedCopy = {
     privacy: 'Données d’usage',
     heading: 'Aider à améliorer Purrgress',
     counts:
-      'Autorisez le décompte quotidien des visites, de leur origine, des projets créés, des imports JSON, des progrès, des fonctions utilisées et des erreurs de lecture ou de sauvegarde.',
+      'Compter les visites et projets par source, les imports JSON, les premières modifications, la progression des tâches, les fonctions utilisées et les erreurs de lecture ou d’enregistrement. Si vous revenez modifier un tableau, seul un intervalle en jours est transmis.',
     explain:
       'Ces chiffres excluent les identifiants, le contenu des projets, les fichiers et les liens. Vous pouvez changer d’avis à tout moment.',
     leaveOff: 'Laisser désactivé',
@@ -81,7 +81,7 @@ export const hostedCopy = {
     privacy: 'Datos de uso',
     heading: 'Ayuda a mejorar Purrgress',
     counts:
-      'Permite contar cada día las visitas, su origen, los proyectos creados, las importaciones de JSON, el avance en tareas, las funciones usadas y los errores al leer o guardar.',
+      'Contar visitas y proyectos por origen, importaciones JSON, primeras ediciones, progreso, funciones usadas y errores de lectura o guardado. Si vuelves a editar otro día, solo se envía un rango de días entre guardados.',
     explain:
       'Los recuentos excluyen identificadores, texto de los proyectos, archivos y enlaces. Puedes cambiar de opinión en cualquier momento.',
     leaveOff: 'Dejar desactivado',
@@ -104,7 +104,7 @@ export const hostedCopy = {
     privacy: 'Dados de uso',
     heading: 'Ajude a melhorar o Purrgress',
     counts:
-      'Permita contar por dia as visitas, sua origem, os projetos criados, as importações de JSON, o progresso nas tarefas, os recursos usados e os erros de leitura ou gravação.',
+      'Conte visitas e projetos por origem, importações JSON, primeiras edições, progresso, recursos usados e erros de leitura ou gravação. Se editar o quadro em outro dia, enviamos apenas uma faixa de dias entre as duas gravações.',
     explain:
       'As contagens excluem identificadores, textos de projetos, arquivos e links. Você pode mudar de ideia a qualquer momento.',
     leaveOff: 'Manter desativado',
@@ -127,7 +127,7 @@ export const hostedCopy = {
     privacy: '利用状況',
     heading: 'Purrgress の改善に協力する',
     counts:
-      '訪問数とアクセス元、作成したプロジェクト、JSON の読み込み、タスクの進捗操作、使った機能、読み込みと保存のエラーを日ごとに集計します。',
+      '訪問と作成したプロジェクトの流入元、JSON の読み込み、初回編集、タスクの進捗、使った機能、読み込み・保存エラーを集計します。別の日に編集した場合は、前回の保存から何日たったかを範囲で送ります。',
     explain:
       'ユーザーID、プロジェクトの内容、ファイル、リンクは集計に含まれません。設定はいつでも変更できます。',
     leaveOff: 'オフのままにする',
@@ -150,7 +150,7 @@ export const hostedCopy = {
     privacy: '사용 데이터',
     heading: 'Purrgress 개선에 참여하기',
     counts:
-      '방문 횟수와 유입 경로, 생성한 프로젝트, JSON 가져오기, 작업 진행 상황 변경, 사용한 기능, 읽기 및 저장 오류를 일별로 집계하도록 허용합니다.',
+      '방문과 프로젝트 생성 경로, JSON 가져오기, 첫 수정, 작업 진행 상황, 사용한 기능과 읽기 또는 저장 오류를 집계합니다. 다른 날에 다시 수정하면 이전 저장 이후 며칠이 지났는지 범위로만 보냅니다.',
     explain:
       '사용자 ID, 프로젝트 내용, 파일, 링크는 집계에 포함하지 않습니다. 언제든지 설정을 바꿀 수 있습니다.',
     leaveOff: '계속 끄기',
@@ -172,7 +172,7 @@ export const hostedCopy = {
     privacy: '使用数据',
     heading: '帮助改进 Purrgress',
     counts:
-      '允许按天统计访问次数和来源、创建的项目、导入 JSON 的次数、任务进度操作、使用的功能以及读取或保存时的错误。',
+      '按来源统计访问和新建项目的次数，以及 JSON 导入、首次编辑、任务进度、功能使用和读写错误。若在另一天编辑看板，只发送距上次保存的大致天数范围。',
     explain: '统计不含用户标识、项目内容、文件或链接。你可以随时更改选择。',
     leaveOff: '保持关闭',
     allow: '允许统计',
