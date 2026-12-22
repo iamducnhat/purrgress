@@ -1,6 +1,17 @@
 // Every accepted property can only describe a public feature. Keep the
 // browser and Worker on this single list. Never ship identifiers or text.
+export const featureLabels = {
+  plan_reviewed: ['manual', 'json', 'mcp'],
+  tool_used: ['prompt_copy', 'mcp_copy', 'repair_copy', 'github'],
+  planning_started: ['manual', 'json'],
+  board_action: ['add', 'edit', 'remove', 'progress', 'export', 'complete', 'dependency'],
+  view_changed: ['list', 'io', 'map', 'workload', 'milestone', 'task'],
+  problem: ['read', 'save', 'draft'],
+  theme_saved: ['black-cat', 'tabby-cat', 'ginger-cat', 'white-pearl', 'calico-cat', 'russian-blue'],
+} as const
+
 export const labels = {
+  ...featureLabels,
   product_open: ['direct_or_other', 'portfolio', 'product_hunt', 'github', 'x', 'internal'],
   docs_open: ['tour'],
   project_created: ['manual', 'json', 'mcp'],

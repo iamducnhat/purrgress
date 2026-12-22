@@ -2,7 +2,7 @@ import type { ProjectPlan } from '../types.ts'
 import type { Origin } from '../draft.ts'
 import { createMeasure, referrerGroup, type Measure } from './events.ts'
 
-const key = 'purrgress:usage:v1'
+const key = 'purrgress:usage:v2'
 
 export function privacySignal() {
   const browser = navigator as Navigator & { globalPrivacyControl?: boolean }
@@ -45,9 +45,7 @@ export function publicView(send: Measure) {
   return (page: 'home' | 'tour') => {
     if (counted) return
     counted =
-      page === 'home'
-        ? send('product_open', referrerGroup(document.referrer))
-        : send('docs_open', 'tour')
+      page === 'home' ? send('product_open', referrerGroup(document.referrer)) : send('docs_open', 'tour')
   }
 }
 
@@ -72,8 +70,44 @@ const sampleKeys = [
   ['find', 'brief', 'name', 'import', 'block', 'mark', 'film', 'themes', 'phone', 'invite', 'smile'],
   ['undo', 'today', 'templates', 'repeat', 'calendar', 'comments'],
 ]
-function example(plan: ProjectPlan) {
+export function example(plan: ProjectPlan) {
   return sampleKeys.some((ids) => ids.every((id) => plan.tasks.some((task) => task.id === id)))
+}
+
+export function onReview(send: Measure, plan: ProjectPlan, origin: Origin) {
+  if (example(plan)) return
+  if (origin === 'brief') send('plan_reviewed', 'manual')
+  if (origin === 'import') send('plan_reviewed', 'json')
+  if (origin === 'agent') send('plan_reviewed', 'mcp')
+}
+
+export function onBoardSave(send: Measure, before: ProjectPlan, after: ProjectPlan, changed?: string) {
+  if (example(before) || example(after)) return
+  if (before.tasks.length < after.tasks.length) send('board_action', 'add')
+  else if (before.tasks.length > after.tasks.length) send('board_action', 'remove')
+  else if (changed) {
+    const previous = before.tasks.find((task) => task.id === changed)
+    const current = after.tasks.find((task) => task.id === changed)
+    if (!previous || !current || JSON.stringify(previous) === JSON.stringify(current)) return
+    send('board_action', 'progress')
+  } else if (JSON.stringify(before.tasks) !== JSON.stringify(after.tasks)) send('board_action', 'edit')
+  if (
+    !changed &&
+    after.tasks.some((task) =>
+      task.dependsOn.some(
+        (parent) => !before.tasks.find((prev) => prev.id === task.id)?.dependsOn.includes(parent),
+      ),
+    )
+  )
+    send('board_action', 'dependency')
+  if (
+    changed &&
+    before.tasks.some((task) => task.id === changed && task.status !== 'done') &&
+    after.tasks.some((task) => task.id === changed) &&
+    after.tasks.every((task) => task.status === 'done')
+  )
+    send('board_action', 'complete')
+  onCompleted(send, before, after, changed)
 }
 
 export function onCreated(send: Measure, plan: ProjectPlan, origin: Origin) {

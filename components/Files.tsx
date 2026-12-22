@@ -2,6 +2,7 @@
 
 import { useLanguage } from '@/components/Language'
 import { Copy, Download } from 'lucide-react'
+import { measure } from '@/lib/hosted/usage'
 import { useState } from 'react'
 import type { PlanIssue } from '@/lib/types'
 
@@ -39,6 +40,8 @@ export function CopyPrompt({
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(text)
+              if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1')
+                measure('tool_used', filename === 'purrgress-fix.txt' ? 'repair_copy' : 'prompt_copy')
               setNotice('Đã sao chép. Dán nội dung vào cuộc trò chuyện với AI của bạn.')
             } catch {
               setNotice(

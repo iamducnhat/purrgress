@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createWorker } from '../handler.mjs'
 import { openDraft, sealDraft, reviewId } from '../../lib/hosted/review.ts'
 import { accepts, createMeasure, labels, referrerGroup } from '../../lib/hosted/events.ts'
-import { onCompleted, onCreated } from '../../lib/hosted/usage.ts'
+import { onCompleted, onCreated, onBoardSave, onReview, publicView } from '../../lib/hosted/usage.ts'
 import { hostedCopy } from '../../lib/hosted/copy.ts'
 import { LANGUAGES } from '../../lib/languages.ts'
 import { examplePlan } from '../../lib/example-language.ts'
@@ -32,7 +32,11 @@ function setup() {
       prepare(sql) {
         const statement = db.prepare(sql)
         return {
-          bind: (...args) => ({ run: async () => ({ success: statement.run(...args).changes === 1 }) }),
+          bind: (...args) => ({
+            run: async () => ({
+              success: statement.run(...args).changes === 1,
+            }),
+          }),
         }
       },
     },
@@ -45,6 +49,7 @@ function setup() {
       },
     },
   }
+  const pending = []
   const worker = createWorker(materials)
   const request = (path, data, extra = {}, method = 'POST') =>
     worker.fetch(
@@ -59,16 +64,33 @@ function setup() {
         },
       }),
       bindings,
+      { waitUntil: (p) => pending.push(p) },
     )
   const call = async (method, params) => {
-    const res = await request('/mcp', { jsonrpc: '2.0', id: 1, method, params })
+    const res = await request('/mcp', {
+      jsonrpc: '2.0',
+      id: 1,
+      method,
+      params,
+    })
     assert.equal(res.status, 200)
     assert.match(res.headers.get('Cache-Control'), /no-store/)
     return res.json()
   }
   const tool = (name, plan) =>
-    call('tools/call', { name, arguments: plan ? { planJSON: JSON.stringify(plan) } : {} })
-  return { db, drafts, bindings, request, call, tool }
+    call('tools/call', {
+      name,
+      arguments: plan ? { planJSON: JSON.stringify(plan) } : {},
+    })
+  return {
+    db,
+    drafts,
+    bindings,
+    request,
+    call,
+    tool,
+    flush: () => Promise.all(pending),
+  }
 }
 
 test('MCP accepts both schemas, rejects bad dependencies and never creates a live board', async () => {
@@ -156,14 +178,10 @@ test('D1 stores only one daily counter per allowed pair, rejecting unexpected fi
       assert.equal((await tally({ event, label })).status, 204)
     }
   await tally(data)
-  const row = db
-    .prepare("SELECT * FROM daily_totals WHERE event='project_created' AND label='manual'")
-    .get()
+  const row = db.prepare("SELECT * FROM daily_totals WHERE event='project_created' AND label='manual'").get()
   assert.deepEqual(Object.keys(row), ['day', 'event', 'label', 'total'])
   assert.equal(row.total, 2)
-  assert.throws(() =>
-    db.prepare("INSERT INTO daily_totals VALUES (date('now'),'note','private',1)").run(),
-  )
+  assert.throws(() => db.prepare("INSERT INTO daily_totals VALUES (date('now'),'note','private',1)").run())
   bindings.METRICS = undefined
   assert.equal((await tally(data)).status, 503)
 })
@@ -251,6 +269,76 @@ test('samples, previews, repeated saves, deletions and partial edits are not tas
     ['task_completed', 'slider'],
     ['task_completed', 'check'],
     ['task_completed', 'mixed'],
+  ])
+})
+
+test('service health separates tool failures and ignores discovery, unknown tools and board actions', async () => {
+  const { db, tool, call, request, bindings, flush } = setup()
+  await call('tools/list', {})
+  await tool('unknown')
+  await tool('get_plan_schema')
+  await tool('validate_plan', sample('solo'))
+  await tool('validate_plan', { project: 'never in metrics' })
+  bindings.PURRGRESS_DRAFTS.put = async () => {
+    throw Error('Unavailable')
+  }
+  assert.equal((await tool('propose_project', sample('solo'))).result.isError, true)
+  bindings.PURRGRESS_DRAFTS.get = async () => {
+    throw Error('Unavailable')
+  }
+  assert.equal((await request('/api/review', { id: 'y'.repeat(43) })).status, 503)
+  assert.equal((await request('/api/events', { event: 'review', label: 'ok' })).status, 400)
+  await flush()
+  const recorded = db.prepare('SELECT event,label,total FROM service_totals ORDER BY event,label').all()
+  assert.deepEqual(
+    recorded.map((r) => [r.event, r.label, r.total]),
+    [
+      ['get_plan_schema', 'ok', 1],
+      ['propose_project', 'unavailable', 1],
+      ['review', 'unavailable', 1],
+      ['validate_plan', 'ok', 1],
+      ['validate_plan', 'rejected', 1],
+    ],
+  )
+  for (const table of ['daily_totals', 'feature_totals'])
+    assert.equal(db.prepare('SELECT count(*) AS n FROM ' + table).get().n, 0)
+})
+
+test('opt-in actions count actual changes once, skip tours, examples and identical saves', () => {
+  const sent = []
+  const send = (...p) => {
+    sent.push(p)
+    return true
+  }
+  const page = publicView(send)
+  page('tour')
+  page('tour')
+  const example = sample('solo')
+  onReview(send, example, 'agent')
+  onBoardSave(send, example, { ...example, tasks: [] })
+  const base = structuredClone(example)
+  base.tasks[0].id = 'private-task-1'
+  base.tasks[1].id = 'private-task-2'
+  base.tasks[0].status = 'done'
+  base.tasks[1].status = 'in_progress'
+  base.tasks[1].dependsOn = []
+  onReview(send, base, 'agent')
+  onBoardSave(send, base, base, base.tasks[1].id)
+  const next = structuredClone(base)
+  next.tasks[1].dependsOn.push(next.tasks[0].id)
+  onBoardSave(send, base, next)
+  const done = structuredClone(next)
+  done.tasks[1].status = 'done'
+  onBoardSave(send, next, done, next.tasks[1].id)
+  onBoardSave(send, done, done, done.tasks[1].id)
+  assert.deepEqual(sent, [
+    ['docs_open', 'tour'],
+    ['plan_reviewed', 'mcp'],
+    ['board_action', 'edit'],
+    ['board_action', 'dependency'],
+    ['board_action', 'progress'],
+    ['board_action', 'complete'],
+    ['task_completed', 'simple'],
   ])
 })
 

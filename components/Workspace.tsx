@@ -76,7 +76,7 @@ import Onboarding from './setup/Onboarding'
 import { fetchProposal } from './setup/Agent'
 import { fetchReview } from '@/lib/hosted/review'
 import { Privacy } from './HostedTools'
-import { measure, onCompleted, onCreated } from '@/lib/hosted/usage'
+import { measure, onBoardSave, onCreated, onReview, example as sampleBoard } from '@/lib/hosted/usage'
 import ImportPlan from './setup/ImportPlan'
 import QuickImport, { type ImportSource } from './setup/QuickImport'
 
@@ -201,7 +201,8 @@ function Editor({ prompts }: PromptProps) {
         setStorageWarning(STORAGE_ERROR)
       }
       const ticket =
-        process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && process.env.NEXT_PUBLIC_PURRGRESS_HOSTED !== '1'
+        process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' &&
+        process.env.NEXT_PUBLIC_PURRGRESS_HOSTED !== '1'
           ? undefined
           : /^#review=([\w-]{43})$/.exec(window.location.hash)?.[1]
       if (!ticket) {
@@ -304,20 +305,27 @@ function Editor({ prompts }: PromptProps) {
         setStage('brief')
       }
       if (screen === 'import' && !restored) setStage('import')
-      if ((process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' || process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') && ticket) {
+      if (
+        (process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' ||
+          process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') &&
+        ticket
+      ) {
         // Remove the private review key before starting any asynchronous work.
         window.history.replaceState({}, '', window.location.pathname + window.location.search)
         try {
-          const plan = process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
-            ? await fetchReview(ticket, controller.signal)
-            : await fetchProposal(ticket, controller.signal)
+          const plan =
+            process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
+              ? await fetchReview(ticket, controller.signal)
+              : await fetchProposal(ticket, controller.signal)
           if (!alive) return
           setActive(null)
           setDraft(plan)
           setOrigin('agent')
+          if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') onReview(measure, plan, 'agent')
           setStage('review')
         } catch {
           if (!alive) return
+          if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('problem', 'draft')
           setWarning(
             'Không mở được bản nháp từ agent. Đường dẫn có thể đã hết hạn. Bạn vẫn có thể nhập tệp JSON.',
           )
@@ -353,7 +361,12 @@ function Editor({ prompts }: PromptProps) {
     }
   }, [reopen, cloud.hydrated])
   useEffect(() => {
-    if (!ready || (process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && process.env.NEXT_PUBLIC_PURRGRESS_HOSTED !== '1')) return
+    if (
+      !ready ||
+      (process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' &&
+        process.env.NEXT_PUBLIC_PURRGRESS_HOSTED !== '1')
+    )
+      return
     function receive() {
       const code = /^#review=([\w-]{43})$/.exec(window.location.hash)?.[1]
       if (!code) return
@@ -551,6 +564,7 @@ function Editor({ prompts }: PromptProps) {
     advice: string[] = [],
     evidence: Coverage[] = [],
   ) {
+    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') onReview(measure, plan, from)
     setCoverage(evidence)
     setNotes(advice)
     setDraft(plan)
@@ -598,6 +612,8 @@ function Editor({ prompts }: PromptProps) {
       setWarning('')
       return null
     } catch (error) {
+      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !entry.sample && !sampleBoard(entry.plan))
+        measure('problem', 'save')
       const message = describeError(error)
       setWarning(message)
       return message
@@ -673,8 +689,13 @@ function Editor({ prompts }: PromptProps) {
 
     // An unsaved edit, a deletion and a preview must never claim a win.
     if (!error) {
-      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && stage === 'board' && active && !active.sample) {
-        onCompleted(measure, active.plan, result.plan, change?.taskId)
+      if (
+        process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+        stage === 'board' &&
+        active &&
+        !active.sample
+      ) {
+        onBoardSave(measure, active.plan, result.plan, change?.taskId)
       }
       const kind = plan && completion(plan, result.plan, change?.taskId)
       setCue(kind ? { kind, board: boardKey } : null)
@@ -707,6 +728,8 @@ function Editor({ prompts }: PromptProps) {
     }
     discard()
     setRestart(null)
+    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1')
+      measure('planning_started', kind === 'import' ? 'json' : 'manual')
     setIncomingFile(file?.filename)
     if (kind === 'import' && file) setSource(file.text)
     if (kind === 'brief') setBrief({ ...newBrief(tr.language), name })
@@ -838,7 +861,16 @@ function Editor({ prompts }: PromptProps) {
                 className="pt-quiet export-action"
                 aria-label={tr('Tải JSON')}
                 title={tr('Tải JSON')}
-                onClick={() => download(plan, 'project-plan.json')}
+                onClick={() => {
+                  download(plan, 'project-plan.json')
+                  if (
+                    process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+                    stage === 'board' &&
+                    !isSample &&
+                    !sampleBoard(plan)
+                  )
+                    measure('board_action', 'export')
+                }}
               >
                 <Download size={16} />
                 <span>{tr('Tải JSON')}</span>
@@ -871,6 +903,9 @@ function Editor({ prompts }: PromptProps) {
             {publicHome && (
               <a
                 className="pg-repo"
+                onClick={() => {
+                  if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('tool_used', 'github')
+                }}
                 href={REPOSITORY_URL}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -895,24 +930,26 @@ function Editor({ prompts }: PromptProps) {
             </button>
           </div>
         </header>
-        {(process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' || process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') && incoming && (
-          <div className="control-panel draft-row" role="status">
-            <strong>{tr('Agent vừa gửi một bản nháp.')}</strong>
-            <div className="tool-line">
-              <a
-                className="action"
-                rel="noreferrer noopener"
-                target="_blank"
-                href={'/#review=' + incoming}
-              >
-                {tr('Mở ở thẻ mới ↗')}
-              </a>
-              <button className="text-action" type="button" onClick={() => setIncoming('')}>
-                {tr('Bỏ qua')}
-              </button>
+        {(process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' ||
+          process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') &&
+          incoming && (
+            <div className="control-panel draft-row" role="status">
+              <strong>{tr('Agent vừa gửi một bản nháp.')}</strong>
+              <div className="tool-line">
+                <a
+                  className="action"
+                  rel="noreferrer noopener"
+                  target="_blank"
+                  href={'/#review=' + incoming}
+                >
+                  {tr('Mở ở thẻ mới ↗')}
+                </a>
+                <button className="text-action" type="button" onClick={() => setIncoming('')}>
+                  {tr('Bỏ qua')}
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
         {changed && (
           <div className="pt-version" role="status">
             <RefreshCw size={17} />
@@ -1190,6 +1227,12 @@ function Editor({ prompts }: PromptProps) {
             onSave={() => {
               try {
                 saveThemeChoice(localStorage, preview)
+                if (
+                  process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+                  stage !== 'demo' &&
+                  preview.theme !== theme
+                )
+                  measure('theme_saved', preview.theme)
                 setTheme(preview.theme)
                 if (dualCoat(preview.theme)) setMode(preview.mode)
                 setDemoTheme(null)
@@ -1242,9 +1285,9 @@ function Editor({ prompts }: PromptProps) {
                 {tr('Khám phá tính năng')}
               </a>
             )}
-            {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && ready && (stage === 'home' || stage === 'board') && (
-              <Privacy page={stage} />
-            )}
+            {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+              ready &&
+              (stage === 'home' || stage === 'board') && <Privacy page={stage} />}
           </footer>
         )}
       </main>

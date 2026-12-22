@@ -31,6 +31,7 @@ import type { Brief } from '@/lib/intake'
 import { repairText, briefChanges } from '@/lib/external'
 import { ConnectAgent } from './Agent'
 import { HostedAgent } from '../HostedTools'
+import { measure } from '@/lib/hosted/usage'
 import { readPlanFile } from './QuickImport'
 import { CopyPrompt, download } from '../Files'
 import { periodLabel } from '../board/board-logic'
@@ -196,8 +197,10 @@ export default function ImportPlan({
       const file = await readPlanFile(files)
       if (request === seq.current) replace(file.text, file.filename)
     } catch (e) {
-      if (request === seq.current)
+      if (request === seq.current) {
+        if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('problem', 'read')
         setFailed(e instanceof Error ? e.message : 'Thử lại với tệp JSON khác.')
+      }
     } finally {
       if (request === seq.current) setPending(false)
     }

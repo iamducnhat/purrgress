@@ -36,7 +36,7 @@ const mdLink = ([label, file]) => '- [' + label + '](' + PUBLIC_SITE + file + ')
 const list = (items) => '<ul>' + items.map((item) => '<li>' + escape(item) + '</li>').join('') + '</ul>'
 
 const remote = 'Connect a Streamable HTTP client to ' + MCP_ENDPOINT + ' to get the plan schema, validate a proposal or request a private review link. The service receives the proposed plan. Encrypted drafts expire after two hours. Anyone with the link can open it. The agent cannot read saved boards.'
-const privacy = 'Optional usage counts start off. Change them in Usage data. Counts exclude board text, files and personal identifiers. Registration and sign-in are planned for a later release.'
+const privacy = 'Optional usage counts are off by default. Change them in Usage data. Counts exclude board text, files and personal identifiers. Registration and sign-in are planned for a later release.'
 export function guideText(example, hosted = false) {
   return [
     '# Purrgress',

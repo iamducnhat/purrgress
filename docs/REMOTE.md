@@ -22,7 +22,7 @@ If a review link does not work immediately, open the original link again after a
 
 **Usage data** starts off. If you turn it on, the hosted browser app can send a pair of fixed labels for an action. Turn it off at any time. Global Privacy Control and Do Not Track disable these optional counts. There are no tracking cookies, persistent visitor IDs or third-party analytics scripts. The edge provider still handles normal web traffic, network metadata and rate limits.
 
-Daily totals use UTC. They cover home opens by a broad source group, tour opens, saved projects by method, saved JSON imports by format and completed tasks by tracking method. Imported plans also count as created projects. Counting a task again after reopening it is intentional. Previews, sample completions, failed saves and reloads of a saved board do not add completions. Counts can be incomplete and cannot measure unique people, conversion or retention.
+Daily totals use UTC. They cover home opens by a broad source group, tour opens, planning and review actions, copy and export requests, saved projects by method, saved JSON imports by format, tracking methods, changes to board views and themes, and failures to read or save. The service separately counts outcomes of MCP tool calls and draft retrievals to monitor availability. Those operational counters contain only the day, tool, outcome and count. Imported plans also count as created projects. Counting a task again after reopening it is intentional. Previews, sample completions, failed saves and reloads of a saved board do not add completions. Counts can be incomplete and cannot measure unique people, conversion or retention.
 
 ## Run the hosted edition locally
 

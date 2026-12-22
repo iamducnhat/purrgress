@@ -28,15 +28,14 @@ try {
     ['get_plan_schema', 'validate_plan', 'propose_project'],
   )
   console.log('Connected ·', client.getServerVersion()?.name, '·', tools.map((t) => t.name).join(', '))
-  const data = await call('get_plan_schema')
-  assert.ok(
-    data.schema && data.tracking.schema && data.instructions.length && data.tracking.rules.length,
-  )
-  assert.equal((await call('validate_plan', solo)).valid, true)
-  assert.equal((await call('validate_plan', tracking)).valid, true)
-  assert.equal((await call('validate_plan', { schemaVersion: 'unknown' }, true)).valid, false)
-  console.log('Both project versions validated, malformed plan rejected')
+  // Discovery only on the live service. Keep synthetic calls out of operations reports.
   if (local) {
+    const data = await call('get_plan_schema')
+    assert.ok(data.schema && data.tracking.schema && data.instructions.length && data.tracking.rules.length)
+    assert.equal((await call('validate_plan', solo)).valid, true)
+    assert.equal((await call('validate_plan', tracking)).valid, true)
+    assert.equal((await call('validate_plan', { schemaVersion: 'unknown' }, true)).valid, false)
+    console.log('Both project versions validated, malformed plan rejected')
     const result = await call('propose_project', tracking)
     assert.equal(result.status, 'pending_review')
     assert.equal(result.saved, false)

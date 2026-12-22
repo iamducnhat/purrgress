@@ -1,4 +1,4 @@
-import { accepts } from '../lib/hosted/events.ts'
+import { accepts, featureLabels } from '../lib/hosted/events.ts'
 import { handleMcp } from './mcp.mjs'
 
 const headers = {
@@ -44,9 +44,12 @@ async function aggregate(db, data) {
     !accepts(data.event, data.label)
   )
     return reply(400)
+  const table = Object.hasOwn(featureLabels, data.event) ? 'feature_totals' : 'daily_totals'
   const result = await db
     .prepare(
-      "INSERT INTO daily_totals(day, event, label) VALUES(date('now'), ?, ?) " +
+      'INSERT INTO ' +
+        table +
+        "(day, event, label) VALUES(date('now'), ?, ?) " +
         'ON CONFLICT(day, event, label) DO UPDATE SET total = total + 1',
     )
     .bind(data.event, data.label)
@@ -56,9 +59,12 @@ async function aggregate(db, data) {
 
 export function createWorker(materials) {
   return {
-    async fetch(request, env) {
+    async fetch(request, env, context) {
       const url = new URL(request.url)
       const path = url.pathname
+      if (path === '/favicon.ico' && (request.method === 'GET' || request.method === 'HEAD')) {
+        return Response.redirect(new URL('/icon.svg', url), 308)
+      }
       const mcp = path === '/mcp' || path === '/mcp/'
       const events = path === '/api/events'
       const review = path === '/api/review'
@@ -69,17 +75,30 @@ export function createWorker(materials) {
       if (url.search) return reply(400)
       const origin = request.headers.get('Origin')
       if (origin !== url.origin && (!mcp || origin !== null)) return reply(403)
-      if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || ''))
-        return reply(415)
+      if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || '')) return reply(415)
       if (events && (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1'))
         return reply(204)
+      // These service counters never receive a request body or any identifiers.
+      const outcome = (tool, status) => {
+        if (!context?.waitUntil || !env.METRICS) return
+        context.waitUntil(
+          Promise.resolve()
+            .then(() =>
+              env.METRICS.prepare(
+                "INSERT INTO service_totals(day,event,label) VALUES(date('now'),?,?) ON CONFLICT(day,event,label) DO UPDATE SET total=total+1",
+              )
+                .bind(tool, status)
+                .run(),
+            )
+            .catch(() => {}),
+        )
+      }
       try {
         // Only the native edge limiter gets this transient key. It is never
         // sent to the metrics database, draft store or application logs.
         const client = request.headers.get('CF-Connecting-IP') || 'local'
         const bucket = (mcp ? 'mcp:' : events ? 'count:' : 'review:') + client
-        if (!(await env.REQUESTS.limit({ key: bucket })).success)
-          return reply(429, { 'Retry-After': '60' })
+        if (!(await env.REQUESTS.limit({ key: bucket })).success) return reply(429, { 'Retry-After': '60' })
         const data = await body(request, mcp ? 3 * 1024 * 1024 : 128)
         if (events) return await aggregate(env.METRICS, data)
         if (review) {
@@ -89,7 +108,14 @@ export function createWorker(materials) {
             !/^[A-Za-z0-9_-]{43}$/.test(data.id)
           )
             return reply(400)
-          const envelope = await env.PURRGRESS_DRAFTS.get(data.id, 'arrayBuffer')
+          let envelope
+          try {
+            envelope = await env.PURRGRESS_DRAFTS.get(data.id, 'arrayBuffer')
+          } catch {
+            outcome('review', 'unavailable')
+            return reply(503)
+          }
+          outcome('review', envelope ? 'ok' : 'unavailable')
           if (!envelope) return reply(404)
           return new Response(envelope, {
             headers: { ...headers, 'Content-Type': 'application/octet-stream' },
@@ -100,9 +126,13 @@ export function createWorker(materials) {
           ...materials,
           origin: url.origin,
           drafts: env.PURRGRESS_DRAFTS,
+          outcome,
           allowDraft: async () => (await env.PROPOSALS.limit({ key: client })).success,
         })
-        const safe = new Response(res.body, { status: res.status, headers: res.headers })
+        const safe = new Response(res.body, {
+          status: res.status,
+          headers: res.headers,
+        })
         for (const [key, value] of Object.entries(headers)) safe.headers.set(key, value)
         return safe
       } catch (error) {

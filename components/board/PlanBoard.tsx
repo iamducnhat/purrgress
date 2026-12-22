@@ -2,6 +2,7 @@
 
 import { useLanguage } from '@/components/Language'
 import type { Message } from '@/lib/i18n'
+import { example as sampleBoard, measure } from '@/lib/hosted/usage'
 import { UNCONFIRMED, type Role, type Change } from '@/lib/cloud/client'
 import { STORAGE_ERROR } from '@/lib/library'
 import { useImperativeHandle, useMemo, useState, type Ref } from 'react'
@@ -128,6 +129,19 @@ export default function PlanBoard({
   const [mode, setMode] = useState<'list' | 'io' | 'map'>(
     initialView === 'io' || initialView === 'map' ? initialView : 'list',
   )
+  function logView(view: 'list' | 'io' | 'map' | 'workload' | 'milestone' | 'task') {
+    if (
+      process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+      !isSample &&
+      !reviewing &&
+      !sampleBoard(plan)
+    )
+      measure('view_changed', view)
+  }
+  function chooseMode(next: typeof mode) {
+    if (mode !== next) logView(next)
+    setMode(next)
+  }
   const [showLoad, setShowLoad] = useState(initialView === 'workload')
   const [unlockedId, setUnlockedId] = useState('')
   const [allMilestones, setAllMilestones] = useState(false)
@@ -371,6 +385,7 @@ export default function PlanBoard({
   function openTask(id: string) {
     setTrail((history) => (selected ? [...history, selected.id].slice(-40) : []))
     setMessage('')
+    logView('task')
     setDialog({ kind: 'detail', id })
   }
   useImperativeHandle(ref, () => ({
@@ -451,7 +466,10 @@ export default function PlanBoard({
           overload={
             exceeded ? tr('{0} quá tải · {1}', exceeded.person.name, exceeded.period.label) : undefined
           }
-          showLoad={() => setShowLoad(true)}
+          showLoad={() => {
+            logView('workload')
+            setShowLoad(true)
+          }}
         />
         <section className="pt-work" aria-label={tr('Công việc theo kỳ')}>
           <PeriodStrip
@@ -500,7 +518,7 @@ export default function PlanBoard({
                       aria-label={tr('Danh sách')}
                       title={tr('Danh sách')}
                       aria-pressed={mode === 'list'}
-                      onClick={() => setMode('list')}
+                      onClick={() => chooseMode('list')}
                     >
                       <List size={17} />
                     </button>
@@ -509,7 +527,7 @@ export default function PlanBoard({
                       aria-label={tr('Đầu vào và đầu ra')}
                       title={tr('Đầu vào và đầu ra')}
                       aria-pressed={mode === 'io'}
-                      onClick={() => setMode('io')}
+                      onClick={() => chooseMode('io')}
                     >
                       <Columns2 size={17} />
                     </button>
@@ -518,7 +536,7 @@ export default function PlanBoard({
                       aria-label={tr('Sơ đồ phụ thuộc')}
                       title={tr('Sơ đồ phụ thuộc')}
                       aria-pressed={mode === 'map'}
-                      onClick={() => setMode('map')}
+                      onClick={() => chooseMode('map')}
                     >
                       <Workflow size={17} />
                     </button>
@@ -697,7 +715,10 @@ export default function PlanBoard({
                       key={m.id}
                       className="pt-deadline"
                       aria-haspopup="dialog"
-                      onClick={() => setMilestoneId(m.id)}
+                      onClick={() => {
+                        logView('milestone')
+                        setMilestoneId(m.id)
+                      }}
                     >
                       {m.dueDate && <span>{timeLabel(m.dueDate, tr.language, false)}</span>}
                       <strong>{m.name}</strong>

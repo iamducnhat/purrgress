@@ -7,6 +7,10 @@ import { hostedCopy } from '@/lib/hosted/copy'
 import { allowed, measure, privacySignal, publicView, setUsage } from '@/lib/hosted/usage'
 import { MCP_ENDPOINT } from '@/lib/public-links'
 
+// The home and tour are separate documents. Re-mounting the footer or
+// changing consent on the same page must not register another page open.
+const record = /* @__PURE__ */ publicView(measure)
+
 function subscribe(callback: () => void) {
   window.addEventListener('storage', callback)
   window.addEventListener('purrgress-privacy', callback)
@@ -24,7 +28,6 @@ export function Privacy({ page }: { page: 'home' | 'tour' | 'board' }) {
   const optedIn = useSyncExternalStore(subscribe, allowed, () => false)
   const blocked = privacySignal()
   const [failure, setFailure] = useState(false)
-  const [record] = useState(() => publicView(measure))
   useEffect(() => {
     if (optedIn && page !== 'board') record(page)
   }, [optedIn, page, record])
@@ -117,6 +120,7 @@ export function HostedAgent() {
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(MCP_ENDPOINT)
+            measure('tool_used', 'mcp_copy')
             setCopied(true)
           } catch {
             input.current?.focus()
