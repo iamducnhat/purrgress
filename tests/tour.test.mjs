@@ -148,7 +148,7 @@ test('both READMEs link to the tour and list the same priorities in the same ord
   ]) {
     const t = copy[lang]
     const readme = readFileSync(file, 'utf8')
-    const tour = 'https://iamducnhat.github.io/purrgress/tour.html?lang=' + lang
+    const tour = 'https://purrgress.app/tour?lang=' + lang
     for (const suffix of ['', '#roadmap', '&view=roadmap'])
       assert.ok(readme.includes('](' + tour + suffix + ')'), file + ' ' + suffix)
     assert.ok(readme.includes(t.roadmapIntro), file + ' roadmap intro')

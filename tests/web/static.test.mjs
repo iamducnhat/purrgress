@@ -122,7 +122,7 @@ test('public HTML explains the app, storage and plan format without running Java
 
 test('every direct planning link contains the matching public prompt, schema or example', () => {
   const index = read('llms.txt')
-  assert.ok(index.includes('[Purrgress license (MITNC-1.0)](https://iamducnhat.github.io/purrgress/LICENSE.txt)'))
+  assert.ok(index.includes('[Purrgress license (MITNC-1.0)](https://purrgress.app/LICENSE.txt)'))
   const links = [
     ...html.matchAll(/href="\.\/plan\.([a-zA-Z-]+)\.txt"/g),
   ].map((match) => match[1])

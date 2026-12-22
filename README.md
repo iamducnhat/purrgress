@@ -7,11 +7,11 @@
 
 **A cozy project tracker that runs in your browser.** Make a plan yourself or bring one from an AI chat.
 
-[Open Purrgress](https://iamducnhat.github.io/purrgress/?lang=en) · [Product tour](https://iamducnhat.github.io/purrgress/tour.html?lang=en) · [Roadmap](https://iamducnhat.github.io/purrgress/tour.html?lang=en#roadmap) · [Host your own](./docs/HOSTING.md) · [Open source](https://github.com/iamducnhat/purrgress/tree/main) · [Tiếng Việt](./README.vi.md)
+[Open Purrgress](https://purrgress.app/?lang=en) · [Product tour](https://purrgress.app/tour?lang=en) · [Roadmap](https://purrgress.app/tour?lang=en#roadmap) · [Host your own](./docs/HOSTING.md) · [Open source](https://github.com/iamducnhat/purrgress/tree/main) · [Tiếng Việt](./README.vi.md)
 
-You’ve picked 18 photos for a book. Linh is waiting for two people to agree to have their pictures printed. While you wait, [help Nam choose the paper](https://iamducnhat.github.io/purrgress/tour.html?lang=en). Once they say yes, you can narrow the selection to 12.
+You’ve picked 18 photos for a book. Linh is waiting for two people to agree to have their pictures printed. While you wait, [help Nam choose the paper](https://purrgress.app/tour?lang=en). Once they say yes, you can narrow the selection to 12.
 
-Want to skip to the ending? [Tick the last task](https://iamducnhat.github.io/purrgress/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) and watch the cat.
+Want to skip to the ending? [Tick the last task](https://purrgress.app/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) and watch the cat.
 
 <picture>
   <source media="(max-width: 540px)" srcset="./docs/assets/phone.jpg">
@@ -23,17 +23,17 @@ Want to skip to the ending? [Tick the last task](https://iamducnhat.github.io/pu
 
 | What do you want to know? | Try it on the sample board |
 | --- | --- |
-| How far along are the paper tests? | [Move a slider and tick a box](https://iamducnhat.github.io/purrgress/?lang=en&theme=tabby-cat&mode=light&show=progress#demo) in the same task. |
-| Who’s waiting for Linh? | [Follow the dependencies](https://iamducnhat.github.io/purrgress/?lang=en&theme=russian-blue&mode=dark&show=map#demo) from the task about permission to print. |
-| What does Nam need for layout? | [Check the inputs and outputs](https://iamducnhat.github.io/purrgress/?lang=en&theme=ginger-cat&mode=light&show=io#demo) for each task. |
-| Who has time this week? | [Compare assignments](https://iamducnhat.github.io/purrgress/?lang=en&theme=white-pearl&mode=light&show=workload#demo) with each person’s available hours. |
-| Can we send the photos to print? | [Open the first milestone](https://iamducnhat.github.io/purrgress/?lang=en&theme=black-cat&mode=dark&show=milestone#demo) to see what’s missing. |
+| How far along are the paper tests? | [Move a slider and tick a box](https://purrgress.app/?lang=en&theme=tabby-cat&mode=light&show=progress#demo) in the same task. |
+| Who’s waiting for Linh? | [Follow the dependencies](https://purrgress.app/?lang=en&theme=russian-blue&mode=dark&show=map#demo) from the task about permission to print. |
+| What does Nam need for layout? | [Check the inputs and outputs](https://purrgress.app/?lang=en&theme=ginger-cat&mode=light&show=io#demo) for each task. |
+| Who has time this week? | [Compare assignments](https://purrgress.app/?lang=en&theme=white-pearl&mode=light&show=workload#demo) with each person’s available hours. |
+| Can we send the photos to print? | [Open the first milestone](https://purrgress.app/?lang=en&theme=black-cat&mode=dark&show=milestone#demo) to see what’s missing. |
 
-[Try all six cat themes](https://iamducnhat.github.io/purrgress/tour.html?lang=en#cats) or [inspect the sample JSON](./contracts/examples/tracking.json). Tabby and Calico can follow your device’s light or dark setting.
+[Try all six cat themes](https://purrgress.app/tour?lang=en#cats) or [inspect the sample JSON](./contracts/examples/tracking.json). Tabby and Calico can follow your device’s light or dark setting.
 
 ## Bring a plan from a chat
 
-Share the [planning instructions](https://iamducnhat.github.io/purrgress/plan.en.txt) with your AI chat. If it can’t open links, attach the text file or paste its contents. The public link contains an example. Your own boards stay in your browser.
+Share the [planning instructions](https://purrgress.app/plan.en.txt) with your AI chat. If it can’t open links, attach the text file or paste its contents. The public link contains an example. Your own boards stay in your browser.
 
 1. Describe your project and answer any questions. You can also get the same instructions from **Import JSON** → **Copy AI prompt**.
 2. Drop the JSON file into Purrgress or paste the reply. Check the dates, assignments and dependencies. If the file has errors, **Copy repair instructions** gives you a short list to take back to the same chat.
@@ -91,7 +91,7 @@ Undo and a Today view across projects come first. We haven’t set release dates
 | Later | Project templates · Recurring tasks |
 | Under consideration | Calendar export (.ics) · Comments and mentions on shared boards |
 
-[See the details](https://iamducnhat.github.io/purrgress/tour.html?lang=en#roadmap) · [Try the roadmap as a project](https://iamducnhat.github.io/purrgress/tour.html?lang=en&view=roadmap) · [Suggest a feature](https://github.com/iamducnhat/purrgress/issues/new/choose)
+[See the details](https://purrgress.app/tour?lang=en#roadmap) · [Try the roadmap as a project](https://purrgress.app/tour?lang=en&view=roadmap) · [Suggest a feature](https://github.com/iamducnhat/purrgress/issues/new/choose)
 
 [Project file format](./docs/engineering/IMPORT.md) · [Contributing](./CONTRIBUTING.md) · [Checks](./docs/qa/RESULTS.md) · [Security](./SECURITY.md) · [Release notes](./CHANGELOG.md)
 

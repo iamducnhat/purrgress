@@ -7,11 +7,11 @@
 
 **Lập kế hoạch với AI bạn quen dùng, rồi làm từng việc theo nhịp của mình.**
 
-[Mở Purrgress](https://iamducnhat.github.io/purrgress/?lang=vi) · [Dùng thử](https://iamducnhat.github.io/purrgress/tour.html?lang=vi) · [Lộ trình](https://iamducnhat.github.io/purrgress/tour.html?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [Mã nguồn mở](https://github.com/iamducnhat/purrgress/tree/main) · [English](./README.md)
+[Mở Purrgress](https://purrgress.app/?lang=vi) · [Dùng thử](https://purrgress.app/tour?lang=vi) · [Lộ trình](https://purrgress.app/tour?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [Mã nguồn mở](https://github.com/iamducnhat/purrgress/tree/main) · [English](./README.md)
 
-Bạn đã chọn được 18 tấm ảnh cho một cuốn sách. Linh còn chờ hai người đồng ý cho in. Trong lúc đó, [giúp Nam chọn giấy](https://iamducnhat.github.io/purrgress/tour.html?lang=vi) nhé. Khi cả hai gật đầu, nhóm có thể chốt 12 tấm đưa vào sách.
+Bạn đã chọn được 18 tấm ảnh cho một cuốn sách. Linh còn chờ hai người đồng ý cho in. Trong lúc đó, [giúp Nam chọn giấy](https://purrgress.app/tour?lang=vi) nhé. Khi cả hai gật đầu, nhóm có thể chốt 12 tấm đưa vào sách.
 
-Muốn xem đoạn kết luôn thì [tích việc cuối cùng](https://iamducnhat.github.io/purrgress/?lang=vi&theme=calico-cat&mode=dark&show=finish#demo) rồi nhìn chú mèo ở góc trái.
+Muốn xem đoạn kết luôn thì [tích việc cuối cùng](https://purrgress.app/?lang=vi&theme=calico-cat&mode=dark&show=finish#demo) rồi nhìn chú mèo ở góc trái.
 
 <picture>
   <source media="(max-width: 540px)" srcset="./docs/assets/phone.jpg">
@@ -23,17 +23,17 @@ Muốn xem đoạn kết luôn thì [tích việc cuối cùng](https://iamducnh
 
 | Bạn muốn biết gì? | Thử trên bảng mẫu |
 | --- | --- |
-| Hai loại giấy đã thử đến đâu? | [Kéo thanh tiến độ và tích từng ô](https://iamducnhat.github.io/purrgress/?lang=vi&theme=tabby-cat&mode=light&show=progress#demo) trong cùng một việc. |
-| Việc nào còn chờ Linh? | [Lần theo sơ đồ phụ thuộc](https://iamducnhat.github.io/purrgress/?lang=vi&theme=russian-blue&mode=dark&show=map#demo) từ việc xin phép in ảnh. |
-| Nam cần gì để dàn trang? | [Xem đầu vào và đầu ra](https://iamducnhat.github.io/purrgress/?lang=vi&theme=ginger-cat&mode=light&show=io#demo) của từng việc. |
-| Tuần này ai còn thời gian? | [So số giờ đã giao](https://iamducnhat.github.io/purrgress/?lang=vi&theme=white-pearl&mode=light&show=workload#demo) với số giờ mỗi người có. |
-| Nhóm đã có thể gửi ảnh đi in chưa? | [Mở mốc bàn giao đầu tiên](https://iamducnhat.github.io/purrgress/?lang=vi&theme=black-cat&mode=dark&show=milestone#demo) để xem còn thiếu gì. |
+| Hai loại giấy đã thử đến đâu? | [Kéo thanh tiến độ và tích từng ô](https://purrgress.app/?lang=vi&theme=tabby-cat&mode=light&show=progress#demo) trong cùng một việc. |
+| Việc nào còn chờ Linh? | [Lần theo sơ đồ phụ thuộc](https://purrgress.app/?lang=vi&theme=russian-blue&mode=dark&show=map#demo) từ việc xin phép in ảnh. |
+| Nam cần gì để dàn trang? | [Xem đầu vào và đầu ra](https://purrgress.app/?lang=vi&theme=ginger-cat&mode=light&show=io#demo) của từng việc. |
+| Tuần này ai còn thời gian? | [So số giờ đã giao](https://purrgress.app/?lang=vi&theme=white-pearl&mode=light&show=workload#demo) với số giờ mỗi người có. |
+| Nhóm đã có thể gửi ảnh đi in chưa? | [Mở mốc bàn giao đầu tiên](https://purrgress.app/?lang=vi&theme=black-cat&mode=dark&show=milestone#demo) để xem còn thiếu gì. |
 
-[Thử cả sáu giao diện mèo](https://iamducnhat.github.io/purrgress/tour.html?lang=vi#cats) hoặc [xem tệp JSON của dự án](./contracts/examples/tracking.json). Tabby và Calico có thể tự đổi sáng tối theo thiết bị.
+[Thử cả sáu giao diện mèo](https://purrgress.app/tour?lang=vi#cats) hoặc [xem tệp JSON của dự án](./contracts/examples/tracking.json). Tabby và Calico có thể tự đổi sáng tối theo thiết bị.
 
 ## Nhập kế hoạch từ AI
 
-Gửi [hướng dẫn lập kế hoạch](https://iamducnhat.github.io/purrgress/plan.vi.txt) cho AI. Nếu AI không mở được đường dẫn, hãy đính kèm tệp hoặc dán nội dung vào khung chat. Đường dẫn chỉ chứa hướng dẫn và ví dụ. Dự án của bạn vẫn nằm trong trình duyệt.
+Gửi [hướng dẫn lập kế hoạch](https://purrgress.app/plan.vi.txt) cho AI. Nếu AI không mở được đường dẫn, hãy đính kèm tệp hoặc dán nội dung vào khung chat. Đường dẫn chỉ chứa hướng dẫn và ví dụ. Dự án của bạn vẫn nằm trong trình duyệt.
 
 1. Mô tả dự án và trả lời những câu hỏi còn thiếu. Bạn cũng có thể lấy hướng dẫn trên trong mục **Nhập JSON** → **Chép hướng dẫn cho AI**.
 2. Thả tệp JSON vào Purrgress hoặc dán câu trả lời. Kiểm tra lịch, người phụ trách và những việc cần làm trước. Nếu tệp có lỗi, bấm **Chép yêu cầu sửa** rồi gửi lại cho AI trong cuộc trò chuyện cũ.
@@ -91,7 +91,7 @@ An mời Linh nhận vai trò biên tập. Linh bấm chuông để nhận lời
 | Tiếp theo | Mẫu dự án · Công việc lặp lại |
 | Đang cân nhắc | Xuất lịch (.ics) · Bình luận và nhắc tên trên bảng chung |
 
-[Xem chi tiết](https://iamducnhat.github.io/purrgress/tour.html?lang=vi#roadmap) · [Mở lộ trình thành dự án mẫu](https://iamducnhat.github.io/purrgress/tour.html?lang=vi&view=roadmap) · [Đề xuất tính năng](https://github.com/iamducnhat/purrgress/issues/new/choose)
+[Xem chi tiết](https://purrgress.app/tour?lang=vi#roadmap) · [Mở lộ trình thành dự án mẫu](https://purrgress.app/tour?lang=vi&view=roadmap) · [Đề xuất tính năng](https://github.com/iamducnhat/purrgress/issues/new/choose)
 
 [Định dạng tệp](./docs/engineering/IMPORT.md) · [Đóng góp](./CONTRIBUTING.md) · [Kiểm thử](./docs/qa/RESULTS.md) · [Bảo mật](./SECURITY.md) · [Các phiên bản](./CHANGELOG.md)
 

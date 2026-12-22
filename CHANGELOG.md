@@ -2,7 +2,7 @@
 
 A plan can start on a blank page, in an AI chat or in a JSON file. Once the board is open, try the photo book. One last task is waiting for you.
 
-[Take the product tour](https://iamducnhat.github.io/purrgress/tour.html?lang=en) · [Try the last task](https://iamducnhat.github.io/purrgress/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) · [Open a mixed task](https://iamducnhat.github.io/purrgress/?lang=en&theme=tabby-cat&show=progress#demo)
+[Take the product tour](https://purrgress.app/tour?lang=en) · [Try the last task](https://purrgress.app/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) · [Open a mixed task](https://purrgress.app/?lang=en&theme=tabby-cat&show=progress#demo)
 
 ## Included
 
