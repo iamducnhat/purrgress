@@ -1,0 +1,370 @@
+{
+  "schemaVersion": "1.1",
+  "project": {
+    "name": "Launch Purrgress on Product Hunt",
+    "objective": "I used Purrgress to plan its own launch. I saved the last checkbox for you.",
+    "successCriteria": [
+      "A visitor can finish the sample project without creating an account.",
+      "A visitor can bring a plan from an AI chat into a new project."
+    ],
+    "language": "en",
+    "timeZone": "America/Los_Angeles",
+    "startDate": "2026-12-15",
+    "endDate": "2027-01-03",
+    "cadence": "custom"
+  },
+  "periods": [
+    {
+      "id": "p1",
+      "label": "The idea",
+      "startDate": "2026-12-15",
+      "endDate": "2026-12-16"
+    },
+    {
+      "id": "p2",
+      "label": "Build",
+      "startDate": "2026-12-17",
+      "endDate": "2026-12-18"
+    },
+    {
+      "id": "p3",
+      "label": "Polish",
+      "startDate": "2026-12-19",
+      "endDate": "2026-12-20"
+    },
+    {
+      "id": "p4",
+      "label": "Launch",
+      "startDate": "2026-12-21",
+      "endDate": "2027-01-03"
+    }
+  ],
+  "people": [
+    {
+      "id": "nhat",
+      "name": "Nhat",
+      "role": "Maker",
+      "capacityMinutesPerWeek": 900
+    },
+    {
+      "id": "you",
+      "name": "You",
+      "role": "Guest",
+      "capacityMinutesPerWeek": 10
+    }
+  ],
+  "goals": [
+    {
+      "id": "plan",
+      "name": "Planning",
+      "successCriteria": "A plan in a chat can become a working project board."
+    },
+    {
+      "id": "cats",
+      "name": "Cats",
+      "successCriteria": "A new visitor recognizes the cat and can make it smile."
+    },
+    {
+      "id": "demo",
+      "name": "Demo",
+      "successCriteria": "The last checkbox takes the project from 91% to 100%."
+    }
+  ],
+  "milestones": [
+    {
+      "id": "m1",
+      "name": "A plan worth finishing",
+      "criteria": "The prompt works when pasted into a fresh chat.",
+      "periodId": "p1",
+      "dueDate": "2026-12-16",
+      "taskIds": [
+        "find",
+        "brief"
+      ]
+    },
+    {
+      "id": "m2",
+      "name": "Tasks know what comes next",
+      "criteria": "The next task becomes available when its last dependency is done.",
+      "periodId": "p2",
+      "dueDate": "2026-12-18",
+      "taskIds": [
+        "name",
+        "import",
+        "block"
+      ]
+    },
+    {
+      "id": "m3",
+      "name": "A six-second preview",
+      "criteria": "The change is clear even with the sound off.",
+      "periodId": "p3",
+      "dueDate": "2026-12-20",
+      "taskIds": [
+        "mark",
+        "film"
+      ]
+    },
+    {
+      "id": "m4",
+      "name": "One happy cat",
+      "criteria": "The progress ring reaches 100% and Purrgress becomes Purrfect.",
+      "periodId": "p4",
+      "dueDate": "2027-01-03",
+      "taskIds": [
+        "themes",
+        "phone",
+        "invite",
+        "smile"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "find",
+      "title": "Find a plan buried in an old AI chat",
+      "description": "Pick a project with tasks that depend on one another.",
+      "periodId": "p1",
+      "goalId": "plan",
+      "priority": "P1",
+      "status": "done",
+      "assigneeIds": [
+        "nhat"
+      ],
+      "dependsOn": [],
+      "inputs": [],
+      "outputs": [],
+      "definitionOfDone": "There is a real decision about what to do first.",
+      "dueDate": "2026-12-15",
+      "effortMinutes": 10
+    },
+    {
+      "id": "brief",
+      "title": "Write a prompt for the plan",
+      "description": "Ask for dates, owners and dependencies in a JSON file.",
+      "periodId": "p1",
+      "goalId": "plan",
+      "priority": "P1",
+      "status": "done",
+      "assigneeIds": [
+        "nhat"
+      ],
+      "dependsOn": [
+        "find"
+      ],
+      "inputs": [],
+      "outputs": [
+        {
+          "title": "Planning prompt",
+          "details": "Ask for the Project Plan JSON used by Purrgress."
+        }
+      ],
+      "definitionOfDone": "The prompt works when pasted into a fresh chat.",
+      "dueDate": "2026-12-16",
+      "effortMinutes": 35
+    },
+    {
+      "id": "name",
+      "title": "Name the project after a cat sound",
+      "description": "Purr plus progress. Try saying it out loud.",
+      "periodId": "p2",
+      "goalId": "cats",
+      "priority": "P1",
+      "status": "done",
+      "assigneeIds": [
+        "nhat"
+      ],
+      "dependsOn": [],
+      "inputs": [],
+      "outputs": [],
+      "definitionOfDone": "The name fits in the top left corner.",
+      "dueDate": "2026-12-17",
+      "effortMinutes": 15
+    },
+    {
+      "id": "import",
+      "title": "Drop the plan into Purrgress",
+      "description": "Preview the JSON before creating the board.",
+      "periodId": "p2",
+      "goalId": "plan",
+      "priority": "P0",
+      "status": "done",
+      "assigneeIds": [
+        "nhat"
+      ],
+      "dependsOn": [
+        "brief"
+      ],
+      "inputs": [
+        {
+          "title": "Project Plan JSON",
+          "details": "Paste the reply from the chat or drop the file into Import JSON."
+        }
+      ],
+      "outputs": [],
+      "definitionOfDone": "The dates, names and dependencies survive the import.",
+      "dueDate": "2026-12-17",
+      "effortMinutes": 45
+    },
+    {
+      "id": "block",
+      "title": "Show what’s holding up the next task",
+      "description": "Finish a prerequisite and check the waiting task.",
+      "periodId": "p2",
+      "goalId": "plan",
+      "priority": "P0",
+      "status": "done",
+      "assigneeIds": [
+        "nhat"
+      ],
+      "dependsOn": [
+        "import"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "definitionOfDone": "The next task becomes available when its last dependency is done.",
+      "dueDate": "2026-12-18",
+      "effortMinutes": 35
+    },
+    {
+      "id": "mark",
+      "title": "Hide a smile in the logo",
+      "description": "Save the smile for the instant the very last task is done.",
+      "periodId": "p3",
+      "goalId": "cats",
+      "priority": "P1",
+      "status": "done",
+      "assigneeIds": [
+        "nhat"
+      ],
+      "dependsOn": [
+        "name"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "definitionOfDone": "The logo reads Purrfect at 100%.",
+      "dueDate": "2026-12-19",
+      "effortMinutes": 55
+    },
+    {
+      "id": "film",
+      "title": "Cut the six-second demo",
+      "description": "Start at 91%. Leave enough time to see the cat smile.",
+      "periodId": "p3",
+      "goalId": "demo",
+      "priority": "P1",
+      "status": "done",
+      "assigneeIds": [
+        "nhat"
+      ],
+      "dependsOn": [
+        "mark",
+        "block"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "definitionOfDone": "The change is clear even with the sound off.",
+      "dueDate": "2026-12-20",
+      "effortMinutes": 45
+    },
+    {
+      "id": "themes",
+      "title": "Try all six cats",
+      "description": "Switch from Calico to Tabby and back without losing any work.",
+      "periodId": "p4",
+      "goalId": "cats",
+      "priority": "P1",
+      "status": "done",
+      "assigneeIds": [
+        "nhat"
+      ],
+      "dependsOn": [
+        "mark"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "definitionOfDone": "All six themes keep the same progress.",
+      "dueDate": "2026-12-21",
+      "effortMinutes": 20,
+      "subtasks": [
+        {
+          "id": "six",
+          "title": "Check all six themes",
+          "kind": "slider",
+          "steps": 6,
+          "value": 6,
+          "unit": "cats"
+        },
+        {
+          "id": "night",
+          "title": "Try Calico and Tabby in dark mode",
+          "kind": "check",
+          "steps": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "phone",
+      "title": "Try the last checkbox on a phone",
+      "description": "Open the board on a small screen and finish the final task.",
+      "periodId": "p4",
+      "goalId": "demo",
+      "priority": "P1",
+      "status": "done",
+      "assigneeIds": [
+        "nhat"
+      ],
+      "dependsOn": [
+        "themes",
+        "block"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "definitionOfDone": "The checkbox is easy to reach and the wordmark stays visible.",
+      "dueDate": "2026-12-21",
+      "effortMinutes": 15
+    },
+    {
+      "id": "invite",
+      "title": "Leave one checkbox for Product Hunt",
+      "description": "Give the visitor a task of their own. Keep the other ten checked.",
+      "periodId": "p4",
+      "goalId": "demo",
+      "priority": "P1",
+      "status": "done",
+      "assigneeIds": [
+        "nhat"
+      ],
+      "dependsOn": [
+        "film",
+        "phone"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "definitionOfDone": "The board opens at 91% with one task ready.",
+      "dueDate": "2026-12-22",
+      "effortMinutes": 10
+    },
+    {
+      "id": "smile",
+      "title": "Make the cat smile",
+      "description": "Tick the circle beside this task and watch the logo in the top left. This is a sample board. Nothing gets posted.",
+      "periodId": "p4",
+      "goalId": "demo",
+      "priority": "P0",
+      "status": "todo",
+      "assigneeIds": [
+        "you"
+      ],
+      "dependsOn": [
+        "invite"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "definitionOfDone": "The progress ring reaches 100% and Purrgress becomes Purrfect.",
+      "dueDate": "2027-01-03",
+      "effortMinutes": 1
+    }
+  ]
+}

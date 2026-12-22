@@ -4,7 +4,8 @@ import test from 'node:test'
 import { examplePlan } from '../lib/example-language.ts'
 import { LANGUAGES } from '../lib/languages.ts'
 import { parseProjectPlanJson } from '../lib/plan-validation.ts'
-import { progressExample, SAMPLE_PLAN } from '../lib/sample-plan.ts'
+import { progressExample, LAUNCH_PLAN, SAMPLE_PLAN } from '../lib/sample-plan.ts'
+import { completion, targetPeriod } from '../brand/purrgress/sample.mjs'
 import { metrics } from '../lib/subtasks.ts'
 import { copy, priorities, roadmapPlan } from '../web/tour/data.ts'
 
@@ -14,6 +15,24 @@ function roundTrip(plan) {
   assert.ok(result.plan)
   return result.plan
 }
+
+test('the launch board leaves one unblocked checkbox for the visitor and resets independently', () => {
+  const board = roundTrip(LAUNCH_PLAN)
+  const unfinished = board.tasks.filter((t) => t.status !== 'done')
+  assert.equal(board.tasks.length, 11)
+  assert.equal(unfinished.length, 1)
+  const [last] = unfinished
+  assert.equal(last.title, 'Make the cat smile')
+  assert.equal(last.periodId, targetPeriod(board, 'project'))
+  assert.equal(last.dueDate, board.project.endDate)
+  assert.deepEqual(last.assigneeIds, [board.people.find((p) => p.name === 'You').id])
+  assert.ok(last.dependsOn.every((id) => board.tasks.find((t) => t.id === id)?.status === 'done'))
+  const finished = structuredClone(board)
+  finished.tasks.find((t) => t.id === last.id).status = 'done'
+  assert.equal(completion(board, roundTrip(finished), last.id), 'project')
+  assert.equal(roundTrip(LAUNCH_PLAN).tasks.filter((t) => t.status === 'done').length, 10)
+  assert.notEqual(board.project.name, SAMPLE_PLAN.project.name)
+})
 
 test('the paper test carries every slider and checkbox combination into the sample without changing the original', () => {
   const original = structuredClone(SAMPLE_PLAN)

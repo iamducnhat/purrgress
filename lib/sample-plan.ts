@@ -1,8 +1,10 @@
 import photoPlan from '../contracts/examples/tracking.json' with { type: 'json' }
+import launchPlan from '../contracts/examples/product-hunt.json' with { type: 'json' }
 import { advance, replaceTask } from './subtasks.ts'
 import type { ProjectPlan } from './types.ts'
 
 export const SAMPLE_PLAN = photoPlan as ProjectPlan
+export const LAUNCH_PLAN = launchPlan as ProjectPlan
 
 // Only the steps of the built-in paper test can travel from the tour to the
 // sample. Ignore an invalid set as a whole, and never accept project text.

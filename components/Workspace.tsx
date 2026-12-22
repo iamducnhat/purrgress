@@ -44,7 +44,7 @@ import {
 } from '@/lib/draft'
 import { newBrief, basicPlan, promptForPlan, type Brief } from '@/lib/intake'
 import { parseProjectPlanJson, validateProjectPlan } from '@/lib/plan-validation'
-import { SAMPLE_PLAN, progressExample } from '@/lib/sample-plan'
+import { LAUNCH_PLAN, SAMPLE_PLAN, progressExample } from '@/lib/sample-plan'
 import {
   ACTIVE_KEY,
   readLibrary,
@@ -262,7 +262,12 @@ function Editor({ prompts }: PromptProps) {
           setDemoView(show)
           if (show === 'map' || show === 'io') setInitialPeriod('')
         }
-        if (show === 'finish') {
+        if (show === 'product-hunt') {
+          setDemo(LAUNCH_PLAN)
+          setInitialPeriod(targetPeriod(LAUNCH_PLAN, 'project'))
+          setDemoTheme('calico-cat')
+          setDemoMode('light')
+        } else if (show === 'finish') {
           setDemo(sample(SAMPLE_PLAN, 'project'))
           setInitialPeriod(targetPeriod(SAMPLE_PLAN, 'project'))
         } else if (show === 'progress' || url.searchParams.has('paper')) {
@@ -275,7 +280,8 @@ function Editor({ prompts }: PromptProps) {
         url.searchParams.delete('paper')
         url.searchParams.delete('theme')
         url.searchParams.delete('mode')
-        url.searchParams.delete('show')
+        // Keep the launch board selected so a reload restores its last checkbox.
+        if (show !== 'product-hunt') url.searchParams.delete('show')
         window.history.replaceState(window.history.state, '', url)
         setStage('demo')
       }
