@@ -1,0 +1,113 @@
+import { accepts } from '../lib/hosted/events.ts'
+import { handleMcp } from './mcp.mjs'
+
+const headers = {
+  'Cache-Control': 'no-store, private',
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+}
+const reply = (status, extra) => new Response(null, { status, headers: { ...headers, ...extra } })
+const object = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+
+// Bound chunked requests as well as requests with a declared length.
+async function body(request, maximum) {
+  if (!request.body || Number(request.headers.get('Content-Length')) > maximum) throw 413
+  const reader = request.body.getReader()
+  let size = 0
+  const parts = []
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > maximum) {
+      void reader.cancel().catch(() => {})
+      throw 413
+    }
+    parts.push(value)
+  }
+  try {
+    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(await new Blob(parts).arrayBuffer())
+    const data = JSON.parse(decoded)
+    if (object(data)) return data
+  } catch {
+    // Invalid input never goes into an error message or log.
+  }
+  throw 400
+}
+
+async function aggregate(db, data) {
+  if (
+    !Object.hasOwn(data, 'event') ||
+    !Object.hasOwn(data, 'label') ||
+    Object.keys(data).length !== 2 ||
+    !accepts(data.event, data.label)
+  )
+    return reply(400)
+  const result = await db
+    .prepare(
+      "INSERT INTO daily_totals(day, event, label) VALUES(date('now'), ?, ?) " +
+        'ON CONFLICT(day, event, label) DO UPDATE SET total = total + 1',
+    )
+    .bind(data.event, data.label)
+    .run()
+  return reply(result.success ? 204 : 503)
+}
+
+export function createWorker(materials) {
+  return {
+    async fetch(request, env) {
+      const url = new URL(request.url)
+      const path = url.pathname
+      const mcp = path === '/mcp' || path === '/mcp/'
+      const events = path === '/api/events'
+      const review = path === '/api/review'
+      if (!mcp && !events && !review) return env.ASSETS.fetch(request)
+      const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+      if (!local && url.origin !== 'https://www.purrgress.app') return reply(404)
+      if (request.method !== 'POST') return reply(405, { Allow: 'POST' })
+      if (url.search) return reply(400)
+      const origin = request.headers.get('Origin')
+      if (origin !== url.origin && (!mcp || origin !== null)) return reply(403)
+      if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || ''))
+        return reply(415)
+      if (events && (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1'))
+        return reply(204)
+      try {
+        // Only the native edge limiter gets this transient key. It is never
+        // sent to the metrics database, draft store or application logs.
+        const client = request.headers.get('CF-Connecting-IP') || 'local'
+        const bucket = (mcp ? 'mcp:' : events ? 'count:' : 'review:') + client
+        if (!(await env.REQUESTS.limit({ key: bucket })).success)
+          return reply(429, { 'Retry-After': '60' })
+        const data = await body(request, mcp ? 3 * 1024 * 1024 : 128)
+        if (events) return await aggregate(env.METRICS, data)
+        if (review) {
+          if (
+            Object.keys(data).length !== 1 ||
+            typeof data.id !== 'string' ||
+            !/^[A-Za-z0-9_-]{43}$/.test(data.id)
+          )
+            return reply(400)
+          const envelope = await env.PURRGRESS_DRAFTS.get(data.id, 'arrayBuffer')
+          if (!envelope) return reply(404)
+          return new Response(envelope, {
+            headers: { ...headers, 'Content-Type': 'application/octet-stream' },
+          })
+        }
+
+        const res = await handleMcp(request, data, {
+          ...materials,
+          origin: url.origin,
+          drafts: env.PURRGRESS_DRAFTS,
+          allowDraft: async () => (await env.PROPOSALS.limit({ key: client })).success,
+        })
+        const safe = new Response(res.body, { status: res.status, headers: res.headers })
+        for (const [key, value] of Object.entries(headers)) safe.headers.set(key, value)
+        return safe
+      } catch (error) {
+        return reply(error === 413 ? 413 : error === 400 ? 400 : 503)
+      }
+    },
+  }
+}

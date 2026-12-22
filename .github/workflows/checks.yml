@@ -31,6 +31,9 @@ jobs:
       - run: npm test
       - run: npm run build:web
       - run: npm run test:web
+      - run: npm ci --prefix hosted --ignore-scripts --no-audit --no-fund
+      - run: npm run build:hosted
+      - run: npm run test:hosted
       - run: npm run build
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

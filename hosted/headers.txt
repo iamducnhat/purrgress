@@ -1,0 +1,23 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+/*.txt
+  Content-Type: text/plain; charset=utf-8
+/*.json
+  Content-Type: application/json; charset=utf-8
+/*.mjs
+  Content-Type: text/javascript; charset=utf-8
+/*.js
+  Content-Type: text/javascript; charset=utf-8
+/*.css
+  Content-Type: text/css; charset=utf-8
+/*.woff2
+  Content-Type: font/woff2
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/tour
+  Cache-Control: public, max-age=0, must-revalidate
+/llms.txt
+  Cache-Control: public, max-age=0, must-revalidate

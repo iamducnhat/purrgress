@@ -41,6 +41,10 @@ Share the [planning instructions](https://purrgress.app/plan.en.txt) with your A
 
 To start from scratch, choose **Create project**. You can add tasks yourself or use **Plan with AI** to turn your dates, team and goals into a prompt. The browser app needs no API key. Check what you’re sharing before you paste a brief into a chat.
 
+### Connect an MCP client
+
+In **Import JSON**, copy the MCP address or add `https://www.purrgress.app/mcp` as a Streamable HTTP server. Ask your agent to check the plan and send you a review link. It can’t see or change saved boards. Purrgress receives the plan you send and keeps the encrypted draft for two hours. Anyone with the link can open it. [How the handoff works](./docs/REMOTE.md)
+
 ## Choose a language
 
 Use the globe in the top bar to change the interface. The project language sets the default period names and the language of the planning prompt. Switching the interface leaves your tasks and notes alone.
@@ -50,6 +54,8 @@ The prompts are also available as text files.
 [English](./docs/ai/EXTERNAL-PROMPT.en.txt) · [Tiếng Việt](./docs/ai/EXTERNAL-PROMPT.txt) · [日本語](./docs/ai/EXTERNAL-PROMPT.ja.txt) · [한국어](./docs/ai/EXTERNAL-PROMPT.ko.txt) · [简体中文](./docs/ai/EXTERNAL-PROMPT.zh-Hans.txt) · [Français](./docs/ai/EXTERNAL-PROMPT.fr.txt) · [Español](./docs/ai/EXTERNAL-PROMPT.es.txt) · [Português](./docs/ai/EXTERNAL-PROMPT.pt.txt)
 
 ## Keep a copy
+
+[Moving from GitHub Pages?](./docs/HOSTING.md) Export your boards there first, then import the files on the new site. You can opt in to daily counts via **Usage data**. It starts off.
 
 The browser app saves projects in the current browser profile on this site. Clearing site data or closing a private session can erase them. Use **Export JSON** to keep a backup or move a project to another device. Sample edits reset on reload.
 
@@ -88,7 +94,7 @@ Undo and a Today view across projects come first. We haven’t set release dates
 | Priority | Features |
 | --- | --- |
 | Up next | Undo a deletion · Today across projects |
-| Later | Project templates · Recurring tasks |
+| Later | Project templates · Recurring tasks · Optional accounts |
 | Under consideration | Calendar export (.ics) · Comments and mentions on shared boards |
 
 [See the details](https://purrgress.app/tour?lang=en#roadmap) · [Try the roadmap as a project](https://purrgress.app/tour?lang=en&view=roadmap) · [Suggest a feature](https://github.com/iamducnhat/purrgress/issues/new/choose)

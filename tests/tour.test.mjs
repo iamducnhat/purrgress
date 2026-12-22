@@ -115,7 +115,7 @@ test('every tour has the same priorities and an editable, undated copy that reop
     assert.equal(board.project.startDate, '2028-02-15')
     assert.equal(board.project.endDate, '2028-03-13')
     assert.equal(board.milestones.length, 0)
-    assert.equal(board.tasks.length, 6)
+    assert.equal(board.tasks.length, 7)
     assert.deepEqual(
       board.goals.map((g) => g.name),
       priorities.map((group) => t[group.id]),
@@ -161,7 +161,10 @@ test('both READMEs link to the tour and list the same priorities in the same ord
     priorities.forEach(({ id, items }, i) => {
       assert.ok(rows[i].startsWith('| ' + t[id] + ' |'))
       const first = rows[i].indexOf(t[items[0]][0])
-      assert.ok(first > 0 && first < rows[i].indexOf(t[items[1]][0]))
+      assert.ok(first > 0)
+      for (let j = 1; j < items.length; j++) {
+        assert.ok(rows[i].indexOf(t[items[j - 1]][0]) < rows[i].indexOf(t[items[j]][0]))
+      }
     })
   }
 })

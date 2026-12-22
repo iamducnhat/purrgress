@@ -41,6 +41,10 @@ Gửi [hướng dẫn lập kế hoạch](https://purrgress.app/plan.vi.txt) cho
 
 Bạn cũng có thể bấm **Tạo dự án** ngay từ đầu để tự chia việc. Nếu đã điền lịch, thành viên và mục tiêu, **Nhờ AI lập kế hoạch** sẽ soạn hướng dẫn theo những gì bạn vừa điền. Bản web không cần khóa API. Hãy đọc lại nội dung trước khi gửi cho AI.
 
+### Kết nối ứng dụng AI qua MCP
+
+Vào **Nhập JSON** để chép địa chỉ hoặc thêm `https://www.purrgress.app/mcp` vào ứng dụng AI dưới dạng máy chủ Streamable HTTP. Nhờ AI kiểm tra kế hoạch và gửi đường dẫn để bạn duyệt. AI không xem hay sửa được các bảng đã lưu. Purrgress nhận kế hoạch bạn gửi, mã hóa bản nháp và giữ trong hai giờ. Ai có đường dẫn cũng mở được bản nháp. [Xem cách hoạt động](./docs/REMOTE.md)
+
 ## Chọn ngôn ngữ
 
 Bấm biểu tượng quả địa cầu trên thanh trên cùng để đổi tiếng hiển thị. Khi tạo dự án, bạn chọn riêng ngôn ngữ cho tên kỳ mặc định và hướng dẫn gửi cho AI. Đổi tiếng hiển thị vẫn giữ nguyên những việc và ghi chú bạn đã viết.
@@ -50,6 +54,8 @@ Bạn cũng có thể lấy sẵn hướng dẫn ở đây.
 [English](./docs/ai/EXTERNAL-PROMPT.en.txt) · [Tiếng Việt](./docs/ai/EXTERNAL-PROMPT.txt) · [日本語](./docs/ai/EXTERNAL-PROMPT.ja.txt) · [한국어](./docs/ai/EXTERNAL-PROMPT.ko.txt) · [简体中文](./docs/ai/EXTERNAL-PROMPT.zh-Hans.txt) · [Français](./docs/ai/EXTERNAL-PROMPT.fr.txt) · [Español](./docs/ai/EXTERNAL-PROMPT.es.txt) · [Português](./docs/ai/EXTERNAL-PROMPT.pt.txt)
 
 ## Giữ một bản sao
+
+Nếu bạn từng dùng [bản trên GitHub Pages](./docs/HOSTING.md), hãy xuất từng bảng ở đó rồi nhập tệp vào trang mới. Bạn có thể bật thống kê theo ngày trong **Dữ liệu sử dụng**. Mục này mặc định tắt.
 
 Dự án nằm trong trình duyệt bạn đang dùng, trên đúng địa chỉ đã mở. Xóa dữ liệu trang hoặc đóng cửa sổ riêng tư có thể làm mất dự án. Bấm **Tải JSON** để sao lưu hoặc mang sang máy khác. Bảng mẫu trở về ban đầu khi tải lại trang.
 
@@ -88,7 +94,7 @@ An mời Linh nhận vai trò biên tập. Linh bấm chuông để nhận lời
 | Ưu tiên | Tính năng |
 | --- | --- |
 | Làm trước | Hoàn tác khi xóa việc · Việc hôm nay trên mọi dự án |
-| Tiếp theo | Mẫu dự án · Công việc lặp lại |
+| Tiếp theo | Mẫu dự án · Công việc lặp lại · Tài khoản tùy chọn |
 | Đang cân nhắc | Xuất lịch (.ics) · Bình luận và nhắc tên trên bảng chung |
 
 [Xem chi tiết](https://purrgress.app/tour?lang=vi#roadmap) · [Mở lộ trình thành dự án mẫu](https://purrgress.app/tour?lang=vi&view=roadmap) · [Đề xuất tính năng](https://github.com/iamducnhat/purrgress/issues/new/choose)

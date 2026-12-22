@@ -9,7 +9,8 @@ import { LANGUAGES } from '../lib/languages.ts'
 import { THEMES } from '../lib/themes.ts'
 import { themeBootScript } from '../lib/theme-settings.ts'
 
-const output = 'out'
+const hosted = process.argv.includes('--hosted')
+const output = hosted ? 'dist/hosted' : 'out'
 const read = (file) => readFile(file, 'utf8')
 const emit = (file, data) => writeFile(output + '/' + file, data)
 const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0, 14)
@@ -17,7 +18,7 @@ const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0
 // Only these entry points feed the public site. No .env loading, route handlers,
 // hosted model, session client, or development server is needed to run it.
 await rm(output, { force: true, recursive: true })
-await mkdir(output)
+await mkdir(output, { recursive: true })
 const result = await build({
   entryPoints: ['web/entry.tsx', 'web/tour.tsx'],
   outdir: output,
@@ -36,6 +37,7 @@ const result = await build({
   define: {
     'process.env.NODE_ENV': '"production"',
     'process.env.NEXT_PUBLIC_PURRGRESS_STATIC': '"1"',
+    'process.env.NEXT_PUBLIC_PURRGRESS_HOSTED': hosted ? '"1"' : 'undefined',
     'process.env.NEXT_PUBLIC_SUPABASE_URL': 'undefined',
     'process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY': 'undefined',
     'process.env.NEXT_PUBLIC_TRACKER_SANDBOX': 'undefined',
@@ -57,6 +59,7 @@ for (const [file, item] of files) {
 const paths = [...(await read('app/layout.tsx')).matchAll(/^import ['"](.+?\.css)['"]/gm)]
 const sheets = await Promise.all(paths.map(([, file]) => read(resolve('app', file))))
 sheets.push(await read('web/public-guide.css'))
+if (hosted) sheets.push(await read('web/hosted.css'))
 const styles = sheets.join('\n').replaceAll('url(/fonts/', 'url(./fonts/').replace(
   '@import "tailwindcss";',
   '@import "tailwindcss" source(none);\n@source "../components";\n@source "./*.tsx";',
@@ -88,7 +91,15 @@ for (const name of ['invitation.jpg', 'notifications.jpg']) {
 }
 await cp('app/icon.svg', output + '/icon.svg')
 await cp('node_modules/pdfjs-dist/build/pdf.worker.min.mjs', output + '/pdf.worker.min.mjs')
-await emit('.nojekyll', '')
+if (!hosted) await emit('.nojekyll', '')
+else {
+  await cp('hosted/headers.txt', output + '/_headers')
+  await emit('robots.txt', 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://www.purrgress.app/sitemap.xml\n')
+  await emit('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    ['', 'tour'].map(page => '<url><loc>https://www.purrgress.app/' + page + '</loc></url>').join('\n') +
+    '\n</urlset>\n')
+}
 await emit('LICENSE.txt', await read('LICENSE'))
 const notices = await Promise.all(['react', 'react-dom', 'scheduler', 'lucide-react', 'pdfjs-dist', 'tailwindcss'].map(
   async (name) => name + '\n\n' + (await read('node_modules/' + name + '/LICENSE')).trim()
@@ -98,13 +109,13 @@ await emit('NOTICE.txt', ['Purrgress • see LICENSE.txt', 'Font licenses are in
 const example = await read('contracts/examples/solo.json')
 for (const lang of LANGUAGES) {
   const suffix = lang === 'vi' ? '' : '.' + lang
-  await emit('plan.' + lang + '.txt', await read('docs/ai/EXTERNAL-PROMPT' + suffix + '.txt'))
+  await emit('plan.' + lang + '.txt', (hosted ? '\ufeff' : '') + await read('docs/ai/EXTERNAL-PROMPT' + suffix + '.txt'))
 }
 for (const schema of ['project-plan.v1.schema.json', 'project-plan.v1.1.schema.json']) {
   await cp('contracts/' + schema, output + '/' + schema)
 }
 await cp('contracts/examples/tracking.json', output + '/tracking.json')
-await emit('llms.txt', guideText(example))
+await emit('llms.txt', guideText(example, hosted))
 
 function page(title, script, guide = false) {
   return [
@@ -115,6 +126,7 @@ function page(title, script, guide = false) {
     '  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
     '  <meta name="referrer" content="no-referrer">',
     '  <meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; worker-src \'self\' blob:; connect-src \'self\' blob:; base-uri \'none\'; object-src \'none\'; form-action \'none\'">',
+    ...(hosted ? ['  <link rel="canonical" href="https://www.purrgress.app/' + (guide ? 'tour' : '') + '">'] : []),
     '  <title>' + title + '</title>',
     '  <meta name="description" content="' + summary + '">',
     '  <link rel="icon" href="./icon.svg" type="image/svg+xml">',
@@ -124,7 +136,7 @@ function page(title, script, guide = false) {
     '  <script type="module" src="./' + script + '"></script>',
     '</head>',
     '<body><div id="purrgress">',
-    publicGuide(guide, example),
+    publicGuide(guide, example, hosted),
     '</div></body>',
     '</html>',
     '',
@@ -132,4 +144,4 @@ function page(title, script, guide = false) {
 }
 await emit('index.html', page('Purrgress', app))
 await emit('tour.html', page('Purrgress · Product tour', basename(tour), true))
-console.log('Built the browser app in out/ · ' + app + ' · ' + sheet)
+console.log('Built the browser app in ' + output + '/ · ' + app + ' · ' + sheet)

@@ -46,6 +46,7 @@
   "today": ["Hoy en todos los proyectos", "Ver las tareas vencidas y las que vencen hoy e identificar cuáles puedes empezar.", "Una tarea pendiente de aprobación sigue en espera aunque venza hoy."],
   "templates": ["Plantillas de proyecto", "Reutilizar los pasos del libro y sus dependencias, ajustar las fechas y reiniciar el progreso.", "El nuevo libro parte del 0 %. Las fechas y el progreso del original no cambian."],
   "repeat": ["Tareas recurrentes", "Programar la revisión semanal de las pruebas y conservar el resultado anterior.", "Al terminar la revisión de esta semana se crea una sola para la siguiente."],
+  "accounts": ["Cuentas opcionales", "Regístrate e inicia sesión para sincronizar tableros entre dispositivos. Podrás seguir trabajando sin cuenta.", "Puedes abrir un tablero sincronizado en otro dispositivo. Solo se sincronizan los proyectos locales que elijas."],
   "calendar": ["Exportar al calendario", "Añadir plazos e hitos al calendario con un archivo .ics.", "Los plazos y los hitos coinciden en el calendario y el tablero."],
   "comments": ["Comentarios y menciones", "Preguntar por una prueba en la propia tarea y avisar a un compañero con una @mención en un tablero compartido.", "La persona mencionada puede abrir la tarea desde la notificación."]
 }

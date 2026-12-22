@@ -10,4 +10,6 @@ A board on the browser edition lives in the storage for its web origin. Other pe
 
 A JSON export contains the project, including names and task descriptions. Check the text before sharing a prompt or asking an AI tool to work on the file. A person who receives a local MCP review link may be able to open that draft on the same machine.
 
+On purrgress.app the remote service sees the plan when your agent validates it or proposes a draft. The Worker encrypts proposals before storage. A review link includes the key and remains usable for two hours, including by anyone you forward it to. Keep sensitive plans local by using the static build and importing JSON directly. The optional daily usage counts exclude plan data. [Remote service and privacy](docs/REMOTE.md)
+
 Operators can read the [hosting guide](docs/HOSTING.md) for account setup and the separation between browser and server keys.

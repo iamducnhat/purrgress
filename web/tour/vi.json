@@ -46,6 +46,7 @@
   "today": ["Việc hôm nay", "Gom việc quá hạn và đến hạn hôm nay từ mọi dự án. Xem việc nào có thể làm ngay.", "Việc đến hạn hôm nay mà còn chờ duyệt vẫn được ghi là “Đang chờ”."],
   "templates": ["Mẫu dự án", "Dùng lại các bước làm sách và thứ tự phụ thuộc. Tính lại lịch theo ngày bắt đầu mới và đặt tiến độ về 0%.", "Cuốn mới bắt đầu ở 0%. Lịch và tiến độ của cuốn cũ vẫn giữ nguyên."],
   "repeat": ["Công việc lặp lại", "Lên lịch duyệt bản in thử mỗi tuần và giữ lại kết quả của tuần trước.", "Duyệt xong bản in tuần này thì bảng thêm đúng một lần duyệt cho tuần sau."],
+  "accounts": ["Tài khoản tùy chọn", "Đăng ký và đăng nhập để đồng bộ bảng giữa các thiết bị. Bạn vẫn có thể làm việc mà không cần tài khoản.", "Đăng nhập trên thiết bị khác để mở bảng đã đồng bộ. Các dự án trên máy chỉ được đồng bộ khi bạn chọn."],
   "calendar": ["Xuất lịch", "Đưa hạn công việc và mốc bàn giao vào ứng dụng lịch qua tệp .ics.", "Ngày trên lịch trùng với ngày trên bảng, kể cả với mốc bàn giao."],
   "comments": ["Bình luận và nhắc tên", "Hỏi đồng đội về bản in ngay trong công việc. Khi bạn gõ @tên trên bảng chung, người đó sẽ nhận thông báo.", "Người được nhắc tên bấm vào thông báo là mở đúng việc."]
 }

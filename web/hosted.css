@@ -1,0 +1,78 @@
+.pg-connect > p, .pg-privacy p {
+  margin: 12px 0;
+  color: var(--pt-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pg-connect > .microcopy {
+  font-size: 13px;
+  margin-bottom: 0;
+}
+.pg-connect > input {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  margin: 12px 0 10px;
+  font: 500 13px/1.5 var(--font-mono,monospace);
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--pt-line);
+  border-radius: var(--pill-radius);
+}
+.pg-privacy-open.pt-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  min-height: 32px;
+  color: var(--pt-muted);
+  background: transparent;
+}
+.pg-privacy {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 36px);
+  margin: auto;
+  text-align: start;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border: 1px solid var(--pt-line);
+  box-shadow: var(--shadow-panel);
+  border-radius: var(--surface-radius);
+  padding: clamp(18px, 4vw, 26px);
+  overscroll-behavior: contain;
+}
+.pg-privacy::backdrop { background-color: rgb(21 17 24 / 46%); }
+.pg-privacy-head, .pg-privacy-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pg-privacy-head { justify-content: space-between; }
+.pg-privacy-head h2 {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 690;
+  letter-spacing: var(--pt-title);
+  margin: 0;
+}
+.pg-privacy-head .pt-quiet {
+  padding: 7px;
+  min-width: 34px;
+  min-height: 34px;
+}
+.pg-privacy-actions {
+  margin-top: 22px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.pg-privacy-actions > button { min-height: 38px; }
+.tour-end:has(.pg-privacy-open) { flex-wrap: wrap; gap: 12px; }
+.local-foot:has(.pg-privacy-open) { flex-wrap: wrap; column-gap: 12px; }
+@media (hover:hover) and (pointer:fine) {
+  .pg-privacy-open.pt-link:hover { color: var(--pt-ink); }
+}
+@media (max-width: 480px) {
+  .pg-connect > input { font-family: inherit; font-size: 16px; }
+  .pg-privacy-actions > button { flex: auto; }
+}

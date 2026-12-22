@@ -23,7 +23,7 @@ export const copy: Record<Language, typeof en> = {
 // The table and editable copy share the same priorities and order.
 export const priorities = [
   { id: 'next', priority: 'P0', items: ['undo', 'today'] },
-  { id: 'later', priority: 'P1', items: ['templates', 'repeat'] },
+  { id: 'later', priority: 'P1', items: ['templates', 'repeat', 'accounts'] },
   { id: 'exploring', priority: 'P2', items: ['calendar', 'comments'] },
 ] as const
 

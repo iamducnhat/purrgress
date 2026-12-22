@@ -30,6 +30,7 @@ import { fromAnswer, parseProjectPlanJson, sourceRange } from '@/lib/plan-valida
 import type { Brief } from '@/lib/intake'
 import { repairText, briefChanges } from '@/lib/external'
 import { ConnectAgent } from './Agent'
+import { HostedAgent } from '../HostedTools'
 import { readPlanFile } from './QuickImport'
 import { CopyPrompt, download } from '../Files'
 import { periodLabel } from '../board/board-logic'
@@ -78,6 +79,7 @@ function ImportGuide({ prompt }: { prompt: string }) {
         <CopyPrompt text={prompt} />
         {process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' && <ConnectAgent />}
       </section>
+      {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && <HostedAgent />}
       <section>
         <div className="pt-side-title">
           <FileText size={17} />

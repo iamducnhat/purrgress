@@ -46,6 +46,7 @@
   "today": ["Aujourd’hui, tous projets confondus", "Voir les tâches en retard ou à rendre aujourd’hui et celles que vous pouvez commencer.", "Une tâche qui doit être approuvée reste en attente, même si elle est à rendre aujourd’hui."],
   "templates": ["Modèles de projet", "Reprendre les étapes du livre et leurs dépendances, décaler les dates et remettre la progression à zéro.", "Le nouveau livre commence à 0 %. Le premier garde ses dates et son avancement."],
   "repeat": ["Tâches récurrentes", "Prévoir la relecture des épreuves chaque semaine et conserver le résultat précédent.", "La validation de cette semaine crée une seule vérification pour la semaine suivante."],
+  "accounts": ["Comptes facultatifs", "Créez un compte et connectez-vous pour synchroniser vos tableaux entre appareils. Le travail sans compte reste possible.", "Un tableau synchronisé s’ouvre sur un second appareil. Vos projets locaux restent sur place tant que vous n’activez pas la synchronisation."],
   "calendar": ["Export du calendrier", "Ajouter les échéances et les jalons à votre agenda avec un fichier .ics.", "Les dates des échéances et des jalons sont identiques dans l’agenda et sur le tableau."],
   "comments": ["Commentaires et mentions", "Discuter d’une épreuve dans la tâche et avertir un collègue avec une @mention sur un tableau partagé.", "La personne mentionnée peut ouvrir la bonne tâche depuis la notification."]
 }

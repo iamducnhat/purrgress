@@ -29,7 +29,9 @@ test('the public home links to the repository with and without JavaScript', () =
   assert.equal(html.split(`href="${repository}"`).length - 1, 1)
   assert.ok(html.includes(`<a href="${repository}" target="_blank" rel="noopener noreferrer">`))
   const script = html.match(/<script type="module" src="([^"]+)"/)[1]
-  assert.ok(read(script).includes(repository))
+  // Code splitting can place a shared constant in an imported module.
+  const imports = [...read(script).matchAll(/from\s*["']\.\/([^"']+\.js)["']/g)].map(m => m[1])
+  assert.ok([script, ...imports].some(path => read(path).includes(repository)))
   assert.ok(read('llms.txt').includes(`[Purrgress on GitHub](${repository})`))
   assert.ok(!read('tour.html').includes(repository))
 })
@@ -62,7 +64,7 @@ test('public package excludes private configuration, API calls, service client a
     assert.ok(!statSync(join('out', f)).isSymbolicLink())
   }
   for (const f of entries) {
-    assert.doesNotMatch(read(f), /\/api\/(?:plan|proposals|platform-plan)|TRACKER_PLATFORM_|process\.env\b|sb_publishable_|@supabase\/|\.supabase\.co\b|\/Users\/[^/]+\//)
+    assert.doesNotMatch(read(f), /purrgress:usage|\/api\/(?:events|review|plan|proposals|platform-plan)|TRACKER_PLATFORM_|process\.env\b|sb_publishable_|@supabase\/|\.supabase\.co\b|\/Users\/[^/]+\//)
   }
   assert.match(html, /Content-Security-Policy/)
   assert.match(html, /no-referrer/)

@@ -21,3 +21,8 @@ test-results/
 playwright-report/
 __pycache__/
 *.py[cod]
+
+# Cloudflare bindings and local state
+.wrangler/
+hosted/wrangler.json
+.dev.vars*

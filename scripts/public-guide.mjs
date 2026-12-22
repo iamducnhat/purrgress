@@ -1,5 +1,5 @@
 import { LANGUAGE_NAMES, LANGUAGES } from '../lib/languages.ts'
-import { PUBLIC_SITE, REPOSITORY_URL } from '../lib/public-links.ts'
+import { PUBLIC_SITE, REPOSITORY_URL, MCP_ENDPOINT } from '../lib/public-links.ts'
 import { THEMES } from '../lib/themes.ts'
 import { copy, priorities } from '../web/tour/data.ts'
 
@@ -35,19 +35,22 @@ const link = ([label, file]) => '<a href="./' + file + '">' + escape(label) + '<
 const mdLink = ([label, file]) => '- [' + label + '](' + PUBLIC_SITE + file + ')'
 const list = (items) => '<ul>' + items.map((item) => '<li>' + escape(item) + '</li>').join('') + '</ul>'
 
-export function guideText(example) {
+const remote = 'Connect a Streamable HTTP client to ' + MCP_ENDPOINT + ' to get the plan schema, validate a proposal or request a private review link. The service receives the proposed plan. Encrypted drafts expire after two hours. Anyone with the link can open it. The agent cannot read saved boards.'
+const privacy = 'Optional usage counts start off. Change them in Usage data. Counts exclude board text, files and personal identifiers. Registration and sign-in are planned for a later release.'
+export function guideText(example, hosted = false) {
   return [
     '# Purrgress',
     '> ' + summary,
     storage,
     '## Plan a project',
     ...planning,
+    ...(hosted ? ['## Remote MCP', remote, privacy] : []),
     format,
     '## Planning prompts',
     prompts.map(mdLink).join('\n'),
     '## Public resources',
     '- [Purrgress on GitHub](' + REPOSITORY_URL + ')',
-    resources.map(mdLink).join('\n'),
+    resources.map(mdLink).join('\n').replace('tour.html)', hosted ? 'tour)' : 'tour.html)'),
     '## JSON example',
     ...rules,
     '```json\n' + example.trim() + '\n```',
@@ -61,7 +64,7 @@ export function guideText(example) {
   ].join('\n\n')
 }
 
-export function publicGuide(tour, example) {
+export function publicGuide(tour, example, hosted = false) {
   const details = tour
     ? '<section id="features"><h2>' + t.tryIt + '</h2><p>' + escape(t.intro) + '</p>' +
       list(features) + '<p>Six themes — ' + escape(coats) + '. Tabby and Calico support light and dark mode.</p></section>'
@@ -84,6 +87,7 @@ export function publicGuide(tour, example) {
     details,
     '<section id="planning"><h2>Plan with an AI chat</h2>',
     list(planning),
+    ...(hosted ? ['<h3>Remote MCP</h3><p>' + escape(remote) + '</p><p>' + escape(privacy) + '</p>'] : []),
     '<p>Planning instructions (.txt)</p>',
     '<nav aria-label="Planning instructions">' + prompts.map(link).join(' · ') + '</nav>',
     '<h3>Project Plan JSON</h3><p>' + format + '</p>',

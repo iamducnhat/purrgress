@@ -46,6 +46,7 @@
   "today": ["Today across projects", "See what’s overdue or due today and which tasks you can start.", "A task that needs approval stays marked as waiting, even when it’s due today."],
   "templates": ["Project templates", "Start a new photo book with the same steps and dependencies. Shift the dates and clear the progress.", "The new book starts at 0% and the original keeps its dates and progress."],
   "repeat": ["Recurring tasks", "Schedule the next weekly proof check and keep last week’s result.", "Finishing this week’s check creates exactly one for next week."],
+  "accounts": ["Optional accounts", "Create an account and sign in to sync boards across your devices. You can keep working without one.", "An account can open a saved board on a second device. Local projects stay put until you choose to sync them."],
   "calendar": ["Calendar export", "Add deadlines and milestones to your calendar with an .ics file.", "The calendar shows each deadline on the same day as the board."],
   "comments": ["Comments and mentions", "Ask a teammate about a proof on the task itself. An @mention reaches their inbox on a shared board.", "The teammate gets a notification that opens the right task."]
 }

@@ -15,6 +15,8 @@ import { validateProjectPlan } from '@/lib/plan-validation'
 import { advance, metrics, replaceTask } from '@/lib/subtasks'
 import { colorScheme, dualCoat, isAppearance, THEMES, type Appearance, type ThemeId } from '@/lib/themes'
 import { copy, priorities, roadmapPlan } from './tour/data'
+import { Privacy } from '@/components/HostedTools'
+import { hostedCopy } from '@/lib/hosted/copy'
 import './tour.css'
 
 const query = new URLSearchParams(location.search)
@@ -271,6 +273,13 @@ function Tour() {
             <span>{t.json}</span>
             <ArrowUpRight size={17} />
           </a>
+          {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
+            <a href={home + '#import'}>
+              <strong>{hostedCopy[tr.language].connect}</strong>
+              <span>{hostedCopy[tr.language].teaser}</span>
+              <ArrowUpRight size={17} />
+            </a>
+          )}
           <button onClick={() => download(book, 'hanoi-' + tr.language + '.json')}>
             <strong>{t.save}</strong>
             <span>{t.saveText}</span>
@@ -341,6 +350,7 @@ function Tour() {
       </section>
       <footer className="tour-end">
         <a href="#tour">Purrgress · {t.tour}</a>
+        {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && <Privacy page="tour" />}
         <a className="tour-link" href={home}>
           {t.open} <ArrowUpRight size={16} />
         </a>

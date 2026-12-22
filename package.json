@@ -23,6 +23,8 @@
     "local": "sh scripts/local.sh",
     "sandbox": "python3 -B supabase/sandbox.py",
     "build:web": "node --experimental-strip-types scripts/build-web.mjs",
+    "build:hosted": "node --experimental-strip-types scripts/build-web.mjs --hosted",
+    "test:hosted": "npm --prefix hosted test",
     "preview:web": "node scripts/serve-web.mjs",
     "test:web": "node --test tests/web/*.test.mjs",
     "brand": "node scripts/brand.mjs",

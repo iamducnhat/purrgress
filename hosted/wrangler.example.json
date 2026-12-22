@@ -1,0 +1,73 @@
+{
+  "name": "purrgress",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "routes": [
+    {
+      "pattern": "www.purrgress.app",
+      "custom_domain": true
+    },
+    {
+      "pattern": "purrgress.app",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "../dist/hosted",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none",
+    "run_worker_first": [
+      "/mcp",
+      "/mcp/",
+      "/api/review",
+      "/api/events"
+    ]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "PURRGRESS_DRAFTS",
+      "id": "REPLACE_KV_ID"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "METRICS",
+      "database_name": "purrgress-metrics",
+      "database_id": "REPLACE_D1_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "REQUESTS",
+      "namespace_id": "338021",
+      "simple": {
+        "limit": 100,
+        "period": 60
+      }
+    },
+    {
+      "name": "PROPOSALS",
+      "namespace_id": "338022",
+      "simple": {
+        "limit": 8,
+        "period": 60
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/*.txt"
+      ],
+      "fallthrough": true
+    }
+  ]
+}

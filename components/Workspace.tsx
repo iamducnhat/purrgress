@@ -74,6 +74,9 @@ import BoardDialog from './board/BoardDialog'
 import PlanBoard, { type DemoView, type ReviewBoard } from './board/PlanBoard'
 import Onboarding from './setup/Onboarding'
 import { fetchProposal } from './setup/Agent'
+import { fetchReview } from '@/lib/hosted/review'
+import { Privacy } from './HostedTools'
+import { measure, onCompleted, onCreated } from '@/lib/hosted/usage'
 import ImportPlan from './setup/ImportPlan'
 import QuickImport, { type ImportSource } from './setup/QuickImport'
 
@@ -198,7 +201,7 @@ function Editor({ prompts }: PromptProps) {
         setStorageWarning(STORAGE_ERROR)
       }
       const ticket =
-        process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
+        process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && process.env.NEXT_PUBLIC_PURRGRESS_HOSTED !== '1'
           ? undefined
           : /^#review=([\w-]{43})$/.exec(window.location.hash)?.[1]
       if (!ticket) {
@@ -301,11 +304,13 @@ function Editor({ prompts }: PromptProps) {
         setStage('brief')
       }
       if (screen === 'import' && !restored) setStage('import')
-      if (process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' && ticket) {
-        // Remove the one-use key before starting any asynchronous work.
+      if ((process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' || process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') && ticket) {
+        // Remove the private review key before starting any asynchronous work.
         window.history.replaceState({}, '', window.location.pathname + window.location.search)
         try {
-          const plan = await fetchProposal(ticket, controller.signal)
+          const plan = process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
+            ? await fetchReview(ticket, controller.signal)
+            : await fetchProposal(ticket, controller.signal)
           if (!alive) return
           setActive(null)
           setDraft(plan)
@@ -348,7 +353,7 @@ function Editor({ prompts }: PromptProps) {
     }
   }, [reopen, cloud.hydrated])
   useEffect(() => {
-    if (!ready || process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1') return
+    if (!ready || (process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && process.env.NEXT_PUBLIC_PURRGRESS_HOSTED !== '1')) return
     function receive() {
       const code = /^#review=([\w-]{43})$/.exec(window.location.hash)?.[1]
       if (!code) return
@@ -610,6 +615,7 @@ function Editor({ prompts }: PromptProps) {
       navigation.replaceNext()
       forgetDraft()
       if (!online) {
+        if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') onCreated(measure, draft, origin)
         remember(id)
         if (!cloud.account) setLocalNotice(id)
       }
@@ -667,6 +673,9 @@ function Editor({ prompts }: PromptProps) {
 
     // An unsaved edit, a deletion and a preview must never claim a win.
     if (!error) {
+      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && stage === 'board' && active && !active.sample) {
+        onCompleted(measure, active.plan, result.plan, change?.taskId)
+      }
       const kind = plan && completion(plan, result.plan, change?.taskId)
       setCue(kind ? { kind, board: boardKey } : null)
     }
@@ -886,7 +895,7 @@ function Editor({ prompts }: PromptProps) {
             </button>
           </div>
         </header>
-        {process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' && incoming && (
+        {(process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' || process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') && incoming && (
           <div className="control-panel draft-row" role="status">
             <strong>{tr('Agent vừa gửi một bản nháp.')}</strong>
             <div className="tool-line">
@@ -1232,6 +1241,9 @@ function Editor({ prompts }: PromptProps) {
               >
                 {tr('Khám phá tính năng')}
               </a>
+            )}
+            {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && ready && (stage === 'home' || stage === 'board') && (
+              <Privacy page={stage} />
             )}
           </footer>
         )}
