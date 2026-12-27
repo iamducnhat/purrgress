@@ -33,8 +33,8 @@ export default function SampleStep({
       </div>
       <p className="pg-tip" role="status">
         {approved
-          ? tr('Giờ nhóm có thể chọn ảnh để in.')
-          : tr('Tích vào ô trên để xem bạn có thể làm gì tiếp.')}
+          ? tr('Giờ nhóm có thể chốt 12 tấm để in.')
+          : tr('Thử tích vào ô để hoàn tất việc của Linh.')}
       </p>
     </div>
   )

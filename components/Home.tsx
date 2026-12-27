@@ -1,5 +1,4 @@
 import { useLanguage } from '@/components/Language'
-import TabbyDrawing from './TabbyDrawing'
 import CatSticker from '@/components/CatSticker'
 import { ArrowRight, CheckCircle2, Circle, CircleDot, Hourglass } from 'lucide-react'
 import { THEMES, type ThemeId } from '@/lib/themes'
@@ -54,11 +53,7 @@ export default function Home({
       aria-haspopup="dialog"
       title={tr('Chọn giao diện')}
     >
-      {current.id === 'tabby-cat' ? (
-        <TabbyDrawing awake={done > 1} />
-      ) : (
-        <CatSticker cat={current} />
-      )}
+      <CatSticker cat={current} />
     </button>
   )
   return (
@@ -73,7 +68,7 @@ export default function Home({
         </div>
         <p>
           {tr(
-            'Đặt tên dự án rồi thêm việc trong lúc làm. Nếu đã có danh sách, bạn có thể dán vào đây.',
+            'Đặt tên dự án để bắt đầu. Bạn có thể thêm việc dần hoặc dán cả danh sách vào đây.',
           )}
         </p>
         <QuickStart {...{ onCreate, onImport, onQuick, onTemplates, input, setInput }} />
@@ -126,7 +121,7 @@ export default function Home({
             )}
           </div>
           <button type="button" className="pt-try" onClick={() => onSample()}>
-            {tr('Thử một dự án mẫu')} <ArrowRight size={17} />
+            {tr('Thử bảng mẫu')} <ArrowRight size={17} />
           </button>
         </div>
       </div>

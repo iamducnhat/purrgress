@@ -415,6 +415,8 @@
 .pt-picker .theme-onboarding-thumb-cat {
   height: clamp(74px, 17svh, 158px);
   width: 100%;
+  /* Use the transparent margin around the portraits without moving the controls. */
+  scale: 1.12;
   transition: transform 0.18s;
 }
 .pt-picker .theme-onboarding-thumb-blur {

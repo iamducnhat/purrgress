@@ -29,6 +29,34 @@
     margin-top: auto;
   }
 }
+/* The board owns the spare height. Give its footer one inset, even when
+   backup and privacy controls wrap onto separate lines. */
+main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot) {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.app-shell:is([data-stage='board'], [data-stage='cloud']) > .local-foot {
+  margin-top: 0;
+  min-height: 40px;
+  padding: 4px 0;
+  flex-wrap: wrap;
+  gap: 0 12px;
+
+  & > button.pt-link {
+    min-height: 32px;
+    justify-content: center;
+    font-size: inherit;
+  }
+}
+@media (max-width: 555px) {
+  .local-foot:has(.pg-privacy-open) .pt-backup-context {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
 .app-shell .tracker-board {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

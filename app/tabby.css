@@ -1,6 +1,6 @@
 /* Tabby is a two-pane workspace. The project has its own column above
    the tasks. Filters use the full height directly under the navigation. */
-.tb-rest, .tb-dial-marks, .tb-awake { display: none }
+.tb-dial-marks { display: none }
 :root[data-theme='tabby-cat'] {
   --pt-weight: 590;
   --pt-small: 12.5px;
@@ -19,8 +19,6 @@
   --tb-stage: #fff;
   --tb-focus: #111;
   --tb-ridge: #d0d0d0;
-  --tb-fur: #fff;
-  --tb-stroke: #171717;
   --tb-inset: clamp(22px, 2.7vw, 54px);
   --tb-dial-cut: var(--surface-sunken);
   --paper-lift: 0 1px 3px #00000008, 0 16px 48px -26px #00000033;
@@ -198,8 +196,6 @@
   --tb-ridge: #4b4b4b;
   --tb-focus: #f2f2f2;
   --picked-surface: #292929;
-  --tb-stroke: #f2f2f2;
-  --tb-fur: #171717;
   --paper-lift: 0 24px 50px -15px #0006;
   & .pt-avatar[data-person-tone] { border-color: var(--pt-line) }
   & .pt-rail .pt-period[aria-pressed='true'] {
@@ -305,17 +301,6 @@
     & .pt-sidebar[data-folded='false'] .pt-dial :is(.pt-dial-base,.pt-dial-fill) { stroke-width: 8px; stroke-linecap: butt }
     & .pt-sidebar[data-folded='false'] .tb-dial-marks { display: block }
     & .pt-sidebar[data-folded='true'] .pt-totals { gap: 5px }
-    & .pt-sidebar[data-folded='false'] .tb-rest {
-      display: grid;
-      flex: 1 0 0;
-      contain: size;
-      container-type: size;
-      place-items: end center;
-      min-height: 0;
-      overflow: clip;
-      pointer-events: none;
-    }
-    & .tb-rest .tb-drawing { display: none }
     & .pt-work > .pt-board-actions { margin-top: clamp(17px,2.7vh,34px) }
     & .pt-work > .pt-periods + .pt-board-actions { margin-top: clamp(17px,3.5vh,38px) }
     & .pt-work > .pt-periods { padding-bottom: clamp(12px,1.9vh,20px); border-bottom: 1px solid var(--pt-hair) }
@@ -339,11 +324,6 @@
     & .pt-work .pg-board-toggle + .pt-board-actions { margin-top: 10px }
     & .pt-work .pt-rail-range { gap: 6px }
     & .pt-work .pt-rail-range svg { stroke-width: 1.65 }
-  }
-}
-@container (min-height: 80px) {
-  :root[data-theme='tabby-cat'] .tb-rest .tb-drawing {
-    display: block; width: clamp(102px, 69%, 156px); margin-bottom: 15px;
   }
 }
 @media (min-width: 1120px) {
@@ -401,37 +381,7 @@
   }
 }
 
-/* A monochrome night print and a hand-drawn tabby on the working sample. */
-.tb-drawing {
-  display: block;
-  color: var(--tb-stroke);
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  pointer-events: none;
-}
-.tb-head, .tb-tail { transform-box: fill-box; transform-origin: bottom center }
-.tb-tail { transform-origin: bottom left }
-.tb-drawing[data-awake='true'] .tb-awake, .pt-perch:is(:hover,:focus-visible) .tb-awake { display: block }
-.tb-drawing[data-awake='true'] .tb-closed, .pt-perch:is(:hover,:focus-visible) .tb-closed { display: none }
-@keyframes tabby-look {
-  0%, 100% { transform: none }
-  40% { transform: translateY(-3px) rotate(-6deg) }
-}
-@keyframes tabby-tail {
-  0%, 100% { transform: none }
-  36% { transform: rotate(13deg) }
-  70% { transform: rotate(-3deg) }
-}
 @media (prefers-reduced-motion: no-preference) {
-  .pt-perch .tb-drawing :is(.tb-head,.tb-tail) { transition: transform .26s cubic-bezier(.19,.74,.27,1.22) }
-  .tb-rest .tb-tail, .tb-drawing[data-awake='true'] .tb-tail { animation: tabby-tail .68s ease-out }
-  .tb-rest .tb-head { animation: tabby-look .58s ease-out }
-  .pt-perch:focus-visible .tb-head { transform: translateY(-4px) }
-  @media (hover: hover) and (pointer: fine) {
-    .pt-perch:hover .tb-head { transform: translateY(-4px) rotate(-4deg) }
-    .pt-perch:hover .tb-tail { transform: rotate(12deg) }
-  }
   :root[data-theme='tabby-cat'] .pt-dial .pt-dial-fill { transition: stroke-dashoffset .42s cubic-bezier(.15,.67,.25,1) }
 }
 :root[data-theme='tabby-cat'] {
@@ -472,55 +422,23 @@
   & .pt-book .pt-cover, & .pt-book .pt-night { border-radius: 18px 18px 0 0 }
   & .pt-book-body { padding: clamp(18px,1.85vw,28px) }
   & .pt-book .pt-try { margin: 0; width: 100%; padding-inline: clamp(18px,1.85vw,28px); border-radius: 0 0 18px 18px }
-  & .pt-book > .pt-perch {
-    right: 6%;
-    top: 0;
-    width: clamp(124px,32%,175px);
-    transform: translateY(-88%);
-  }
-  & .pt-book .pt-perch { --tb-fur: #fff; --tb-stroke: #171717 }
   & .pt-book-title strong { font-weight: 630; letter-spacing: var(--pt-letter) }
   & .pt-book .pg-unlock { letter-spacing: -.01em }
   & .pt-book .pg-after div { font-weight: 510 }
   & .pg-step .pg-tip { background: var(--surface-muted); color: var(--pt-muted) }
   & .pg-step:has(.pg-after[data-ready='true']) .pg-tip { color: var(--text-primary) }
-  & .tour-page .tour-print {
-    transform: none;
-    border-radius: 14px;
-    border: 0; padding: 0;
-    box-shadow: none;
-    margin-top: 35px;
-    width: 92%;
-  }
-  & .tour-page .tour-print .pt-night { border-radius: 14px }
-  & .tour-page .tour-print .tb-drawing {
-    position: absolute; width: 30%; top: 0; right: 5%;
-    transform: translateY(-89%);
-    --tb-fur: #fff; --tb-stroke: #171717;
-  }
+  & .tour-page .tour-print { transform: none; border-radius: 16px; box-shadow: none }
+  & .tour-page .tour-print .pt-night { border-radius: 9px }
   & .tour-page .tour-test { box-shadow: var(--shadow-panel) }
   & .tour-page .tour-intro h1 { font-weight: 650; letter-spacing: -.046em }
   & .pt-book :is(.pt-book-title, .pg-unlock) { color: var(--text-primary) }
   & .pt-sample :is(.pt-book-title, .pt-peek) { border-color: var(--pt-hair) }
-}
-@media (min-width: 826px) {
-  :root[data-theme='tabby-cat'] .pt-welcome > .pt-sample { margin-top: 42px }
 }
 @media (max-width: 825px) {
   :root[data-theme='tabby-cat'] {
     & .pt-hello h1 { font-size: clamp(32px,8.7vw,48px); line-height: 1.09 }
     & .pt-hello > p { margin-top: 12px }
     & .pt-hello .pg-start { margin-top: 18px; gap: 12px }
-    & .pt-hello .pg-greeting > .pt-perch { align-self: end; width: clamp(80px,24vw,126px); min-height: 50px }
-    & .pt-welcome > .pt-sample:has(.pt-book > .pt-perch) { margin-top: 8px }
-    & .pt-hello .pg-greeting { align-items: end }
-  }
-}
-@media (max-width: 760px) {
-  /* Reserve the same space as the framed prints. The cat sits on the photo. */
-  :root[data-theme='tabby-cat'] .tour-page .tour-print {
-    width: min(67%, 285px);
-    margin: 20px auto 16px;
   }
 }
 @media (max-width: 440px) {
@@ -528,5 +446,5 @@
 }
 @media (forced-colors: active) {
   .pt-period[aria-pressed='true'], .hub-filters button[aria-pressed='true'] { outline: 2px solid Highlight }
-  :root[data-theme='tabby-cat'] :is(.tb-dial-marks, .tb-rest) { display: none }
+  :root[data-theme='tabby-cat'] .tb-dial-marks { display: none }
 }

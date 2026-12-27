@@ -99,7 +99,7 @@ export default function QuickStart({
       </button>
       <small className="pg-store">
         <ShieldCheck size={15} />
-        {tr('Không cần đăng ký. Chỉ lưu ở trình duyệt này.')}
+        {tr('Không cần tài khoản. Dự án chỉ lưu trong trình duyệt này.')}
       </small>
       {(onCreate || onImport || onTemplates) && (
         <div className="pg-options">

@@ -1,4 +1,3 @@
-import TabbyDrawing from '../TabbyDrawing'
 import { useLanguage } from '@/components/Language'
 import {
   AlertCircle,
@@ -88,10 +87,7 @@ export default function BoardFilters({
     // for the visible navigation and footer without watching scroll events.
     function measure() {
       el!.style.setProperty('--rail-top', (header?.offsetHeight ?? 68) + 'px')
-      el!.style.setProperty(
-        '--rail-end',
-        (footer?.offsetHeight ? footer.offsetHeight + 49 : 31) + 'px',
-      )
+      el!.style.setProperty('--rail-end', (footer?.offsetHeight ?? 0) + 31 + 'px')
     }
     const observer = new ResizeObserver(measure)
     if (header) observer.observe(header)
@@ -325,9 +321,6 @@ export default function BoardFilters({
             </section>
           )}
         </div>
-      </div>
-      <div className="tb-rest" aria-hidden="true">
-        <TabbyDrawing key={done} awake={done > 0 && done === plan.tasks.length} />
       </div>
       <div className="pt-rail-foot">
         <button

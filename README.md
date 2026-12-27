@@ -141,7 +141,7 @@ To host shared boards yourself, use the [Next.js and Supabase guide](./docs/HOST
 
 ## Roadmap
 
-These are plans, with no release dates yet. Open any idea to see how it would work.
+These features have no release dates yet. Pick one to see how it would work.
 
 | Priority | Feature |
 | --- | --- |

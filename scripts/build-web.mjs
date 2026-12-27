@@ -123,9 +123,9 @@ for (const name of licenses) {
 for (const { avatarSrc, id } of THEMES) {
   if (!/^\/theme-cats\/[a-z_]+\.webp$/.test(avatarSrc)) throw Error('Bad portrait path')
   await cp('public' + avatarSrc, output + avatarSrc)
-  // A menu cat is at most 40 CSS pixels. Keep the full cutouts for the cover and picker.
+  // The tour displays portraits at up to 104px. Keep them sharp at 2x density.
   await sharp('public' + avatarSrc)
-    .resize(160, 160, { fit: 'contain', background: '#00000000' })
+    .resize(224, 224, { fit: 'contain', background: '#00000000' })
     .webp({ quality: 88 })
     .toFile(output + menuPortrait(id))
 }

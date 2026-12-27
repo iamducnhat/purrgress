@@ -1668,7 +1668,10 @@ function Editor({ prompts }: PromptProps) {
                     window.scrollTo(0, 0)
                   }}
                 >
-                  {tr('Bản trên trình duyệt · Tùy chọn sao lưu')}
+                  <span>
+                    <span className="pt-backup-context">{tr('Bản trên trình duyệt')} · </span>
+                    {tr('Tùy chọn sao lưu')}
+                  </span>
                 </button>
               ) : stage === 'demo' ? (
                 tr('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')

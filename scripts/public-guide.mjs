@@ -17,8 +17,8 @@ const everyday = [t.today, t.undo, t.templates, t.calendar, t.repeat].map(
 )
 const coats = THEMES.map((cat) => cat.name).join(', ')
 const planning = [
-  'Name your project and choose Create project. ' + t.quick,
-  'Press Enter to add a task. To paste a list, put each task on its own line. A line starting with [x] counts as done. Choose Add details for an owner, a deadline or a dependency.',
+  t.quick,
+  'Choose Create project to open your board. Press Enter to add a task or paste one task per line. Start a line with [x] to mark it done. Choose Add details for an owner, a deadline or a dependency.',
   t.overview,
   t.details,
   t.load,

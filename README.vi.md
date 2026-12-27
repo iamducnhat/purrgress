@@ -141,7 +141,7 @@ Nếu bạn muốn tự chạy máy chủ cho cả nhóm, xem [hướng dẫn Ne
 
 ## Lộ trình phát triển
 
-Các tính năng dưới đây chưa có ngày phát hành. Bấm vào từng mục để xem cách dùng dự kiến.
+Các tính năng dưới đây chưa có ngày phát hành. Chọn một mục để xem cách dùng dự kiến.
 
 | Ưu tiên | Tính năng |
 | --- | --- |

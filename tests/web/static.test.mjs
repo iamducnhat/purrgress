@@ -107,7 +107,7 @@ test('the tour preloads only small transparent versions of the six menu cats', a
   let bytes = 0
   for (const path of thumbs) {
     const data = await sharp(join('out', path)).metadata()
-    assert.deepEqual([data.format, data.width, data.height, data.hasAlpha], ['webp', 160, 160, true])
+    assert.deepEqual([data.format, data.width, data.height, data.hasAlpha], ['webp', 224, 224, true])
     assert.ok(tour.includes('<link rel="preload" as="image" href="./' + path + '">'))
     bytes += statSync(join('out', path)).size
   }

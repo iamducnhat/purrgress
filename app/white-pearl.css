@@ -280,11 +280,6 @@
   & .tour-page .tour-print { background: var(--pearl-frost); border: 1px solid var(--pearl-border); border-radius: 21px; box-shadow: var(--pearl-pane); transform: none }
   & .tour-page .tour-print .pt-night { border-radius: 15px }
   & .tour-page .tour-intro h1 { font-weight: 615; letter-spacing: -.04em }
-  & .tour-page .tour-themes .tour-cats button[aria-pressed='true'] {
-    background: var(--pearl-glint), var(--pearl-lens); box-shadow: var(--pearl-relief);
-    border-color: #ffffffec; color: var(--pt-ink);
-  }
-  & .tour-page .tour-themes .tour-cats button[aria-pressed='true'] span { text-decoration: underline; text-underline-offset: 4px }
   & .tour-page .tour-group, & .tour-page .tour-roadmap, & .tour-page .tour-host { border-color: var(--pt-line) }
   & .tour-page .tour-rows > *, & .tour-host-copy { color: var(--text-primary) }
   & .tour-page .tour-rows > * > span { color: var(--text-secondary) }

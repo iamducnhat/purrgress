@@ -6,7 +6,6 @@ import { TOUR_PATH } from '@/lib/public-links'
 import SampleStep from '@/components/SampleStep'
 import Brand from '@/components/Brand'
 import NightCover from '@/components/NightCover'
-import TabbyDrawing from '@/components/TabbyDrawing'
 import { useThemeSurface } from '@/components/useThemeSurface'
 import CatSticker from '@/components/CatSticker'
 import AppearanceSwitcher, { useSystemDark } from '@/components/AppearanceSwitcher'
@@ -294,12 +293,29 @@ function Tour() {
         {enabled && <TourAccount />}
       </header>
       <section className="tour-themes" aria-labelledby="cats">
-        <h2 id="cats">{t.themes}</h2>
+        <div className="tour-theme-settings">
+          <h2 id="cats">{t.themes}</h2>
+          {dualCoat(cat.id) ? (
+            <AppearanceSwitcher
+              mode={appearance}
+              onChange={(mode) => {
+                setAppearance(mode)
+                setTriedCat(true)
+              }}
+            />
+          ) : (
+            <span className="tour-mode">
+              {scheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+              <span>{scheme === 'dark' ? tr('Tối') : tr('Sáng')}</span>
+            </span>
+          )}
+        </div>
         <div className="tour-cats" role="group" aria-label={tr('Chọn giao diện')}>
           {THEMES.map((item) => (
             <button
               type="button"
               key={item.id}
+              data-coat={item.id}
               title={item.name}
               aria-label={item.name}
               aria-pressed={item.id === cat.id}
@@ -313,30 +329,15 @@ function Tour() {
             </button>
           ))}
         </div>
-        {dualCoat(cat.id) ? (
-          <AppearanceSwitcher
-            mode={appearance}
-            onChange={(mode) => {
-              setAppearance(mode)
-              setTriedCat(true)
-            }}
-          />
-        ) : (
-          <span className="tour-mode">
-            {scheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
-            <span className="tour-coat-mode">{scheme === 'dark' ? tr('Tối') : tr('Sáng')}</span>
-            <span className="tour-coat-name">{cat.name}</span>
-          </span>
-        )}
       </section>
       <section className="tour-sample" aria-labelledby="tour-title">
         <div className="tour-intro">
           <div className="tour-print" aria-hidden="true">
             <NightCover />
-            {cat.id === 'tabby-cat' ? <TabbyDrawing awake={approved} /> : <CatSticker cat={cat} />}
+            <CatSticker cat={cat} />
           </div>
           <h1 id="tour-title">{tr('Làm gì tiếp theo?')}</h1>
-          <p>{tr('Linh hỏi từng người xem họ có đồng ý cho in ảnh không.')}</p>
+          <p>{approved ? t.approved : t.intro}</p>
         </div>
         <div className="tour-test pg-lesson">
           <div className="tour-task">

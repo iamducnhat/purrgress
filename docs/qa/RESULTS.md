@@ -4,7 +4,8 @@
 
 - The app passed 207 tests, the static site 9, the hosted worker 26 and the Python project format suite 17. Lint, type checking, the browser builds and the production Next.js build passed.
 - PostgreSQL 17 passed 378 assertions. The Auth and REST suite used four disposable accounts. A second account saw two separate project revisions as one slider adjustment in history. Shared boards need the [progress migration](../../supabase/migrations/20261227000300_progress.sql).
-- Chrome rendered the tour in eight languages and six themes at 19 widths from 320 to 1,440 px. At each width and language the first exercise kept its position across themes. All six names fit when labels were visible. The six menu images totalled 37,450 bytes in this build. Their originals totalled 1,147,210 bytes.
+- Chrome rendered the tour in eight languages and six themes at 25 widths from 320 to 1,440 px. All six photos and names fit. Switching themes kept the first exercise in place. The six 224 px menu images totalled 64,338 bytes in the local build.
+- On a Vietnamese board, the backup and usage controls fit in a 40 px footer across all eight appearances at nine viewport sizes. Each button was 32 px tall. Check a long translation at 320 px too. The buttons should wrap onto two lines before they overlap.
 - A second set of 912 checks covered the sample list at 19 widths from 655 to 1,810 px. The visible period names, column headings, statuses and short dates fit. A separate pass covered the overview, Gantt chart and paper task in English and Vietnamese at five widths across eight appearances. The detail sheet fit at 320 px once its opening transition finished.
 - The measurements used desktop Chrome with resized viewports, sample data and local services. They do not establish usability on a physical phone, translation quality or whether new users will find the controls on their own.
 
