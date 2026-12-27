@@ -1,5 +1,11 @@
 # Purrgress on the web
 
+## 27 December 2026 · Change where a project is saved
+
+- Pick a save location when you create a board, or choose **Change storage** later. **Move** takes your progress and recent history with you. **Copy** leaves the original in place and starts a separate history.
+- A shared board stays available to its members. If the project has other members, pending invitations or comments, you can keep a personal copy in this browser.
+- Self-hosted accounts need the [project storage migration](supabase/migrations/20261227000400_storage.sql). GitHub Pages still saves projects locally.
+
 ## 27 December 2026 · Sorting, sign-in and local projects
 
 - Sort the task list by name, status, priority, estimate, assignee or due date. Click the same heading again to reverse it and once more to restore the original order.

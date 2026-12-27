@@ -26,6 +26,7 @@ export default function Home({
   onCreate,
   onImport,
   onQuick,
+  signIn,
   input,
   setInput,
   onSample,
@@ -71,7 +72,7 @@ export default function Home({
             'Đặt tên dự án để bắt đầu. Bạn có thể thêm việc dần hoặc dán cả danh sách vào đây.',
           )}
         </p>
-        <QuickStart {...{ onCreate, onImport, onQuick, onTemplates, input, setInput }} />
+        <QuickStart {...{ onCreate, onImport, onQuick, onTemplates, input, setInput, signIn }} />
       </div>
       <div
         className="pt-sample"

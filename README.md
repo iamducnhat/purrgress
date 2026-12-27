@@ -19,7 +19,7 @@
 
 ## Start with the work in front of you
 
-1. [Name a project](https://purrgress.app/?lang=en&start=1#home) and choose **Create project**. You can leave the task list empty. Your board stays in this browser.
+1. [Name a project](https://purrgress.app/?lang=en&start=1#home) and choose **Create project**. You can leave the task list empty. The board stays in this browser by default. If you’re signed in, you can choose **My account** instead.
 2. Type a task and press **Enter**, or paste a checklist with one task per line. Mark a line with `[x]` or choose **Already done** to log work you finished earlier.
 3. Open a task and choose **Add a dependent task** when you discover what comes next. The new task waits for the first one. Choose **Full board** when you need filters or a schedule.
 
@@ -87,7 +87,7 @@ Choose **Plan dates and assign people** to set the schedule and team. **Plan wit
 
 ## Invite someone to a board
 
-On [purrgress.app](https://purrgress.app/?lang=en), sign in and open a project saved to your account. If you started on this device, use **Copy to account** first. The local copy stays separate.
+On [purrgress.app](https://purrgress.app/?lang=en), sign in and open a project saved to your account. If the project is in your browser, choose **Change storage** on the board and move or copy it to your account.
 
 | What you want to do | Where to go |
 | --- | --- |
@@ -111,13 +111,22 @@ The prompts are also available as text files.
 
 [English](./docs/ai/EXTERNAL-PROMPT.en.txt) · [Tiếng Việt](./docs/ai/EXTERNAL-PROMPT.txt) · [日本語](./docs/ai/EXTERNAL-PROMPT.ja.txt) · [한국어](./docs/ai/EXTERNAL-PROMPT.ko.txt) · [简体中文](./docs/ai/EXTERNAL-PROMPT.zh-Hans.txt) · [Français](./docs/ai/EXTERNAL-PROMPT.fr.txt) · [Español](./docs/ai/EXTERNAL-PROMPT.es.txt) · [Português](./docs/ai/EXTERNAL-PROMPT.pt.txt)
 
-## Keep a copy
+## Choose where to save
 
 [Moving from GitHub Pages?](./docs/HOSTING.md) Export your boards there first, then import the files on the new site. Daily counts are off by default. To opt in, open **Usage data**.
 
 You can work in this browser without an account. On [purrgress.app](https://purrgress.app/), **Email me a code** works for both new and returning users. You can also use a password. To sign in with your device next time, open **Account → Passkeys → Add a passkey**.
 
-Signing in leaves your local projects where they are. Choose **Copy to account** and select the boards you want on other devices. Each copy starts with the current plan and progress. The original keeps its history and stays available in this browser after you sign out, even to someone else using the same browser profile. Changes to one copy won’t update the other. For work across devices, open the project under **In your account**.
+Signing in leaves your projects in this browser. Open a board and choose **Change storage** whenever you want to switch.
+
+| Choose | What happens |
+| --- | --- |
+| **Move** | Your plan, progress and recent history go together. Purrgress checks the new copy before removing the original. |
+| **Copy** | You get an independent board with the current progress. History stays with the original. The two boards won’t sync. |
+
+Only the owner can move a board out of an account. If the board has other members, pending invitations or comments, you can make a personal copy. The original stays accessible to the team.
+
+For several local boards at once, choose **Copy to account** in the project list. To work across devices, open the board under **In your account**. Anyone who uses the same browser profile can open a local board even after you sign out.
 
 A free account holds three active projects and two people, including you. Local boards don’t count toward that limit.
 

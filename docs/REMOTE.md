@@ -22,7 +22,7 @@ Try asking your agent to turn a short plan into a board.
 | `compare_deadlines` | Locate dates and quote the source lines. Ask the person to choose the right date. |
 | `propose_changes` | Validate the edits and return them as JSON or a private link for review. |
 
-Open the link, check the dates, people and dependencies, then choose **Create project**. Projects start in your browser. You can sign in on [purrgress.app](https://purrgress.app/) to keep a separate copy in your account and invite a teammate. Your agent has no account access. It can inspect only the information you decide to share.
+Open the link, check the dates, people and dependencies, then choose **Create project**. The default is this browser. Sign in on [purrgress.app](https://purrgress.app/) to save to your account and invite a teammate. You can also choose **Change storage** later. Your agent has no account access. It can inspect only the information you decide to share.
 
 ## Work with a saved board
 
@@ -51,7 +51,7 @@ The remote service receives the JSON your AI sends. Use only content you agree t
 
 If a review link does not work immediately, open the original link again after a minute. If it expires, ask for the JSON file and import it directly. For sensitive work you can use the standalone static edition or the [local MCP server](./HOSTING.md#connect-a-local-mcp-client).
 
-A local board stays in your browser until you choose to share it. For an account, Supabase handles sign-in and stores the boards you select, project permissions and discussions. Resend delivers confirmation and recovery codes. Never send those codes to an AI client. Invited members can see shared content within the permissions you grant. A JSON export contains the board without account information or comments. Paid checkout is closed.
+Signing in leaves local boards in the browser. Moving or copying a board to your account sends its plan and progress to Supabase. Only a move includes recent task history. For an account, Supabase handles sign-in and stores the boards you select, project permissions and discussions. Resend delivers confirmation and recovery codes. Never send those codes to an AI client. Invited members can see shared content within the permissions you grant. A JSON export contains the board without account information or comments. Paid checkout is closed.
 
 **Usage data** starts off. If you turn it on, the hosted browser app can send a pair of fixed labels for an action. Turn it off at any time. Global Privacy Control and Do Not Track disable these optional counts. There are no tracking cookies, persistent visitor IDs or third-party analytics scripts. The edge provider still handles normal web traffic, network metadata and rate limits.
 
@@ -91,7 +91,7 @@ Configure SMTP with a sending domain you control. The hosted form accepts a code
 
 For `npm run build:hosted`, provide `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` together or use the ignored file `hosted/identity.local.json` with the keys `url` and `key`. These values are public. The app allows requests to that Supabase origin. The tour needs no such connection. Rebuild when the project changes. Check the contents of `dist/hosted` before deploying.
 
-A board saved in the browser and a copy saved to an account have separate histories. Use **Open latest version** for another member’s edits. A stale save cannot overwrite their changes. **Today** checks the date in each project’s time zone. Comments belong to the shared task. Removing a task deletes its thread, even if you use **Undo** to restore the task. JSON and calendar exports do not include discussion threads.
+Use **Change storage** on a board to move it between this browser and your account. A move preserves recent task history. A copy starts a separate history. The account keeps the original if the project has other members, open invitations or comments. Use **Open latest version** for another member’s edits. A stale save cannot overwrite their changes. **Today** checks the date in each project’s time zone. Comments belong to the shared task. Removing a task deletes its thread, even if you use **Undo** to restore the task. JSON and calendar exports do not include discussion threads.
 
 ## Optional billing sandbox
 

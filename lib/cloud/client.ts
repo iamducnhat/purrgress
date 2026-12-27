@@ -214,6 +214,9 @@ type RpcName =
   | 'status'
   | 'advance'
   | 'accept'
+  | 'move_check'
+  | 'move_from_browser'
+  | 'move_to_browser'
   | 'create'
   | 'join'
   | 'invite'
@@ -234,6 +237,11 @@ type RpcName =
   | 'remove'
   | 'revoke'
 const errors: Record<string, string> = {
+  transfer_mismatch: 'Hai bản chưa khớp. Bản gốc vẫn còn. Hãy mở lại dự án để kiểm tra.',
+  invalid_history: 'Chưa chuyển được lịch sử. Bản gốc vẫn còn trên trình duyệt.',
+  browser_changed: 'Bản trên máy vừa thay đổi. Đóng cửa sổ này và chọn lại dự án.',
+  browser_write: 'Không thể lưu trên trình duyệt này. Hãy kiểm tra dung lượng hoặc quyền lưu dữ liệu. Bạn vẫn có thể tải bản JSON.',
+  move_blocked: 'Dự án này chỉ có thể sao chép. Mở lại để xem lý do.',
   unconfirmed: 'Hãy xác nhận email trước khi tiếp tục.',
   inactive_link:
     'Lời mời đã hết hạn, đã dùng hoặc dành cho tài khoản khác. Kiểm tra email đăng nhập hoặc xin liên kết mới.',
@@ -279,7 +287,7 @@ export async function rpc<T>(op: RpcName, body: object = {}): Promise<T> {
   return data as T
 }
 export async function fetchBoard(
-  op: 'advance' | 'accept' | 'get' | 'join' | 'save' | 'status' | 'create' | 'archive' | 'restore',
+  op: 'advance' | 'accept' | 'get' | 'join' | 'save' | 'status' | 'create' | 'move_from_browser' | 'archive' | 'restore',
   body: object,
 ) {
   const response = await rpc<SharedBoard>(op, body)

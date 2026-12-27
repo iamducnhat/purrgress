@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { Check, CloudUpload, FolderClosed, X } from 'lucide-react'
+import { Check, CloudUpload, X } from 'lucide-react'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import { planAccountCopies, snapshotMatches, type Entry } from '@/lib/library'
 import BoardDialog from '../board/BoardDialog'
@@ -11,23 +11,20 @@ export type CopyChoice = {
   user: { id: string; email: string }
   personal: string
   projects: Entry[]
-  direct: boolean
 }
 
 export default function CopyProjects({
   choice,
   cloud,
   close,
-  open,
 }: {
   choice: CopyChoice
   cloud: Cloud
   close: () => void
-  open: () => void
 }) {
   const tr = useLanguage()
-  const { user, projects, personal, direct } = choice
-  const [selected, setSelected] = useState<string[]>(direct ? [projects[0].id] : [])
+  const { user, projects, personal } = choice
+  const [selected, setSelected] = useState<string[]>([])
   const [copied, setCopied] = useState(new Map<string, string>())
   const [pending, setPending] = useState(false)
   const [issue, setIssue] = useState('')
@@ -64,7 +61,6 @@ export default function CopyProjects({
         const error = await cloud.create(plan, personal, {
           userId: user.id,
           localId: entry.id,
-          open: direct,
         })
         if (error) {
           setIssue(error)
@@ -73,8 +69,7 @@ export default function CopyProjects({
         setCopied((done) => new Map(done).set(entry.id, plan.project.name))
       }
       cloud.dismissOffer()
-      if (direct) open()
-      else setFinished(true)
+      setFinished(true)
     } catch {
       setIssue('Chưa lưu được thay đổi. Hãy thử lại.')
     } finally {
@@ -137,13 +132,9 @@ export default function CopyProjects({
                   </small>
                 </span>
               )
-              return direct || done ? (
+              return done ? (
                 <div key={entry.id} className="pg-copy-entry">
-                  {done ? (
-                    <Check size={18} aria-label={tr('Đã sao chép')} />
-                  ) : (
-                    <FolderClosed size={18} />
-                  )}
+                  <Check size={18} aria-label={tr('Đã sao chép')} />
                   {summary}
                 </div>
               ) : (
@@ -214,9 +205,7 @@ export default function CopyProjects({
               >
                 {pending
                   ? tr('Đang chép…')
-                  : direct
-                    ? tr('Chép và mở bản sao')
-                    : tr('Chép lên tài khoản') + (queued.length ? ' (' + queued.length + ')' : '')}
+                  : tr('Chép lên tài khoản') + (queued.length ? ' (' + queued.length + ')' : '')}
               </button>
             </>
           )}

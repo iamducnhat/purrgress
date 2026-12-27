@@ -19,7 +19,7 @@ import {
   Download,
   FolderClosed,
   CloudCheck,
-  CloudUpload,
+  ArrowRightLeft,
   Laptop,
   RefreshCw,
   UserRoundPlus,
@@ -75,6 +75,7 @@ import CloudLibrary from './cloud/Library'
 import Sharing from './cloud/Sharing'
 import LinkedRole from './cloud/LinkedRole'
 import LocalSave from './cloud/LocalSave'
+import StorageTransfer, { type StorageChoice, type TransferResult } from './cloud/StorageTransfer'
 import CopyProjects, { type CopyChoice } from './cloud/CopyProjects'
 import AccountNav from './cloud/AccountNav'
 import { fragment, type Ticket } from '@/lib/cloud/links'
@@ -160,6 +161,14 @@ function Editor({ prompts }: PromptProps) {
   )
   const [arrival, setArrival] = useState<Ticket | null>(null)
   const [loginHere, setLoginHere] = useState(false)
+  const [creatingLogin, setCreatingLogin] = useState(false)
+  const [storage, setStorage] = useState<StorageChoice | null>(null)
+  const [transferNotice, setTransferNotice] = useState('')
+  useEffect(() => {
+    if (!transferNotice) return
+    const timer = setTimeout(() => setTransferNotice(''), 6500)
+    return () => clearTimeout(timer)
+  }, [transferNotice])
   const [localNotice, setLocalNotice] = useState('')
   const [transfer, setTransfer] = useState<CopyChoice | null>(null)
   const [sharing, setSharing] = useState(false)
@@ -704,6 +713,7 @@ function Editor({ prompts }: PromptProps) {
     go('home')
   }
   function go(next: Stage) {
+    setTransferNotice('')
     setWarning('')
     setStage(next)
   }
@@ -868,20 +878,55 @@ function Editor({ prompts }: PromptProps) {
     void cloud.refresh()
     return null
   }
-  function chooseCopies(entry?: Entry) {
-    if (!cloud.account || !cloud.info || cloud.busy || changed) return
-    const projects = entry ? [entry] : entries.filter((e) => !e.sample)
-    if (projects.length)
-      setTransfer({ user: cloud.account, personal: cloud.info.personal, projects, direct: !!entry })
+  function chooseCopies() {
+    if (!cloud.account || !cloud.info || cloud.busy) return
+    const projects = entries.filter((e) => !e.sample)
+    if (projects.length) setTransfer({ user: cloud.account, personal: cloud.info.personal, projects })
   }
-  function openCopy() {
-    setTransfer(null)
-    remember('')
+  function chooseStorage(source: StorageChoice['source']) {
+    if (cloud.busy || changed || ('sample' in source && source.sample)) return
+    if (stage !== 'home' && !navigation.allow()) return
+    if (!cloud.account) {
+      setLoginHere(true)
+      return
+    }
+    if (!cloud.info) return
+    setStorage({ user: cloud.account, personal: cloud.info.personal, source })
+  }
+  function finishTransfer(result: TransferResult) {
+    setStorage(null)
     setLocalNotice('')
-    setActive(null)
+    setSharing(false)
     setInitialTask(undefined)
     setInitialPeriod(undefined)
-    go('cloud')
+    setDemoView(undefined)
+    setWarning('')
+    cloud.dismissOffer()
+    if (result.removed && stage !== 'home') navigation.replaceNext()
+    if (result.place === 'account') {
+      if (result.removed) {
+        writeCapture(draftKey(result.removed), null)
+        setEntries((items) => items.filter((i) => i.id !== result.removed))
+      }
+      if (result.retained) {
+        setStorageWarning('Đã lưu trên tài khoản. Bản trên trình duyệt vẫn còn. Hãy kiểm tra cả hai bản trước khi xóa.')
+      }
+      remember('')
+      setActive(null)
+      void cloud.refresh()
+      go('cloud')
+    } else {
+      if (result.removed) writeCapture(draftKey(result.removed, cloud.account?.id), null)
+      cloud.leave()
+      resume(result.saved)
+    }
+    if (result.place !== 'account' || !result.retained) {
+      setTransferNotice(
+        result.removed
+          ? result.place === 'account' ? 'Đã chuyển lên tài khoản.' : 'Đã chuyển về trình duyệt này.'
+          : 'Đang mở bản sao. Bản gốc vẫn ở nơi cũ.',
+      )
+    }
   }
   async function update(next: ProjectPlan, change?: Change) {
     const result = parseProjectPlanJson(JSON.stringify(next))
@@ -1408,11 +1453,13 @@ function Editor({ prompts }: PromptProps) {
                     onClearDraft={discard}
                     onRemove={remove}
                     onCopy={cloud.info ? chooseCopies : null}
+                    onStorage={cloud.info ? chooseStorage : null}
                     {...launch}
                     onCreate={() => setQuickOpen(true)}
                   />
                 ) : (
                   <Home
+                    signIn={enabled ? () => setCreatingLogin(true) : undefined}
                     onTemplates={() => openHub()}
                     onQuick={onQuick}
                     input={input}
@@ -1428,7 +1475,15 @@ function Editor({ prompts }: PromptProps) {
                     {...launch}
                   />
                 ))}
-              {quickOpen && (stage === 'home' || stage === 'demo') && (
+              {creatingLogin && (
+                <Account
+                  close={() => setCreatingLogin(false)}
+                  afterSignIn={() => {
+                    if (stage === 'home' || stage === 'demo') setQuickOpen(true)
+                  }}
+                />
+              )}
+              {quickOpen && !creatingLogin && (stage === 'home' || stage === 'demo') && (
                 <BoardDialog
                   title={tr('Tạo dự án riêng')}
                   onClose={() => {
@@ -1450,6 +1505,7 @@ function Editor({ prompts }: PromptProps) {
                     </div>
                     <QuickStart
                       {...{ input, setInput, onQuick }}
+                      signIn={enabled ? () => setCreatingLogin(true) : undefined}
                       busy={cloud.busy}
                       account={
                         cloud.account
@@ -1566,8 +1622,29 @@ function Editor({ prompts }: PromptProps) {
                   choice={transfer}
                   cloud={cloud}
                   close={() => setTransfer(null)}
-                  open={openCopy}
                 />
+              )}
+              {storage && cloud.account === storage.user && (
+                <StorageTransfer
+                  choice={storage}
+                  cloud={cloud}
+                  entries={entries}
+                  close={() => setStorage(null)}
+                  record={(entry) =>
+                    setEntries((items) => [entry, ...items.filter((i) => i.id !== entry.id)])
+                  }
+                  finish={finishTransfer}
+                />
+              )}
+              {transferNotice && (stage === 'board' || remote) && (
+                <div role="status" className="pg-place-notice">
+                  <ArrowRightLeft size={16} />
+                  {tr.message(transferNotice)}
+                  <button type="button" aria-label={tr('Đóng')} className="pt-ghost"
+                    onClick={() => setTransferNotice('')}>
+                    <X size={16} />
+                  </button>
+                </div>
               )}
               {stage === 'board' && active && showSave && (
                 <LocalSave
@@ -1579,10 +1656,10 @@ function Editor({ prompts }: PromptProps) {
                     setLocalNotice('')
                     cloud.dismissOffer()
                   }}
-                  copy={() => chooseCopies(active)}
+                  copy={() => chooseStorage(active)}
                 />
               )}
-              {stage === 'board' && active && !active.sample && cloud.account && !showSave && (
+              {stage === 'board' && active && !active.sample && enabled && !showSave && (
                 <div className="shared-head pg-browser-place">
                   <span>
                     <Laptop size={16} />
@@ -1592,11 +1669,11 @@ function Editor({ prompts }: PromptProps) {
                     type="button"
                     className="pt-link"
                     aria-haspopup="dialog"
-                    disabled={!cloud.info || changed || cloud.busy}
-                    onClick={() => chooseCopies(active)}
+                    disabled={(!!cloud.account && !cloud.info) || changed || cloud.busy}
+                    onClick={() => chooseStorage(active)}
                   >
-                    <CloudUpload size={15} />
-                    {tr('Chép lên tài khoản')}
+                    <ArrowRightLeft size={15} />
+                    {tr('Đổi nơi lưu')}
                   </button>
                 </div>
               )}
@@ -1620,6 +1697,16 @@ function Editor({ prompts }: PromptProps) {
                     </span>
                   </span>
                   <div className="pt-actions">
+                    <button
+                      type="button"
+                      className="pt-link pg-place-action"
+                      aria-haspopup="dialog"
+                      disabled={!cloud.info || hasNewer || cloud.busy}
+                      onClick={() => chooseStorage(remote)}
+                    >
+                      <ArrowRightLeft size={15} />
+                      {tr('Đổi nơi lưu')}
+                    </button>
                     <button
                       className="pt-link"
                       type="button"
@@ -1680,6 +1767,7 @@ function Editor({ prompts }: PromptProps) {
                   warning={warning || cloud.problem}
                   back={backToEdit}
                   confirm={confirmPlan}
+                  signIn={enabled ? () => setCreatingLogin(true) : undefined}
                 />
               )}
             </>
@@ -1742,7 +1830,7 @@ function Editor({ prompts }: PromptProps) {
                 sandbox ? (
                   tr('Tài khoản thử và dữ liệu chia sẻ chỉ dùng trên máy này.')
                 ) : (
-                  tr('Dự án trên trình duyệt chỉ được chép lên tài khoản khi bạn chọn.')
+                  tr('Mở dự án và chọn “Đổi nơi lưu” để di chuyển hoặc sao chép.')
                 )
               ) : (
                 tr('Trình duyệt này lưu dự án của bạn. Bạn có thể tải tệp JSON để sao lưu.')

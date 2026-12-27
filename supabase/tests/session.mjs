@@ -204,6 +204,31 @@ await check(
     }
   },
 )
+await check('move a personal workflow with slider history and recover the receipt via Auth and REST', async () => {
+  const userId = (await owner.auth.getUser()).data.user.id
+  const guestId = (await guest.auth.getUser()).data.user.id
+  const history = [{
+    at: Date.now() - 60000, id: 'sketch', kind: 'progress', people: [],
+    range: { partId: 'screens', before: 1, after: 0, steps: 4 },
+  }]
+  const input = { userId, requestId: randomUUID(), workspaceId: over.personal, plan: workflow, history }
+  const uploaded = await rpc(owner, 'move_from_browser', input)
+  assert.deepEqual(uploaded.history, history)
+  assert.equal((await rpc(owner, 'move_from_browser', input)).id, uploaded.id)
+  const { id, revision, plan } = uploaded
+  const ref = { userId, id, revision }
+  assert.equal((await rpc(owner, 'move_check', ref)).blocker, null)
+  const requestId = randomUUID()
+  const release = { ...ref, requestId, plan, history }
+  await assert.rejects(rpc(guest, 'move_to_browser', { ...release, userId: guestId }), /forbidden/)
+  await assert.rejects(rpc(owner, 'move_to_browser', { ...release, history: [] }), /stale/)
+  const confirmed = await rpc(owner, 'move_to_browser', release)
+  assert.deepEqual(confirmed, { moved: true, id, revision, requestId })
+  assert.deepEqual(await rpc(owner, 'move_to_browser', release), confirmed)
+  assert.ok(!(await rpc(owner, 'overview')).projects.some((p) => p.id === id))
+  await assert.rejects(rpc(owner, 'get', { id }), /forbidden/)
+  await assert.rejects(rpc(owner, 'move_from_browser', input), /forbidden/)
+})
 await check('a mixed workflow round-trips and joins two branches through PostgREST', async () => {
   const entry = await rpc(owner, 'create', {
     plan: workflow,

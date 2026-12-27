@@ -64,7 +64,7 @@
   ],
   "accounts": [
     "Đồng bộ giữa các thiết bị",
-    "Chọn bảng muốn lưu vào tài khoản để mở trên thiết bị khác. Những bảng còn lại vẫn nằm trong trình duyệt này.",
+    "Chọn nơi lưu khi tạo dự án. Muốn mở bảng trên thiết bị khác, bấm “Đổi nơi lưu” rồi chuyển dự án lên tài khoản. Chọn “Sao chép” nếu bạn muốn giữ cả bản trên máy.",
     "Đăng nhập trên thiết bị khác để mở bảng đã đồng bộ. Các dự án trên máy chỉ được đồng bộ khi bạn chọn."
   ],
   "calendar": [

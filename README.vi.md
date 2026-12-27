@@ -19,7 +19,7 @@
 
 ## Bắt đầu từ việc trước mắt
 
-1. [Đặt tên dự án](https://purrgress.app/?lang=vi&start=1#home) rồi bấm **Tạo dự án**. Cứ để trống danh sách nếu bạn chưa biết cần làm những gì. Trình duyệt sẽ lưu bảng trên máy.
+1. [Đặt tên dự án](https://purrgress.app/?lang=vi&start=1#home) rồi bấm **Tạo dự án**. Cứ để trống danh sách nếu bạn chưa biết cần làm những gì. Mặc định, dự án lưu trong trình duyệt. Nếu đã đăng nhập, bạn có thể chọn **Tài khoản của tôi**.
 2. Gõ tên việc rồi nhấn **Enter**. Nếu đã có danh sách, dán vào ô nhập, mỗi dòng một việc. Thêm `[x]` ở đầu dòng hoặc chọn **Đã làm xong** để ghi lại việc đã hoàn thành.
 3. Khi nghĩ ra bước tiếp theo, mở việc đang làm rồi chọn **Thêm việc phụ thuộc**. Việc mới sẽ chờ đến khi bạn làm xong việc trước. Bấm **Bảng đầy đủ** khi cần xem lịch hoặc lọc công việc.
 
@@ -87,7 +87,7 @@ Gửi [hướng dẫn lập kế hoạch](https://purrgress.app/plan.vi.txt) cho
 
 ## Mời người cùng làm
 
-Đăng nhập trên [purrgress.app](https://purrgress.app/?lang=vi) rồi mở một bảng đã lưu trong tài khoản. Nếu bảng còn ở trên máy, hãy **Chép lên tài khoản** trước. Hai bản lưu thay đổi riêng.
+Đăng nhập trên [purrgress.app](https://purrgress.app/?lang=vi) rồi mở một bảng đã lưu trong tài khoản. Nếu bảng còn ở trên máy, bấm **Đổi nơi lưu** trên bảng rồi chuyển hoặc chép dự án lên tài khoản.
 
 | Bạn muốn làm gì? | Cách làm |
 | --- | --- |
@@ -111,13 +111,22 @@ Bạn cũng có thể lấy sẵn hướng dẫn ở đây.
 
 [English](./docs/ai/EXTERNAL-PROMPT.en.txt) · [Tiếng Việt](./docs/ai/EXTERNAL-PROMPT.txt) · [日本語](./docs/ai/EXTERNAL-PROMPT.ja.txt) · [한국어](./docs/ai/EXTERNAL-PROMPT.ko.txt) · [简体中文](./docs/ai/EXTERNAL-PROMPT.zh-Hans.txt) · [Français](./docs/ai/EXTERNAL-PROMPT.fr.txt) · [Español](./docs/ai/EXTERNAL-PROMPT.es.txt) · [Português](./docs/ai/EXTERNAL-PROMPT.pt.txt)
 
-## Giữ một bản sao
+## Chọn nơi lưu
 
 Nếu bạn từng dùng [bản trên GitHub Pages](./docs/HOSTING.md), hãy xuất từng bảng ở đó rồi nhập tệp vào trang mới. Bạn có thể bật thống kê theo ngày trong **Dữ liệu sử dụng**. Mục này mặc định tắt.
 
 Bạn có thể dùng Purrgress ngay trong trình duyệt mà không cần tài khoản. Trên [purrgress.app](https://purrgress.app/?lang=vi), **Gửi mã qua email** dùng được cả khi đăng ký lần đầu và khi đăng nhập lại. Bạn cũng có thể dùng mật khẩu. Để lần sau đăng nhập bằng thiết bị của mình, vào **Tài khoản → Passkey → Thêm passkey**.
 
-Đăng nhập xong, các dự án vẫn ở trên máy. Bấm **Chép lên tài khoản** rồi chọn những dự án bạn muốn dùng trên thiết bị khác. Purrgress chép kế hoạch và tiến độ hiện tại. Lịch sử cũ ở lại với bản gốc. Hai bản không tự đồng bộ. Nếu dùng nhiều thiết bị, hãy mở bản trong mục **Trên tài khoản**. Ai dùng chung hồ sơ trình duyệt cũng có thể mở bản gốc sau khi bạn đăng xuất.
+Đăng nhập xong, các dự án vẫn ở trình duyệt này. Khi muốn đổi, mở bảng và bấm **Đổi nơi lưu**.
+
+| Bạn chọn | Điều gì xảy ra |
+| --- | --- |
+| **Di chuyển** | Kế hoạch, tiến độ và lịch sử gần đây đi cùng nhau. Purrgress kiểm tra bản mới trước khi xóa bản gốc. |
+| **Sao chép** | Bạn có thêm một bảng với tiến độ hiện tại. Lịch sử ở lại bản gốc. Hai bản không tự đồng bộ. |
+
+Chỉ chủ dự án mới có thể chuyển bảng từ tài khoản về trình duyệt. Nếu còn thành viên khác, lời mời đang chờ hoặc bình luận, bạn có thể sao chép để cả nhóm tiếp tục dùng bảng gốc.
+
+Để chép nhiều bảng cùng lúc, vào danh sách dự án và bấm **Chép lên tài khoản**. Nếu dùng nhiều thiết bị, mở bảng trong mục **Trên tài khoản**. Ai dùng chung hồ sơ trình duyệt cũng xem được các bảng trên máy sau khi bạn đăng xuất.
 
 Gói Free cho phép ba dự án đang hoạt động và hai người, tính cả bạn. Các bảng trên máy không tính vào hạn mức.
 

@@ -18,6 +18,7 @@ import type { Origin } from '@/lib/draft'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import type { Coverage } from '@/lib/planning/proposal'
 import { validateProjectPlan } from '@/lib/plan-validation'
+import StorageHint from '../cloud/StorageHint'
 import { IssueList } from '../Files'
 
 const sourceNames: Record<Origin, string> = {
@@ -144,6 +145,7 @@ export function ReviewBar({
   cloud,
   back,
   confirm,
+  signIn,
   warning,
 }: {
   plan: ProjectPlan
@@ -152,6 +154,7 @@ export function ReviewBar({
   warning: string
   back: () => void
   confirm: () => void
+  signIn?: () => void
 }) {
   const tr = useLanguage()
   const imported = origin === 'import' || origin === 'agent'
@@ -210,6 +213,9 @@ export function ReviewBar({
             ))}
           </select>
         </label>
+      )}
+      {(signIn || cloud.account) && (
+        <StorageHint compact signIn={cloud.account ? undefined : signIn} />
       )}
       <div className="pt-actions">
         <button type="button" className="pt-quiet" disabled={cloud.busy} onClick={back}>

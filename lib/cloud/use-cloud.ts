@@ -126,7 +126,7 @@ export function useCloud() {
       document.removeEventListener('visibilitychange', check)
     }
   }, [account, refresh])
-  async function perform(action: () => Promise<SharedBoard>, display = true) {
+  async function perform(action: () => Promise<SharedBoard>, display = true, inline = false) {
     if (saving.current || !active.current) return 'Hãy chờ thao tác đang lưu.'
     saving.current = true
     setBusy(true)
@@ -142,7 +142,7 @@ export function useCloud() {
       return null
     } catch (error) {
       const issue = cloudMessage(error)
-      if (identity === active.current) {
+      if (identity === active.current && !inline) {
         setProblem(issue)
         if (error instanceof Error && ['forbidden', 'stale'].includes(error.message)) void refresh()
       }
@@ -187,7 +187,7 @@ export function useCloud() {
   async function create(
     plan: ProjectPlan,
     target = destination,
-    copy?: { userId: string; localId: string; open: boolean },
+    copy?: { userId: string; localId: string },
   ) {
     if (copy && (copy.userId !== active.current || target !== info?.personal))
       return 'Tài khoản vừa thay đổi. Hãy mở lại dự án.'
@@ -202,12 +202,27 @@ export function useCloud() {
           throw new Error('stale')
       }
       return fetchBoard('create', body)
-    }, copy?.open ?? true)
+    }, !copy)
     if (!result) {
       previous.current = null
       if (!copy) setDestination('')
     }
     return result
+  }
+  // Keep storage changes under the same session and write lock as edits.
+  // The dialog owns recovery when the destination is already saved.
+  function transfer(
+    userId: string,
+    toAccount: boolean,
+    action: (current: () => boolean) => Promise<SharedBoard>,
+  ) {
+    if (userId !== active.current) return Promise.resolve('Tài khoản vừa thay đổi. Hãy mở lại dự án.')
+    return perform(async () => {
+      const { data } = await (await database()).auth.getSession()
+      if (data.session?.user.id !== userId || active.current !== userId)
+        throw new Error('stale')
+      return action(() => active.current === userId)
+    }, toAccount, true)
   }
   function leave() {
     lastSave.current = null
@@ -245,6 +260,7 @@ export function useCloud() {
     dismissOffer: () => setOfferCopy(false),
     refresh,
     create,
+    transfer,
     changeArchive,
     updateLink,
     leave,

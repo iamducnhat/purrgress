@@ -64,7 +64,7 @@
   ],
   "accounts": [
     "Cuentas opcionales",
-    "Regístrate e inicia sesión para sincronizar tableros entre dispositivos. Podrás seguir trabajando sin cuenta.",
+    "Elige dónde guardar el proyecto al crearlo. Para abrirlo en otro dispositivo, selecciona «Cambiar ubicación» y muévelo a tu cuenta. Elige «Copiar» para conservar también la versión del navegador.",
     "Puedes abrir un tablero sincronizado en otro dispositivo. Solo se sincronizan los proyectos locales que elijas."
   ],
   "calendar": [

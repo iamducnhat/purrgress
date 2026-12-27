@@ -6,6 +6,7 @@ import { BookOpen } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
+  ArrowRightLeft,
   ArrowUpRight,
   CalendarRange,
   ChevronDown,
@@ -25,7 +26,7 @@ import {
   X,
 } from 'lucide-react'
 import type { Cloud } from '@/lib/cloud/use-cloud'
-import { sandbox } from '@/lib/cloud/client'
+import { sandbox, type SharedEntry } from '@/lib/cloud/client'
 import ProjectShelf from './cloud/ProjectShelf'
 import { ProgressDial } from './Progress'
 import { searchText } from './board/board-logic'
@@ -57,6 +58,7 @@ export default function Library({
   resume,
   onRemove,
   onCopy,
+  onStorage,
   hasDraft,
   onDraft,
   onClearDraft,
@@ -81,7 +83,8 @@ export default function Library({
   onTemplates: () => void
   resume: (entry: Entry, taskId?: string, periodId?: string) => void
   onRemove: (entry: Entry) => string | null
-  onCopy: ((entry?: Entry) => void) | null
+  onCopy: (() => void) | null
+  onStorage: ((entry: Entry | SharedEntry) => void) | null
   hasDraft: boolean
   onDraft: (() => void) | null
   onClearDraft: () => void
@@ -222,7 +225,7 @@ export default function Library({
             </aside>
           )}
           {!!shared.length && (
-            <ProjectShelf projects={shared} cloud={cloud} enter={enter} searching={!!term} />
+            <ProjectShelf onStorage={onStorage} projects={shared} cloud={cloud} enter={enter} searching={!!term} />
           )}
           {!projects.length && (!offer || !cloud.info) && (
             <p className="pt-no-projects">
@@ -378,7 +381,7 @@ export default function Library({
                 >
                   <Download size={16} /> {tr('Tải JSON')}
                 </button>
-                {onCopy && (
+                {onStorage && !target.sample && (
                   <button
                     className="pt-quiet"
                     type="button"
@@ -386,11 +389,11 @@ export default function Library({
                     disabled={cloud.busy}
                     onClick={() => {
                       close()
-                      onCopy(target)
+                      onStorage(target)
                     }}
                   >
-                    <UploadCloud size={16} />
-                    {tr('Tạo bản sao trên tài khoản')}
+                    <ArrowRightLeft size={16} />
+                    {tr('Đổi nơi lưu')}
                   </button>
                 )}
               </div>

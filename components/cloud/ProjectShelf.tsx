@@ -3,7 +3,7 @@
 import { remaining } from '@/lib/progress-label'
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
-import { Archive, ArchiveRestore, ArrowRight, ArrowUpRight, ChevronDown, X } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowRight, ArrowRightLeft, ArrowUpRight, ChevronDown, X } from 'lucide-react'
 import { roleText, type SharedEntry } from '@/lib/cloud/client'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import BoardDialog from '../board/BoardDialog'
@@ -17,11 +17,13 @@ export default function ProjectShelf({
   cloud,
   enter,
   searching,
+  onStorage,
 }: {
   projects: SharedEntry[]
   cloud: Cloud
   enter: (taskId?: string) => void
   searching: boolean
+  onStorage: ((entry: SharedEntry) => void) | null
 }) {
   const tr = useLanguage()
   const [target, setTarget] = useState<SharedEntry | null>(null)
@@ -100,6 +102,20 @@ export default function ProjectShelf({
               <ArrowRight size={15} />
             </strong>
           </button>
+          <div className="pg-shelf-tools">
+            {onStorage && (
+              <button
+                type="button"
+                className="pt-ghost"
+                disabled={saving}
+                aria-haspopup="dialog"
+                onClick={() => onStorage(p)}
+                aria-label={tr('Đổi nơi lưu') + ' · ' + p.name}
+                title={tr('Đổi nơi lưu')}
+              >
+                <ArrowRightLeft size={17} />
+              </button>
+            )}
           {role === 'owner' && (
             <button
               type="button"
@@ -113,6 +129,7 @@ export default function ProjectShelf({
               <Act size={18} />
             </button>
           )}
+          </div>
         </div>
       </article>
     )

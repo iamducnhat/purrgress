@@ -140,7 +140,7 @@ if (process.argv.includes('--check')) {
 
 function generate(name, parts) {
   const target='supabase/migrations/'+name+'.sql'
-  const title = name.endsWith('_progress') ? '-- 0.14 • Subtask counts and consolidated slider changes.' : name.endsWith('_task_history') ? '-- 0.13 • Recent changes to shared tasks.' : name.endsWith('_connections') ? '-- 0.12 • Project links, contact cards and consent.' : name.endsWith('_workflows') ? '-- 0.10 • Scheduled work and workflow nodes.' : '-- 0.11 • Template Hub and community reviews.'
+  const title = name.endsWith('_storage') ? '-- 0.15 • Move a personal project between a browser and an account.' : name.endsWith('_progress') ? '-- 0.14 • Subtask counts and consolidated slider changes.' : name.endsWith('_task_history') ? '-- 0.13 • Recent changes to shared tasks.' : name.endsWith('_connections') ? '-- 0.12 • Project links, contact cards and consent.' : name.endsWith('_workflows') ? '-- 0.10 • Scheduled work and workflow nodes.' : '-- 0.11 • Template Hub and community reviews.'
   const text=[title,'begin;','set local search_path = pg_catalog;',...parts,'commit;'].join('\n\n')+'\n'
   if (process.argv.includes('--check')) {
     if(read(target)!==text)throw Error('Check migration '+name)
@@ -186,3 +186,8 @@ const connections=handle
 generate('20261227000100_connections',[sql('12-contacts.sql'),sql('12-sharing.sql'),connections])
 generate('20261227000200_task_history',[sql('13-task-history.sql')])
 generate('20261227000300_progress',[sql('14-progress.sql')])
+
+const transfers = connections.replace("  elsif op='today'", `  elsif op in ('move_check','move_from_browser','move_to_browser') then
+    return tracker_internal.transfer_project(op,body);
+  elsif op='today'`)
+generate('20261227000400_storage',[sql('15-storage.sql'),transfers])

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { quickPlan } from '@/lib/quick-plan'
 import type { ProjectPlan } from '@/lib/types'
+import StorageHint from './cloud/StorageHint'
 import { useLanguage } from './Language'
 
 type Input = { name: string; tasks: string }
@@ -26,6 +27,7 @@ export type StartProps = {
     full: boolean
     create: (plan: ProjectPlan) => Promise<string | null>
   }
+  signIn?: () => void
   busy?: boolean
   onCreate?: (name: string, seed?: ProjectPlan, onAccount?: boolean) => void
   onImport?: () => void
@@ -35,6 +37,7 @@ export type StartProps = {
 export default function QuickStart({
   onQuick,
   account,
+  signIn,
   busy = false,
   onCreate,
   onImport,
@@ -118,41 +121,49 @@ export default function QuickStart({
         </label>
         {error?.field === 'tasks' && issue}
       </div>
-      {account && (
-        <fieldset className="pg-save-location" aria-describedby={placeHint}>
-          <legend>{tr('Nơi lưu')}</legend>
-          <div>
-            {[
-              { id: '', name: tr('Trình duyệt này'), Icon: Laptop },
-              { id: account.id, name: tr('Tài khoản của tôi'), Icon: Cloud },
-            ].map(({ id, name, Icon }) => (
-              <label key={id}>
-                <input
-                  type="radio"
-                  name="destination"
-                  value={id}
-                  checked={id === (online ? account.id : '')}
-                  disabled={busy || (!!id && !account.available)}
-                  onChange={() => {
-                    setDestination(id)
-                    setError(null)
-                  }}
-                />
-                <Icon size={16} aria-hidden="true" />
-                {name}
-              </label>
-            ))}
-          </div>
-          <small id={placeHint} aria-live="polite" className={full ? 'pg-issue' : undefined}>
-            {full
-              ? tr(
-                  'Đã đủ số dự án trên tài khoản. Hãy lưu trữ bớt dự án hoặc chọn “Trình duyệt này”.',
-                )
-              : online
-                ? tr('Mở trên thiết bị khác bằng tài khoản {0}.', account.email)
-                : tr('Chỉ mở được trong trình duyệt này, kể cả sau khi đăng xuất.')}
-          </small>
-        </fieldset>
+      {(account || signIn) && (
+        <div className="pg-create-place">
+          <StorageHint signIn={account ? undefined : signIn} />
+          {account && (
+            <fieldset
+              className="pg-save-location"
+              aria-label={tr('Nơi lưu')}
+              aria-describedby={placeHint}
+            >
+              <div>
+                {[
+                  { id: '', name: tr('Trình duyệt này'), Icon: Laptop },
+                  { id: account.id, name: tr('Tài khoản của tôi'), Icon: Cloud },
+                ].map(({ id, name, Icon }) => (
+                  <label key={id}>
+                    <input
+                      type="radio"
+                      name="destination"
+                      value={id}
+                      checked={id === (online ? account.id : '')}
+                      disabled={busy || (!!id && !account.available)}
+                      onChange={() => {
+                        setDestination(id)
+                        setError(null)
+                      }}
+                    />
+                    <Icon size={16} aria-hidden="true" />
+                    {name}
+                  </label>
+                ))}
+              </div>
+              <small id={placeHint} aria-live="polite" className={full ? 'pg-issue' : undefined}>
+                {full
+                  ? tr(
+                      'Đã đủ số dự án trên tài khoản. Hãy lưu trữ bớt dự án hoặc chọn “Trình duyệt này”.',
+                    )
+                  : online
+                    ? tr('Mở trên thiết bị khác bằng tài khoản {0}.', account.email)
+                    : tr('Chỉ mở được trong trình duyệt này, kể cả sau khi đăng xuất.')}
+              </small>
+            </fieldset>
+          )}
+        </div>
       )}
       {!error?.field && issue}
       <button
@@ -165,7 +176,9 @@ export default function QuickStart({
       {!account && (
         <small className="pg-store">
           <ShieldCheck size={15} />
-          {tr('Không cần tài khoản. Dự án chỉ lưu trong trình duyệt này.')}
+          {signIn
+            ? tr('Không cần đăng nhập để tạo dự án.')
+            : tr('Không cần tài khoản. Dự án chỉ lưu trong trình duyệt này.')}
         </small>
       )}
       {(onCreate || onImport || onTemplates) && (

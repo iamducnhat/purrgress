@@ -1,5 +1,5 @@
 import { useLanguage } from '@/components/Language'
-import { CloudUpload, Download, HardDrive, UserRound } from 'lucide-react'
+import { ArrowRightLeft, Download, HardDrive, UserRound } from 'lucide-react'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import { enabled, sandbox } from '@/lib/cloud/client'
 import { download } from '../Files'
@@ -21,11 +21,11 @@ export default function LocalSave({ cloud, plan, login, dismiss, copy, outdated 
       <HardDrive size={19} />
       <div>
         <strong>
-          {signedIn ? tr('Lưu thêm một bản trên tài khoản?') : tr('Đã lưu vào trình duyệt này')}
+          {tr('Đã lưu vào trình duyệt này')}
         </strong>
         <p>
           {signedIn
-            ? tr('Bản trên máy vẫn ở đây. Mỗi bản sẽ lưu thay đổi riêng.')
+            ? tr('Bạn có thể chuyển dự án lên tài khoản hoặc giữ một bản ở mỗi nơi.')
             : tr(
                 'Xóa dữ liệu trang hoặc đóng cửa sổ riêng tư có thể làm mất dự án. Người dùng chung trình duyệt cũng xem được bảng.',
               )}
@@ -33,7 +33,7 @@ export default function LocalSave({ cloud, plan, login, dismiss, copy, outdated 
             enabled &&
             (sandbox
               ? ' ' + tr('Đăng nhập để thử chia sẻ trên máy này.')
-              : ' ' + tr('Đăng nhập rồi chọn chép dự án để mời nhóm hoặc mở trên thiết bị khác.'))}
+              : ' ' + tr('Đăng nhập nếu bạn muốn chuyển dự án lên tài khoản.'))}
           {signedIn && sandbox && ' ' + tr('Tài khoản thử chỉ dùng trên máy này.')}
         </p>
       </div>
@@ -47,8 +47,8 @@ export default function LocalSave({ cloud, plan, login, dismiss, copy, outdated 
               aria-haspopup="dialog"
               onClick={copy}
             >
-              <CloudUpload size={15} />
-              {cloud.busy ? tr('Đang chép…') : tr('Chép lên tài khoản')}
+              <ArrowRightLeft size={15} />
+              {tr('Đổi nơi lưu')}
             </button>
           ) : (
             <button type="button" className="pt-quiet" aria-haspopup="dialog" onClick={login}>

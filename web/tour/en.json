@@ -64,7 +64,7 @@
   ],
   "accounts": [
     "Sync across devices",
-    "Choose which boards to save to your account and open on other devices. The rest stay in this browser.",
+    "Choose where to save when you create a project. To open a local board on another device, choose “Change storage” and move it to your account. Choose “Copy” if you want to keep the browser version too.",
     "Sign in on a second device to open a synced board. Local projects stay in your browser until you choose to sync them."
   ],
   "calendar": [

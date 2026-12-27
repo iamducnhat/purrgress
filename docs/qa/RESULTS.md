@@ -1,3 +1,13 @@
+# Changing where a project is saved
+
+## Local checks on 27 December 2026
+
+- In Chrome, the guest started a board with three tasks and signed in with a code from a local mail server. The name and all three tasks survived. Signing in left the browser selected.
+- After one completion, moving to the test account opened a board at 1/3. After a second completion, moving back and reloading showed 2/3. **Project overview** showed both changes. The account had no remaining copy.
+- Copying a board in both directions preserved its progress. A duplicate name received “(2)”. Editing that copy to 1/3 left the original at 2/3.
+- The transfer dialog fit five viewport sizes from 320 to 1,350 px in each direction with all eight appearances. The create and transfer dialogs were also checked in eight languages. These were resized desktop Chrome windows and synthetic projects.
+- Nine client tests exercise storage failures, concurrent edits, permission changes and retries. The isolated PostgreSQL suite passed 416 assertions. The Auth and REST suite moved a workflow with a recorded slider change and recovered the same receipt on retry.
+
 # Tabby, White Pearl and the product tour
 
 ## Local checks on 27 December 2026

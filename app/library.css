@@ -735,10 +735,6 @@
   border: 0;
   padding: 0;
 }
-.pg-save-location legend {
-  font-weight: var(--pt-weight);
-  margin-bottom: 7px;
-}
 .pg-save-location > div {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

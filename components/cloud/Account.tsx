@@ -52,10 +52,12 @@ function Resend({ until, pending, send }: { until: number; pending: boolean; sen
 
 export default function Account({
   close,
+  afterSignIn,
   keepOpen = false,
   reason,
 }: {
   close: () => void
+  afterSignIn?: () => void
   keepOpen?: boolean
   reason?: 'join' | 'connect'
 }) {
@@ -107,6 +109,7 @@ export default function Account({
   }
   function signedIn() {
     if (!keepOpen) close()
+    afterSignIn?.()
   }
   async function signInOnDevice() {
     if (pending || !passkeys || device.current) return
@@ -433,7 +436,7 @@ export default function Account({
           <p className="pg-login-storage">
             <HardDrive size={16} />
             {tr(
-              'Dự án vẫn ở trình duyệt này. Sau khi đăng nhập, bạn chọn dự án nào cần chép lên tài khoản.',
+              'Đăng nhập không tự chuyển dự án. Bạn có thể di chuyển hoặc sao chép từng dự án sau đó.',
             )}
           </p>
         )}

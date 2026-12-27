@@ -64,7 +64,7 @@
   ],
   "accounts": [
     "Comptes facultatifs",
-    "Créez un compte et connectez-vous pour synchroniser vos tableaux entre appareils. Le travail sans compte reste possible.",
+    "Choisissez où enregistrer le projet à sa création. Pour l’ouvrir sur un autre appareil, cliquez sur « Changer d’emplacement » et déplacez-le vers votre compte. Choisissez « Copier » pour garder aussi la version du navigateur.",
     "Un tableau synchronisé s’ouvre sur un second appareil. Vos projets locaux restent sur place tant que vous n’activez pas la synchronisation."
   ],
   "calendar": [

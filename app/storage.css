@@ -1,0 +1,302 @@
+/* Storage controls inherit the board's type, surfaces and accent. */
+.pg-create-place,
+.pg-place-hint {
+  min-width: 0;
+}
+.pg-place-hint > div:first-child,
+.pg-place-hint span,
+.pg-shelf-tools,
+.pg-place-notice,
+.pg-transfer-route > div,
+.pg-transfer-route span {
+  display: flex;
+  align-items: center;
+}
+.pg-place-hint > div:first-child {
+  justify-content: space-between;
+  gap: 3px 10px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.pg-place-hint strong {
+  font-weight: var(--pt-weight);
+}
+.pg-place-hint > div:first-child > span {
+  gap: 7px;
+  font-size: 13px;
+  color: var(--pt-muted);
+}
+.pg-place-hint .pt-link,
+.shared-head .pt-link.pg-place-action {
+  width: auto;
+  height: auto;
+  min-height: 34px;
+  white-space: normal;
+  text-align: start;
+  padding: 6px 8px;
+  gap: 6px;
+  line-height: 1.32;
+  font-size: 13px;
+}
+.pg-place-hint .pt-link svg,
+.shared-head .pg-place-action svg,
+.pg-transfer-route svg,
+.pg-transfer .pt-modal-head button {
+  flex: none;
+}
+.pg-place-hint [aria-expanded=true] svg:last-child {
+  transform: rotate(180deg);
+}
+.pg-place-hint > div:nth-child(2):not([hidden]) {
+  background: var(--pt-soft);
+  border-radius: var(--control-radius);
+  padding: 11px 13px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--pt-muted);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pg-place-hint p {
+  margin: 0;
+}
+.pg-place-hint > div:nth-child(2) .pt-link {
+  margin: 6px 0 -3px -6px;
+}
+.pg-create-place:has(.pg-place-hint > div > span) {
+  margin-block: -4px -10px;
+}
+.pt-review-bar .pg-place-hint {
+  margin-inline-start: auto;
+  position: relative;
+  flex: none;
+}
+.pt-review-bar .pg-place-hint > div:first-child {
+  margin: 0;
+}
+.pt-review-bar .pt-save-place + .pg-place-hint {
+  margin-inline-start: -5px;
+}
+.pt-review-bar .pt-save-place + .pg-place-hint .pt-link {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+}
+.pt-review-bar .pt-save-place + .pg-place-hint .pt-link span {
+  display: none;
+}
+.pt-review-bar .pg-place-hint > div:nth-child(2):not([hidden]) {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 100%;
+  width: min(275px, calc(100vw - 64px));
+  background: var(--pt-paper);
+  border: 1px solid var(--pt-line);
+  box-shadow: var(--shadow-soft);
+  z-index: 1;
+  color: var(--text-primary);
+}
+.pg-place-notice {
+  color: var(--pt-ink);
+  font-size: 13px;
+  font-weight: var(--pt-weight);
+  gap: 9px;
+  padding: 5px 8px 5px 14px;
+  background: var(--pt-soft);
+  border-radius: var(--control-radius);
+}
+.pg-place-notice > button {
+  margin-left: auto;
+}
+.pg-shelf-tools {
+  gap: 2px;
+}
+:root[data-theme] .board-dialog-panel:has(> .pg-transfer) {
+  width: min(482px, calc(100vw - 24px));
+}
+.pg-transfer,
+.pg-transfer-route,
+.pg-transfer-options,
+.pg-transfer-options label > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.pg-transfer {
+  gap: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pg-transfer-route {
+  gap: 5px;
+  padding-block: 0 15px;
+  border-bottom: 1px solid var(--pt-hair);
+}
+.pg-transfer-route > strong {
+  font-size: 16px;
+  letter-spacing: var(--pt-title);
+  font-weight: var(--pt-weight);
+}
+.pg-transfer-route > div {
+  gap: 8px;
+  font-size: 13px;
+  color: var(--pt-ink);
+  font-weight: var(--pt-weight);
+}
+.pg-transfer-route > div > svg {
+  color: var(--pt-muted);
+}
+.pg-transfer-route span {
+  min-width: 0;
+  gap: 6px;
+}
+.pg-transfer small,
+.pg-transfer .pt-hint {
+  color: var(--pt-muted);
+  line-height: 1.5;
+  font-size: 13px;
+  font-weight: 450;
+  text-wrap: pretty;
+  margin: 0;
+}
+.pg-transfer-options {
+  gap: 9px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.pg-transfer-options label {
+  cursor: pointer;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 11px;
+  color: var(--text-primary);
+  border: 1px solid var(--pt-line);
+  border-radius: var(--control-radius);
+  padding: 14px;
+  transition: background-color 140ms, border-color 140ms;
+}
+.pg-transfer-options label > span {
+  gap: 3px;
+}
+.pg-transfer-options label > svg,
+.pg-transfer-options label i {
+  margin-top: 1px;
+}
+.pg-transfer-options strong {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: var(--pt-weight);
+}
+:root[data-theme] .pg-transfer-options input[type=radio] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  opacity: 0;
+  padding: 0;
+}
+.pg-transfer-options label i {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--pt-line);
+  border-radius: 50%;
+}
+.pg-transfer-options label:has(:checked) {
+  border-color: var(--pt-ink);
+  background: var(--pt-soft);
+  color: var(--pt-ink);
+}
+.pg-transfer-options label:has(:checked) i {
+  border-color: var(--pt-ink);
+  color: var(--pt-paper);
+  background: var(--pt-ink);
+}
+.pg-transfer-options label:has(:focus-visible) {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.pg-transfer-options:disabled label {
+  cursor: default;
+}
+.pg-transfer .pt-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.pg-transfer .pt-actions button {
+  white-space: normal;
+  min-height: 42px;
+}
+@media (hover: hover) {
+  .pg-transfer-options label:has(input:enabled:not(:checked)):hover {
+    background: var(--pt-soft);
+    border-color: var(--pt-muted);
+  }
+}
+@media (max-width: 760px) {
+  .pt-account-project .pg-shelf-tools {
+    grid-area: 1/3;
+  }
+  .pt-review-bar:has(.pg-place-hint) .pt-review-stat {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .pt-review-bar .pg-place-hint > div:nth-child(2):not([hidden]) {
+    inset-inline-end: 0;
+  }
+  .pt-review-bar .pg-place-hint {
+    position: static;
+  }
+  .pt-review-bar:has(.pg-place-hint) .pt-save-place {
+    max-width: 51%;
+  }
+  .pt-review-bar:has(.pg-place-hint) .pt-save-place select {
+    max-width: 100%;
+  }
+  .pt-review-bar .pg-place-hint .pt-link {
+    max-width: 41vw;
+  }
+  .pt-review-bar .pg-place-hint > div:nth-child(2) .pt-link {
+    max-width: 100%;
+  }
+}
+@media (max-width: 540px) {
+  .pt-review-bar .pg-place-hint .pt-link,
+  .shared-head .pt-link.pg-place-action {
+    font-size: 12px;
+    min-height: 38px;
+    padding-inline: 6px;
+  }
+  .pg-transfer {
+    gap: 13px;
+  }
+  .pg-transfer-options label {
+    gap: 9px;
+    padding: 12px;
+  }
+  .pg-transfer-options label > svg {
+    display: none;
+  }
+  .pg-transfer-options label {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pg-transfer-route > div {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .pg-transfer .pt-actions button {
+    flex: 1 0 auto;
+    max-width: 100%;
+    font-size: 13px;
+  }
+}
+@media (forced-colors: active) {
+  .pg-transfer-options label:has(:checked) {
+    border-color: Highlight;
+  }
+}

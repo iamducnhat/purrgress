@@ -56,7 +56,7 @@ export function readLibrary(storage: Storage) {
 
 // Reserve names for this selection in display order. A retry must propose
 // the same name and plan as the request whose response might have been lost.
-export function planAccountCopies(entries: Entry[], existingNames: string[]) {
+export function planAccountCopies(entries: Pick<Entry, 'id' | 'plan'>[], existingNames: string[]) {
   const normalize = (s: string) => s.trim().normalize('NFC').toLowerCase()
   const taken = new Set(existingNames.map(normalize))
   const plans = new Map<string, ProjectPlan>()
@@ -87,7 +87,7 @@ export function planAccountCopies(entries: Entry[], existingNames: string[]) {
 }
 
 // Copy the snapshot the person reviewed, or stop if another tab has since
-// edited, removed or replaced the local project. History never leaves storage.
+// edited, removed or replaced the local project. A move also carries history.
 export function snapshotMatches(storage: Storage, entry: Entry): boolean {
   try {
     const stored = JSON.parse(storage.getItem(KEY + entry.id) ?? 'null')
@@ -101,10 +101,35 @@ export function snapshotMatches(storage: Storage, entry: Entry): boolean {
       return false
     const { plan } = parseProjectPlanJson(JSON.stringify(stored.plan))
     const reviewed = parseProjectPlanJson(JSON.stringify(entry.plan)).plan
-    return !!plan && !!reviewed && JSON.stringify(plan) === JSON.stringify(reviewed)
+    return (
+      !!plan &&
+      !!reviewed &&
+      JSON.stringify(plan) === JSON.stringify(reviewed) &&
+      JSON.stringify(keepHistory(stored.history, plan)) === JSON.stringify(keepHistory(entry.history, reviewed))
+    )
   } catch {
     return false
   }
+}
+
+// A transfer must not fall back to a partial save on quota errors. Read
+// through the normal parser too, before the server can retire the source.
+export function storeTransfer(storage: Storage, entry: Entry): Entry {
+  const key = KEY + entry.id
+  if (entry.revision !== 0 || entry.sample || storage.getItem(key) !== null) throw new Error('stale')
+  const saved = { ...entry, revision: 1, updated: Date.now() }
+  const encoded = JSON.stringify(saved)
+  storage.setItem(key, encoded)
+  const raw = storage.getItem(key)
+  if (raw !== encoded || !snapshotMatches(storage, saved)) throw new Error('browser_write')
+  // Do not share nested arrays with the in-memory board we copied from.
+  return JSON.parse(raw) as Entry
+}
+
+export function removeTransferred(storage: Storage, source: Entry) {
+  if (source.sample || !snapshotMatches(storage, source)) throw new Error('stale')
+  removeEntry(storage, source)
+  if (storage.getItem(KEY + source.id) !== null) throw new Error('browser_write')
 }
 
 // Both the revision and the entire plan are replaced in one synchronous storage write.
