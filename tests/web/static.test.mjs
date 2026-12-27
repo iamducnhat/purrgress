@@ -130,9 +130,12 @@ test('public HTML explains the app, storage and plan format without running Java
   assert.match(tour, /Sharing and local AI/)
   const roadmap = tour.split('<section id="roadmap">').at(-1).split('</section>')[0]
   assert.doesNotMatch(roadmap, /Undo a deletion|Today across projects|Sync across devices/)
-  assert.match(roadmap, /Revise a plan with AI/)
-  assert.match(roadmap, /Check deadlines against your brief/)
-  assert.match(roadmap, /Try a different assignment/)
+  assert.doesNotMatch(roadmap, /Revise a plan with AI|Check deadlines against your brief|Try a different assignment/)
+  for (const feature of ['Revise a plan with AI', 'Check deadlines against your brief', 'Try a different assignment'])
+    assert.ok(tour.split('<section id="roadmap">')[0].includes(feature))
+  for (const proposal of ['iOS and Android apps','Task handoff requests','Google Calendar and Outlook','GitHub issues and pull requests','Slack and Discord','Google Drive and Notion'])
+    assert.ok(roadmap.includes(proposal))
+  assert.match(roadmap,/no release dates yet/)
 })
 
 test('every direct planning link contains the matching public prompt, schema or example', () => {

@@ -1,18 +1,14 @@
 import { useLanguage } from '@/components/Language'
 import CatSticker from '@/components/CatSticker'
-import { Plus } from 'lucide-react'
 import { THEMES, type ThemeId } from '@/lib/themes'
 
 type Props = {
   theme: ThemeId
-  period: string
-  assignment?: string
   reviewing: boolean
-  pending: boolean
-  create?: () => void
+  editable: boolean
 }
 
-export default function FirstTask({ theme, period, assignment, reviewing, pending, create }: Props) {
+export default function FirstTask({ theme, reviewing, editable }: Props) {
   const tr = useLanguage()
   const cat = THEMES.find((item) => item.id === theme) ?? THEMES[1]
   return (
@@ -58,33 +54,14 @@ export default function FirstTask({ theme, period, assignment, reviewing, pendin
         </svg>
         <CatSticker cat={cat} />
       </div>
-      <h2>{create ? tr('Bạn bắt đầu từ đâu?') : tr('Chưa có công việc')}</h2>
+      <h2>{tr('Chưa có công việc')}</h2>
       <p>
-        {create ? (
-          assignment ? (
-            tr('Giao việc cho {0} ở {1}.', assignment, period)
-          ) : (
-            <>
-              {tr('Thêm việc đầu tiên vào {0}.', period)}
-              {reviewing && ' ' + tr('Bạn cũng có thể tạo dự án trước và thêm việc sau.')}
-            </>
-          )
-        ) : (
-          tr('Khi nhóm thêm công việc, bạn sẽ thấy ở đây.')
-        )}
+        {editable
+          ? reviewing
+            ? tr('Bạn cũng có thể tạo dự án trước và thêm việc sau.')
+            : tr('Bạn có thể ghi cả việc vừa làm xong. Chọn “Đã làm xong” trước khi thêm.')
+          : tr('Khi nhóm thêm công việc, bạn sẽ thấy ở đây.')}
       </p>
-      {create && (
-        <button
-          type="button"
-          className={reviewing ? 'pt-quiet' : 'primary-action'}
-          aria-haspopup="dialog"
-          onClick={create}
-          disabled={pending}
-        >
-          <Plus size={16} />
-          {tr('Thêm công việc')}
-        </button>
-      )}
     </section>
   )
 }

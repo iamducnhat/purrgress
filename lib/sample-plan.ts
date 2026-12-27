@@ -67,3 +67,46 @@ export function scheduleExample(): ProjectPlan {
     ),
   }
 }
+
+// The disposable photo-book demo has its own clock so its dates, deadlines
+// and example activity line up in every locale. Never seed a user's import.
+export function photoActivity(plan: ProjectPlan) {
+  const tasks = new Map(plan.tasks.map((task) => [task.id, task]))
+  if (!tasks.has('tuyen-anh') || !tasks.has('xac-nhan') || !tasks.has('giay')) return null
+  const at = (stamp: string) => Date.parse('2027-' + stamp + ':00+07:00')
+  const start = Date.now()
+  const events: import('./task-history.ts').TaskEvent[] = []
+  function entry(
+    stamp: string,
+    id: string,
+    kind: import('./task-history.ts').TaskEvent['kind'],
+    people?: string[],
+    from?: string[],
+  ) {
+    const task = tasks.get(id)
+    if (task)
+      events.unshift({
+        at: at(stamp),
+        id,
+        kind,
+        people: people ?? task.assigneeIds,
+        ...(from && { from }),
+      })
+  }
+  entry('02-25T15:40', 'tuyen-anh', 'added')
+  entry('02-25T15:55', 'xac-nhan', 'added', ['an'])
+  entry('02-26T09:30', 'giay', 'added')
+  entry('02-26T10:25', 'chot-anh', 'added')
+  entry('02-27T14:15', 'mau-trang', 'added')
+  entry('02-28T16:03', 'tuyen-anh', 'started')
+  entry('03-01T09:15', 'xac-nhan', 'moved', ['linh'], ['an'])
+  entry('03-01T16:40', 'giay', 'dates')
+  entry('03-02T09:45', 'xac-nhan', 'started')
+  entry('03-02T17:20', 'tuyen-anh', 'done')
+  entry('03-03T10:25', 'chot-anh', 'dates')
+  entry('03-03T16:50', 'xac-nhan', 'edited')
+  if (tasks.get('giay')?.status === 'in_progress') entry('03-04T08:10', 'giay', 'progress')
+  for (const [id, task] of tasks)
+    if (task.status === 'done' && id !== 'tuyen-anh') entry('03-04T08:25', id, 'done')
+  return { events, now: () => at('03-04T10:00') + (Date.now() - start) }
+}

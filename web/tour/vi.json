@@ -1,7 +1,7 @@
 {
   "tour": "Dùng thử",
   "features": "Tính năng",
-  "roadmap": "Thử trên bảng mẫu",
+  "roadmap": "Lộ trình phát triển",
   "open": "Mở ứng dụng",
   "intro": "Linh đang xin phép những người trong ảnh để in sách. Trong lúc chờ, bạn cùng Nam thử hai loại giấy nhé.",
   "hint": "Kéo cả hai thanh rồi tích các ô bên dưới. Mỗi phần chiếm 25% tiến độ.",
@@ -15,13 +15,13 @@
   "list": "Đánh dấu việc xin phép của Linh là đã xong. Việc chốt 12 tấm ảnh sẽ chuyển từ “Đang chờ” sang “Sẵn sàng”.",
   "graph": "Chọn một việc để xem nó đang chờ gì và những việc nào phải đợi nó xong.",
   "io": "Xem cần tệp nào để bắt tay vào việc và cần bàn giao gì cho người tiếp theo.",
-  "load": "Đối chiếu số giờ đã giao với thời gian mỗi người có trong tuần. Chọn một kỳ để xem việc của họ.",
+  "load": "So số giờ đã giao với thời gian mỗi người có. Bấm vào một ô để xem những việc trong kỳ đó.",
   "checkpoint": "Mở mốc đầu tiên để xem nhóm còn phải làm gì trước khi có đủ 12 ảnh được phép in.",
-  "details": "Xem lịch và mục tiêu của dự án. Trên bảng, bạn có thể tìm theo tên việc hoặc lọc theo người, trạng thái và mục tiêu.",
+  "details": "Xem tóm tắt dự án, sửa mục tiêu hoặc dời mốc bàn giao.",
   "mixed": "Mở việc chọn giấy để sửa từng thanh trượt, ô tích và nhóm việc con.",
   "finish": "Cuốn sách cuối cùng",
   "finishText": "Gửi tặng sách cho những người có mặt trong ảnh. Tích việc cuối rồi nhìn logo nhé.",
-  "start": "Lên kế hoạch của bạn",
+  "start": "Bắt đầu dự án của bạn",
   "brief": "Chọn ngày, chia kỳ, thêm thành viên, mục tiêu và tài liệu. Bạn có thể sửa bản nháp trước khi lưu.",
   "json": "Dán nội dung hoặc thả tệp kế hoạch vào đây. Nếu thiếu việc hoặc có vòng lặp phụ thuộc, bạn sẽ thấy chỗ sai và cách yêu cầu AI sửa.",
   "ai": "Tải hướng dẫn cho AI",
@@ -33,29 +33,104 @@
   "teamText": "Chủ dự án có thể mời người khác cùng sửa, đóng góp hoặc chỉ xem. An mời Linh nhận vai trò biên tập của cuốn sách. Linh bấm chuông để nhận lời. Khi Linh làm xong một việc, An nhận được thông báo.",
   "agent": "AI trên máy và MCP",
   "agentText": "Trên máy Mac được hỗ trợ, bạn có thể nhờ AI ngay trên máy soạn kế hoạch. Agent qua MCP cũng có thể gửi bản nháp vào ứng dụng để bạn duyệt trước khi tạo dự án.",
-  "next": "Kế hoạch",
-  "later": "Tài liệu",
-  "exploring": "Nhân lực",
-  "roadmapIntro": "Chọn một tình huống để thử trên dự án sách ảnh. Mọi thay đổi ở đây sẽ mất khi bạn tải lại trang.",
-  "priority": "Chủ đề",
-  "feature": "Thử ngay",
-  "outcome": "Tình huống",
-  "roadBoard": "Mở danh sách bài thử",
-  "sandbox": "Bản thử của bạn. Tải lại trang để làm lại từ đầu hoặc tải JSON để giữ thay đổi. Các ngày trong tệp chỉ là ví dụ.",
-  "undo": ["Hoàn tác khi xóa việc", "Lấy lại việc vừa xóa cùng tiến độ, việc con và các liên kết phụ thuộc.", "Việc vừa khôi phục giữ nguyên tiến độ và danh sách những việc cần làm trước."],
-  "today": ["Việc hôm nay", "Xem việc quá hạn và đến hạn hôm nay từ mọi dự án. Biết việc nào làm được ngay và việc nào còn phải chờ.", "Việc còn thiếu phê duyệt vẫn hiện “Đang chờ” ngay cả khi đến hạn."],
-  "templates": ["Mẫu dự án", "Dùng lại các bước và thứ tự làm việc. Chọn ngày bắt đầu mới để tính lại lịch.", "Cuốn mới bắt đầu ở 0%. Lịch và tiến độ của cuốn cũ vẫn giữ nguyên."],
-  "repeat": ["Việc định kỳ", "Chọn lặp hằng ngày hoặc hằng tuần. Làm xong một lần, bảng sẽ thêm lần kế tiếp trong thời gian dự án.", "Duyệt xong bản in tuần này thì bảng thêm đúng một lần duyệt cho tuần sau."],
-  "accounts": ["Đồng bộ giữa các thiết bị", "Chọn bảng muốn đồng bộ qua tài khoản. Các bảng khác vẫn lưu riêng trong trình duyệt.", "Đăng nhập trên thiết bị khác để mở bảng đã đồng bộ. Các dự án trên máy chỉ được đồng bộ khi bạn chọn."],
-  "calendar": ["Xuất lịch", "Đưa hạn công việc và mốc bàn giao vào lịch bằng tệp .ics.", "Ngày trên lịch trùng với ngày trên bảng, kể cả với mốc bàn giao."],
-  "comments": ["Bình luận và nhắc tên", "Hỏi ngay trong một việc trên bảng chung. Người bạn nhắc tên nhận thông báo dẫn tới việc đó.", "Người được nhắc tên bấm vào thông báo là mở đúng việc."],
-  "replan": ["Điều chỉnh kế hoạch với AI", "Chọn các việc cần dời lịch. Gửi cho AI của bạn và xem những gì sẽ đổi trước khi lưu.", "Chỉ áp dụng sau khi bạn duyệt. Việc đã xong, phần đã khóa và tiến độ của những việc đang làm vẫn nguyên vẹn."],
+  "next": "Trước mắt",
+  "later": "Tiếp theo",
+  "exploring": "Đang cân nhắc",
+  "roadmapIntro": "Các tính năng dưới đây chưa có ngày phát hành. Bấm vào từng mục để xem cách dùng dự kiến.",
+  "priority": "Ưu tiên",
+  "feature": "Tính năng",
+  "outcome": "Bạn sẽ làm được gì?",
+  "roadBoard": "Thử sửa bản sao lộ trình",
+  "sandbox": "Đây là bản sao để bạn thử. Tải lại trang để khôi phục hoặc tải tệp JSON để giữ thay đổi. Các ngày trên bảng chỉ là ví dụ.",
+  "undo": [
+    "Hoàn tác khi xóa việc",
+    "Lấy lại việc vừa xóa cùng tiến độ, việc con và các liên kết phụ thuộc.",
+    "Việc vừa khôi phục giữ nguyên tiến độ và danh sách những việc cần làm trước."
+  ],
+  "today": [
+    "Việc hôm nay",
+    "Xem việc quá hạn và đến hạn hôm nay từ mọi dự án. Biết việc nào làm được ngay và việc nào còn phải chờ.",
+    "Việc còn thiếu phê duyệt vẫn hiện “Đang chờ” ngay cả khi đến hạn."
+  ],
+  "templates": [
+    "Mẫu dự án",
+    "Dùng lại các bước và thứ tự làm việc. Chọn ngày bắt đầu mới để tính lại lịch.",
+    "Cuốn mới bắt đầu ở 0%. Lịch và tiến độ của cuốn cũ vẫn giữ nguyên."
+  ],
+  "repeat": [
+    "Việc định kỳ",
+    "Chọn lặp hằng ngày hoặc hằng tuần. Làm xong một lần, bảng sẽ thêm lần kế tiếp trong thời gian dự án.",
+    "Duyệt xong bản in tuần này thì bảng thêm đúng một lần duyệt cho tuần sau."
+  ],
+  "accounts": [
+    "Đồng bộ giữa các thiết bị",
+    "Chọn bảng muốn đồng bộ qua tài khoản. Các bảng khác vẫn lưu riêng trong trình duyệt.",
+    "Đăng nhập trên thiết bị khác để mở bảng đã đồng bộ. Các dự án trên máy chỉ được đồng bộ khi bạn chọn."
+  ],
+  "calendar": [
+    "Xuất lịch",
+    "Đưa hạn công việc và mốc bàn giao vào lịch bằng tệp .ics.",
+    "Ngày trên lịch trùng với ngày trên bảng, kể cả với mốc bàn giao."
+  ],
+  "comments": [
+    "Bình luận và nhắc tên",
+    "Hỏi ngay trong một việc trên bảng chung. Người bạn nhắc tên nhận thông báo dẫn tới việc đó.",
+    "Người được nhắc tên bấm vào thông báo là mở đúng việc."
+  ],
+  "replan": [
+    "Điều chỉnh kế hoạch với AI",
+    "Chọn các việc cần dời lịch. Gửi cho AI của bạn và xem những gì sẽ đổi trước khi lưu.",
+    "Chỉ áp dụng sau khi bạn duyệt. Việc đã xong, phần đã khóa và tiến độ của những việc đang làm vẫn nguyên vẹn."
+  ],
   "everyday": "Khi làm dự án",
   "hostedTeam": "Bạn có thể lưu bảng vào tài khoản miễn phí trên purrgress.app. Nếu tự chạy máy chủ, hãy bật Supabase.",
-  "sources": ["Đối chiếu hạn giao", "Bản yêu cầu ghi ngày 4, biên bản họp ghi ngày 6. Xem từng câu rồi chọn hạn xin phép in ảnh.", "Mỗi ngày đều có đường dẫn đến đoạn gốc. Kế hoạch chỉ dùng ngày bạn xác nhận."],
-  "capacity": ["Thử phân công lại", "Thử giao cả ba việc cho Nam. Xem mỗi người cần bao nhiêu giờ trước khi quyết định.", "So sánh số giờ làm và các hạn giao trước khi áp dụng."],
+  "sources": [
+    "Đối chiếu hạn giao",
+    "Bản yêu cầu ghi ngày 4, biên bản họp ghi ngày 6. Xem từng câu rồi chọn hạn xin phép in ảnh.",
+    "Mỗi ngày đều có đường dẫn đến đoạn gốc. Kế hoạch chỉ dùng ngày bạn xác nhận."
+  ],
+  "capacity": [
+    "Thử phân công lại",
+    "Thử giao cả ba việc cho Nam. Xem mỗi người cần bao nhiêu giờ trước khi quyết định.",
+    "So sánh số giờ làm và các hạn giao trước khi áp dụng."
+  ],
   "batch": "Gắn cùng một quy trình soát bản in vào ba việc. Nhập số trang một lần, rồi theo dõi từng việc riêng.",
   "gantt": "Xem việc nào chồng lịch, lần theo đường nối rồi bấm một thanh để mở chi tiết.",
   "hub": "Chọn mẫu dự án, điền tên và ngày bắt đầu. Lịch của bản mới sẽ dời theo ngày bạn chọn.",
-  "bundle": "Thử đổi số thiết bị. Tích xong phần kiểm thử và lời giới thiệu để mở bước đăng thông báo."
+  "bundle": "Thử đổi số thiết bị. Tích xong phần kiểm thử và lời giới thiệu để mở bước đăng thông báo.",
+  "overview": "Bấm Tiến độ dự án ở thanh bên. Chọn một ô màu để xem hôm đó việc nào thay đổi và ai phụ trách.",
+  "quick": "Chỉ cần đặt tên dự án. Bạn có thể thêm từng việc, dán cả danh sách hoặc ghi lại những việc đã xong.",
+  "quickTitle": "Làm đến đâu, thêm việc đến đó",
+  "mobile": [
+    "Ứng dụng iOS và Android",
+    "Ghi nhanh một việc hoặc đánh dấu đã xong ngay cả khi điện thoại mất mạng.",
+    "Với bảng đồng bộ, thay đổi được cập nhật khi có mạng trở lại. Nếu hai người cùng sửa một việc, bạn có thể xem cả hai bản."
+  ],
+  "handoff": [
+    "Yêu cầu bàn giao",
+    "Gửi việc đang làm dở cho người khác. Họ xem phần còn lại và tệp đính kèm trước khi nhận.",
+    "Bạn vẫn phụ trách đến khi người kia nhận việc. Cả hai đều thấy thời điểm bàn giao."
+  ],
+  "live-calendar": [
+    "Google Calendar và Outlook",
+    "Khi ai đó đổi hạn trên bảng, lịch của bạn cũng đổi theo.",
+    "Hạn mới được cập nhật vào sự kiện cũ. Đồng bộ lại cũng chỉ có một sự kiện vào đúng ngày."
+  ],
+  "github": [
+    "Issue và pull request trên GitHub",
+    "Liên kết việc với một issue hoặc pull request để biết khi nào bản sửa được gộp.",
+    "Khi mã đã được gộp, bạn nhận lời nhắc kiểm tra kết quả và tự quyết định lúc nào đánh dấu xong."
+  ],
+  "chat": [
+    "Slack và Discord",
+    "Tạo việc từ một tin nhắn, kèm đường dẫn về đúng chỗ đang bàn.",
+    "Bạn có thể sửa tên, chọn dự án và kiểm tra đường dẫn trước khi thêm. Những tin nhắn khác vẫn ở lại trong cuộc trò chuyện."
+  ],
+  "documents": [
+    "Google Drive và Notion",
+    "Mở tài liệu gốc ngay từ công việc và biết khi nào yêu cầu thay đổi.",
+    "Bạn có thể so sánh tài liệu mới với nội dung công việc trước khi sửa hướng dẫn hoặc đổi hạn."
+  ],
+  "who": "Ai đang làm gì?",
+  "changes": "Khi kế hoạch thay đổi"
 }

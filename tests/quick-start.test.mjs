@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { LANGUAGES } from '../lib/languages.ts'
 import { validateProjectPlan, parseProjectPlanJson } from '../lib/plan-validation.ts'
-import { quickPlan, taskDefaults } from '../lib/quick-plan.ts'
+import { quickPlan, taskDefaults, appendTasks, newTask } from '../lib/quick-plan.ts'
 import { permissionExample, progressExample, SAMPLE_PLAN } from '../lib/sample-plan.ts'
 import { saveEntry, readLibrary } from '../lib/library.ts'
 import { indexPlan } from '../components/board/board-logic.ts'
@@ -44,9 +44,64 @@ test('a pasted list becomes a real board that can be reopened and exported in ev
   }
 })
 
-test('incomplete or overlong lists are rejected without silently truncating the user’s work', () => {
+test('a project name is enough, and each batch is atomic in every language', () => {
+  for (const language of LANGUAGES) {
+    const { plan } = quickPlan(language, 'Radio', ' \n ')
+    assert.deepEqual(plan.tasks, [])
+    assert.deepEqual(parseProjectPlanJson(JSON.stringify(plan)).plan, plan)
+    const placement = { periodId: plan.periods[0].id, goalId: plan.goals[0].id }
+    const input = '- [x] Tune\r- [ ] Check the mix\n1. [X] Record\n[ ] Publish\nConfirm'
+    const a = appendTasks(plan, language, input, placement, true)
+    assert.deepEqual(
+      a.added.map((t) => t.status),
+      ['done', 'todo', 'done', 'todo', 'done'],
+    )
+    assert.deepEqual(
+      a.added.map((t) => t.title),
+      ['Tune', 'Check the mix', 'Record', 'Publish', 'Confirm'],
+    )
+    assert.deepEqual(plan.tasks, [])
+    assert.ok(appendTasks(plan, language, 'ok\n' + 'x'.repeat(201), placement, false).message)
+    assert.ok(appendTasks(plan, language, '  ', placement, false).message)
+    assert.ok(appendTasks(a.plan, language, 'x\n'.repeat(1996), placement, false).message)
+    assert.ok(appendTasks(plan, language, 'ok', { ...placement, goalId: 'missing' }, false).message)
+    assert.equal(quickPlan(language, 'Radio', input).plan.tasks[0].status, 'done')
+    const b = appendTasks(a.plan, language, 'Confirm', placement, false)
+    assert.notEqual(b.added[0].id, a.added[4].id)
+    assert.equal(a.plan.tasks.length, 5)
+    assert.equal(b.plan.tasks.length, 6)
+    assert.ok(validateProjectPlan(b.plan).plan)
+  }
+})
+
+test('quick capture keeps the active assignment, a follow-up only inherits placement and its link', () => {
+  const original = structuredClone(SAMPLE_PLAN)
+  const t = original.tasks[0]
+  const placement = {
+    periodId: original.periods[1].id,
+    goalId: original.goals[1].id,
+    memberId: original.people[1].id,
+  }
+  const { plan, added } = appendTasks(original, 'en', 'Proof\nPrint', placement, false)
+  assert.ok(
+    added.every(
+      (task) =>
+        task.periodId === placement.periodId &&
+        task.goalId === placement.goalId &&
+        task.assigneeIds[0] === placement.memberId,
+    ),
+  )
+  assert.equal(plan.tasks.length, original.tasks.length + 2)
+  const follow = newTask(placement, t)
+  assert.equal(follow.periodId, t.periodId)
+  assert.equal(follow.goalId, t.goalId)
+  assert.deepEqual(follow.dependsOn, [t.id])
+  assert.deepEqual(follow.assigneeIds, [])
+  assert.deepEqual(original, SAMPLE_PLAN)
+})
+
+test('missing names and overlong lists are rejected without silently truncating the user’s work', () => {
   assert.equal(quickPlan('vi', ' ', 'X').field, 'name')
-  assert.equal(quickPlan('en', 'Board', '\n ').field, 'tasks')
   assert.match(quickPlan('en', 'Board', 'ok\n' + 'a'.repeat(201)).message, /Task 2/)
   assert.equal(quickPlan('en', 'Board', 'abc\n'.repeat(2001)).field, 'tasks')
   const { plan } = quickPlan('en', 'Board', '-3°C\n1.5 cups\nGo\nGo')

@@ -22,9 +22,9 @@ export const copy: Record<Language, typeof en> = {
 
 // The table and editable copy share the same priorities and order.
 export const priorities = [
-  { id: 'next', priority: 'P0', items: ['replan'] },
-  { id: 'later', priority: 'P1', items: ['sources'] },
-  { id: 'exploring', priority: 'P2', items: ['capacity'] },
+  { id: 'next', priority: 'P0', items: ['mobile', 'handoff'] },
+  { id: 'later', priority: 'P1', items: ['live-calendar', 'github'] },
+  { id: 'exploring', priority: 'P2', items: ['chat', 'documents'] },
 ] as const
 
 // The plan format requires a calendar. Give the practice copy one example

@@ -5,13 +5,11 @@
 
 # Purrgress
 
-**Có kế hoạch rồi thì bắt tay vào làm thôi.** Nhập từng việc hoặc mang kế hoạch từ cuộc trò chuyện với AI sang Purrgress. Bạn có thể dùng ngay trên trình duyệt và đăng nhập khi muốn mời người cùng làm.
+**Với Purrgress, bạn có thể làm đến đâu, thêm việc đến đó.** Đặt tên cho dự án rồi bắt tay vào làm. Khi có thêm người cùng làm, bạn nhìn được ai đang phụ trách việc gì và việc nào còn phải chờ.
 
-[Mở Purrgress](https://purrgress.app/?lang=vi) · [Thư viện mẫu](https://purrgress.app/templates?lang=vi) · [Dùng thử](https://purrgress.app/tour?lang=vi) · [Thử trên bảng mẫu](https://purrgress.app/tour?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [Mã nguồn mở](https://github.com/iamducnhat/purrgress/tree/main) · [English](./README.md)
+[Mở Purrgress](https://purrgress.app/?lang=vi) · [Dùng thử](https://purrgress.app/tour?lang=vi) · [Thư viện mẫu](https://purrgress.app/templates?lang=vi) · [Lộ trình phát triển](https://purrgress.app/tour?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [English](./README.md)
 
-Bạn đã chọn được 18 tấm ảnh cho một cuốn sách. Linh còn chờ hai người đồng ý cho in. Trong lúc đó, [giúp Nam chọn giấy](https://purrgress.app/tour?lang=vi) nhé. Khi cả hai gật đầu, nhóm có thể chốt 12 tấm đưa vào sách.
-
-Muốn xem đoạn kết luôn thì [tích việc cuối cùng](https://purrgress.app/?lang=vi&theme=calico-cat&mode=dark&show=finish#demo) rồi nhìn chú mèo ở góc trái.
+[Thử trên bảng làm sách ảnh](https://purrgress.app/?lang=vi#demo). Linh cần xin phép những người trong ảnh trước khi nhóm chốt 12 tấm sẽ in. Tích xong việc của Linh, bạn sẽ thấy việc chọn ảnh chuyển từ **Đang chờ** sang **Sẵn sàng**. Bạn có thể thử ngay khi chưa đăng nhập. Tải lại trang để làm lại từ đầu.
 
 <picture>
   <source media="(max-width: 540px)" srcset="./docs/assets/phone.jpg">
@@ -19,9 +17,23 @@ Muốn xem đoạn kết luôn thì [tích việc cuối cùng](https://purrgres
   <img src="./docs/assets/day.jpg" alt="Bảng sách ảnh Hà Nội sau 10 giờ với giao diện Tabby. Linh đang xin phép in ảnh, Nam có thể thử giấy trong lúc chờ.">
 </picture>
 
-## Tạo dự án đầu tiên
+## Bắt đầu từ việc trước mắt
 
-Đặt tên dự án, nhập mỗi việc một dòng rồi bấm **Tạo dự án**. Làm xong việc nào thì tích vào ô bên cạnh. Purrgress lưu tiến độ ngay trong trình duyệt. Nếu đang xem danh sách gọn, bấm **Bảng đầy đủ** để xem lịch và lọc công việc.
+1. [Đặt tên dự án](https://purrgress.app/?lang=vi&start=1#home) rồi bấm **Tạo dự án**. Cứ để trống danh sách nếu bạn chưa biết cần làm những gì. Trình duyệt sẽ lưu bảng trên máy.
+2. Gõ tên việc rồi nhấn **Enter**. Nếu đã có danh sách, dán vào ô nhập, mỗi dòng một việc. Thêm `[x]` ở đầu dòng hoặc chọn **Đã làm xong** để ghi lại việc đã hoàn thành.
+3. Khi nghĩ ra bước tiếp theo, mở việc đang làm rồi chọn **Thêm việc phụ thuộc**. Việc mới sẽ chờ đến khi bạn làm xong việc trước. Bấm **Bảng đầy đủ** khi cần xem lịch hoặc lọc công việc.
+
+Nếu đã có kế hoạch, bạn có thể [lên lịch và phân công](https://purrgress.app/?lang=vi#brief), [dùng mẫu có sẵn](https://purrgress.app/templates?lang=vi) hoặc [nhập kế hoạch từ AI](#nhập-kế-hoạch-từ-ai).
+
+## Xem việc nào cần làm tiếp
+
+Bấm **Tiến độ dự án** ở thanh bên. [Tổng quan](https://purrgress.app/?lang=vi&show=overview#demo) sẽ hiện ngay tại chỗ danh sách việc. Chọn một ô màu để xem hôm đó có gì thay đổi. Trong lịch sử, thử lần theo việc xin phép in ảnh từ An sang Linh. Bấm tên việc để xem những việc nào đang chờ Linh. Chọn **Bảng việc** để trở lại danh sách.
+
+[![Đóng góp theo ngày và lịch sử làm sách ảnh. An đã chọn 18 ảnh và chuyển việc xin phép in cho Linh.](./docs/assets/overview.jpg)](https://purrgress.app/?lang=vi&show=overview#demo)
+
+[Phân bổ thời gian](https://purrgress.app/?lang=vi&show=workload#demo) giúp so số giờ dự kiến với thời gian mỗi người có. Chọn một ô để xem những việc trong kỳ. Việc chung được tính một lần vào tiến độ dự án. Số giờ dự kiến được chia đều cho những người cùng làm. Việc chưa ước lượng được ghi riêng.
+
+Mỗi hàng trên lịch đóng góp cho biết việc của ai thay đổi, kể cả khi người khác sửa. Bảng giữ 120 thay đổi gần nhất của những việc còn trên bảng. Trên bảng đồng bộ, các thành viên xem được cùng một lịch sử. Bảng lưu trên máy giữ lịch sử trong trình duyệt. Tệp JSON chỉ chứa kế hoạch và tiến độ hiện tại.
 
 ## Thử làm một cuốn sách ảnh
 
@@ -33,6 +45,10 @@ Muốn xem đoạn kết luôn thì [tích việc cuối cùng](https://purrgres
 | Tuần này ai còn thời gian? | [So số giờ đã giao](https://purrgress.app/?lang=vi&theme=white-pearl&mode=light&show=workload#demo) với số giờ mỗi người có. |
 | Nhóm đã có thể gửi ảnh đi in chưa? | [Mở mốc bàn giao đầu tiên](https://purrgress.app/?lang=vi&theme=black-cat&mode=dark&show=milestone#demo) để xem còn thiếu gì. |
 
+Bạn có thể [thử phân công lại](https://purrgress.app/?lang=vi&show=assign#demo), [đối chiếu hai hạn giao khác nhau](https://purrgress.app/?lang=vi&show=deadline#demo) hoặc [xem đề xuất đổi lịch từ AI](https://purrgress.app/?lang=vi&show=assist#demo) trước khi áp dụng.
+
+Muốn xem đoạn kết luôn? [Tích vào việc cuối](https://purrgress.app/?lang=vi&theme=calico-cat&mode=dark&show=finish#demo) rồi nhìn chú mèo nhé.
+
 [Thử cả sáu giao diện mèo](https://purrgress.app/tour?lang=vi#cats) hoặc [xem tệp JSON của dự án](./contracts/examples/tracking.json). Tabby và Calico có thể tự đổi sáng tối theo thiết bị.
 
 ## Dùng lại một quy trình
@@ -42,6 +58,8 @@ Thử [bộ quy trình ra mắt ứng dụng](https://purrgress.app/templates?la
 Bạn có thể [tải mẫu ra mắt bản cập nhật](./docs/examples/ra-mat-ban-cap-nhat.vi.json) rồi chọn **Nhập JSON** trong [Thư viện mẫu](https://purrgress.app/templates?lang=vi), hoặc tạo mẫu từ dự án và quy trình có sẵn. Dùng `{{client}}` cho những chỗ lặp lại tên khách hàng. Mỗi lần bắt đầu, bạn chỉ cần điền tên một lần. Muốn dành riêng một bộ giá trị cho mỗi khách hàng, bấm **Lưu bộ giá trị trên máy**. Khi chia sẻ, nhớ xem lại giá trị mặc định và nội dung từng bước.
 
 [Thử gắn một quy trình vào ba việc](https://purrgress.app/?lang=vi&show=workflow#demo). Chọn **Soát bản in**, nhập số trang một lần và xem trước. Mỗi việc có thanh tiến độ riêng.
+
+## Điều chỉnh lịch
 
 Mở [biểu đồ Gantt](https://purrgress.app/?lang=vi&show=gantt#demo) để xem ngày in có vướng việc nào chưa xong. Thanh nét đứt biểu thị ngày ước tính. Kéo cả thanh để dời lịch, hoặc kéo mép thanh để đổi một ngày. Trên điện thoại, bấm **Chỉnh ngày** rồi chọn việc. Xem những việc và mốc có thể bị trễ trước khi lưu.
 
@@ -93,7 +111,7 @@ Nếu bạn từng dùng [bản trên GitHub Pages](./docs/HOSTING.md), hãy xu�
 
 Bạn có thể bắt đầu ngay trên trình duyệt. Khi cần mở bảng trên máy khác, đăng nhập tại [purrgress.app](https://purrgress.app/?lang=vi) rồi chọn bảng để chép lên tài khoản. Từ đó, bản trên tài khoản và bản trên máy lưu thay đổi riêng. Gói Free cho phép ba dự án đang hoạt động và hai người, tính cả bạn. Các bảng trên máy không tính vào hạn mức.
 
-Mở **Hôm nay** để xem các việc quá hạn và đến hạn trong ngày. Trong phần sửa việc, bạn có thể chọn lặp theo ngày hoặc tuần. Bấm **Hoàn tác** để lấy lại việc vừa xóa cùng các việc con. Riêng bình luận trong việc đã xóa sẽ mất hẳn. Trong **Thông tin dự án**, bạn có thể dùng lại bảng làm mẫu với ngày bắt đầu mới hoặc tải lịch .ics gồm hạn giao và các mốc.
+Mở **Hôm nay** để xem các việc quá hạn và đến hạn trong ngày. Trong phần sửa việc, bạn có thể chọn lặp theo ngày hoặc tuần. Bấm **Hoàn tác** để lấy lại việc vừa xóa cùng các việc con. Riêng bình luận trong việc đã xóa sẽ mất hẳn. Bấm vòng tiến độ để mở **Tổng quan dự án**. Tại đây bạn có thể dùng lại bảng làm mẫu với ngày bắt đầu mới hoặc tải lịch .ics gồm hạn giao và các mốc.
 
 Nhớ sao lưu bảng trên máy. Xóa dữ liệu trang hoặc đóng cửa sổ riêng tư có thể làm mất dự án. Bấm **Tải JSON** để sao lưu hoặc mang sang máy khác. Bảng mẫu trở về ban đầu khi tải lại trang.
 
@@ -115,17 +133,17 @@ Mở [Purrgress trên máy](http://127.0.0.1:4784/purrgress/). Thư mục `out/`
 
 Nếu bạn muốn tự chạy máy chủ cho cả nhóm, xem [hướng dẫn Next.js và Supabase](./docs/HOSTING.md). Khi chạy máy chủ cục bộ, bạn còn có thể nhờ [agent qua MCP](./docs/ai/LOCAL.md) gửi một bản nháp về để duyệt.
 
-## Thử trên bảng mẫu
+## Lộ trình phát triển
 
-Chọn một tình huống để thử trên dự án sách ảnh. Mọi thay đổi ở đây sẽ mất khi bạn tải lại trang.
+Các tính năng dưới đây chưa có ngày phát hành. Bấm vào từng mục để xem cách dùng dự kiến.
 
-| Chủ đề | Thử ngay |
+| Ưu tiên | Tính năng |
 | --- | --- |
-| Kế hoạch | [Điều chỉnh kế hoạch với AI](https://purrgress.app/?lang=vi&show=assist#demo) |
-| Tài liệu | [Đối chiếu hạn giao](https://purrgress.app/?lang=vi&show=deadline#demo) |
-| Nhân lực | [Thử phân công lại](https://purrgress.app/?lang=vi&show=assign#demo) |
+| Trước mắt | [Ứng dụng iOS và Android](https://purrgress.app/tour?lang=vi&view=roadmap&idea=mobile) · [Yêu cầu bàn giao](https://purrgress.app/tour?lang=vi&view=roadmap&idea=handoff) |
+| Tiếp theo | [Google Calendar và Outlook](https://purrgress.app/tour?lang=vi&view=roadmap&idea=live-calendar) · [Issue và pull request trên GitHub](https://purrgress.app/tour?lang=vi&view=roadmap&idea=github) |
+| Đang cân nhắc | [Slack và Discord](https://purrgress.app/tour?lang=vi&view=roadmap&idea=chat) · [Google Drive và Notion](https://purrgress.app/tour?lang=vi&view=roadmap&idea=documents) |
 
-[Xem chi tiết](https://purrgress.app/tour?lang=vi#roadmap) · [Mở danh sách bài thử](https://purrgress.app/tour?lang=vi&view=roadmap) · [Đề xuất tính năng](https://github.com/iamducnhat/purrgress/issues/new/choose)
+[Xem lộ trình](https://purrgress.app/tour?lang=vi#roadmap) · [Thử sửa bản sao lộ trình](https://purrgress.app/tour?lang=vi&view=roadmap) · [Đề xuất tính năng](https://github.com/iamducnhat/purrgress/issues/new/choose)
 
 [Định dạng tệp](./docs/engineering/IMPORT.md) · [Đóng góp](./CONTRIBUTING.md) · [Kiểm thử](./docs/qa/RESULTS.md) · [Bảo mật](./SECURITY.md) · [Các phiên bản](./CHANGELOG.md)
 

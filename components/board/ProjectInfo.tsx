@@ -1,7 +1,21 @@
+import { useMemo } from 'react'
+import type { TaskEvent } from '@/lib/task-history'
+import type { EditProject } from '../setup/ProjectEditor'
+import { branches, nextActions, type Branch } from './overview-data'
+import { filterNames, matches, initials, type StatusFilter } from './view'
+import ProjectActivity from './ProjectActivity'
+import OverviewSelect from './OverviewSelect'
 import { useLanguage } from '@/components/Language'
 import { zoneName } from '@/lib/zone-name'
 import {
   CalendarDays,
+  ArrowUpRight,
+  ChartNoAxesColumn,
+  ChevronRight,
+  Info,
+  Milestone,
+  ArrowLeft,
+  PanelsTopLeft,
   CheckCheck,
   Clock3,
   Flag,
@@ -67,88 +81,388 @@ export function SheetHeader({
   )
 }
 
-type InfoProps = Actions & {
+export type OverviewTab = 'summary' | 'workload' | 'details'
+type InfoProps = {
+  example: boolean
+  shared: boolean
   tools?: { id: string; create: NewCopy }
   plan: ProjectPlan
+  lookup: BoardIndex
   load: ReturnType<typeof assessWorkload>
-  person: (id: string, period?: string) => void
+  today: string
+  person: string | null
+  current: OverviewTab
+  periodId: string
+  choosePeriod: (id: string) => void
+  visit: (tab: OverviewTab) => void
+  close: () => void
+  open: (id: string) => void
+  milestone: (id: string) => void
+  edit?: EditProject
+  assign?: (scope: string[]) => void
+  inspect: (view: {
+    status?: StatusFilter
+    goal?: string
+    member?: string
+    period?: string
+  }) => void
+  events: TaskEvent[]
+  temporary: boolean
+  reviewing: boolean
 }
 
-export default function ProjectInfo({ plan, load, person, close, tools, ...controls }: InfoProps) {
+export default function ProjectInfo({
+  plan,
+  lookup,
+  load,
+  today,
+  person,
+  current,
+  periodId,
+  choosePeriod,
+  visit,
+  close,
+  open,
+  milestone,
+  edit,
+  tools,
+  inspect,
+  assign,
+  events,
+  temporary,
+  reviewing,
+  example,
+  shared,
+}: InfoProps) {
   const tr = useLanguage()
-  const { project, goals, tasks, periods } = plan
-  const done = tasks.filter((t) => t.status === 'done').length
+  const { project, goals, periods } = plan
+  const selected = lookup.periods.get(periodId)
+  const tasks = useMemo(
+    () => (selected ? plan.tasks.filter((t) => t.periodId === selected.id) : plan.tasks),
+    [selected, plan],
+  )
+  const rows = useMemo(() => branches(plan, tasks, lookup, today), [plan, tasks, lookup, today])
+  const late = tasks.filter((t) => matches(t, lookup, 'late', today)).length
+  const next = nextActions(tasks, lookup, today, person)
+  const outside = next && selected && next.periodId !== selected.id
+  const filter = (row: Branch, period?: string, status?: StatusFilter) =>
+    inspect(row.byGoal ? { goal: row.id, period, status } : { member: row.id, period, status })
+  const tabs: [OverviewTab, string, LucideIcon][] = [
+    ['summary', tr('Tổng quan'), PanelsTopLeft],
+    ['workload', tr('Phân bổ thời gian'), ChartNoAxesColumn],
+    ['details', tr('Thông tin dự án'), Info],
+  ]
+  const title = tr('Tổng quan dự án')
+  const risks = load.overloads.filter((a) => !selected || a.period.id === selected.id)
+  const editButton = (label: string, area: Parameters<EditProject>[0], id?: string) =>
+    edit && (
+      <button
+        type="button"
+        className="pg-pen"
+        aria-label={label}
+        title={label}
+        onClick={() => edit(area, id)}
+      >
+        <Pencil size={14} />
+      </button>
+    )
   return (
-    <BoardDialog sheet title={tr('Thông tin dự án')} onClose={close}>
-      <SheetHeader name={tr('Thông tin dự án')} close={close} {...controls} />
-      <div className="pt-inspector pt-project-info">
-        <div className="pt-description">
-          <div className="pt-detail-title">
-            <h2>{project.name}</h2>
-            {!!tasks.length && <ProgressDial done={done} total={tasks.length} />}
-          </div>
-          <p>{project.objective}</p>
-        </div>
-        <div className="pt-project-dates">
-          <span>
-            <CalendarDays size={16} />{' '}
-            {tr(
-              '{0} · {1} kỳ',
-              periodLabel(project.startDate, project.endDate, tr.language),
-              periods.length,
-            )}{' '}
-          </span>
-          <span>
-            <Clock3 size={16} />
-            {zoneName(project.timeZone, tr.language)}
-          </span>
-        </div>
-        {tools && <PlanTools plan={plan} boardId={tools.id} create={tools.create} />}
-        <section className="pt-condition">
-          <h3>
-            <CheckCheck size={17} />
-            {tr('Kết quả cần đạt')}
-          </h3>
-          <ol>
-            {project.successCriteria.map((c, i) => (
-              <li key={i}>{c}</li>
+    <div className="pg-overview">
+      <header className="pg-ov-header">
+        <div className="pg-ov-nav">
+          <button
+            type="button"
+            className="pg-back"
+            onClick={close}
+            aria-label={tr('Quay lại bảng việc')}
+            title={tr('Quay lại bảng việc')}
+          >
+            <ArrowLeft size={17} />
+            <span>{tr('Bảng việc')}</span>
+          </button>
+          <div className="pg-ov-tabs" role="group" aria-label={title}>
+            {tabs.map(([key, label, Icon]) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={current === key}
+                onClick={() => visit(key)}
+              >
+                <Icon size={16} />
+                {label}
+              </button>
             ))}
-          </ol>
-        </section>
-        <section className="pt-progress-goals">
-          <h3>
-            <Target size={17} />
-            {tr('Tiến độ theo mục tiêu')}
-          </h3>
-          {goals.map((g) => {
-            const group = tasks.filter((t) => t.goalId === g.id)
-            const count = group.filter((t) => t.status === 'done').length
-            return (
-              <div key={g.id}>
-                <div>
-                  <strong>{g.name}</strong>
-                  <span>{group.length ? count + '/' + group.length : tr('Chưa có việc')}</span>
-                </div>
-                {!!group.length && (
-                  <ProgressLine done={count} total={group.length} label={g.name} />
-                )}
-                <p>{g.successCriteria}</p>
+          </div>
+          {periods.length > 1 && (
+            <OverviewSelect
+              label={tr('Kỳ của dự án')}
+              value={selected?.id ?? ''}
+              choices={[{ id: '', label: tr('Tất cả các kỳ') }, ...periods]}
+              choose={choosePeriod}
+            />
+          )}
+        </div>
+      </header>
+      <div className="pg-ov-body" key={current}>
+        {current === 'summary' && (
+          <div className="pg-overview-main">
+            {!!tasks.length && (
+              <div className="pg-ov-counters">
+                {(['ready', 'in_progress', 'blocked', 'done'] as const).map((status) => {
+                  const n = tasks.filter((t) => matches(t, lookup, status, today)).length
+                  return (
+                    <button
+                      type="button"
+                      key={status}
+                      disabled={!n}
+                      data-status={status}
+                      onClick={() => inspect({ status })}
+                    >
+                      <strong>{n}</strong>
+                      <span>{tr.message(filterNames[status])}</span>
+                      {!!n && <ArrowUpRight size={14} />}
+                    </button>
+                  )
+                })}
               </div>
-            )
-          })}
-        </section>
-        <Workload load={load} open={person} />
+            )}
+            {late > 0 && (
+              <button
+                type="button"
+                className="pg-show-late"
+                onClick={() => inspect({ status: 'late' })}
+              >
+                <Clock3 size={15} />
+                {tr('{0} việc quá hạn', late)} <ChevronRight size={14} />
+              </button>
+            )}
+            <ProjectActivity
+              key={periodId}
+              events={events}
+              tasks={tasks}
+              temporary={temporary}
+              shared={shared}
+              example={example}
+              reviewing={reviewing}
+              lookup={lookup}
+              open={open}
+              today={today}
+              timeZone={project.timeZone}
+              period={selected}
+            />
+            {next && (
+              <section className="pg-up-next">
+                <h3>
+                  {outside
+                    ? tr('Việc cần xong trước')
+                    : person && next.assigneeIds.includes(person)
+                      ? tr('Việc tiếp theo của bạn')
+                      : tr('Việc tiếp theo')}
+                </h3>
+                <TaskReference item={next} lookup={lookup} open={open} />
+              </section>
+            )}
+          </div>
+        )}
+        {current === 'details' && (
+          <div className="pg-overview-main">
+            <section className="pg-ov-brief">
+              <div className="pg-ov-line">
+                <h3>{tr('Mô tả')}</h3>
+                {editButton(tr('Sửa dự án'), 'overview')}
+              </div>
+              {project.objective !== project.name ? (
+                <p>{project.objective}</p>
+              ) : edit ? (
+                <button type="button" className="pg-ov-more" onClick={() => edit('overview')}>
+                  {tr('Thêm mô tả dự án')} <ChevronRight size={15} />
+                </button>
+              ) : (
+                <p>{project.name}</p>
+              )}
+              <div className="pg-ov-dates">
+                <span>
+                  <CalendarDays size={15} />
+                  {periodLabel(
+                    selected?.startDate ?? project.startDate,
+                    selected?.endDate ?? project.endDate,
+                    tr.language,
+                  )}
+                  {editButton(tr('Sửa lịch'), 'schedule')}
+                </span>
+                <span>
+                  <Clock3 size={14} />
+                  {zoneName(project.timeZone, tr.language)}
+                </span>
+              </div>
+            </section>
+            <div className="pg-ov-columns">
+              <section>
+                <div className="pg-ov-line">
+                  <h3>
+                    <Target size={16} />
+                    {tr('Tiến độ theo mục tiêu')}
+                  </h3>
+                  {editButton(tr('Sửa mục tiêu'), 'goals')}
+                </div>
+                {goals.map((g) => {
+                  const group = tasks.filter((t) => t.goalId === g.id)
+                  const n = group.filter((t) => t.status === 'done').length
+                  return (
+                    <button
+                      className="pg-ov-goal"
+                      type="button"
+                      key={g.id}
+                      onClick={() => inspect({ goal: g.id })}
+                    >
+                      <span>
+                        <strong>{g.name}</strong>
+                        <small>{group.length ? n + '/' + group.length : tr('Chưa có việc')}</small>
+                      </span>
+                      {!!group.length && (
+                        <ProgressLine done={n} total={group.length} label={g.name} />
+                      )}
+                      {g.successCriteria &&
+                        !project.successCriteria.includes(g.successCriteria) && (
+                          <small>{g.successCriteria}</small>
+                        )}
+                    </button>
+                  )
+                })}
+              </section>
+              <section>
+                <div className="pg-ov-line">
+                  <h3>
+                    <ChartNoAxesColumn size={16} />
+                    {tr('Thành viên')}
+                  </h3>
+                  {editButton(tr('Sửa thành viên'), 'team')}
+                </div>
+                {plan.people.length ? (
+                  <>
+                    {rows.slice(0, 5).map((r) => (
+                      <button
+                        className="pg-ov-person"
+                        type="button"
+                        key={r.id}
+                        data-person-tone={r.tint}
+                        onClick={() => filter(r)}
+                      >
+                        <span className="pt-avatar" aria-hidden="true" data-person-tone={r.tint}>
+                          {initials(r.name) || '–'}
+                        </span>
+                        <strong>
+                          {r.name || tr('Chưa phân công')}
+                          {lookup.people.get(r.id)?.role && (
+                            <small>{lookup.people.get(r.id)?.role}</small>
+                          )}
+                        </strong>
+                        <span>
+                          {r.done}/{r.tasks.length}
+                        </span>
+                        <ArrowUpRight size={14} />
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="pg-ov-more"
+                      data-warning={!!risks.length}
+                      onClick={() => visit('workload')}
+                    >
+                      {risks.length
+                        ? tr('{0} quá tải · {1}', risks[0].person.name, risks[0].period.label)
+                        : tr('Xem phân bổ thời gian')}
+                      <ChevronRight size={15} />
+                    </button>
+                  </>
+                ) : edit ? (
+                  <button type="button" className="pg-ov-more" onClick={() => edit('newMember')}>
+                    {tr('Thêm thành viên')} <ChevronRight size={15} />
+                  </button>
+                ) : (
+                  <p className="pt-hint">{tr('Chưa có thành viên')}</p>
+                )}
+              </section>
+              <section>
+                <div className="pg-ov-line">
+                  <h3>
+                    <CheckCheck size={16} />
+                    {tr('Kết quả cần đạt')}
+                  </h3>
+                  {editButton(tr('Sửa tiêu chí hoàn thành'), 'criteria')}
+                </div>
+                <ul>
+                  {project.successCriteria.map((text, i) => (
+                    <li key={i}>{text}</li>
+                  ))}
+                </ul>
+              </section>
+              <section>
+                <div className="pg-ov-line">
+                  <h3>
+                    <Milestone size={16} />
+                    {tr('Mốc bàn giao')}
+                  </h3>
+                  {editButton(tr('Sửa mốc bàn giao'), 'milestones')}
+                </div>
+                {plan.milestones
+                  .filter((m) => !selected || m.periodId === selected.id)
+                  .map((m) => (
+                    <div key={m.id} className="pg-ov-milestone">
+                      <button type="button" aria-haspopup="dialog" onClick={() => milestone(m.id)}>
+                        <strong>{m.name}</strong>
+                        <span>
+                          {m.dueDate ? timeLabel(m.dueDate, tr.language) : tr('Chưa đặt hạn')}
+                        </span>
+                        <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  ))}
+                {!plan.milestones.some((m) => !selected || m.periodId === selected.id) &&
+                  (edit ? (
+                    <button
+                      type="button"
+                      className="pg-ov-more"
+                      onClick={() => edit('newMilestone', selected?.id)}
+                    >
+                      {tr('Thêm mốc')} <ChevronRight size={15} />
+                    </button>
+                  ) : (
+                    <p className="pt-hint">{tr('Chưa có mục nào.')}</p>
+                  ))}
+              </section>
+            </div>
+            {tools && <PlanTools plan={plan} boardId={tools.id} create={tools.create} />}
+          </div>
+        )}
+        {current === 'workload' && (
+          <Workload
+            key={periodId}
+            plan={plan}
+            rows={rows}
+            load={load}
+            index={lookup}
+            today={today}
+            periodId={periodId}
+            open={open}
+            filter={filter}
+            edit={edit}
+            assign={assign}
+          />
+        )}
       </div>
-    </BoardDialog>
+    </div>
   )
 }
 
 export function MilestoneInfo({
+  edit,
   item,
   lookup,
   close,
   open,
 }: {
+  edit?: () => void
   item: PlanMilestone
   lookup: BoardIndex
   close: () => void
@@ -160,7 +474,7 @@ export function MilestoneInfo({
   const period = lookup.periods.get(item.periodId)
   return (
     <BoardDialog sheet title={tr('Mốc {0}', item.name)} onClose={close}>
-      <SheetHeader name={tr('Mốc bàn giao')} icon={Flag} close={close} />
+      <SheetHeader name={tr('Mốc bàn giao')} icon={Flag} close={close} edit={edit} />
       <div className="pt-inspector pt-project-info">
         <div className="pt-description">
           <div className="pt-detail-title">

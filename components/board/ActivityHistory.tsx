@@ -1,0 +1,193 @@
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ArrowUpRight, CheckCheck, ChevronDown } from 'lucide-react'
+import { useLanguage } from '../Language'
+import type { BoardIndex } from './board-logic'
+import { tintFor } from './overview-data'
+import { type Change, historyLayout, type Thread } from './activity-data'
+
+type Props = {
+  changes: Change[]
+  team: string[]
+  lookup: BoardIndex
+  open: (id: string) => void
+  timeZone: string
+  date: (day: string) => string
+}
+
+// Connect the centres of the rendered rows, even after wrapping, switching
+// languages, expanding the feed, or folding the sidebar.
+function trace(line: Thread, x: (n: number) => number, y: (n: number) => number) {
+  const a = x(line.start.lane),
+    b = x(line.end.lane)
+  const from = y(line.start.row),
+    to = y(line.end.row)
+  if (a === b) return `M${a} ${from}V${to}`
+  const size = Math.min(Math.abs(from - to), Math.max(31, Math.min(50, Math.abs(b - a) * 0.85)))
+  const start = line.type === 'open' ? from : to + size
+  const end = line.type === 'open' ? from - size : to
+  return `M${a} ${from}V${start} C${a} ${start - size * 0.62} ${b} ${end + size * 0.62} ${b} ${end}V${to}`
+}
+
+export default function ActivityHistory({ changes, team, lookup, open, timeZone, date }: Props) {
+  const tr = useLanguage()
+  const [count, more] = useState(8)
+  const [active, highlight] = useState<string>()
+  const ref = useRef<HTMLOListElement>(null)
+  const [{ centers, narrow }, measure] = useState<{ centers: number[]; narrow: boolean }>({
+    centers: [],
+    narrow: false,
+  })
+  const list = useMemo(() => changes.slice(0, count), [changes, count])
+  const layout = useMemo(() => historyLayout(list, team, narrow ? 4 : 7), [list, team, narrow])
+  const step = narrow ? (layout.width > 3 ? 13 : 16) : layout.width > 5 ? 17 : 22
+  const color = (owner: string) =>
+    lookup.people.size ? tintFor(lookup.people.get(owner)?.index) : 1
+  const x = (lane: number) => 9 + (lane - layout.firstLane) * step
+  const width = x(layout.width) + (narrow ? 15 : 24)
+  const y = (row: number) => {
+    const i = Math.floor(row)
+    const mid = centers[i] ?? i * 59 + 29
+    return mid + (row - i) * ((centers[i + 1] ?? mid + 56) - mid)
+  }
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const children = Array.from(el.children) as HTMLElement[]
+    function update() {
+      if (!el!.clientWidth) return
+      const coords = children.map((node) => node.offsetTop + node.offsetHeight / 2)
+      const phone = el!.clientWidth < 520
+      measure((value) =>
+        value.narrow === phone &&
+        value.centers.length === coords.length &&
+        value.centers.every((n, i) => n === coords[i])
+          ? value
+          : { centers: coords, narrow: phone },
+      )
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    children.forEach((t) => observer.observe(t))
+    update()
+    return () => observer.disconnect()
+  }, [list.length])
+  const names = (people: string[]) =>
+    people.length
+      ? people
+          .map((id) => lookup.people.get(id)?.name)
+          .filter(Boolean)
+          .join(', ')
+      : tr('Chưa phân công')
+  const label = {
+    added: tr('Đã thêm việc'),
+    logged: tr('Ghi nhận việc đã xong'),
+    done: tr('Đã xong'),
+    moved: tr('Đã đổi người phụ trách'),
+    reopened: tr('Đã mở lại'),
+    started: tr('Đã bắt đầu'),
+    progress: tr('Cập nhật tiến độ'),
+    dates: tr('Đã đổi lịch'),
+    edited: tr('Đã sửa việc'),
+  }
+  const clock = new Intl.DateTimeFormat(tr.language, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+  })
+  return (
+    <>
+      <div className="pg-history-feed" style={{ '--pg-gutter': width + 'px' } as CSSProperties}>
+        <svg
+          className="pg-history-graph"
+          aria-hidden="true"
+          width={width}
+          fill="none"
+          strokeLinecap="round"
+        >
+          {layout.trunk && (
+            <path d={`M9 ${y(layout.trunk.from)}V${y(layout.trunk.to)}`} className="pg-trunk" />
+          )}
+          {layout.lines.map((line, i) => {
+            return (
+              <g
+                key={i}
+                data-person-tone={color(line.owner)}
+                data-dim={!!active && active !== line.taskId}
+              >
+                <path className="pg-graph-halo" d={trace(line, x, y)} />
+                <path className="pg-graph-thread" d={trace(line, x, y)} data-route={line.type} />
+              </g>
+            )
+          })}
+          {layout.marks.map(({ row, lane, owner, kind, previous }, i) => {
+            const done = kind === 'done' || kind === 'logged'
+            return (
+              <g
+                key={i}
+                data-person-tone={color(owner)}
+                data-dim={!!active && list[Math.floor(row)]?.id !== active}
+                transform={`translate(${x(lane)} ${y(row)})`}
+              >
+                <circle
+                  className="pg-graph-mark"
+                  r={done ? 7 : previous ? 3 : 4.5}
+                  data-tone={done ? 'done' : previous || kind === 'added' ? 'ring' : 'solid'}
+                />
+                {done && (
+                  <path
+                    d="M-3 0l2 2.25 4-4.5"
+                    stroke="var(--pt-paper)"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                )}
+              </g>
+            )
+          })}
+        </svg>
+        <ol ref={ref}>
+          {list.map((item, i) => (
+            <li key={item.at + '-' + item.id + '-' + i}>
+              <button
+                type="button"
+                className="pg-event"
+                aria-haspopup="dialog"
+                data-person-tone={color(item.people[0])}
+                onMouseEnter={() => highlight(item.id)}
+                onMouseLeave={() => highlight(undefined)}
+                onFocus={() => highlight(item.id)}
+                onBlur={() => highlight(undefined)}
+                onClick={() => open(item.id)}
+              >
+                <span className="pg-event-copy">
+                  <strong>{item.task.title}</strong>
+                  <small>
+                    {(item.kind === 'done' || item.kind === 'logged') && <CheckCheck size={14} />}
+                    {label[item.kind]}
+                    {!!lookup.people.size && (
+                      <>
+                        {' '}
+                        · {item.from && <>{names(item.from)} → </>}
+                        {names(item.people)}
+                      </>
+                    )}
+                  </small>
+                </span>
+                <time dateTime={new Date(item.at).toISOString()}>
+                  {date(item.day)} <span>{clock.format(item.at)}</span>
+                </time>
+                <ArrowUpRight size={15} />
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {changes.length > count && (
+        <button type="button" className="pt-quiet pg-show-changes" onClick={() => more(count + 24)}>
+          <ChevronDown size={15} />
+          {tr('Xem thêm {0} thay đổi', Math.min(24, changes.length - count))}
+        </button>
+      )}
+    </>
+  )
+}

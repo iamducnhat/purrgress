@@ -27,6 +27,8 @@ import './gantt.css'
 import './assist.css'
 import './tabby.css'
 import './account.css'
+import '../components/board/editing.css'
+import '../components/board/overview.css'
 
 export const metadata: Metadata = {
   title: 'Purrgress',

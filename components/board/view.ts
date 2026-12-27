@@ -4,7 +4,7 @@ import { searchText, type BoardIndex } from './board-logic.ts'
 
 export const statusLabel = { todo: 'Chưa làm', in_progress: 'Đang làm', done: 'Đã xong' }
 export const priorityLabel = { P0: 'P0 · Cao', P1: 'P1 · Vừa', P2: 'P2 · Thấp' }
-export type StatusFilter = TaskStatus | 'all' | 'blocked' | 'ready' | 'late'
+export type StatusFilter = TaskStatus | 'all' | 'blocked' | 'ready' | 'late' | 'missing'
 export const filterNames: Record<StatusFilter, string> = {
   all: 'Tất cả',
   ready: 'Làm được ngay',
@@ -13,6 +13,7 @@ export const filterNames: Record<StatusFilter, string> = {
   done: statusLabel.done,
   todo: statusLabel.todo,
   late: 'Quá hạn',
+  missing: 'Chưa ước lượng',
 }
 export const pct = (done: number, total: number) =>
   !total || !done ? 0 : done >= total ? 100 : Math.max(1, Math.min(99, Math.round((done * 100) / total)))
@@ -47,6 +48,8 @@ export function matches(t: PlanTask, index: BoardIndex, filter: StatusFilter, to
       return taskState(t, index) === 'blocked'
     case 'late':
       return isLate(t, today)
+    case 'missing':
+      return t.effortMinutes === null
     default:
       return t.status === filter
   }

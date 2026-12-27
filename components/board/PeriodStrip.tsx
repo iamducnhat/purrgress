@@ -1,7 +1,15 @@
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 import type { ProjectPlan, PlanPeriod } from '@/lib/types'
-import { CalendarRange, ChevronLeft, ChevronRight, ChevronDown, Check, Layers } from 'lucide-react'
+import {
+  CalendarRange,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Check,
+  Layers,
+  Pencil,
+} from 'lucide-react'
 import { periodLabel, type BoardIndex } from './board-logic'
 import { ProgressLine } from '../Progress'
 
@@ -11,10 +19,19 @@ type Props = {
   period: PlanPeriod
   currentId: string
   todayId: string | undefined
+  edit?: () => void
   choose: (id: string) => void
 }
 
-export default function PeriodStrip({ plan, lookup, period, currentId, todayId, choose }: Props) {
+export default function PeriodStrip({
+  plan,
+  lookup,
+  period,
+  currentId,
+  todayId,
+  choose,
+  edit,
+}: Props) {
   const tr = useLanguage()
   const { periods } = plan
   const i = lookup.periods.get(period.id)?.index ?? 0
@@ -30,6 +47,17 @@ export default function PeriodStrip({ plan, lookup, period, currentId, todayId, 
         <div className="pt-rail-range">
           <CalendarRange size={16} />
           <span>{periodLabel(plan.project.startDate, plan.project.endDate, tr.language)}</span>
+          {edit && (
+            <button
+              type="button"
+              className="pg-pen"
+              aria-label={tr('Sửa lịch')}
+              title={tr('Sửa lịch')}
+              onClick={edit}
+            >
+              <Pencil size={13} />
+            </button>
+          )}
         </div>
         <div className="pt-rail-nav">
           {periods.length > 1 && (
@@ -86,7 +114,11 @@ export default function PeriodStrip({ plan, lookup, period, currentId, todayId, 
               onClick={() => choose(p.id)}
             >
               <span className="pt-number">
-                {count && done === count ? <Check size={13} /> : String(first + x + 1).padStart(2, '0')}
+                {count && done === count ? (
+                  <Check size={13} />
+                ) : (
+                  String(first + x + 1).padStart(2, '0')
+                )}
               </span>
               <span className="pt-period-name">{p.label}</span>
               <span className="pt-period-ratio">{count ? done + '/' + count : '—'}</span>
@@ -114,7 +146,11 @@ export default function PeriodStrip({ plan, lookup, period, currentId, todayId, 
           </small>
         </span>
         <ChevronDown size={15} />
-        <select aria-label={tr('Chọn kỳ')} value={period.id} onChange={(e) => choose(e.target.value)}>
+        <select
+          aria-label={tr('Chọn kỳ')}
+          value={period.id}
+          onChange={(e) => choose(e.target.value)}
+        >
           {periods.length > 1 && <option value="">{tr('Tất cả các kỳ')}</option>}
           {periods.map((p, x) => (
             <option key={p.id} value={p.id}>

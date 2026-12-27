@@ -1,7 +1,7 @@
 {
   "tour": "Product tour",
   "features": "Features",
-  "roadmap": "Practice board",
+  "roadmap": "Roadmap",
   "open": "Open app",
   "intro": "Linh is asking the people in these photos for permission to print them. In the meantime, help Nam pick the paper.",
   "hint": "Move both sliders and tick the boxes. Each of the four checks counts equally.",
@@ -12,16 +12,16 @@
   "themeHelp": "These colors follow you into the sample. Your own boards keep their theme.",
   "tryIt": "Inside the photo book",
   "fresh": "Try an edit on the sample board. Reload the page to start over.",
-  "list": "Mark Linh’s permission task as done. Watch the final selection of 12 photos move from Waiting to Ready.",
+  "list": "Mark Linh’s permission task as done. The team can now pick the final 12 photos for print.",
   "graph": "Follow a task back to what’s blocking it or ahead to the work that depends on it.",
   "io": "Check which files a task needs and what the next person should receive.",
-  "load": "Compare assignments with weekly capacity. Select a period to see one person’s tasks.",
+  "load": "Compare the hours assigned to each person with the time they have. Select a cell to see the tasks behind the number.",
   "checkpoint": "Check the first milestone. What’s left before the team can print all 12 photos?",
-  "details": "Check the project dates and goals. Filter the board by person, status or goal, or search for a task.",
+  "details": "Check the project brief, edit a goal or move a milestone.",
   "mixed": "Open the paper test to edit its sliders, checklists and groups.",
   "finish": "The last copy",
   "finishText": "Send the books to the people in the photos. Tick the last task and watch the logo.",
-  "start": "Plan your own project",
+  "start": "Start your own project",
   "brief": "Set dates, split work into periods and add people, goals and documents. Review the draft before saving.",
   "json": "Paste a plan or drop in a file. Purrgress flags missing tasks and dependency loops and gives you instructions for repairs.",
   "ai": "Download the prompt",
@@ -33,29 +33,104 @@
   "teamText": "Owners invite editors, contributors and viewers. An links Linh’s account to her role on the book. She accepts from the bell and updates her tasks. An gets a notification when she finishes one.",
   "agent": "Local AI and MCP",
   "agentText": "On a supported Mac, the local server can draft a plan on the device. An MCP agent can also send a proposal to the app. You review it before it becomes a project.",
-  "next": "Planning",
-  "later": "Documents",
-  "exploring": "Workload",
-  "roadmapIntro": "Choose a scenario to try on the photo book. Reload the page to reset your changes.",
-  "priority": "Topic",
-  "feature": "Try it",
-  "outcome": "Scenario",
-  "roadBoard": "Open the practice checklist",
-  "sandbox": "This is your practice copy. Reload to reset it or export JSON to keep your changes. Dates in the file are examples.",
-  "undo": ["Undo a deletion", "Bring back a deleted task with its subtasks and dependencies.", "The restored task keeps its progress and still waits for the same prerequisites."],
-  "today": ["Today across projects", "See what’s overdue or due today across all your projects and what’s still blocked.", "A task that needs approval stays marked as waiting, even when it’s due today."],
-  "templates": ["Project templates", "Reuse the steps and dependencies from a past project. Pick a new start date to shift the schedule.", "The new book starts at 0% and the original keeps its dates and progress."],
-  "repeat": ["Recurring tasks", "Pick a daily or weekly task. Finish it to add the next one, up to the end of the project.", "Finishing this week’s check creates exactly one for next week."],
-  "accounts": ["Sync across devices", "Choose which boards to sync with an optional account. The rest stay in your browser.", "An account can open a saved board on a second device. Local projects stay put until you choose to sync them."],
-  "calendar": ["Calendar export", "Add deadlines and milestones to your calendar with an .ics file.", "The calendar shows each deadline on the same day as the board."],
-  "comments": ["Comments and mentions", "Ask a teammate about a proof on the task itself. An @mention reaches their inbox on a shared board.", "The teammate gets a notification that opens the right task."],
-  "replan": ["Revise a plan with AI", "Select the tasks to reschedule. Send the selection to your AI and review its changes before saving.", "Nothing changes until you approve. Completed tasks, locked work and progress on tasks in flight stay intact."],
+  "next": "Up next",
+  "later": "Later",
+  "exploring": "Exploring",
+  "roadmapIntro": "These are plans, with no release dates yet. Open any idea to see how it would work.",
+  "priority": "Priority",
+  "feature": "Feature",
+  "outcome": "What it would let you do",
+  "roadBoard": "Try a copy of the roadmap",
+  "sandbox": "This is your own copy of the roadmap. Reload to reset it or download the JSON to keep your edits. The dates are examples.",
+  "undo": [
+    "Undo a deletion",
+    "Bring back a deleted task with its subtasks and dependencies.",
+    "The restored task keeps its progress and still waits for the same prerequisites."
+  ],
+  "today": [
+    "Today across projects",
+    "See what’s overdue or due today across all your projects and what’s still blocked.",
+    "A task that needs approval stays marked as waiting, even when it’s due today."
+  ],
+  "templates": [
+    "Project templates",
+    "Reuse the steps and dependencies from a past project. Pick a new start date to shift the schedule.",
+    "The new book starts at 0% and the original keeps its dates and progress."
+  ],
+  "repeat": [
+    "Recurring tasks",
+    "Pick a daily or weekly task. Finish it to add the next one, up to the end of the project.",
+    "Finishing this week’s check creates exactly one for next week."
+  ],
+  "accounts": [
+    "Sync across devices",
+    "Choose which boards to sync with an optional account. The rest stay in your browser.",
+    "An account can open a saved board on a second device. Local projects stay put until you choose to sync them."
+  ],
+  "calendar": [
+    "Calendar export",
+    "Add deadlines and milestones to your calendar with an .ics file.",
+    "The calendar shows each deadline on the same day as the board."
+  ],
+  "comments": [
+    "Comments and mentions",
+    "Ask a teammate about a proof on the task itself. An @mention reaches their inbox on a shared board.",
+    "The teammate gets a notification that opens the right task."
+  ],
+  "replan": [
+    "Revise a plan with AI",
+    "Select the tasks to reschedule. Send the selection to your AI and review its changes before saving.",
+    "Nothing changes until you approve. Completed tasks, locked work and progress on tasks in flight stay intact."
+  ],
   "everyday": "Working on a project",
   "hostedTeam": "On purrgress.app, you can save a board to a free account. For your own installation, enable Supabase.",
-  "sources": ["Check deadlines against your brief", "The brief says March 4. The meeting notes say March 6. Check both excerpts and choose a deadline for print permission.", "Each disputed date links to its source. The plan uses only the date you confirm."],
-  "capacity": ["Try a different assignment", "Try giving all three tasks to Nam. Compare everyone’s hours before deciding.", "Compare the hours and deadlines before applying the change."],
+  "sources": [
+    "Check deadlines against your brief",
+    "The brief says March 4. The meeting notes say March 6. Check both excerpts and choose a deadline for print permission.",
+    "Each disputed date links to its source. The plan uses only the date you confirm."
+  ],
+  "capacity": [
+    "Try a different assignment",
+    "Try giving all three tasks to Nam. Compare everyone’s hours before deciding.",
+    "Compare the hours and deadlines before applying the change."
+  ],
   "batch": "Add a proofreading workflow to three tasks. Enter the page count once and track each task separately.",
   "gantt": "See when tasks overlap. Follow a dependency line or click a bar to open the task.",
   "hub": "Pick a template, fill in the blanks and choose a start date. The new schedule moves with it.",
-  "bundle": "Change the device count. Finish testing and writing the announcement to unlock publishing."
+  "bundle": "Change the device count. Finish testing and writing the announcement to unlock publishing.",
+  "overview": "Click Project progress in the sidebar. Pick a day to see which tasks changed and who was responsible for them.",
+  "quick": "A name is enough. Add tasks as they come up, paste a checklist or log something you’ve already finished.",
+  "quickTitle": "Add tasks as you go",
+  "mobile": [
+    "iOS and Android apps",
+    "Jot down a task on your phone, even offline. Check it off on the way home.",
+    "On a synced board, changes appear once you reconnect. If two people changed the same task, you can review both versions."
+  ],
+  "handoff": [
+    "Task handoff requests",
+    "Ask someone to take over a task. Include what’s done, what’s left and the files they’ll need.",
+    "The original owner stays assigned until the other person accepts. Both people can see when the handoff happened."
+  ],
+  "live-calendar": [
+    "Google Calendar and Outlook",
+    "See a new deadline on your calendar when someone moves a task.",
+    "Moving a deadline updates the existing event. A second sync leaves just one event on the right day."
+  ],
+  "github": [
+    "GitHub issues and pull requests",
+    "Link a task to an issue or pull request. See when the fix lands.",
+    "A merge prompts you to check the result. You decide when to mark the task done."
+  ],
+  "chat": [
+    "Slack and Discord",
+    "Turn one message into a task with a link back to the conversation.",
+    "You can edit the title, choose a project and check the link before adding the task. Other messages stay out."
+  ],
+  "documents": [
+    "Google Drive and Notion",
+    "Find the brief from a task and see when the source has changed.",
+    "You can compare the updated brief with the task before changing its deadline or instructions."
+  ],
+  "who": "Who’s doing what?",
+  "changes": "When plans change"
 }

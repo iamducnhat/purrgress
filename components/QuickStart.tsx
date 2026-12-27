@@ -79,7 +79,7 @@ export default function QuickStart({
       <div className="pg-field">
         <label>
           <span>
-            {tr('Việc cần làm trước tiên')} <small>{tr('Mỗi dòng một việc')}</small>
+            {tr('Việc cần làm')} <small>{tr('Có thể để trống · Mỗi dòng một việc')}</small>
           </span>
           <textarea
             name="tasks"

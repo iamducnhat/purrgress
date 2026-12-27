@@ -111,6 +111,7 @@ function PracticeBoard({
         </button>
         {enabled && <TourAccount />}
       </header>
+      <p className="tour-sandbox-note">{t.sandbox}</p>
       <PlanBoard
         plan={roadmap}
         role="owner"
@@ -218,6 +219,45 @@ function Tour() {
       ? ''
       : '&paper=' + steps + (approved ? '&permission=1' : '')) +
     '#demo'
+  const sections = [
+    {
+      id: 'features',
+      title: t.tryIt,
+      intro: t.fresh,
+      rows: [
+        [
+          tr('Danh sách'),
+          approved ? tr('Đã mở khóa việc chọn ảnh. Thử bỏ tích để xem điều gì thay đổi.') : t.list,
+          '',
+        ],
+        [tr('Sơ đồ phụ thuộc'), t.graph, 'map'],
+        [tr('Tiến độ từng phần'), t.mixed, 'progress'],
+        [tr('Mốc bàn giao'), t.checkpoint, 'milestone'],
+        [t.finish, t.finishText, 'finish'],
+      ],
+    },
+    {
+      id: 'people',
+      title: t.who,
+      rows: [
+        [tr('Tổng quan dự án'), t.overview, 'overview'],
+        [tr('Phân bổ thời gian'), t.load, 'workload'],
+        [t.capacity[0], t.capacity[1], 'assign'],
+        [tr('Đầu vào và đầu ra'), t.io, 'io'],
+        [tr('Gắn quy trình'), t.batch, 'workflow'],
+      ],
+    },
+    {
+      id: 'changes',
+      title: t.changes,
+      rows: [
+        [tr('Thông tin dự án'), t.details, 'details'],
+        [tr('Biểu đồ Gantt'), t.gantt, 'gantt'],
+        [t.sources[0], t.sources[1], 'deadline'],
+        [t.replan[0], t.replan[1], 'assist'],
+      ],
+    },
+  ]
   return (
     <main className="app-shell tour-page" id="tour">
       <header className="topbar tour-bar">
@@ -267,6 +307,16 @@ function Tour() {
           </div>
         </div>
       </section>
+      <nav className="tour-links-compact" aria-label={t.tour}>
+        <a href="#features">
+          {t.features}
+          <ArrowRight size={14} />
+        </a>
+        <a href="#roadmap">
+          {t.roadmap}
+          <ArrowRight size={14} />
+        </a>
+      </nav>
       <section className="tour-sample pg-paper">
         <div className="tour-intro">
           <h2>{tr('Tiến độ từng phần')}</h2>
@@ -313,76 +363,29 @@ function Tour() {
         </div>
       </section>
 
-      <section className="tour-themes" aria-labelledby="cats">
-        <div>
-          <h2 id="cats">{t.themes}</h2>
-          <p>{t.themeHelp}</p>
-          {dualCoat(cat.id) ? (
-            <AppearanceSwitcher mode={appearance} onChange={setAppearance} />
-          ) : (
-            <span className="tour-mode">
-              {scheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
-              {cat.name} · {scheme === 'dark' ? tr('Tối') : tr('Sáng')}
-            </span>
-          )}
-        </div>
-        <div className="tour-cats">
-          {THEMES.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              aria-pressed={item.id === cat.id}
-              onClick={() => setCat(item)}
-            >
-              <CatSticker cat={item} />
-              <span>{item.name}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="tour-group" id="features">
-        <div>
-          <h2>{t.tryIt}</h2>
-          <p>{t.fresh}</p>
-        </div>
-        <div className="tour-rows">
-          {[
-            [
-              tr('Danh sách'),
-              approved
-                ? tr('Đã mở khóa việc chọn ảnh. Thử bỏ tích để xem điều gì thay đổi.')
-                : t.list,
-              '',
-            ],
-            [tr('Sơ đồ phụ thuộc'), t.graph, 'map'],
-            [tr('Biểu đồ Gantt'), t.gantt, 'gantt'],
-            [tr('Gắn quy trình'), t.batch, 'workflow'],
-            [tr('Tiến độ từng phần'), t.mixed, 'progress'],
-            [tr('Đầu vào và đầu ra'), t.io, 'io'],
-            [tr('Phân bổ thời gian'), t.load, 'workload'],
-            [tr('Mốc bàn giao'), t.checkpoint, 'milestone'],
-            [tr('Thông tin dự án'), t.details, 'details'],
-            [t.finish, t.finishText, 'finish'],
-          ].map(([label, description, view]) => (
-            <a key={view} href={demo(view)}>
-              <strong>{label}</strong>
-              <span>{description}</span>
-              <ArrowUpRight size={17} />
-            </a>
-          ))}
-        </div>
-      </section>
+      {sections.map(({ id, title, intro, rows }) => (
+        <section className="tour-group" id={id} key={id} aria-labelledby={id + '-heading'}>
+          <div>
+            <h2 id={id + '-heading'}>{title}</h2>
+            {intro && <p>{intro}</p>}
+          </div>
+          <div className="tour-rows">
+            {rows.map(([label, description, view]) => (
+              <a key={view} href={demo(view)}>
+                <strong>{label}</strong>
+                <span>{description}</span>
+                <ArrowUpRight size={17} />
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
       <section className="tour-group" id="planning">
         <h2>{t.start}</h2>
         <div className="tour-rows">
           <a href={start}>
-            <strong>{tr('Tạo dự án riêng')}</strong>
-            <span>
-              {tr(
-                'Viết những việc bạn muốn làm. Tích vào từng việc để xem mình đã đi được bao xa.',
-              )}
-            </span>
+            <strong>{t.quickTitle}</strong>
+            <span>{t.quick}</span>
             <ArrowUpRight size={17} />
           </a>
           <a
@@ -444,8 +447,8 @@ function Tour() {
               ['today', [tr('Dự án'), tr('Hôm nay')]],
               ['repeat', [tr('Sửa công việc'), tr('Lặp lại')]],
               ['undo', [tr('Hoàn tác')]],
-              ['templates', [tr('Thông tin dự án'), tr('Dùng làm mẫu')]],
-              ['calendar', [tr('Thông tin dự án'), tr('Tải lịch (.ics)')]],
+              ['templates', [tr('Tiến độ dự án'), tr('Thông tin dự án'), tr('Dùng làm mẫu')]],
+              ['calendar', [tr('Tiến độ dự án'), tr('Thông tin dự án'), tr('Tải lịch (.ics)')]],
             ] as const
           ).map(([id, path]) => (
             <div key={id}>
@@ -492,6 +495,34 @@ function Tour() {
         </div>
       </section>
 
+      <section className="tour-themes" aria-labelledby="cats">
+        <div>
+          <h2 id="cats">{t.themes}</h2>
+          <p>{t.themeHelp}</p>
+          {dualCoat(cat.id) ? (
+            <AppearanceSwitcher mode={appearance} onChange={setAppearance} />
+          ) : (
+            <span className="tour-mode">
+              {scheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+              {cat.name} · {scheme === 'dark' ? tr('Tối') : tr('Sáng')}
+            </span>
+          )}
+        </div>
+        <div className="tour-cats">
+          {THEMES.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              aria-pressed={item.id === cat.id}
+              onClick={() => setCat(item)}
+            >
+              <CatSticker cat={item} />
+              <span>{item.name}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="tour-roadmap" id="roadmap" aria-labelledby="roadmap-heading">
         <div>
           <div>
@@ -520,11 +551,7 @@ function Tour() {
                     </th>
                   )}
                   <th scope="row">
-                    <a
-                      href={demo(
-                        { replan: 'assist', sources: 'deadline', capacity: 'assign' }[key],
-                      )}
-                    >
+                    <a href={TOUR_PATH + trial + '&view=roadmap&idea=' + key}>
                       {t[key][0]} <ArrowRight size={15} aria-hidden="true" />
                     </a>
                   </th>

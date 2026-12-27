@@ -17,13 +17,16 @@ import {
   ChartNoAxesColumn,
   ChevronDown,
   Filter,
+  Pencil,
+  ChevronRight,
   LayoutGrid,
   Users,
   UserRound,
   Target,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ProjectPlan, PlanTask } from '@/lib/types'
+import { tintFor } from './overview-data'
 import { groupSummary, initials } from './view'
 import { ProgressDial } from '../Progress'
 
@@ -31,7 +34,8 @@ const railKey = 'progress-tracker:compact-sidebar'
 const glyphs = [Compass, Flag, Layers, Box, Aperture, Star, Lightbulb, Palette]
 function glyphFor(label: string, i: number) {
   if (/^ảnh$|hình ảnh|photo|foto|写真|사진|照片/i.test(label)) return Camera
-  if (/lời kể|nội dung|viết|writing|stories|récits|relatos|語り|이야기|口述/i.test(label)) return PenLine
+  if (/lời kể|nội dung|viết|writing|stories|récits|relatos|語り|이야기|口述/i.test(label))
+    return PenLine
   if (/ấn phẩm|sách|book|livre|libro|livro|製本|책|成书/i.test(label)) return BookOpen
   return glyphs[i % glyphs.length]
 }
@@ -45,7 +49,11 @@ type Props = {
   setOpened: (value: boolean) => void
   setGoal: (id: string) => void
   setMember: (id: string | null) => void
+  current: import('./ProjectInfo').OverviewTab | null
+  contentId: string
   showLoad: () => void
+  showInfo: () => void
+  edit?: import('../setup/ProjectEditor').EditProject
   overload?: string
   person: string | null
 }
@@ -59,11 +67,37 @@ export default function BoardFilters({
   setOpened,
   setGoal,
   setMember,
+  current,
+  contentId,
   showLoad,
+  showInfo,
+  edit,
   overload,
   person,
 }: Props) {
   const tr = useLanguage()
+  const rail = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = rail.current
+    const shell = el?.closest('.app-shell')
+    if (!el || !shell) return
+    const header = shell.querySelector<HTMLElement>('.topbar')
+    const footer = shell.querySelector<HTMLElement>('.local-foot')
+    // The cloud footer can wrap. A demo has no footer at all. Reserve room
+    // for the visible navigation and footer without watching scroll events.
+    function measure() {
+      el!.style.setProperty('--rail-top', (header?.offsetHeight ?? 68) + 'px')
+      el!.style.setProperty(
+        '--rail-end',
+        (footer?.offsetHeight ? footer.offsetHeight + 49 : 31) + 'px',
+      )
+    }
+    const observer = new ResizeObserver(measure)
+    if (header) observer.observe(header)
+    if (footer) observer.observe(footer)
+    measure()
+    return () => observer.disconnect()
+  }, [])
   const [folded, setFolded] = useState(() => {
     try {
       return localStorage.getItem(railKey) === '1'
@@ -91,13 +125,20 @@ export default function BoardFilters({
   const { goals, people } = groupSummary(tasks)
   const done = plan.tasks.filter((t) => t.status === 'done').length
   return (
-    <aside className="pt-sidebar" data-folded={folded} aria-label={tr('Tiến độ và bộ lọc')}>
+    <aside
+      ref={rail}
+      className="pt-sidebar"
+      data-folded={folded}
+      aria-label={tr('Tiến độ và bộ lọc')}
+    >
       <div className="pt-rail-body">
         <section className="pt-totals" aria-label={tr('Tổng quan')}>
           <ProgressDial done={done} total={plan.tasks.length} />
           <div>
             <h2>{tr('Tiến độ dự án')}</h2>
-            <p data-digits={Math.min(9, String(done).length + String(plan.tasks.length).length + 1)}>
+            <p
+              data-digits={Math.min(9, String(done).length + String(plan.tasks.length).length + 1)}
+            >
               <strong>{plan.tasks.length ? done + '/' + plan.tasks.length : '0'}</strong>{' '}
               <span>
                 {plan.tasks.length === 0
@@ -108,6 +149,17 @@ export default function BoardFilters({
               </span>
             </p>
           </div>
+          <button
+            type="button"
+            className="pg-overview-trigger"
+            onClick={showInfo}
+            aria-controls={contentId}
+            aria-pressed={current === 'summary'}
+            aria-label={tr('Tổng quan dự án')}
+            title={current === 'summary' ? tr('Quay lại bảng việc') : tr('Tổng quan dự án')}
+          >
+            <ChevronRight size={16} />
+          </button>
         </section>
         <button
           type="button"
@@ -125,9 +177,25 @@ export default function BoardFilters({
             <h3 className="pt-section-title">
               <Target size={15} />
               {tr('Mục tiêu')}
+              {edit && (
+                <button
+                  type="button"
+                  className="pg-pen"
+                  onClick={() => edit('goals')}
+                  aria-label={tr('Sửa mục tiêu')}
+                  title={tr('Sửa mục tiêu')}
+                >
+                  <Pencil size={13} />
+                </button>
+              )}
             </h3>
             <div className="pt-filter-rows">
-              {[{ id: '', name: tr('Tất cả') }, ...plan.goals].map((g, index) => {
+              {[
+                { id: '', name: tr('Tất cả') },
+                ...(plan.goals.length === 1 && !goal && plan.goals[0].name === plan.project.name
+                  ? []
+                  : plan.goals),
+              ].map((g, index) => {
                 const Glyph = glyphFor(g.name, Math.max(0, index - 1))
                 const summary = goals.get(g.id)
                 return (
@@ -135,11 +203,15 @@ export default function BoardFilters({
                     key={g.id}
                     type="button"
                     className="pt-filter-item"
-                    aria-pressed={goal === g.id}
+                    aria-pressed={!current && goal === g.id}
                     title={
                       g.name +
                       ' · ' +
-                      (g.id ? (summary?.total ? summary.done + '/' + summary.total : '—') : tasks.length)
+                      (g.id
+                        ? summary?.total
+                          ? summary.done + '/' + summary.total
+                          : '—'
+                        : tasks.length)
                     }
                     onClick={() => setGoal(goal === g.id ? '' : g.id)}
                   >
@@ -150,19 +222,45 @@ export default function BoardFilters({
                     )}
                     <span>{g.name}</span>
                     <small title={g.id ? tr('Đã xong / tổng số việc') : tr('Tổng số việc')}>
-                      {g.id ? (summary?.total ? summary.done + '/' + summary.total : '—') : tasks.length}
+                      {g.id
+                        ? summary?.total
+                          ? summary.done + '/' + summary.total
+                          : '—'
+                        : tasks.length}
                     </small>
                   </button>
                 )
               })}
             </div>
           </section>
-          {!!plan.people.length && (
+          {(!!plan.people.length || edit) && (
             <section>
               <h3 className="pt-section-title">
                 <Users size={15} />
                 {tr('Thành viên')}
+                {edit && (
+                  <button
+                    type="button"
+                    className="pg-pen"
+                    onClick={() => edit('team')}
+                    aria-label={tr('Sửa thành viên')}
+                    title={tr('Sửa thành viên')}
+                  >
+                    <Pencil size={13} />
+                  </button>
+                )}
               </h3>
+              {!plan.people.length && edit && (
+                <button
+                  type="button"
+                  className="pt-filter-item"
+                  onClick={() => edit('newMember')}
+                  aria-label={tr('Thêm thành viên')}
+                  title={tr('Thêm thành viên')}
+                >
+                  <UserRound size={16} /> <span>{tr('Thêm thành viên')}</span>
+                </button>
+              )}
               <div className="pt-filter-rows">
                 {plan.people.map((p, i) => (
                   <button
@@ -173,7 +271,12 @@ export default function BoardFilters({
                     title={p.name + ' · ' + p.role}
                     onClick={() => setMember(member === p.id ? null : p.id)}
                   >
-                    <span aria-hidden="true" className="pt-avatar" data-tint={i % 3}>
+                    <span
+                      aria-hidden="true"
+                      className="pt-avatar"
+                      data-tint={i % 3}
+                      data-person-tone={tintFor(i)}
+                    >
                       {initials(p.name)}
                     </span>
                     <span>
@@ -183,7 +286,7 @@ export default function BoardFilters({
                     <small>{people.get(p.id) ?? 0}</small>
                   </button>
                 ))}
-                {(people.has('') || member === '') && (
+                {!!plan.people.length && (people.has('') || member === '') && (
                   <button
                     type="button"
                     className="pt-filter-item"
@@ -197,46 +300,49 @@ export default function BoardFilters({
                   </button>
                 )}
               </div>
-              <button
-                className="pt-load-link"
-                title={overload ?? tr('Xem phân bổ thời gian')}
-                type="button"
-                aria-haspopup="dialog"
-                onClick={showLoad}
-              >
-                {overload ? (
-                  <>
-                    <AlertCircle size={14} /> <span>{overload}</span>
-                  </>
-                ) : (
-                  <>
-                    <ChartNoAxesColumn className="pt-load-icon" size={17} />
-                    <span>{tr('Xem phân bổ thời gian')}</span>
-                  </>
-                )}
-              </button>
+              {!!plan.people.length && (
+                <button
+                  className="pt-load-link"
+                  title={overload ?? tr('Xem phân bổ thời gian')}
+                  type="button"
+                  aria-pressed={current === 'workload'}
+                  aria-controls={contentId}
+                  onClick={showLoad}
+                >
+                  {overload ? (
+                    <>
+                      <AlertCircle size={14} /> <span>{overload}</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChartNoAxesColumn className="pt-load-icon" size={17} />
+                      <span>{tr('Xem phân bổ thời gian')}</span>
+                    </>
+                  )}
+                </button>
+              )}
             </section>
           )}
         </div>
-        <div className="pt-rail-foot">
-          <button
-            type="button"
-            className="pt-fold"
-            aria-expanded={!folded}
-            aria-label={folded ? tr('Mở rộng thanh bên') : tr('Thu gọn thanh bên')}
-            title={folded ? tr('Mở rộng thanh bên') : tr('Thu gọn thanh bên')}
-            onClick={toggleRail}
-          >
-            {folded ? (
-              <PanelLeftOpen size={17} />
-            ) : (
-              <>
-                <PanelLeftClose size={17} />
-                <span>{tr('Thu gọn')}</span>
-              </>
-            )}
-          </button>
-        </div>
+      </div>
+      <div className="pt-rail-foot">
+        <button
+          type="button"
+          className="pt-fold"
+          aria-expanded={!folded}
+          aria-label={folded ? tr('Mở rộng thanh bên') : tr('Thu gọn thanh bên')}
+          title={folded ? tr('Mở rộng thanh bên') : tr('Thu gọn thanh bên')}
+          onClick={toggleRail}
+        >
+          {folded ? (
+            <PanelLeftOpen size={17} />
+          ) : (
+            <>
+              <PanelLeftClose size={17} />
+              <span>{tr('Thu gọn')}</span>
+            </>
+          )}
+        </button>
       </div>
     </aside>
   )

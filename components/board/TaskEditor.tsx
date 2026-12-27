@@ -9,6 +9,7 @@ import { useTemplateAccount } from '../templates/LibraryLink'
 import DurationField from '../DurationField'
 
 import { Check, ChevronDown, GitFork, Plus, X } from 'lucide-react'
+import type { EditField } from './TaskRow'
 import { priorityLabel } from './view'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { PlanTask, PlanTaskIO, ProjectPlan, TaskStatus, Priority } from '@/lib/types'
@@ -78,10 +79,12 @@ export default function TaskEditor({
   plan,
   onClose,
   onSave,
+  focus = 'title',
 }: {
   task: PlanTask
   plan: ProjectPlan
   onClose: () => void
+  focus?: EditField
   onSave: (task: PlanTask, milestones: string[]) => Promise<string | null>
 }) {
   const tr = useLanguage()
@@ -112,6 +115,28 @@ export default function TaskEditor({
   const [leaving, setLeaving] = useState(false)
   const [picking, setPicking] = useState(false)
   const form = useRef<HTMLFormElement>(null)
+  useLayoutEffect(() => {
+    if (focus === 'title') return
+    const selectors = {
+      priority: '[data-task-priority]',
+      due: '[data-task-due]',
+      start: '[data-task-start]',
+      goal: '[data-task-goal]',
+      period: '[data-task-period]',
+      description: '[data-task-description]',
+      criteria: '[data-task-criteria]',
+      effort: '.pt-duration input',
+      people: '[data-task-people] input',
+    }
+    const field =
+      (focus === 'people'
+        ? form.current?.querySelector<HTMLElement>('[data-task-people] input:checked')
+        : null) ?? form.current?.querySelector<HTMLElement>(selectors[focus])
+    if (field) {
+      field.dataset.startFocus = 'true'
+      field.scrollIntoView({ block: 'center' })
+    }
+  }, [focus])
   const workflowCheck = useRef<WorkflowCheck>(null)
   const picker = useRef<HTMLDivElement>(null)
   const returnTo = useRef<'trigger' | 'flow' | null>(null)
@@ -294,7 +319,7 @@ export default function TaskEditor({
           <label className="field pt-title-field">
             <span>{tr('Tên công việc')}</span>
             <input
-              data-start-focus
+              data-start-focus={focus === 'title' || undefined}
               required
               pattern=".*\S.*"
               maxLength={200}
@@ -303,6 +328,13 @@ export default function TaskEditor({
               onChange={(e) => update('title', e.target.value)}
             />
           </label>
+          {!editing && task.dependsOn.length > 0 && draft.dependsOn.includes(task.dependsOn[0]) && (
+            <p className="pt-hint pg-follow">
+              <GitFork size={15} />
+              {tr('Việc cần xong trước')} ·{' '}
+              {plan.tasks.find((t) => t.id === task.dependsOn[0])?.title}
+            </p>
+          )}
           <TaskProcedure
             validation={workflowCheck}
             value={draft}
@@ -321,7 +353,10 @@ export default function TaskEditor({
                 {tr('Sau khi lưu, tiến độ sẽ tính theo các mục mới và bắt đầu từ 0%.')}
               </p>
             )}
-          <details className="pg-task-extra" open={editing || undefined}>
+          <details
+            className="pg-task-extra"
+            open={editing || !!task.dependsOn.length || !!task.title || undefined}
+          >
             <summary>
               {editing ? tr('Xem chi tiết') : tr('Thêm chi tiết')}
               <ChevronDown size={16} />
@@ -333,6 +368,7 @@ export default function TaskEditor({
                   maxLength={4000}
                   rows={3}
                   placeholder={tr('Bắt đầu từ đâu? Cần chú ý điều gì?')}
+                  data-task-description
                   value={draft.description}
                   onChange={(e) => update('description', e.target.value)}
                 />
@@ -343,6 +379,7 @@ export default function TaskEditor({
                   maxLength={3000}
                   rows={2}
                   placeholder={tr('Kết quả nào có thể kiểm tra được?')}
+                  data-task-criteria
                   value={draft.definitionOfDone}
                   onChange={(e) => update('definitionOfDone', e.target.value)}
                 />
@@ -351,6 +388,7 @@ export default function TaskEditor({
                 <label className="field">
                   <span>{tr('Kỳ')}</span>
                   <select
+                    data-task-period
                     value={draft.periodId}
                     onChange={(e) => update('periodId', e.target.value)}
                   >
@@ -363,7 +401,11 @@ export default function TaskEditor({
                 </label>
                 <label className="field">
                   <span>{tr('Mục tiêu của việc')}</span>
-                  <select value={draft.goalId} onChange={(e) => update('goalId', e.target.value)}>
+                  <select
+                    data-task-goal
+                    value={draft.goalId}
+                    onChange={(e) => update('goalId', e.target.value)}
+                  >
                     {plan.goals.map((g) => (
                       <option value={g.id} key={g.id}>
                         {g.name}
@@ -374,6 +416,7 @@ export default function TaskEditor({
                 <label className="field">
                   <span>{tr('Ưu tiên')}</span>
                   <select
+                    data-task-priority
                     value={draft.priority}
                     onChange={(e) => update('priority', e.target.value as Priority)}
                   >
@@ -402,6 +445,7 @@ export default function TaskEditor({
                     type="date"
                     min={plan.project.startDate}
                     max={draft.dueDate ?? plan.project.endDate}
+                    data-task-start
                     value={draft.startDate ?? ''}
                     onChange={(e) => update('startDate', e.target.value || undefined)}
                   />
@@ -413,6 +457,7 @@ export default function TaskEditor({
                     min={plan.project.startDate}
                     max={plan.project.endDate}
                     required={!!draft.repeat}
+                    data-task-due
                     value={draft.dueDate ?? ''}
                     onChange={(e) => update('dueDate', e.target.value || null)}
                   />
@@ -441,7 +486,7 @@ export default function TaskEditor({
                 />
               </div>
               {plan.people.length > 0 && (
-                <fieldset className="board-fieldset">
+                <fieldset className="board-fieldset" data-task-people>
                   <legend>{tr('Người phụ trách')}</legend>
                   <div className="board-check-list">
                     {plan.people.map((p) => (

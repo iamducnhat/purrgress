@@ -6,7 +6,9 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  CalendarDays,
   ChevronRight,
+  Pencil,
   CircleDashed,
   CircleCheck,
   CircleDot,
@@ -21,6 +23,7 @@ import {
 } from 'lucide-react'
 import type { PlanTask, PlanTaskIO } from '@/lib/types'
 import { cardAction, timeLabel, type BoardIndex } from './board-logic'
+import { tintFor } from './overview-data'
 import { initials, isLate, priorityLabel, taskState, waitingFor } from './view'
 
 const flags = { P0: SignalHigh, P1: SignalMedium, P2: SignalLow }
@@ -78,23 +81,85 @@ export function IOList({
   )
 }
 
-export function Owners({ task, lookup }: { task: PlanTask; lookup: BoardIndex }) {
+export type EditField =
+  | 'title'
+  | 'priority'
+  | 'effort'
+  | 'people'
+  | 'due'
+  | 'start'
+  | 'goal'
+  | 'period'
+  | 'description'
+  | 'criteria'
+type EditTask = (field: EditField) => void
+
+function EditCell({
+  label,
+  open,
+  pending,
+}: {
+  label: string
+  open: () => void
+  pending?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      className="pg-edit-cell"
+      disabled={pending}
+      title={label}
+      aria-label={label}
+      aria-haspopup="dialog"
+      onClick={open}
+    />
+  )
+}
+
+export function Owners({
+  task,
+  lookup,
+  edit,
+  pending,
+}: {
+  task: PlanTask
+  lookup: BoardIndex
+  edit?: EditTask
+  pending?: boolean
+}) {
   const tr = useLanguage()
   const names = task.assigneeIds
     .map((id) => lookup.people.get(id)?.name)
     .filter((name): name is string => !!name)
+  const pen = edit && lookup.people.size > 0 && (
+    <EditCell
+      pending={pending}
+      label={[
+        tr('Sửa công việc'),
+        task.title,
+        tr('Phụ trách'),
+        names.join(', ') || tr('Chưa giao'),
+      ].join(' · ')}
+      open={() => edit('people')}
+    />
+  )
   if (!names.length)
     return (
-      <span className="pt-owners no-owner">{lookup.people.size ? tr('Chưa giao') : tr('Bạn')}</span>
+      <span className="pt-owners no-owner">
+        {pen}
+        {lookup.people.size ? tr('Chưa giao') : tr('Bạn')}
+      </span>
     )
   return (
     <span className="pt-owners" title={names.join(', ')}>
+      {pen}
       <span className="pt-owner-stack" aria-hidden="true">
         {names.slice(0, 2).map((name, i) => (
           <span
             className="pt-avatar"
             key={i}
             data-tint={(lookup.people.get(task.assigneeIds[i])?.index ?? 0) % 3}
+            data-person-tone={tintFor(lookup.people.get(task.assigneeIds[i])?.index)}
           >
             {initials(name)}
           </span>
@@ -118,18 +183,26 @@ export default function TaskRow({
   lookup,
   onOpen,
   onToggle,
+  edit,
+  pending,
   showPeriod,
+  compact = false,
+  showGoal = true,
   restricted,
   expanded,
   today,
 }: {
   restricted: string | null
   showPeriod: boolean
+  compact?: boolean
+  showGoal?: boolean
   expanded: boolean
   today: string
   task: PlanTask
   lookup: BoardIndex
   onOpen: (id: string) => void
+  edit?: EditTask
+  pending?: boolean
   onToggle: () => void
 }) {
   const tr = useLanguage()
@@ -143,8 +216,17 @@ export default function TaskRow({
     task.subtasks?.length === 1 && task.subtasks[0].kind === 'slider' ? task.subtasks[0] : null
   const Flag = flags[task.priority]
   const late = isLate(task, today)
+  const field = (key: EditField, name: string) =>
+    edit && (
+      <EditCell
+        pending={pending}
+        label={[tr('Sửa công việc'), task.title, name].join(' · ')}
+        open={() => edit(key)}
+      />
+    )
   const priority = (
     <>
+      {field('priority', tr('Ưu tiên') + ' · ' + task.priority)}
       <Flag size={16} strokeWidth={2.6} />
       {task.priority}
     </>
@@ -156,6 +238,14 @@ export default function TaskRow({
         {duration(task.effortMinutes, tr.language)}
       </>
     )
+  const estimate = field(
+    'effort',
+    tr('Ước lượng') +
+      ' · ' +
+      (task.effortMinutes === null
+        ? tr('Chưa ước lượng')
+        : duration(task.effortMinutes, tr.language)),
+  )
   return (
     <article
       className={'pt-task' + (expanded ? ' pt-expanded' : '')}
@@ -238,16 +328,45 @@ export default function TaskRow({
             </span>
           )}
           {showPeriod && <span>{lookup.periods.get(task.periodId)?.label}</span>}
-          <span>{goal?.name}</span>
-          <span
-            className="pt-compact-stat"
-            title={tr.message(priorityLabel[task.priority])}
-            role="img"
-            aria-label={tr.message(priorityLabel[task.priority])}
-          >
-            {priority}
-          </span>
-          {effort && <span className="pt-compact-stat">{effort}</span>}
+          {showGoal && <span>{goal?.name}</span>}
+          {compact && task.status === 'in_progress' && !info && (
+            <span>
+              <CircleDot size={13} />
+              {tr('Đang làm')}
+            </span>
+          )}
+          {compact && (task.startDate || task.dueDate) && (
+            <span className="pt-compact-stat" data-late={late}>
+              {field(task.dueDate ? 'due' : 'start', task.dueDate ? tr('Hạn') : tr('Ngày bắt đầu'))}
+              <CalendarDays size={13} />
+              {late && tr('Quá hạn') + ' · '}
+              {task.startDate && (
+                <time dateTime={task.startDate}>
+                  {timeLabel(task.startDate, tr.language, false)}
+                </time>
+              )}
+              {task.startDate && task.dueDate && ' – '}
+              {task.dueDate && (
+                <time dateTime={task.dueDate}>{timeLabel(task.dueDate, tr.language, false)}</time>
+              )}
+            </span>
+          )}
+          {(!compact || task.priority !== 'P1') && (
+            <span
+              className="pt-compact-stat"
+              title={tr.message(priorityLabel[task.priority])}
+              role={edit ? undefined : 'img'}
+              aria-label={edit ? undefined : tr.message(priorityLabel[task.priority])}
+            >
+              {priority}
+            </span>
+          )}
+          {effort && (
+            <span className="pt-compact-stat">
+              {estimate}
+              {effort}
+            </span>
+          )}
           {!first && task.status !== 'done' && !!lookup.next.get(task.id)?.length && (
             <span className="pt-next-number" title={tr('Số việc cần đầu ra này')}>
               <CornerDownRight size={13} />{' '}
@@ -282,20 +401,27 @@ export default function TaskRow({
       <span
         className="pt-wide"
         title={tr.message(priorityLabel[task.priority])}
-        role="img"
-        aria-label={tr.message(priorityLabel[task.priority])}
+        role={edit ? undefined : 'img'}
+        aria-label={edit ? undefined : tr.message(priorityLabel[task.priority])}
       >
         {priority}
       </span>
       <span className="pt-wide">
+        {estimate}
         {effort ?? <Minus size={14} aria-label={tr('Chưa ước lượng')} />}
       </span>
-      <Owners task={task} lookup={lookup} />
+      <Owners task={task} lookup={lookup} edit={edit} pending={pending} />
       <span
         className="pt-task-due"
         data-late={late}
         title={task.dueDate ? timeLabel(task.dueDate, tr.language) : tr('Chưa đặt hạn')}
       >
+        {field(
+          'due',
+          tr('Hạn') +
+            ' · ' +
+            (task.dueDate ? timeLabel(task.dueDate, tr.language) : tr('Chưa đặt hạn')),
+        )}
         {late && <small>{tr('Quá hạn')}</small>}
         {task.dueDate ? (
           <time dateTime={task.dueDate}>{timeLabel(task.dueDate, tr.language, false)}</time>
@@ -303,7 +429,21 @@ export default function TaskRow({
           <Minus size={14} aria-label={tr('Chưa đặt hạn')} />
         )}
       </span>
-      <ChevronRight className="pt-row-end" size={15} />
+      {edit ? (
+        <button
+          type="button"
+          className="pg-edit-row pt-row-end"
+          disabled={pending}
+          aria-haspopup="dialog"
+          aria-label={tr('Sửa “{0}”', task.title)}
+          title={tr('Sửa công việc')}
+          onClick={() => edit('title')}
+        >
+          <Pencil size={14} />
+        </button>
+      ) : (
+        <ChevronRight className="pt-row-end" size={15} />
+      )}
       {expanded && (
         <div className="pt-transfer">
           {task.inputs.length + task.outputs.length > 0 ? (

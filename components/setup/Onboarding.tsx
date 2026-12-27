@@ -17,7 +17,14 @@ import {
   Plus,
   X,
 } from 'lucide-react'
-import { basicPlan, extractLines, promptForPlan, revisePlan, type Brief } from '@/lib/intake'
+import {
+  basicPlan,
+  blankMilestone,
+  extractLines,
+  promptForPlan,
+  revisePlan,
+  type Brief,
+} from '@/lib/intake'
 import { validateProjectPlan } from '@/lib/plan-validation'
 import type { PlanIssue, PlanMilestone, ProjectPlan } from '@/lib/types'
 import { CopyPrompt, IssueList } from '../Files'
@@ -93,7 +100,9 @@ export default function Onboarding({
   const newRow = useRef<number | null>(null)
   useLayoutEffect(() => {
     if (newRow.current === null) return
-    const row = form.current?.querySelectorAll<HTMLElement>('.setup-fields .repeat-item')[newRow.current]
+    const row = form.current?.querySelectorAll<HTMLElement>('.setup-fields .repeat-item')[
+      newRow.current
+    ]
     newRow.current = null
     row?.querySelector<HTMLInputElement>('input')?.focus()
   }, [brief])
@@ -103,7 +112,8 @@ export default function Onboarding({
       (name) => fields[name] && fields[name]!.length > brief[name].length,
     )
     if (added && (added !== 'custom' || brief.cadence === 'custom'))
-      newRow.current = added === 'goals' ? brief.people.length + brief.goals.length : brief[added].length
+      newRow.current =
+        added === 'goals' ? brief.people.length + brief.goals.length : brief[added].length
     setBrief({ ...brief, ...fields })
     if ('documents' in fields) setIncludeDocs(false)
   }
@@ -239,7 +249,13 @@ export default function Onboarding({
   const prompt = planForPrompt ? promptForPlan(template, planForPrompt, brief, includeDocs) : ''
   const stepsTitle = tr('Bước {0} / 4', step + 1)
   const preview = (
-    <ProjectPreview brief={brief} periods={periods} step={step} error={error} editing={!!settings} />
+    <ProjectPreview
+      brief={brief}
+      periods={periods}
+      step={step}
+      error={error}
+      editing={!!settings}
+    />
   )
   return (
     <div className="pt-intake">
@@ -302,14 +318,30 @@ export default function Onboarding({
         <fieldset key={step} className="form-stack setup-fields" disabled={busy || docBusy}>
           {step === 0 && (
             <>
-              <label className="field">
+              <label className="field" data-editor-area="overview">
                 {tr('Tên dự án')}
                 <input
                   required
                   maxLength={160}
                   value={brief.name}
                   placeholder={tr('Bản tin thứ Sáu')}
-                  onChange={(e) => patch({ name: e.target.value })}
+                  onChange={(e) => {
+                    const name = e.target.value
+                    const linked =
+                      settings &&
+                      brief.objective === brief.name &&
+                      settings.before.project.objective === settings.before.project.name &&
+                      settings.before.goals.length === 1 &&
+                      settings.before.goals[0].name === settings.before.project.name &&
+                      brief.goals.length === 1 &&
+                      brief.goals[0].id === 'goal-1' &&
+                      brief.goals[0].name === brief.name
+                    patch({
+                      name,
+                      ...(linked && { objective: name }),
+                      ...(linked && { goals: [{ ...brief.goals[0], name }] }),
+                    })
+                  }}
                 />
               </label>
               <label className="field">
@@ -323,7 +355,7 @@ export default function Onboarding({
                   onChange={(e) => patch({ objective: e.target.value })}
                 />
               </label>
-              <label className="field">
+              <label className="field" data-editor-area="criteria">
                 {tr('Khi nào bạn coi là đã xong?')}{' '}
                 <span className="pt-field-note" aria-hidden="true">
                   {tr('Mỗi dòng một tiêu chí')}
@@ -363,7 +395,9 @@ export default function Onboarding({
                     onChange={(e) => patch({ timeZone: e.target.value })}
                   >
                     {!zones.includes(brief.timeZone) && (
-                      <option value={brief.timeZone}>{zoneName(brief.timeZone, tr.language)}</option>
+                      <option value={brief.timeZone}>
+                        {zoneName(brief.timeZone, tr.language)}
+                      </option>
                     )}
                     {zoneOptions.map((zone) => (
                       <option key={zone} value={zone}>
@@ -396,7 +430,7 @@ export default function Onboarding({
                 <p>{tr('Thêm mốc nếu bạn cần duyệt hoặc bàn giao vào một ngày cụ thể.')}</p>
               </div>
               {milestones.map((m, i) => (
-                <div className="repeat-item" key={m.id}>
+                <div className="repeat-item" key={m.id} data-editor-id={m.id}>
                   <div className="item-heading">
                     <h3>{tr('Mốc {0}', i + 1)}</h3>
                     <button
@@ -462,17 +496,7 @@ export default function Onboarding({
                 disabled={milestones.length >= 500}
                 onClick={() =>
                   patch({
-                    milestones: [
-                      ...milestones,
-                      {
-                        id: 'm-' + crypto.randomUUID().slice(0, 12),
-                        periodId: periods.at(-1)?.id ?? '',
-                        name: '',
-                        criteria: '',
-                        dueDate: null,
-                        taskIds: [],
-                      },
-                    ],
+                    milestones: [...milestones, blankMilestone(periods.at(-1)?.id ?? '')],
                   })
                 }
               >
@@ -555,7 +579,9 @@ export default function Onboarding({
                       </button>
                     </div>
                   ) : (
-                    <p className="microcopy">{tr('Điền nốt thông tin còn thiếu để chép hướng dẫn.')}</p>
+                    <p className="microcopy">
+                      {tr('Điền nốt thông tin còn thiếu để chép hướng dẫn.')}
+                    </p>
                   ))}
               </>
             )}

@@ -1,7 +1,7 @@
 {
   "tour": "Visite guidée",
   "features": "Fonctions",
-  "roadmap": "Tableau d’essai",
+  "roadmap": "Feuille de route",
   "open": "Ouvrir l’appli",
   "intro": "Linh demande aux personnes photographiées leur accord pour publier les clichés. En attendant, aidez Nam à choisir le papier.",
   "hint": "Déplacez les deux curseurs et cochez les cases. Chaque étape compte pour un quart du total.",
@@ -15,13 +15,13 @@
   "list": "Terminez la demande d’autorisation de Linh. La sélection des 12 photos peut alors commencer.",
   "graph": "Choisissez une tâche pour voir ce qui la bloque et ce qui dépend de sa réalisation.",
   "io": "Vérifiez les fichiers nécessaires et ce que vous devez remettre à la personne qui prend le relais.",
-  "load": "Comparez les heures de travail prévues aux disponibilités de chacun. Choisissez une période pour voir les tâches.",
+  "load": "Comparez les heures prévues au temps disponible de chacun. Cliquez sur une case pour voir les tâches de la période.",
   "checkpoint": "Consultez le premier jalon. Que reste-t-il à faire pour pouvoir imprimer les 12 photos ?",
-  "details": "Consultez le calendrier et les objectifs. Sur le tableau, recherchez une tâche ou filtrez par personne, état ou objectif.",
+  "details": "Relisez le descriptif, modifiez un objectif ou déplacez un jalon.",
   "mixed": "Ouvrez le test du papier pour modifier les curseurs, les cases à cocher et les groupes de sous-tâches.",
   "finish": "Le dernier exemplaire",
   "finishText": "Envoyez les livres aux personnes photographiées. Cochez la dernière tâche et regardez le logo.",
-  "start": "Préparer votre projet",
+  "start": "Démarrer votre projet",
   "brief": "Fixez les dates et les périodes. Ajoutez les participants, les objectifs et les documents, puis relisez le brouillon avant de l’enregistrer.",
   "json": "Collez votre plan ou déposez un fichier. Purrgress repère les tâches manquantes et les dépendances circulaires et vous aide à demander une correction.",
   "ai": "Télécharger les consignes",
@@ -33,29 +33,104 @@
   "teamText": "Avec Supabase, le propriétaire invite des éditeurs, des contributeurs ou des lecteurs. An propose à Linh le rôle de rédactrice du livre. Elle accepte depuis la cloche. An reçoit une notification quand elle termine une tâche.",
   "agent": "IA locale et MCP",
   "agentText": "Sur un Mac compatible, le serveur local peut préparer un plan sur l’appareil. Un agent MCP peut aussi soumettre un brouillon à votre approbation.",
-  "next": "Planification",
-  "later": "Documents",
-  "exploring": "Charge",
-  "roadmapIntro": "Choisissez un cas à tester sur le livre photo. Rechargez la page pour réinitialiser vos essais.",
-  "priority": "Sujet",
-  "feature": "Essai",
-  "outcome": "Scénario",
-  "roadBoard": "Voir les exercices",
-  "sandbox": "Cette copie sert à faire des essais. Rechargez la page pour la réinitialiser ou exportez le JSON pour garder vos modifications. Les dates du fichier sont fictives.",
-  "undo": ["Annuler une suppression", "Récupérer une tâche supprimée avec ses sous-tâches et ses dépendances.", "La tâche récupère son avancement et dépend des mêmes tâches qu’avant."],
-  "today": ["Aujourd’hui, tous projets confondus", "Voir les tâches en retard ou à rendre aujourd’hui et celles que vous pouvez commencer.", "Une tâche qui doit être approuvée reste en attente, même si elle est à rendre aujourd’hui."],
-  "templates": ["Modèles de projet", "Reprendre les étapes du livre et leurs dépendances, décaler les dates et remettre la progression à zéro.", "Le nouveau livre commence à 0 %. Le premier garde ses dates et son avancement."],
-  "repeat": ["Tâches récurrentes", "Prévoir la relecture des épreuves chaque semaine et conserver le résultat précédent.", "La validation de cette semaine crée une seule vérification pour la semaine suivante."],
-  "accounts": ["Comptes facultatifs", "Créez un compte et connectez-vous pour synchroniser vos tableaux entre appareils. Le travail sans compte reste possible.", "Un tableau synchronisé s’ouvre sur un second appareil. Vos projets locaux restent sur place tant que vous n’activez pas la synchronisation."],
-  "calendar": ["Export du calendrier", "Ajouter les échéances et les jalons à votre agenda avec un fichier .ics.", "Les dates des échéances et des jalons sont identiques dans l’agenda et sur le tableau."],
-  "comments": ["Commentaires et mentions", "Discuter d’une épreuve dans la tâche et avertir un collègue avec une @mention sur un tableau partagé.", "La personne mentionnée peut ouvrir la bonne tâche depuis la notification."],
-  "replan": ["Revoir le planning avec une IA", "Choisissez les tâches à décaler, envoyez-les à votre IA et vérifiez ses propositions.", "Rien ne change sans votre accord. Les tâches terminées, les éléments verrouillés et l’avancement des tâches en cours restent intacts."],
+  "next": "En priorité",
+  "later": "Ensuite",
+  "exploring": "À l’étude",
+  "roadmapIntro": "Ces pistes n’ont pas encore de date de sortie. Ouvrez une proposition pour voir comment elle fonctionnerait.",
+  "priority": "Priorité",
+  "feature": "Fonction",
+  "outcome": "Ce que vous pourrez faire",
+  "roadBoard": "Essayer une copie de la feuille de route",
+  "sandbox": "Voici votre copie d’essai. Rechargez la page pour la réinitialiser ou téléchargez le JSON pour conserver vos modifications. Les dates sont fictives.",
+  "undo": [
+    "Annuler une suppression",
+    "Récupérer une tâche supprimée avec ses sous-tâches et ses dépendances.",
+    "La tâche récupère son avancement et dépend des mêmes tâches qu’avant."
+  ],
+  "today": [
+    "Aujourd’hui, tous projets confondus",
+    "Voir les tâches en retard ou à rendre aujourd’hui et celles que vous pouvez commencer.",
+    "Une tâche qui doit être approuvée reste en attente, même si elle est à rendre aujourd’hui."
+  ],
+  "templates": [
+    "Modèles de projet",
+    "Reprendre les étapes du livre et leurs dépendances, décaler les dates et remettre la progression à zéro.",
+    "Le nouveau livre commence à 0 %. Le premier garde ses dates et son avancement."
+  ],
+  "repeat": [
+    "Tâches récurrentes",
+    "Prévoir la relecture des épreuves chaque semaine et conserver le résultat précédent.",
+    "La validation de cette semaine crée une seule vérification pour la semaine suivante."
+  ],
+  "accounts": [
+    "Comptes facultatifs",
+    "Créez un compte et connectez-vous pour synchroniser vos tableaux entre appareils. Le travail sans compte reste possible.",
+    "Un tableau synchronisé s’ouvre sur un second appareil. Vos projets locaux restent sur place tant que vous n’activez pas la synchronisation."
+  ],
+  "calendar": [
+    "Export du calendrier",
+    "Ajouter les échéances et les jalons à votre agenda avec un fichier .ics.",
+    "Les dates des échéances et des jalons sont identiques dans l’agenda et sur le tableau."
+  ],
+  "comments": [
+    "Commentaires et mentions",
+    "Discuter d’une épreuve dans la tâche et avertir un collègue avec une @mention sur un tableau partagé.",
+    "La personne mentionnée peut ouvrir la bonne tâche depuis la notification."
+  ],
+  "replan": [
+    "Revoir le planning avec une IA",
+    "Choisissez les tâches à décaler, envoyez-les à votre IA et vérifiez ses propositions.",
+    "Rien ne change sans votre accord. Les tâches terminées, les éléments verrouillés et l’avancement des tâches en cours restent intacts."
+  ],
   "everyday": "Au fil du projet",
   "hostedTeam": "Sur purrgress.app, vous pouvez enregistrer un tableau dans un compte gratuit. Sur votre propre serveur, configurez Supabase.",
-  "sources": ["Vérifier les échéances", "Le brief indique le 4 mars, le compte rendu le 6. Comparez les extraits et fixez la date des autorisations.", "Chaque date renvoie au texte d’origine. Seule la date confirmée apparaît dans le planning."],
-  "capacity": ["Essayer une autre répartition", "Confiez les trois tâches à Nam et comparez les heures de chacun avant de décider.", "Comparez les heures de travail et les échéances avant de valider."],
+  "sources": [
+    "Vérifier les échéances",
+    "Le brief indique le 4 mars, le compte rendu le 6. Comparez les extraits et fixez la date des autorisations.",
+    "Chaque date renvoie au texte d’origine. Seule la date confirmée apparaît dans le planning."
+  ],
+  "capacity": [
+    "Essayer une autre répartition",
+    "Confiez les trois tâches à Nam et comparez les heures de chacun avant de décider.",
+    "Comparez les heures de travail et les échéances avant de valider."
+  ],
   "batch": "Ajoutez une procédure de relecture à trois tâches. Saisissez le nombre de pages une seule fois et suivez chaque tâche séparément.",
   "gantt": "Repérez les chevauchements et suivez les liens. Cliquez sur une barre pour ouvrir la tâche.",
   "hub": "Choisissez un modèle et remplissez les champs. Le calendrier suit la date de départ.",
-  "bundle": "Changez le nombre d’appareils. Terminez les tests et le texte de l’annonce pour débloquer la publication."
+  "bundle": "Changez le nombre d’appareils. Terminez les tests et le texte de l’annonce pour débloquer la publication.",
+  "overview": "Cliquez sur la progression du projet dans le volet de gauche. Chaque case indique les changements du jour. Suivez une tâche d’une personne à l’autre jusqu’à sa clôture.",
+  "quick": "Un nom suffit. Ajoutez des tâches au fil du projet, collez une liste ou notez ce que vous avez déjà fait.",
+  "quickTitle": "Avancer au fil des tâches",
+  "mobile": [
+    "Applications iOS et Android",
+    "Notez une tâche sur votre téléphone, même hors ligne. Cochez-la en rentrant chez vous.",
+    "Le tableau se synchronise au retour de la connexion. Si deux personnes ont modifié la même tâche, vous pouvez comparer les deux versions."
+  ],
+  "handoff": [
+    "Demandes de transfert",
+    "Demandez à un collègue de reprendre une tâche. Précisez ce qui est fait et ce qui reste à faire, puis joignez les fichiers.",
+    "La tâche reste à la charge de la même personne jusqu’à ce que l’autre accepte. Toutes deux peuvent consulter la date du transfert."
+  ],
+  "live-calendar": [
+    "Google Agenda et Outlook",
+    "Si une échéance change, la nouvelle date apparaît dans votre agenda.",
+    "L’événement existant est mis à jour. Une nouvelle synchronisation ne crée pas de doublon."
+  ],
+  "github": [
+    "Issues et pull requests GitHub",
+    "Associez une tâche à une issue ou à une pull request pour suivre l’intégration du correctif.",
+    "À la fusion, un rappel vous invite à vérifier le résultat. Vous décidez quand cocher la tâche."
+  ],
+  "chat": [
+    "Slack et Discord",
+    "Transformez un message en tâche avec un lien vers la conversation.",
+    "Vous pouvez ajuster le titre, choisir le projet et vérifier le lien. Les autres messages restent dans la conversation."
+  ],
+  "documents": [
+    "Google Drive et Notion",
+    "Ouvrez le document depuis la tâche et repérez les changements de consigne.",
+    "Comparez la nouvelle version à la tâche avant de modifier la date ou les instructions."
+  ],
+  "who": "Qui fait quoi ?",
+  "changes": "Quand le projet évolue"
 }

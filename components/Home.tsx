@@ -68,7 +68,7 @@ export default function Home({
         </div>
         <p>
           {tr(
-            'Gõ hoặc dán danh sách việc cần làm. Tích mỗi khi xong một việc để biết còn lại bao nhiêu.',
+            'Đặt tên dự án rồi thêm việc trong lúc làm. Nếu đã có danh sách, bạn có thể dán vào đây.',
           )}
         </p>
         <QuickStart {...{ onCreate, onImport, onQuick, onTemplates, input, setInput }} />

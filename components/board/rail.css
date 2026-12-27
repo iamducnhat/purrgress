@@ -178,14 +178,18 @@
   }
 }
 @media (min-width: 930px) and (min-height: 620px) {
-  .pt-rail-body {
+  .pt-sidebar {
     --tray-bottom: 8px;
-    position: sticky;
-    top: 68px;
-    max-height: calc(100dvh - 74px - var(--tray-bottom));
-    min-height: 440px;
   }
-  .app-shell[data-stage='review'] .pt-rail-body {
+  .pt-rail-body {
+    /* Keep the controls and the fold button independently sticky. A long
+       page can then scroll all the way to the footer without hiding progress. */
+    position: sticky;
+    top: var(--rail-top, 68px);
+    flex: 0 1 auto;
+    max-height: calc(100dvh - var(--rail-top, 68px) - var(--rail-end, 80px) - var(--tray-bottom) - 46px);
+  }
+  .app-shell[data-stage='review'] .pt-sidebar {
     --tray-bottom: 96px;
   }
   .pt-rail-body .pt-filters,

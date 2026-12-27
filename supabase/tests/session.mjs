@@ -51,6 +51,8 @@ await check(
   async () => {
     assert.equal(board.role, 'owner')
     assert.deepEqual(board.plan, studio)
+    assert.deepEqual(board.history, [])
+    assert.equal(Object.hasOwn((await rpc(owner, 'overview')).projects[0], 'history'), false)
     assert.equal((await rpc(owner, 'create', create)).id, id)
   },
 )
@@ -89,7 +91,18 @@ await check(
   'a committed task is visible from another session, stale plans cannot overwrite it',
   async () => {
     assert.equal((await mark(guest, 'sketch')).revision, 2)
-    assert.equal((await rpc(owner, 'get', { id })).plan.tasks[1].status, 'done')
+    const saved = await rpc(owner, 'get', { id })
+    assert.equal(saved.plan.tasks[1].status, 'done')
+    assert.equal(Object.hasOwn(saved.plan, 'history'), false)
+    assert.equal(saved.history.length, 1)
+    assert.ok(Number.isSafeInteger(saved.history[0].at))
+    assert.deepEqual(saved.history[0], {
+      at: saved.history[0].at,
+      id: 'sketch',
+      kind: 'done',
+      people: ['designer'],
+    })
+    assert.deepEqual((await rpc(guest, 'get', { id })).history, saved.history)
     await assert.rejects(mark(owner, 'sketch'), /stale/)
   },
 )
@@ -97,6 +110,9 @@ await check('reader cannot write, removal works with the original JWT still aliv
   const { code } = await rpc(owner, 'invite', { id, email: emails[2], role: 'viewer' })
   const read = await rpc(viewer, 'join', { code })
   assert.equal(read.role, 'viewer')
+  const recent = (await rpc(viewer, 'get', { id })).history
+  assert.equal(recent.length, 1)
+  assert.equal(recent[0].id, 'sketch')
   await assert.rejects(mark(viewer, 'build-booking', 2), /forbidden/)
   const list = await rpc(owner, 'members', { id })
   assert.equal(list.members.length, 3)

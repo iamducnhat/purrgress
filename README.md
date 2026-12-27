@@ -5,13 +5,11 @@
 
 # Purrgress
 
-**Turn a plan into a board you can finish.** Write down the work or bring a plan from an AI chat. Start in your browser for free. Sign in when you want to invite someone.
+**Purrgress is a project tracker for work you figure out as you go.** Start with a name. Add tasks as they come up, see who’s waiting on whom and check off the work you’ve finished.
 
-[Open Purrgress](https://purrgress.app/?lang=en) · [Template Hub](https://purrgress.app/templates?lang=en) · [Product tour](https://purrgress.app/tour?lang=en) · [Practice board](https://purrgress.app/tour?lang=en#roadmap) · [Host your own](./docs/HOSTING.md) · [Open source](https://github.com/iamducnhat/purrgress/tree/main) · [Tiếng Việt](./README.vi.md)
+[Open Purrgress](https://purrgress.app/?lang=en) · [Product tour](https://purrgress.app/tour?lang=en) · [Template Hub](https://purrgress.app/templates?lang=en) · [Roadmap](https://purrgress.app/tour?lang=en#roadmap) · [Host your own](./docs/HOSTING.md) · [Tiếng Việt](./README.vi.md)
 
-You’ve picked 18 photos for a book. Linh is waiting for two people to agree to have their pictures printed. While you wait, [help Nam choose the paper](https://purrgress.app/tour?lang=en). Once they say yes, you can narrow the selection to 12.
-
-Want to skip to the ending? [Tick the last task](https://purrgress.app/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) and watch the cat.
+[Try the photo book](https://purrgress.app/?lang=en#demo). Linh needs permission to print the photos. Mark her task done and watch **Pick the final 12 photos for print** move from waiting to ready. Try it without signing in. Reload to reset the sample.
 
 <picture>
   <source media="(max-width: 540px)" srcset="./docs/assets/phone.jpg">
@@ -19,9 +17,23 @@ Want to skip to the ending? [Tick the last task](https://purrgress.app/?lang=en&
   <img src="./docs/assets/day.jpg" alt="The Tabby board for Hanoi After 10 PM. Linh is asking for permission to print while Nam tests paper. Two tasks depend on Linh’s work.">
 </picture>
 
-## Start a project
+## Start with the work in front of you
 
-Enter a project name and list your tasks, one per line. Choose **Create project**, then check off a task. Purrgress saves your progress in this browser. For a short checklist, choose **Full board** to see the schedule and filters.
+1. [Name a project](https://purrgress.app/?lang=en&start=1#home) and choose **Create project**. You can leave the task list empty. Your board stays in this browser.
+2. Type a task and press **Enter**, or paste a checklist with one task per line. Mark a line with `[x]` or choose **Already done** to log work you finished earlier.
+3. Open a task and choose **Add a dependent task** when you discover what comes next. The new task waits for the first one. Choose **Full board** when you need filters or a schedule.
+
+Already have a plan? [Set dates and assign people](https://purrgress.app/?lang=en#brief), start from a [template](https://purrgress.app/templates?lang=en) or [import a plan from a chat](#bring-a-plan-from-a-chat).
+
+## Find the next step
+
+Click **Project progress** in the sidebar. The [overview](https://purrgress.app/?lang=en&show=overview#demo) takes the place of the task list. Pick a square to see what changed that day. Follow the line for the permissions task from An to Linh, then open the task to see which work depends on it. Click **Tasks** to return to your list.
+
+[![Daily contributions and the history of the photo book. An finished selecting 18 photos and handed the permissions task to Linh.](./docs/assets/overview.jpg)](https://purrgress.app/?lang=en&show=overview#demo)
+
+[Workload](https://purrgress.app/?lang=en&show=workload#demo) compares planned hours with each person’s availability. Select a cell to see the tasks behind the number. A joint task counts once for the project and splits its estimated hours equally between assignees. Tasks without estimates appear separately.
+
+The daily grid groups changes by assignee, whoever edited the task. A board keeps up to 120 changes to tasks still on it. Project members share that history on a synced board. Local history stays in this browser. JSON exports include the plan and its current progress only.
 
 ## Try the photo book
 
@@ -33,6 +45,10 @@ Enter a project name and list your tasks, one per line. Choose **Create project*
 | Who has time this week? | [Compare assignments](https://purrgress.app/?lang=en&theme=white-pearl&mode=light&show=workload#demo) with each person’s available hours. |
 | Can we send the photos to print? | [Open the first milestone](https://purrgress.app/?lang=en&theme=black-cat&mode=dark&show=milestone#demo) to see what’s missing. |
 
+Try a change before you commit to it. [Compare two ways to assign the work](https://purrgress.app/?lang=en&show=assign#demo), [check conflicting deadlines](https://purrgress.app/?lang=en&show=deadline#demo) or [review a revised plan from your AI](https://purrgress.app/?lang=en&show=assist#demo).
+
+Want to skip to the ending? [Tick the last task](https://purrgress.app/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) and watch the cat.
+
 [Try all six cat themes](https://purrgress.app/tour?lang=en#cats) or [inspect the sample JSON](./contracts/examples/tracking.json). Tabby and Calico can follow your device’s light or dark setting.
 
 ## Reuse a workflow
@@ -40,6 +56,8 @@ Enter a project name and list your tasks, one per line. Choose **Create project*
 Try the [release checklist](https://purrgress.app/templates?lang=en#template=release-check). Set the device count to 7 and the test slider gets seven steps. You can write the announcement while testing runs. Publishing waits for both branches. [Build a template](./docs/TEMPLATES.md) if you want to reuse the steps, swap in a different app name or share a copy.
 
 [Try adding a workflow to three tasks](https://purrgress.app/?lang=en&show=workflow#demo). Choose the proofreading workflow, enter a page count once and review all three copies. Each task tracks its own progress.
+
+## Adjust the schedule
 
 [Open the Gantt chart](https://purrgress.app/?lang=en&show=gantt#demo) to see when the photos go to print and which tasks could hold up the handoff. Dashed bars use estimated dates. Drag a bar to shift the work or drag an edge to adjust one date. On mobile, tap **Edit dates** and pick a task. Check the other tasks and milestones that could be affected before you save.
 
@@ -91,7 +109,7 @@ The prompts are also available as text files.
 
 Projects start in your browser. On [purrgress.app](https://purrgress.app/), sign in if you want to open a project on a second device. Choose which boards to copy. A free account holds three active projects and two people, including you. Local boards do not use this allowance.
 
-**Today** shows the tasks due today and any overdue work. Open a task to set a daily or weekly repeat. **Undo** restores a task you just deleted, including its subtasks. Comments on a shared task are deleted permanently. Under **Project details**, you can start a fresh copy on a new date or export a snapshot of deadlines and milestones as an .ics file.
+**Today** shows the tasks due today and any overdue work. Open a task to set a daily or weekly repeat. **Undo** restores a task you just deleted, including its subtasks. Comments on a shared task are deleted permanently. Click the progress ring to open **Project overview**. From there, you can start a fresh copy on a new date or export a snapshot of deadlines and milestones as an .ics file.
 
 Back up your local boards. Clearing site data or closing a private session can erase them. Use **Export JSON** to keep a backup or move a project to another device. Sample edits reset on reload.
 
@@ -113,17 +131,17 @@ Open [the local app](http://127.0.0.1:4784/purrgress/). The `out/` directory is 
 
 To host shared boards yourself, use the [Next.js and Supabase guide](./docs/HOSTING.md). The optional local server also lets an [MCP agent](./docs/ai/LOCAL.md) propose a draft for your review. You can keep using JSON on any edition.
 
-## Practice board
+## Roadmap
 
-Choose a scenario to try on the photo book. Reload the page to reset your changes.
+These are plans, with no release dates yet. Open any idea to see how it would work.
 
-| Topic | Try it |
+| Priority | Feature |
 | --- | --- |
-| Planning | [Revise a plan with AI](https://purrgress.app/?lang=en&show=assist#demo) |
-| Documents | [Check deadlines against your brief](https://purrgress.app/?lang=en&show=deadline#demo) |
-| Workload | [Try a different assignment](https://purrgress.app/?lang=en&show=assign#demo) |
+| Up next | [iOS and Android apps](https://purrgress.app/tour?lang=en&view=roadmap&idea=mobile) · [Task handoff requests](https://purrgress.app/tour?lang=en&view=roadmap&idea=handoff) |
+| Later | [Google Calendar and Outlook](https://purrgress.app/tour?lang=en&view=roadmap&idea=live-calendar) · [GitHub issues and pull requests](https://purrgress.app/tour?lang=en&view=roadmap&idea=github) |
+| Exploring | [Slack and Discord](https://purrgress.app/tour?lang=en&view=roadmap&idea=chat) · [Google Drive and Notion](https://purrgress.app/tour?lang=en&view=roadmap&idea=documents) |
 
-[See the details](https://purrgress.app/tour?lang=en#roadmap) · [Open the practice checklist](https://purrgress.app/tour?lang=en&view=roadmap) · [Suggest a feature](https://github.com/iamducnhat/purrgress/issues/new/choose)
+[View the roadmap](https://purrgress.app/tour?lang=en#roadmap) · [Try a copy of the roadmap](https://purrgress.app/tour?lang=en&view=roadmap) · [Suggest a feature](https://github.com/iamducnhat/purrgress/issues/new/choose)
 
 [Project file format](./docs/engineering/IMPORT.md) · [Contributing](./CONTRIBUTING.md) · [Checks](./docs/qa/RESULTS.md) · [Security](./SECURITY.md) · [Release notes](./CHANGELOG.md)
 

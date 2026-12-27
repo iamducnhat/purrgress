@@ -117,7 +117,7 @@ test('every tour has the same priorities and an editable, undated copy that reop
     assert.equal(board.milestones.length, 0)
     assert.deepEqual(
       board.tasks.map((task) => task.id),
-      ['replan', 'sources', 'capacity'],
+      ['mobile', 'handoff', 'live-calendar', 'github', 'chat', 'documents'],
     )
     for (const shipped of [
       'undo',
@@ -127,6 +127,9 @@ test('every tour has the same priorities and an editable, undated copy that reop
       'accounts',
       'calendar',
       'comments',
+      'replan',
+      'sources',
+      'capacity',
     ]) {
       assert.ok(t[shipped][1].length > 10)
       assert.ok(!board.tasks.some((task) => task.id === shipped))

@@ -337,6 +337,7 @@ function Editor({ prompts }: PromptProps) {
           show === 'map' ||
           show === 'io' ||
           show === 'workload' ||
+          show === 'overview' ||
           show === 'milestone' ||
           show === 'details'
         ) {
@@ -578,8 +579,9 @@ function Editor({ prompts }: PromptProps) {
     document.documentElement.dataset.theme = displayTheme
     document.documentElement.dataset.scheme = scheme
   }, [displayTheme, scheme, ready])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ready) return
+    if (document.activeElement?.matches('.pg-capture textarea')) return
     window.scrollTo(0, 0)
     const title = document.querySelector<HTMLElement>('main h1')
     if (title && !title.closest('[inert]')) {
@@ -1560,9 +1562,11 @@ function Editor({ prompts }: PromptProps) {
                         ? { id: remote.id, create: onQuick }
                         : undefined
                   }
+                  history={stage === 'board' ? active?.history : remote?.history}
                   sharedProject={remote?.id}
                   ref={stage === 'review' ? reviewBoard : undefined}
                   key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
+                  sampleTimeline={stage === 'demo'}
                   initialView={stage === 'demo' ? demoView : undefined}
                   initialPeriodId={
                     stage === 'board' || stage === 'demo' ? initialPeriod : undefined
@@ -1658,6 +1662,25 @@ function Editor({ prompts }: PromptProps) {
               {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
                 ready &&
                 (stage === 'home' || stage === 'board') && <Privacy page={stage} />}
+              {publicHome && (
+                <a
+                  className="pt-link pg-roadmap-link"
+                  target={input.name || input.tasks || hasDraft ? '_blank' : undefined}
+                  rel="noopener noreferrer"
+                  href={
+                    TOUR_PATH +
+                    '?lang=' +
+                    tr.language +
+                    '&theme=' +
+                    theme +
+                    '&mode=' +
+                    mode +
+                    '#roadmap'
+                  }
+                >
+                  {tr('Lộ trình phát triển')}
+                </a>
+              )}
               {repositoryLink}
             </footer>
           )}

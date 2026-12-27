@@ -52,7 +52,7 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "description": "A local-first project tracker for plans made by hand or with your own AI.",
+  "description": "A local-first project tracker. Add tasks as you go, see who owns each one and find what’s holding up the next step.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",

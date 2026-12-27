@@ -1,7 +1,10 @@
 import type { ProjectPlan } from './types'
 import { parseProjectPlanJson } from './plan-validation.ts'
 
+import { keepHistory, recordTasks, type TaskEvent } from './task-history.ts'
+
 export interface Entry {
+  history?: TaskEvent[]
   id: string
   revision: number
   updated: number
@@ -37,6 +40,7 @@ export function readLibrary(storage: Storage) {
       if (!plan) throw new Error()
       entries.push({
         plan,
+        history: keepHistory(value.history, plan),
         id: value.id,
         revision: value.revision,
         sample: value.sample,
@@ -55,14 +59,27 @@ export function readLibrary(storage: Storage) {
 export function saveEntry(storage: Storage, entry: Entry): Entry {
   const key = KEY + entry.id
   const previous = storage.getItem(key)
-  if (previous === null ? entry.revision !== 0 : JSON.parse(previous)?.revision !== entry.revision) {
+  const old = previous === null ? null : JSON.parse(previous)
+  if (previous === null ? entry.revision !== 0 : old?.revision !== entry.revision) {
     throw new Error('stale')
   }
   const payload = JSON.stringify(entry.plan)
   const result = parseProjectPlanJson(payload)
   if (!result.plan) throw new Error('invalid')
-  const saved = { ...entry, revision: entry.revision + 1, updated: Date.now() }
-  storage.setItem(key, JSON.stringify(saved))
+  const updated = Date.now()
+  const history = old
+    ? recordTasks(old.plan, entry.plan, keepHistory(old.history, entry.plan), updated)
+    : []
+  const saved = { ...entry, history, revision: entry.revision + 1, updated }
+  try {
+    storage.setItem(key, JSON.stringify(saved))
+  } catch (error) {
+    if (!history.length || !(error instanceof Error) || error.name !== 'QuotaExceededError')
+      throw error
+    // The current plan always takes priority when storage is nearly full.
+    saved.history = []
+    storage.setItem(key, JSON.stringify(saved))
+  }
   return saved
 }
 

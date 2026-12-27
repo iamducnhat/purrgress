@@ -26,6 +26,26 @@ export type Brief = {
   constraints: string
 }
 
+export function blankMember(): PlanPerson {
+  return {
+    id: 'person-' + crypto.randomUUID().slice(0, 12),
+    name: '',
+    role: '',
+    capacityMinutesPerWeek: null,
+  }
+}
+
+export function blankMilestone(periodId: string): PlanMilestone {
+  return {
+    id: 'm-' + crypto.randomUUID().slice(0, 12),
+    periodId,
+    name: '',
+    criteria: '',
+    dueDate: null,
+    taskIds: [],
+  }
+}
+
 export function newBrief(language: Language = 'vi'): Brief {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const timeZone = !zone || zone === 'Asia/Saigon' ? 'Asia/Ho_Chi_Minh' : zone
@@ -63,7 +83,8 @@ export function extractLines(text: string): string[] {
 }
 
 export function periodsForBrief(brief: Brief) {
-  const { startDate, endDate, language, cadence, custom, sprintDays, count, alignMonday, labels } = brief
+  const { startDate, endDate, language, cadence, custom, sprintDays, count, alignMonday, labels } =
+    brief
   const options = { startDate, endDate, language, cadence }
   if (cadence === 'custom') return makePeriods({ ...options, custom })
   const periods = makePeriods({
@@ -110,7 +131,12 @@ export function basicPlan(brief: Brief): ProjectPlan {
   }
 }
 
-export function promptForPlan(prompt: string, plan: ProjectPlan, brief: Brief, shareNotes: boolean) {
+export function promptForPlan(
+  prompt: string,
+  plan: ProjectPlan,
+  brief: Brief,
+  shareNotes: boolean,
+) {
   // Replace the fill-in line only. Retain all schema and tracking rules, even
   // in an older prompt that has the tracking section below that line.
   const field = new RegExp(
@@ -163,7 +189,8 @@ export function briefForEditing(plan: ProjectPlan): Brief {
       return (
         generated.length === plan.periods.length &&
         generated.every(
-          (t, i) => t.startDate === plan.periods[i].startDate && t.endDate === plan.periods[i].endDate,
+          (t, i) =>
+            t.startDate === plan.periods[i].startDate && t.endDate === plan.periods[i].endDate,
         )
       )
     } catch {
@@ -208,19 +235,28 @@ export function revisePlan(before: ProjectPlan, brief: Brief): ProjectPlan {
     }
     if (!goals.has(task.goalId))
       throw new LocalizedError((tr) =>
-        tr('“{0}” vẫn thuộc mục tiêu vừa bỏ. Hãy chuyển việc này sang mục tiêu khác trước.', task.title),
+        tr(
+          '“{0}” vẫn thuộc mục tiêu vừa bỏ. Hãy chuyển việc này sang mục tiêu khác trước.',
+          task.title,
+        ),
       )
     if (!periods.has(task.periodId))
       throw new LocalizedError((tr) =>
         tr('“{0}” nằm trong kỳ vừa bỏ. Hãy chuyển việc này sang kỳ khác trước.', task.title),
       )
-    if (task.dueDate && (task.dueDate < next.project.startDate || task.dueDate > next.project.endDate))
+    if (
+      task.dueDate &&
+      (task.dueDate < next.project.startDate || task.dueDate > next.project.endDate)
+    )
       throw new LocalizedError((tr) => tr('Hạn của “{0}” nằm ngoài lịch mới.', task.title))
   }
   for (const gate of next.milestones) {
     if (!periods.has(gate.periodId))
       throw new LocalizedError((tr) => tr('Chọn lại kỳ cho mốc “{0}”.', gate.name))
-    if (gate.dueDate && (gate.dueDate < next.project.startDate || gate.dueDate > next.project.endDate))
+    if (
+      gate.dueDate &&
+      (gate.dueDate < next.project.startDate || gate.dueDate > next.project.endDate)
+    )
       throw new LocalizedError((tr) => tr('Hạn của mốc “{0}” nằm ngoài lịch mới.', gate.name))
   }
   return { ...next, schemaVersion: before.schemaVersion, tasks: before.tasks }

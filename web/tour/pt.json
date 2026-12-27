@@ -1,7 +1,7 @@
 {
   "tour": "Visita guiada",
   "features": "Recursos",
-  "roadmap": "Quadro de teste",
+  "roadmap": "Planos futuros",
   "open": "Abrir o app",
   "intro": "Linh está pedindo autorização para publicar as fotos. Enquanto as respostas não chegam, ajude Nam a escolher o papel do livro.",
   "hint": "Mova os dois controles e marque as caixas. Cada parte vale um quarto do total.",
@@ -15,13 +15,13 @@
   "list": "Conclua a tarefa de Linh sobre as autorizações. A equipe já pode escolher as 12 fotos finais.",
   "graph": "Selecione uma tarefa para ver o que a bloqueia e quais outras dependem dela.",
   "io": "Veja quais arquivos são necessários e o que entregar à próxima pessoa.",
-  "load": "Compare as horas atribuídas com a disponibilidade semanal de cada pessoa. Selecione um período para ver as tarefas dela.",
+  "load": "Compare as horas atribuídas a cada pessoa com o tempo disponível. Clique em uma célula para ver as tarefas do período.",
   "checkpoint": "Abra o primeiro marco. O que falta para poder imprimir as 12 fotos?",
-  "details": "Confira as datas e os objetivos. No quadro, procure uma tarefa pelo nome ou filtre por pessoa, status ou objetivo.",
+  "details": "Consulte a descrição do projeto, edite uma meta ou mude a data de um marco.",
   "mixed": "Abra o teste de papel para editar os controles, as caixas e os grupos de subtarefas.",
   "finish": "O último exemplar",
   "finishText": "Envie os livros às pessoas das fotos. Marque a última tarefa e observe o logo.",
-  "start": "Planeje seu projeto",
+  "start": "Comece seu projeto",
   "brief": "Defina datas e períodos. Adicione pessoas, objetivos e documentos. Revise o rascunho antes de salvar.",
   "json": "Cole o plano ou solte um arquivo. O Purrgress indica tarefas ausentes e dependências circulares e ajuda a pedir uma correção.",
   "ai": "Baixar as instruções",
@@ -33,29 +33,104 @@
   "teamText": "Com o Supabase, quem criou o projeto pode convidar editores, colaboradores e leitores. An convida Linh para editar o livro. Ela aceita pelo sino e An recebe uma notificação quando ela conclui uma tarefa.",
   "agent": "IA local e MCP",
   "agentText": "Em um Mac compatível, o servidor local pode criar um plano no próprio aparelho. Um agente MCP também pode enviar uma proposta para você revisar antes de criar o projeto.",
-  "next": "Planejamento",
-  "later": "Documentos",
-  "exploring": "Carga de trabalho",
-  "roadmapIntro": "Escolha um caso para testar no livro de fotos. Recarregue a página para recomeçar.",
-  "priority": "Tema",
-  "feature": "Experimente",
-  "outcome": "Cenário",
-  "roadBoard": "Abrir lista de testes",
-  "sandbox": "Esta cópia é para testes. Recarregue para recomeçar ou exporte o JSON para guardar suas alterações. As datas no arquivo são exemplos.",
-  "undo": ["Desfazer uma exclusão", "Recuperar a tarefa excluída com suas subtarefas e dependências.", "A tarefa recupera o progresso e continua dependendo das mesmas tarefas."],
-  "today": ["Hoje em todos os projetos", "Ver tarefas atrasadas e as que vencem hoje e identificar quais você já pode começar.", "Uma tarefa que precisa de aprovação continua em espera mesmo que vença hoje."],
-  "templates": ["Modelos de projeto", "Reaproveitar as etapas do livro e suas dependências, ajustar as datas e zerar o progresso.", "O novo livro começa em 0%. As datas e o progresso do original permanecem iguais."],
-  "repeat": ["Tarefas recorrentes", "Agendar a revisão semanal das provas e guardar o resultado da semana anterior.", "Concluir a revisão desta semana cria apenas uma revisão para a próxima."],
-  "accounts": ["Contas opcionais", "Crie uma conta e faça login para sincronizar quadros entre dispositivos. Você ainda poderá trabalhar sem conta.", "Um quadro sincronizado abre em outro dispositivo. Seus projetos locais só são sincronizados quando você escolhe."],
-  "calendar": ["Exportar para o calendário", "Adicionar prazos e marcos à agenda com um arquivo .ics.", "Os prazos e marcos no calendário têm as mesmas datas que no quadro."],
-  "comments": ["Comentários e menções", "Perguntar sobre uma prova na própria tarefa e avisar um colega com uma @menção no quadro compartilhado.", "A pessoa mencionada pode abrir a tarefa pela notificação."],
-  "replan": ["Revisar o plano com IA", "Selecione as tarefas a reagendar, envie à sua IA e revise a proposta antes de salvar.", "As mudanças só entram em vigor com sua aprovação. As tarefas concluídas, as partes protegidas e o progresso das tarefas em andamento ficam intactos."],
+  "next": "Em primeiro lugar",
+  "later": "Depois",
+  "exploring": "Em estudo",
+  "roadmapIntro": "Estas ideias ainda não têm data de lançamento. Abra uma delas para ver como funcionaria.",
+  "priority": "Prioridade",
+  "feature": "Recurso",
+  "outcome": "O que você poderá fazer",
+  "roadBoard": "Experimente uma cópia do roteiro",
+  "sandbox": "Esta cópia é sua. Recarregue a página para recomeçar ou baixe o JSON para guardar as alterações. As datas são exemplos.",
+  "undo": [
+    "Desfazer uma exclusão",
+    "Recuperar a tarefa excluída com suas subtarefas e dependências.",
+    "A tarefa recupera o progresso e continua dependendo das mesmas tarefas."
+  ],
+  "today": [
+    "Hoje em todos os projetos",
+    "Ver tarefas atrasadas e as que vencem hoje e identificar quais você já pode começar.",
+    "Uma tarefa que precisa de aprovação continua em espera mesmo que vença hoje."
+  ],
+  "templates": [
+    "Modelos de projeto",
+    "Reaproveitar as etapas do livro e suas dependências, ajustar as datas e zerar o progresso.",
+    "O novo livro começa em 0%. As datas e o progresso do original permanecem iguais."
+  ],
+  "repeat": [
+    "Tarefas recorrentes",
+    "Agendar a revisão semanal das provas e guardar o resultado da semana anterior.",
+    "Concluir a revisão desta semana cria apenas uma revisão para a próxima."
+  ],
+  "accounts": [
+    "Contas opcionais",
+    "Crie uma conta e faça login para sincronizar quadros entre dispositivos. Você ainda poderá trabalhar sem conta.",
+    "Um quadro sincronizado abre em outro dispositivo. Seus projetos locais só são sincronizados quando você escolhe."
+  ],
+  "calendar": [
+    "Exportar para o calendário",
+    "Adicionar prazos e marcos à agenda com um arquivo .ics.",
+    "Os prazos e marcos no calendário têm as mesmas datas que no quadro."
+  ],
+  "comments": [
+    "Comentários e menções",
+    "Perguntar sobre uma prova na própria tarefa e avisar um colega com uma @menção no quadro compartilhado.",
+    "A pessoa mencionada pode abrir a tarefa pela notificação."
+  ],
+  "replan": [
+    "Revisar o plano com IA",
+    "Selecione as tarefas a reagendar, envie à sua IA e revise a proposta antes de salvar.",
+    "As mudanças só entram em vigor com sua aprovação. As tarefas concluídas, as partes protegidas e o progresso das tarefas em andamento ficam intactos."
+  ],
   "everyday": "Durante o projeto",
   "hostedTeam": "No purrgress.app, você pode salvar quadros em uma conta gratuita. Em um servidor próprio, configure o Supabase.",
-  "sources": ["Conferir os prazos", "O pedido indica 4 de março e a ata indica 6. Confira os trechos e escolha o prazo para as autorizações.", "Cada data leva ao trecho original. Só a data que você confirmar entra no plano."],
-  "capacity": ["Simular outra divisão de tarefas", "Simule as três tarefas para Nam e compare as horas de cada pessoa.", "Compare as horas de trabalho e os prazos antes de aplicar a mudança."],
+  "sources": [
+    "Conferir os prazos",
+    "O pedido indica 4 de março e a ata indica 6. Confira os trechos e escolha o prazo para as autorizações.",
+    "Cada data leva ao trecho original. Só a data que você confirmar entra no plano."
+  ],
+  "capacity": [
+    "Simular outra divisão de tarefas",
+    "Simule as três tarefas para Nam e compare as horas de cada pessoa.",
+    "Compare as horas de trabalho e os prazos antes de aplicar a mudança."
+  ],
   "batch": "Adicione o mesmo fluxo de revisão a três tarefas. Informe o número de páginas uma vez e acompanhe o progresso de cada tarefa em separado.",
   "gantt": "Veja as sobreposições, siga as dependências e abra uma tarefa pela barra.",
   "hub": "Escolha um modelo e preencha os campos. O cronograma acompanha a data de início.",
-  "bundle": "Altere o número de dispositivos. Conclua os testes e o texto do anúncio para liberar a publicação."
+  "bundle": "Altere o número de dispositivos. Conclua os testes e o texto do anúncio para liberar a publicação.",
+  "overview": "Clique no progresso do projeto na barra lateral. Escolha um quadrado para ver o que mudou naquele dia. Acompanhe a tarefa de pessoa em pessoa até a conclusão.",
+  "quick": "Basta dar um nome. Adicione tarefas à medida que surgirem, cole uma lista ou registre o que já terminou.",
+  "quickTitle": "Adicione tarefas enquanto trabalha",
+  "mobile": [
+    "Apps para iOS e Android",
+    "Anote uma tarefa no celular mesmo sem internet e marque como concluída a caminho de casa.",
+    "O quadro sincroniza quando a conexão volta. Se duas pessoas editaram a mesma tarefa, você pode conferir as duas versões."
+  ],
+  "handoff": [
+    "Pedidos de transferência de tarefas",
+    "Peça a alguém para continuar uma tarefa. Inclua o que já foi feito, o que falta e os arquivos necessários.",
+    "O responsável atual continua com a tarefa até que a outra pessoa aceite. Ambos podem consultar a data da transferência."
+  ],
+  "live-calendar": [
+    "Google Agenda e Outlook",
+    "Quando alguém mudar o prazo de uma tarefa, a nova data aparece na sua agenda.",
+    "A data muda no evento original. Sincronizar de novo mantém um único evento no dia certo."
+  ],
+  "github": [
+    "Issues e pull requests do GitHub",
+    "Vincule uma tarefa a uma issue ou pull request para acompanhar a integração da correção.",
+    "Quando o código for integrado, você recebe um lembrete para conferir o resultado. Você decide quando concluir a tarefa."
+  ],
+  "chat": [
+    "Slack e Discord",
+    "Crie uma tarefa a partir de uma mensagem com um link para a conversa.",
+    "Revise o título, escolha o projeto e confira o link antes de adicionar a tarefa. As outras mensagens ficam na conversa."
+  ],
+  "documents": [
+    "Google Drive e Notion",
+    "Abra o documento pela tarefa e veja se as instruções mudaram.",
+    "Compare o documento atualizado com a tarefa antes de alterar o prazo ou as instruções."
+  ],
+  "who": "Quem faz o quê?",
+  "changes": "Quando os planos mudam"
 }

@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import type { EditField } from './TaskRow'
 import { Steps } from '../workflow/Steps'
 import { LibraryLink } from '../templates/LibraryLink'
 import { extractProcedure } from '@/lib/workflow'
@@ -19,6 +21,7 @@ import {
   Pause,
   Pencil,
   Play,
+  GitBranchPlus,
   RotateCcw,
   Target,
   Trash2,
@@ -60,6 +63,7 @@ export function TaskReference({
 }
 
 type Props = {
+  follow: () => void
   assist: () => void
   sharedProject?: string
   item: PlanTask
@@ -71,7 +75,8 @@ type Props = {
   restriction: string | null
   previous?: PlanTask
   close: () => void
-  edit: () => void
+  edit: (field?: EditField) => void
+  resume?: EditField
   remove: () => void
   open: (id: string) => void
   back: () => void
@@ -82,6 +87,7 @@ type Props = {
 export default function Inspector({
   item: t,
   assist,
+  follow,
   sharedProject,
   lookup,
   editable,
@@ -92,6 +98,7 @@ export default function Inspector({
   previous,
   close,
   edit,
+  resume,
   remove,
   open,
   back,
@@ -106,6 +113,31 @@ export default function Inspector({
   const people = t.assigneeIds.map((id) => lookup.people.get(id)?.name ?? id)
   const period = lookup.periods.get(t.periodId)
   const goal = lookup.goals.get(t.goalId)
+  const returnField = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    returnField.current?.scrollIntoView({ block: 'nearest' })
+  }, [resume])
+  function field(key: EditField, label: string, content: ReactNode, enabled = true) {
+    if (!editable || !enabled) return content
+    const name = tr('Sửa công việc') + ' · ' + label
+    return (
+      <button
+        type="button"
+        className="pg-fact-edit"
+        disabled={pending}
+        title={name}
+        ref={resume === key ? returnField : undefined}
+        data-start-focus={resume === key || undefined}
+        onClick={() => edit(key)}
+      >
+        <span>
+          <span className="sr-only">{name} · </span>
+          {content}
+        </span>
+        <Pencil size={12} />
+      </button>
+    )
+  }
   const done = t.status === 'done'
   const progress = t.subtasks ? metrics(t.subtasks).percent : null
   return (
@@ -117,7 +149,9 @@ export default function Inspector({
             <span>{previous.title}</span>
           </button>
         ) : (
-          <span className="pt-detail-period">{period?.label}</span>
+          <span className="pt-detail-period">
+            {field('period', tr('Kỳ'), period?.label, lookup.periods.size > 1)}
+          </span>
         )}
         <div>
           {editable && (
@@ -126,7 +160,7 @@ export default function Inspector({
                 type="button"
                 className="pt-quiet"
                 disabled={pending}
-                onClick={edit}
+                onClick={() => edit('title')}
                 aria-label={tr('Sửa')}
               >
                 <Pencil size={15} />
@@ -160,12 +194,17 @@ export default function Inspector({
           <div className="pt-description-state">
             <StateMark task={t} lookup={lookup} />
             <span>
-              <Flag size={13} />
-              {tr.message(priorityLabel[t.priority])}
+              {field(
+                'priority',
+                tr('Ưu tiên'),
+                <>
+                  <Flag size={13} /> {tr.message(priorityLabel[t.priority])}
+                </>,
+              )}
             </span>
           </div>
           <h2>{t.title}</h2>
-          {t.description !== t.title && <p>{t.description}</p>}
+          {t.description !== t.title && <p>{field('description', tr('Mô tả'), t.description)}</p>}
         </div>
         {t.workflow && t.subtasks ? (
           <Steps
@@ -207,7 +246,14 @@ export default function Inspector({
               <Users size={15} />
               {tr('Phụ trách')}
             </dt>
-            <dd>{people.join(', ') || (lookup.people.size ? tr('Chưa phân công') : tr('Bạn'))}</dd>
+            <dd>
+              {field(
+                'people',
+                tr('Phụ trách'),
+                people.join(', ') || (lookup.people.size ? tr('Chưa phân công') : tr('Bạn')),
+                lookup.people.size > 0,
+              )}
+            </dd>
           </div>
           {t.startDate && (
             <div>
@@ -216,10 +262,14 @@ export default function Inspector({
                 {tr('Ngày bắt đầu')}
               </dt>
               <dd>
-                {new Intl.DateTimeFormat(tr.language, {
-                  dateStyle: 'medium',
-                  timeZone: 'UTC',
-                }).format(new Date(t.startDate))}
+                {field(
+                  'start',
+                  tr('Ngày bắt đầu'),
+                  new Intl.DateTimeFormat(tr.language, {
+                    dateStyle: 'medium',
+                    timeZone: 'UTC',
+                  }).format(new Date(t.startDate)),
+                )}
               </dd>
             </div>
           )}
@@ -229,9 +279,15 @@ export default function Inspector({
               {tr('Hạn')}
             </dt>
             <dd>
-              {t.dueDate ? timeLabel(t.dueDate, tr.language) : tr('Chưa đặt hạn')}
-              {t.repeat && ' · ' + (t.repeat === 'weekly' ? tr('Hằng tuần') : tr('Hằng ngày'))}
-              {previous && period ? ' · ' + period.label : ''}
+              {field(
+                'due',
+                tr('Hạn'),
+                <>
+                  {t.dueDate ? timeLabel(t.dueDate, tr.language) : tr('Chưa đặt hạn')}
+                  {t.repeat && ' · ' + (t.repeat === 'weekly' ? tr('Hằng tuần') : tr('Hằng ngày'))}
+                  {previous && period ? ' · ' + period.label : ''}
+                </>,
+              )}
             </dd>
           </div>
           <div>
@@ -240,9 +296,13 @@ export default function Inspector({
               {tr('Ước lượng')}
             </dt>
             <dd>
-              {t.effortMinutes === null
-                ? tr('Chưa ước lượng')
-                : duration(t.effortMinutes, tr.language)}
+              {field(
+                'effort',
+                tr('Ước lượng'),
+                t.effortMinutes === null
+                  ? tr('Chưa ước lượng')
+                  : duration(t.effortMinutes, tr.language),
+              )}
             </dd>
           </div>
           <div>
@@ -250,20 +310,28 @@ export default function Inspector({
               <Target size={15} />
               {tr('Mục tiêu của việc')}
             </dt>
-            <dd>{goal?.name}</dd>
+            <dd>{field('goal', tr('Mục tiêu của việc'), goal?.name, lookup.goals.size > 1)}</dd>
           </div>
         </dl>
-        <button type="button" className="pt-quiet pa-task" disabled={pending} onClick={assist}>
-          <WandSparkles size={15} />
-          {tr('Điều chỉnh việc này với AI')}
-        </button>
+        <div className="pg-task-actions">
+          {editable && (
+            <button type="button" className="pt-quiet" disabled={pending} onClick={follow}>
+              <GitBranchPlus size={16} />
+              {tr('Thêm việc phụ thuộc')}
+            </button>
+          )}
+          <button type="button" className="pt-quiet" disabled={pending} onClick={assist}>
+            <WandSparkles size={15} />
+            {tr('Điều chỉnh việc này với AI')}
+          </button>
+        </div>
         {t.definitionOfDone !== t.title && (
           <div className="pt-condition">
             <h3>
               <CheckCheck size={17} />
               {tr('Tiêu chí hoàn thành')}
             </h3>
-            <p>{t.definitionOfDone}</p>
+            <p>{field('criteria', tr('Tiêu chí hoàn thành'), t.definitionOfDone)}</p>
           </div>
         )}
         {before.length > 0 && (

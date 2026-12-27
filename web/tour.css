@@ -41,7 +41,11 @@ main.app-shell.tour-page {
   font-weight: 550;
   color: var(--pt-muted);
 }
-main.app-shell.tour-practice .pt-project-head p {
+main.app-shell.tour-practice .tour-sandbox-note {
+  color: var(--pt-muted);
+  font-size: var(--pt-small);
+  line-height: 1.5;
+  margin: 14px 0 0;
   display: block;
   white-space: normal;
   overflow: visible;
@@ -251,7 +255,7 @@ main.app-shell.tour-practice .pt-project-head p {
   border-radius: var(--control-radius);
   box-shadow: var(--shadow-soft);
 }
-.tour-roadmap { padding-block: var(--space) }
+.tour-roadmap { padding-block: var(--space); overflow-wrap:anywhere }
 .tour-roadmap > div {
   display: flex;
   justify-content: space-between;
@@ -402,6 +406,7 @@ main.app-shell.tour-practice .pt-project-head p {
   font-size: 14px;
   font-weight: var(--pt-weight);
 }
+.tour-links-compact { display:none }
 .pg-paper {
   border-top: 1px solid var(--pt-line);
 }
@@ -409,6 +414,17 @@ main.app-shell.tour-practice .pt-project-head p {
   .tour-page .tour-bar nav {
     display: none;
   }
+  .tour-page .tour-links-compact {
+    display:flex;
+    align-items: center;
+    gap:22px;
+    padding:0 0 12px;
+    font-size:14px;
+    color:var(--pt-ink);
+    font-weight:var(--pt-weight);
+  }
+  .tour-links-compact a {display:inline-flex;align-items:center;gap:5px;min-height:36px;overflow-wrap:anywhere}
+  .tour-links-compact svg {flex:none}
   .tour-page .tour-bar .pg-language {
     margin-left: auto;
   }

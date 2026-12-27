@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ProjectPlan, TaskStatus } from '../types'
 import { parseProjectPlanJson } from '../plan-validation.ts'
+import { keepHistory, type TaskEvent } from '../task-history.ts'
 
 export const hostedCodes = process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -87,7 +88,7 @@ type Header = {
   archived: boolean
   updatedAt: string
 }
-export type SharedBoard = Header & { plan: ProjectPlan }
+export type SharedBoard = Header & { plan: ProjectPlan; history?: TaskEvent[] }
 type CloudWorkspace = {
   id: string
   name: string
@@ -272,7 +273,13 @@ export async function fetchBoard(
     !Object.hasOwn(roleText, response.role)
   )
     throw new Error('invalid')
-  return { ...response, plan }
+  return {
+    ...response,
+    plan,
+    // Older self-hosted servers omit this field. The board can still record
+    // successful edits during the open session without writing them to disk.
+    history: Array.isArray(response.history) ? keepHistory(response.history, plan) : undefined,
+  }
 }
 export function writeBoard(
   board: SharedBoard,

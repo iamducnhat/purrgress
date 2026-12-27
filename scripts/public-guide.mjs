@@ -8,26 +8,20 @@ import { copy, priorities } from '../web/tour/data.ts'
 const escape = (text) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const t = copy.en
-const features = [
-  t.list,
-  t.graph,
-  t.gantt,
-  t.batch,
-  t.hub,
-  t.bundle,
-  t.mixed,
-  t.io,
-  t.load,
-  t.checkpoint,
-  t.details,
-  t.finishText,
-]
+const entry = ([name, text]) => name + ' — ' + text
+const features = [t.list, t.graph, t.mixed, t.checkpoint, t.finishText]
+const assignments = [t.overview, t.load, entry(t.capacity),t.io,t.batch]
+const changes = [t.details,t.gantt,entry(t.sources),entry(t.replan)]
 const everyday = [t.today, t.undo, t.templates, t.calendar, t.repeat].map(
   ([name, tip]) => name + ' — ' + tip,
 )
 const coats = THEMES.map((cat) => cat.name).join(', ')
 const planning = [
-  'Name your project, enter one task per line and choose Create project. Tick a box when you finish. Purrgress saves each change in this browser.',
+  'Name your project and choose Create project. ' + t.quick,
+  'Press Enter to add a task. To paste a list, put each task on its own line. A line starting with [x] counts as done. Choose Add details for an owner, a deadline or a dependency.',
+  t.overview,
+  t.details,
+  t.load,
   'For a team or a custom schedule, choose Plan dates and assign people. ' + t.brief,
   'To plan with an AI chat, give it the instructions below and your project brief. If it cannot open links, attach the text file or paste its contents.',
   'Ask for one UTF-8 JSON object. Import JSON by choosing “Use an AI plan or JSON file”. Drop the file or paste the reply, then check dates, people and dependencies before creating the project.',
@@ -45,7 +39,7 @@ const rules = [
   'Each subtask has an id, title, kind, steps and value. A check has one step. A slider has 2 to 10000 steps and can have a unit. Use integer values from 0 to steps. A group label is optional.',
 ]
 export const summary =
-  'Purrgress is a free project tracker. Build a plan or import JSON from an AI chat. Track tasks, dependencies and milestones in your browser without an account.'
+  'Purrgress is a free project tracker. Add tasks as you go, see who’s working on what and find out what’s blocking the next step. Start without an account.'
 const resources = [
   ['Product tour', 'tour.html'],
   ['Project Plan 1.0 schema', 'project-plan.v1.schema.json'],
@@ -118,6 +112,9 @@ export function publicGuide(tour, example, hosted = false) {
       escape(t.intro) +
       '</p>' +
       list(features) +
+      '<h3>' + escape(t.who) + '</h3>' + list(assignments) +
+      '<h3>' + escape(t.changes) + '</h3>' + list(changes) +
+      '<h3>' + escape(t.start) + '</h3>' + list([t.quick, t.hub,t.bundle,t.brief]) +
       '<h3>' +
       escape(t.everyday) +
       '</h3>' +

@@ -2,7 +2,7 @@ import { useLanguage } from '@/components/Language'
 import DurationField from '../DurationField'
 import { Plus, Target, UsersRound } from 'lucide-react'
 import { initials } from '../board/view'
-import type { Brief } from '@/lib/intake'
+import { blankMember, type Brief } from '@/lib/intake'
 
 export default function Groups({
   brief,
@@ -15,7 +15,7 @@ export default function Groups({
   const { people, goals } = brief
   return (
     <>
-      <div className="pt-group-title">
+      <div className="pt-group-title" data-editor-area="team" tabIndex={-1}>
         <h2>
           <UsersRound size={18} />
           {tr('Người tham gia')}
@@ -29,7 +29,7 @@ export default function Groups({
         </p>
       </div>
       {people.map((person, i) => (
-        <div key={person.id} className="repeat-item pt-person-editor">
+        <div key={person.id} className="repeat-item pt-person-editor" data-editor-id={person.id}>
           <div className="item-heading">
             <h3>
               <span className="pt-avatar" data-tint={i % 3}>
@@ -81,12 +81,16 @@ export default function Groups({
             value={person.capacityMinutesPerWeek}
             onChange={(value) =>
               patch({
-                people: people.map((p, j) => (j === i ? { ...p, capacityMinutesPerWeek: value } : p)),
+                people: people.map((p, j) =>
+                  j === i ? { ...p, capacityMinutesPerWeek: value } : p,
+                ),
               })
             }
           />
           {person.capacityMinutesPerWeek === 0 && (
-            <span className="pt-hint">{tr('AI sẽ không giao việc cho người có 0 giờ mỗi tuần.')}</span>
+            <span className="pt-hint">
+              {tr('AI sẽ không giao việc cho người có 0 giờ mỗi tuần.')}
+            </span>
           )}
         </div>
       ))}
@@ -96,22 +100,14 @@ export default function Groups({
         disabled={people.length >= 200}
         onClick={() =>
           patch({
-            people: [
-              ...people,
-              {
-                id: 'person-' + crypto.randomUUID().slice(0, 12),
-                name: '',
-                role: '',
-                capacityMinutesPerWeek: null,
-              },
-            ],
+            people: [...people, blankMember()],
           })
         }
       >
         <Plus size={16} />
         {tr('Thêm thành viên')}
       </button>
-      <div className="pt-group-title pt-separated">
+      <div className="pt-group-title pt-separated" data-editor-area="goals" tabIndex={-1}>
         <h2>
           <Target size={18} />
           {tr('Mục tiêu')}
@@ -125,7 +121,7 @@ export default function Groups({
         </p>
       </div>
       {goals.map((goal, i) => (
-        <div className="repeat-item" key={goal.id}>
+        <div className="repeat-item" key={goal.id} data-editor-id={goal.id}>
           <div className="item-heading">
             <h3>{tr('Mục tiêu {0}', i + 1)}</h3>
             <button
@@ -144,7 +140,9 @@ export default function Groups({
               placeholder={tr('Nội dung')}
               value={goal.name}
               onChange={(e) =>
-                patch({ goals: goals.map((g, j) => (j === i ? { ...g, name: e.target.value } : g)) })
+                patch({
+                  goals: goals.map((g, j) => (j === i ? { ...g, name: e.target.value } : g)),
+                })
               }
             />
           </label>
@@ -157,7 +155,9 @@ export default function Groups({
               value={goal.successCriteria}
               onChange={(e) =>
                 patch({
-                  goals: goals.map((g, j) => (j === i ? { ...g, successCriteria: e.target.value } : g)),
+                  goals: goals.map((g, j) =>
+                    j === i ? { ...g, successCriteria: e.target.value } : g,
+                  ),
                 })
               }
             />
