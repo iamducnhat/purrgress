@@ -7,8 +7,8 @@ import { validProcedure } from './templates.ts'
 import { assessWorkload } from './workload.ts'
 
 export type TaskUpdate = Partial<
-  Omit<PlanTask, 'id' | 'workflow' | 'status' | 'repeat' | 'subtasks' | 'startDate'>
-> & { startDate?: string | null }
+  Omit<PlanTask, 'id' | 'workflow' | 'status' | 'repeat' | 'subtasks' | 'startDate' | 'urgency'>
+> & { startDate?: string | null; urgency?: PlanTask['urgency'] | null }
 export type Edit =
   | { taskId: string; set: TaskUpdate }
   | { taskId: string; attach: Procedure }
@@ -139,8 +139,10 @@ export function reviewChanges(plan: ProjectPlan, edit: Proposal, base: string, a
     let updated: PlanTask
     if ('set' in op) {
       if (!Object.keys(op.set).length) throw Error('invalid_patch')
-      const { startDate, ...update } = op.set
+      const { startDate, urgency, ...update } = op.set
       updated = { ...task, ...update }
+      if (urgency === null) delete updated.urgency
+      else if (urgency) updated.urgency = urgency
       if (startDate === null) delete updated.startDate
       else if (startDate) updated.startDate = startDate
     } else if ('attach' in op) {

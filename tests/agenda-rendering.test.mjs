@@ -21,6 +21,21 @@ async function load() {
    import {Agenda} from './components/PlannerTools'
    import {TaskColumns,OrderMenu} from './components/board/TaskOrder'
    import QuickStart from './components/QuickStart'
+   import Eisenhower from './components/board/Eisenhower'
+   import {indexPlan} from './components/board/board-logic'
+   import {matrixExample} from './lib/sample-plan'
+   import {PriorityControls} from './components/board/PriorityControls'
+   export function matrix(editable, finished=false) {
+     const plan=matrixExample()
+     const tasks=finished ? plan.tasks.filter(t=>t.status==='done') : plan.tasks
+     return renderToStaticMarkup(<LanguageProvider><Eisenhower
+       tasks={tasks} lookup={indexPlan(plan)} today="2027-03-04" restricted={()=>editable ? null : 'Read only'}
+       commit={editable ? ()=>null : undefined} /></LanguageProvider>)
+   }
+   export function rank() {
+     const task=matrixExample().tasks.find(t=>t.priority===95)
+     return renderToStaticMarkup(<LanguageProvider><PriorityControls task={task} today="2027-03-04" /></LanguageProvider>)
+   }
    import {ReviewBar} from './components/setup/Review'
    export function start(account) {
      return renderToStaticMarkup(<LanguageProvider><QuickStart input={{name:'Class project',tasks:'First\\nSecond\\nThird'}} account={account} /></LanguageProvider>)
@@ -31,8 +46,8 @@ async function load() {
    export function render(entries, cloud) {
     return renderToStaticMarkup(<LanguageProvider><Agenda entries={entries} cloud={cloud} /></LanguageProvider>)
    }
-   export function ordering(order) {
-    return renderToStaticMarkup(<LanguageProvider><TaskColumns order={order} /><OrderMenu order={order} /></LanguageProvider>)
+   export function ordering(order,columns) {
+    return renderToStaticMarkup(<LanguageProvider><TaskColumns order={order} columns={columns} /><OrderMenu order={order} columns={columns} /></LanguageProvider>)
    }`,
         loader: 'tsx',
         resolveDir: fileURLToPath(new URL('..', import.meta.url)),
@@ -47,7 +62,7 @@ async function load() {
     rmSync(tmp, { recursive: true, force: true })
   }
 }
-const { render, ordering, start, preview } = await load()
+const { render, ordering, start, preview, matrix, rank } = await load()
 const { plan } = quickPlan('en', 'Science class', 'Draw a planet')
 const entry = { id: 'only', sample: false, plan }
 
@@ -119,4 +134,39 @@ test('menus on narrow screens offer both directions for every desktop column and
   assert.equal((html.match(/<option/g) ?? []).length, 13)
   assert.match(html, /<option [^>]*selected=""[^>]*>Highest priority first<\/option>/)
   assert.match(ordering(null), /<option value="0" selected=""/)
+})
+
+test('hidden columns leave both the heading and narrow-screen sort menu', () => {
+  const html = ordering(null, { priority: true, due: false, owner: false, estimate: false })
+  assert.equal((html.match(/<button/g) ?? []).length, 3)
+  assert.equal((html.match(/<option/g) ?? []).length, 7)
+  assert.match(html, /data-field="priority"/)
+  assert.doesNotMatch(html, /data-field="(estimate|owner|due)"/)
+})
+
+test('Eisenhower keeps every open task accessible without dragging and respects read-only access', () => {
+  const editor = matrix(true)
+  const viewer = matrix(false)
+  for (const markup of [editor, viewer]) {
+    assert.equal((markup.match(/class="pg-quadrant"/g) ?? []).length, 4)
+    assert.equal((markup.match(/class="pg-matrix-main"/g) ?? []).length, 11)
+    assert.match(markup, /class="pg-matrix-finished"/)
+    assert.match(markup, /class="pt-tick pt-parts-open"/)
+  }
+  assert.equal((editor.match(/class="pg-matrix-move"/g) ?? []).length, 10)
+  assert.equal((editor.match(/draggable="true"/g) ?? []).length, 10)
+  assert.doesNotMatch(viewer, /pg-matrix-move|draggable="true"/)
+  const done = matrix(true, true)
+  assert.doesNotMatch(done, /pg-quadrants|pg-matrix-move/)
+  assert.match(done, /class="pg-matrix-finished" open=""/)
+})
+
+test('the priority editor offers a labelled range and direct number entry, both with the exact score', () => {
+  const html = rank()
+  assert.match(html, /type="range"/)
+  assert.match(html, /type="number"/)
+  assert.match(html, /aria-valuetext="95\/100/)
+  assert.equal((html.match(/value="95"/g) ?? []).length, 2)
+  assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1)
+  assert.equal((html.match(/step="1"/g) ?? []).length, 2)
 })

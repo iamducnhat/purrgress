@@ -140,7 +140,19 @@ if (process.argv.includes('--check')) {
 
 function generate(name, parts) {
   const target='supabase/migrations/'+name+'.sql'
-  const title = name.endsWith('_storage') ? '-- 0.15 • Move a personal project between a browser and an account.' : name.endsWith('_progress') ? '-- 0.14 • Subtask counts and consolidated slider changes.' : name.endsWith('_task_history') ? '-- 0.13 • Recent changes to shared tasks.' : name.endsWith('_connections') ? '-- 0.12 • Project links, contact cards and consent.' : name.endsWith('_workflows') ? '-- 0.10 • Scheduled work and workflow nodes.' : '-- 0.11 • Template Hub and community reviews.'
+  const title = name.endsWith('_priority')
+    ? '-- 0.16 • Project Plan 1.3 with numeric priority and independent urgency.'
+    : name.endsWith('_storage')
+      ? '-- 0.15 • Move a personal project between a browser and an account.'
+      : name.endsWith('_progress')
+        ? '-- 0.14 • Subtask counts and consolidated slider changes.'
+        : name.endsWith('_task_history')
+          ? '-- 0.13 • Recent changes to shared tasks.'
+          : name.endsWith('_connections')
+            ? '-- 0.12 • Project links, contact cards and consent.'
+            : name.endsWith('_workflows')
+              ? '-- 0.10 • Scheduled work and workflow nodes.'
+              : '-- 0.11 • Template Hub and community reviews.'
   const text=[title,'begin;','set local search_path = pg_catalog;',...parts,'commit;'].join('\n\n')+'\n'
   if (process.argv.includes('--check')) {
     if(read(target)!==text)throw Error('Check migration '+name)
@@ -168,7 +180,9 @@ const schedule=sql('08-recurrence.sql').split('create trigger')[0].trim()
   .replace(/^create function /gm,'create or replace function ')
 generate('20261226000500_workflows',[sql('10-workflow.sql'),flowValidator,schedule])
 
-const hubSpec=JSON.parse(read('contracts/template.v1.schema.json'))
+const scoredHub = JSON.parse(read('contracts/template.v1.schema.json'))
+const hubSpec = structuredClone(scoredHub)
+hubSpec.properties.plan = scoredHub.properties.plan.anyOf[0]
 check(hubSpec)
 if(JSON.stringify(hubSpec.properties.plan.properties)!==JSON.stringify(workflowSchema.properties))throw Error('Update template plan schema too')
 generate('20261226000600_template_hub',[sql('11-hub.sql').replace('__TEMPLATE_SCHEMA__',()=>JSON.stringify(hubSpec))])
@@ -191,3 +205,21 @@ const transfers = connections.replace("  elsif op='today'", `  elsif op in ('mov
     return tracker_internal.transfer_project(op,body);
   elsif op='today'`)
 generate('20261227000400_storage',[sql('15-storage.sql'),transfers])
+
+// 0.16 only changes validation and the shelf tie-breaker. Historical documents
+// and their versioned validators stay intact until someone changes a priority.
+const scoredSchema=JSON.parse(read('contracts/project-plan.v1.3.schema.json'))
+check(scoredSchema)
+check(scoredHub)
+if (JSON.stringify(scoredHub.properties.plan.anyOf[1].properties)!==JSON.stringify(scoredSchema.properties))
+  throw Error('Update template priority schema too')
+const scoredValidator=flowValidator.slice(flowValidator.indexOf('create or replace function tracker_internal.assert_plan('))
+  .replace("case when doc->>'schemaVersion'='1.2'",()=> "case when doc->>'schemaVersion'='1.3' then $priority$"+JSON.stringify(scoredSchema)+"$priority$::jsonb when doc->>'schemaVersion'='1.2'")
+const scoredTemplates=sql('11-hub.sql').split('create function tracker_internal.hub_summary')[0]
+  .split('create function tracker_internal.assert_template')[1].trimEnd()
+  .replace('__TEMPLATE_SCHEMA__',()=>JSON.stringify(scoredHub))
+const ranked=sql('14-progress.sql').split('-- Store numeric')[0].trim()
+  .replace("t->>'priority',pos",`(case t->>'priority' when 'P0' then 85 when 'P1' then 50 when 'P2' then 15
+    else (t->>'priority')::numeric end) desc,pos`)
+generate('20261227000500_priority',[scoredValidator,
+  'create or replace function tracker_internal.assert_template'+scoredTemplates,ranked])

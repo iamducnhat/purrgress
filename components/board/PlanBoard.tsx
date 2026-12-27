@@ -1,6 +1,10 @@
 'use client'
 
 import { useLanguage } from '@/components/Language'
+import { useDisplay } from '../Display'
+import { available, visibleColumns, type View } from '@/lib/display'
+import Eisenhower from './Eisenhower'
+import ViewChooser, { type BoardLayout } from './ViewChooser'
 import type { Message } from '@/lib/i18n'
 import { example as sampleBoard, measure } from '@/lib/hosted/usage'
 import { UNCONFIRMED, type Role, type Change } from '@/lib/cloud/client'
@@ -36,9 +40,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   ChevronRight,
-  Columns2,
   CalendarRange,
-  ChartGantt,
   WandSparkles,
   Flag,
   Pencil,
@@ -47,11 +49,10 @@ import {
   ListFilter,
   Plus,
   Search,
-  Workflow,
   X,
 } from 'lucide-react'
 import { byAction, filterNames, matches, orderTasks, taskText, type StatusFilter, type TaskOrder } from './view'
-import { ActiveOrder, OrderMenu, TaskColumns } from './TaskOrder'
+import { ActiveOrder, OrderMenu, TaskColumns, visibleFields } from './TaskOrder'
 import { restoreDeleted, withNextOccurrence } from '@/lib/planner-tools'
 import { ProgressDial, ProgressLine } from '../Progress'
 import PeriodStrip from './PeriodStrip'
@@ -84,6 +85,7 @@ export type DemoView =
   | 'assign'
   | 'deadline'
   | 'assist'
+  | 'eisenhower'
   | 'gantt'
   | 'map'
   | 'io'
@@ -181,7 +183,10 @@ export default function PlanBoard({
           : current.periodId),
   )
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const { settings } = useDisplay()
+  const columns = useMemo(() => visibleColumns(settings, plan.tasks), [settings, plan.tasks])
   const [order, setOrder] = useState<TaskOrder>(null)
+  if (order && !visibleFields(columns).includes(order.field)) setOrder(null)
   function sortTasks(next: TaskOrder) {
     setOrder(next)
     setShown(60)
@@ -299,29 +304,36 @@ export default function PlanBoard({
   const [memberId, setMemberId] = useState<string | null>(restorePlace?.memberId ?? null)
   const [status, setStatus] = useState<StatusFilter>('all')
   const layoutKey = tools && !sharedProject ? 'progress-tracker:layout:' + tools.id : null
-  const [fullBoard, setFullBoard] = useState(() => {
+  const demoView =
+    initialView === 'io' ||
+    initialView === 'map' ||
+    initialView === 'gantt' ||
+    initialView === 'eisenhower'
+      ? initialView
+      : undefined
+  const start = demoView ?? (reviewing || isSample ? 'auto' : settings.start)
+  const [layout, selectLayout] = useState(() => {
+    let full = false
     try {
-      return layoutKey ? sessionStorage.getItem(layoutKey) === 'full' : false
+      full = !!layoutKey && sessionStorage.getItem(layoutKey) === 'full'
     } catch {
-      return false
+      /* The board also works when storage is unavailable. */
+    }
+    return {
+      start,
+      full: start === 'auto' ? full : true,
+      view: start === 'auto' ? ('list' as View) : start,
     }
   })
-  function chooseLayout(wide: boolean) {
-    setFullBoard(wide)
-    if (wide && note.text.trim()) setCapture(true)
-    try {
-      if (layoutKey) {
-        if (wide) sessionStorage.setItem(layoutKey, 'full')
-        else sessionStorage.removeItem(layoutKey)
-      }
-    } catch {
-      /* The layout can still change without browser storage. */
-    }
+  const { view: mode, full: fullBoard } = layout
+  // Reset just the view when the default changes. Keep filters, edits and drafts.
+  if (layout.start !== start) {
+    selectLayout({ start, full: start !== 'auto', view: start === 'auto' ? 'list' : start })
+    if (note.text.trim() && !capture) setCapture(true)
+  } else if (!available(settings, mode) && demoView !== mode) {
+    selectLayout({ ...layout, view: 'list' })
   }
-  const [mode, setMode] = useState<'list' | 'io' | 'map' | 'gantt'>(
-    initialView === 'io' || initialView === 'map' || initialView === 'gantt' ? initialView : 'list',
-  )
-  function logView(view: 'list' | 'io' | 'map' | 'gantt' | 'workload' | 'milestone' | 'task') {
+  function logView(view: View | 'workload' | 'milestone' | 'task') {
     if (
       process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
       !isSample &&
@@ -330,9 +342,28 @@ export default function PlanBoard({
     )
       measure('view_changed', view)
   }
-  function chooseMode(next: typeof mode) {
+  function chooseMode(next: View) {
     if (mode !== next) logView(next)
-    setMode(next)
+    selectLayout({ start, full: true, view: next })
+  }
+  function changeLayout(next: BoardLayout) {
+    const full = next !== 'compact'
+    if (next === 'compact') {
+      clearFilters()
+      if (mode !== 'list') logView('list')
+      selectLayout({ start, full: false, view: 'list' })
+    } else {
+      chooseMode(next)
+      if (note.text.trim()) setCapture(true)
+    }
+    try {
+      if (layoutKey && start === 'auto') {
+        if (full) sessionStorage.setItem(layoutKey, 'full')
+        else sessionStorage.removeItem(layoutKey)
+      }
+    } catch {
+      /* A session preference is optional. */
+    }
   }
   const [assistant, session] = useState<Session | undefined>(() =>
     initialView === 'workflow' ||
@@ -475,7 +506,6 @@ export default function PlanBoard({
     setStatus(filters.status ?? 'all')
     setFiltersOpen(false)
     chooseMode('list')
-    if (smallList) setFullBoard(true)
   }
   function clearFilters() {
     setQuery('')
@@ -686,7 +716,7 @@ export default function PlanBoard({
     // Reveal new work if an old search, view or status would hide it.
     if (query) setQuery('')
     if (result.added.some((t) => !matches(t, lookup, status, today))) setStatus('all')
-    if (mode !== 'list' && mode !== 'io') chooseMode('list')
+    if (mode !== 'list' && mode !== 'io' && mode !== 'eisenhower') chooseMode('list')
     setMessage('')
     setRecent(result.added.slice(0, 60).map((t) => t.id))
     setNotice(
@@ -711,7 +741,7 @@ export default function PlanBoard({
       setDialog(null)
       if (plan.tasks.length === 1) {
         clearFilters()
-        setMode('list')
+        selectLayout({ ...layout, view: 'list' })
       }
       setDeleted({ task: selected, index: plan.tasks.findIndex((t) => t.id === selected.id) })
       setNotice('Đã xóa công việc.')
@@ -803,6 +833,8 @@ export default function PlanBoard({
             }
         }}
         data-simple={compact || undefined}
+        data-density={settings.density}
+        data-view={mode}
         data-board-theme={activeTheme}
       >
         <header className="pt-project-head">
@@ -824,7 +856,7 @@ export default function PlanBoard({
             )}
           </div>
           <div className="pt-project-tools">
-            {!blank && (
+            {!blank && settings.assistant && (
               <button
                 className="pt-quiet pt-info pa-open"
                 type="button"
@@ -954,7 +986,7 @@ export default function PlanBoard({
                 edit={edit}
                 close={returnToTasks}
                 assign={
-                  editable && !pending
+                  editable && !pending && settings.assistant
                     ? (scope) => session({ mode: 'assign', scope: scope.slice(0, 100) })
                     : undefined
                 }
@@ -1009,19 +1041,18 @@ export default function PlanBoard({
                         />
                       </div>
                     )}
-                    <button
-                      className="pt-quiet"
-                      onClick={() => {
-                        if (!compact) {
-                          clearFilters()
-                          chooseMode('list')
-                        }
-                        chooseLayout(compact)
-                      }}
-                    >
-                      {compact ? <Columns2 size={16} /> : <List size={16} />}
-                      {compact ? tr('Bảng đầy đủ') : tr('Danh sách gọn')}
-                    </button>
+                    {compact ? (
+                      <ViewChooser mode="compact" simple change={changeLayout} />
+                    ) : (
+                      <button
+                        type="button"
+                        className="pt-quiet"
+                        onClick={() => changeLayout('compact')}
+                      >
+                        <List size={16} />
+                        {tr('Danh sách gọn')}
+                      </button>
+                    )}
                   </div>
                 )}
                 {!smallList && !(isSample && undatedSample && plan.periods.length === 1) && (
@@ -1082,44 +1113,16 @@ export default function PlanBoard({
                             }}
                           />
                         </label>
-                        <div className="pt-layout" role="group" aria-label={tr('Cách xem')}>
-                          <button
-                            type="button"
-                            aria-label={tr('Danh sách')}
-                            title={tr('Danh sách')}
-                            aria-pressed={mode === 'list'}
-                            onClick={() => chooseMode('list')}
-                          >
-                            <List size={17} />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={tr('Đầu vào và đầu ra')}
-                            title={tr('Đầu vào và đầu ra')}
-                            aria-pressed={mode === 'io'}
-                            onClick={() => chooseMode('io')}
-                          >
-                            <Columns2 size={17} />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={tr('Sơ đồ phụ thuộc')}
-                            title={tr('Sơ đồ phụ thuộc')}
-                            aria-pressed={mode === 'map'}
-                            onClick={() => chooseMode('map')}
-                          >
-                            <Workflow size={17} />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={tr('Biểu đồ Gantt')}
-                            title={tr('Biểu đồ Gantt')}
-                            aria-pressed={mode === 'gantt'}
-                            onClick={() => chooseMode('gantt')}
-                          >
-                            <ChartGantt size={18} />
-                          </button>
-                          {mode !== 'map' && <OrderMenu order={order} change={sortTasks} />}
+                        <div className="pg-view-tools">
+                          <ViewChooser
+                            mode={mode}
+                            simple={smallList}
+                            change={changeLayout}
+                            demo={demoView}
+                          />
+                          {mode !== 'map' && (
+                            <OrderMenu columns={columns} order={order} change={sortTasks} />
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1158,7 +1161,11 @@ export default function PlanBoard({
                       </label>
                     </div>
                     {listOrder && (
-                      <ActiveOrder order={listOrder} change={sortTasks} timeline={mode === 'gantt'} />
+                      <ActiveOrder
+                        order={listOrder}
+                        change={sortTasks}
+                        timeline={mode === 'gantt' || mode === 'eisenhower'}
+                      />
                     )}
                     {filterCount > 0 && (
                       <div className="pt-filter-summary">
@@ -1208,7 +1215,31 @@ export default function PlanBoard({
                 {blank ? (
                   <FirstTask theme={activeTheme} editable={editable} reviewing={reviewing} />
                 ) : visible.length > 0 ? (
-                  mode === 'gantt' ? (
+                  mode === 'eisenhower' ? (
+                    <Eisenhower
+                      key={JSON.stringify([period.id, goalId, memberId, status, query])}
+                      tasks={ordered}
+                      lookup={lookup}
+                      today={today}
+                      open={openTask}
+                      toggle={toggle}
+                      restricted={restricted}
+                      sorted={!!listOrder}
+                      pending={pending}
+                      commit={
+                        editable
+                          ? async (task) => {
+                              const problem = await save(replaceTask(plan, task))
+                              if (!problem) {
+                                setMessage('')
+                                setNotice(taskNotice('Đã lưu “{0}”.', task))
+                              }
+                              return problem
+                            }
+                          : undefined
+                      }
+                    />
+                  ) : mode === 'gantt' ? (
                     <Gantt
                       key={'timeline-' + period.id}
                       hasScheduleHeader={smallList}
@@ -1242,20 +1273,28 @@ export default function PlanBoard({
                       open={openTask}
                     />
                   ) : (
-                    <div className="pt-rows">
+                    <div
+                      className="pt-rows"
+                      data-columns={Object.entries(columns)
+                        .filter(([, show]) => show)
+                        .map(([key]) => key)
+                        .join(' ')}
+                    >
                       {compact ? (
                         <div className="pg-order-line">
                           <span>{tr('{0} việc', visible.length)}</span>
-                          <OrderMenu order={order} change={sortTasks} compact />
+                          <OrderMenu columns={columns} order={order} change={sortTasks} compact />
                         </div>
                       ) : (
-                        <TaskColumns order={order} change={sortTasks} />
+                        <TaskColumns columns={columns} order={order} change={sortTasks} />
                       )}
                       {visible.slice(0, shown).map((t) => (
                         <TaskRow
                           key={t.id}
                           task={t}
                           lookup={lookup}
+                          columns={columns}
+                          priorityAlways={settings.priority === 'show'}
                           showPeriod={entire}
                           compact={compact}
                           showGoal={!smallList}
@@ -1297,7 +1336,7 @@ export default function PlanBoard({
                     )}
                   </div>
                 )}
-                {visible.length > shown && (
+                {mode !== 'eisenhower' && visible.length > shown && (
                   <button
                     type="button"
                     className="pt-quiet pt-load-more"
@@ -1413,6 +1452,7 @@ export default function PlanBoard({
         )}
         {editable && dialog?.kind === 'create' && (
           <TaskEditor
+            today={today}
             key={dialog.task.id}
             task={dialog.task}
             plan={plan}
@@ -1422,6 +1462,7 @@ export default function PlanBoard({
         )}
         {editable && selected && dialog?.kind === 'edit' && (
           <TaskEditor
+            today={today}
             focus={dialog.field}
             key={selected.id}
             task={selected}
@@ -1467,10 +1508,14 @@ export default function PlanBoard({
               setTrail([])
               setDialog({ kind: 'create', task: newTask(placement, selected) })
             }}
-            assist={() => {
-              close()
-              session({ mode: 'replan', scope: [selected.id] })
-            }}
+            assist={
+              settings.assistant
+                ? () => {
+                    close()
+                    session({ mode: 'replan', scope: [selected.id] })
+                  }
+                : undefined
+            }
             sharedProject={sharedProject}
             key={selected.id}
             item={selected}

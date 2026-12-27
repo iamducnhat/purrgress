@@ -95,6 +95,7 @@
     "Compare hours and deadlines before applying the change."
   ],
   "batch": "Add a proofreading workflow to three tasks. Enter the page count once and track each task separately.",
+  "eisenhower": "Use the arrows to move a task from Schedule to Do now. Its urgency changes and the due date stays put.",
   "gantt": "Choose Edit dates, then select a bar. If a task runs past the end of the project, you can extend the schedule when you save.",
   "hub": "Choose a template, fill in its variables and set a start date. Once you’ve used it, leave a rating or share a template of your own.",
   "bundle": "Change the device count. Finish testing and writing the announcement to unlock publishing.",

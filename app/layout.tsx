@@ -32,6 +32,7 @@ import './task-feedback.css'
 import './tabby.css'
 import './white-pearl.css'
 import './storage.css'
+import './display.css'
 
 export const metadata: Metadata = {
   title: 'Purrgress',

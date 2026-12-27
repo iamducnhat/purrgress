@@ -40,11 +40,13 @@ export function replaceTask(plan: ProjectPlan, item: PlanTask): ProjectPlan {
   return {
     ...plan,
     schemaVersion:
-      plan.schemaVersion === '1.2' || item.workflow || item.startDate
-        ? '1.2'
-        : item.subtasks || item.repeat
-          ? '1.1'
-          : plan.schemaVersion,
+      plan.schemaVersion === '1.3' || typeof item.priority === 'number' || item.urgency
+        ? '1.3'
+        : plan.schemaVersion === '1.2' || item.workflow || item.startDate
+          ? '1.2'
+          : item.subtasks || item.repeat
+            ? '1.1'
+            : plan.schemaVersion,
     tasks,
   }
 }

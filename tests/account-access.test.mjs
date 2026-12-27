@@ -91,12 +91,16 @@ test('sign-in and signup use distinct email code paths, recovery never signs in 
   )
   await sendCode({ auth }, 'otp', email, 'vi')
   await confirmCode({ auth }, 'otp', email, '00100203')
+  await sendCode({ auth }, 'enroll', email, 'vi')
+  await confirmCode({ auth }, 'enroll', email, '09876543')
   await sendCode({ auth }, 'verify', email, 'ja')
   await confirmCode({ auth }, 'verify', email, '00234567')
   await sendCode({ auth }, 'reset', email, 'en')
   assert.deepEqual(calls, [
-    ['signInWithOtp', { email, options: { shouldCreateUser: true, data: { language: 'vi' } } }],
+    ['signInWithOtp', { email, options: { shouldCreateUser: false } }],
     ['verifyOtp', { email, type: 'email', token: '00100203' }],
+    ['signInWithOtp', { email, options: { shouldCreateUser: true, data: { language: 'vi' } } }],
+    ['verifyOtp', { email, type: 'email', token: '09876543' }],
     ['resend', { type: 'signup', email }],
     ['verifyOtp', { email, type: 'signup', token: '00234567' }],
     ['resetPasswordForEmail', email],

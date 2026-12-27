@@ -39,7 +39,7 @@ Với AI nền tảng, máy chủ yêu cầu trường `parts` đúng cấu trú
 
 ## Tệp và AI của riêng bạn
 
-- **Nhập JSON** có [hướng dẫn bằng tám ngôn ngữ](../../README.vi.md#chọn-ngôn-ngữ), [schema 1.0](../../contracts/project-plan.v1.schema.json), [schema 1.1](../../contracts/project-plan.v1.1.schema.json), [schema 1.2](../../contracts/project-plan.v1.2.schema.json) và ba tệp mẫu theo ngôn ngữ giao diện. Có thể kéo một tệp JSON UTF-8 tối đa 2 MiB, chọn từ máy hoặc dán văn bản. Lỗi có đường dẫn đến trường cần sửa.
+- **Nhập JSON** có [hướng dẫn bằng tám ngôn ngữ](../../README.vi.md#chọn-ngôn-ngữ), [schema 1.0](../../contracts/project-plan.v1.schema.json), [schema 1.1](../../contracts/project-plan.v1.1.schema.json), [schema 1.2](../../contracts/project-plan.v1.2.schema.json), [schema 1.3](../../contracts/project-plan.v1.3.schema.json) và ba tệp mẫu theo ngôn ngữ giao diện. Có thể kéo một tệp JSON UTF-8 tối đa 2 MiB, chọn từ máy hoặc dán văn bản. Lỗi có đường dẫn đến trường cần sửa.
 - **Nhờ AI lập kế hoạch** ở bước cuối điền sẵn lịch, dữ liệu của người tham gia và các giới hạn bạn vừa nhập. Phần gửi sang ứng dụng khác có thể chứa tên thành viên. Hãy đọc trước khi dán. Bạn quyết định nhà cung cấp nhận nội dung nào.
 - **PDF có chữ, DOCX, TXT và Markdown** được đọc ngay trong trình duyệt. Mỗi tệp tối đa 8 MiB. PDF đọc tới 60 trang đầu, DOCX lấy phần thân và bảng. Mỗi lượt đọc giữ tối đa 102.400 ký tự để chọn lọc. Không thực hiện OCR, chạy macro hay tự mở liên kết trong tài liệu. Bạn có thể dán một đoạn thay cho tệp. Sau khi thay đổi tài liệu, hãy kiểm tra lại lựa chọn gửi đoạn trích.
 
@@ -47,7 +47,9 @@ Với AI nền tảng, máy chủ yêu cầu trường `parts` đúng cấu trú
 
 Chạy `npm run local` trên máy của bạn. Trong **Nhập JSON**, mở **Kết nối agent qua MCP**. Cấu hình được sinh theo vị trí chương trình Node, mã nguồn và cổng đang chạy. Bạn tự thêm cấu hình vào ứng dụng hỗ trợ [MCP qua stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports). Bản thử không thay đổi cấu hình agent của bạn.
 
-1. `get_plan_schema` trả về schema, ví dụ, [chỉ dẫn lập kế hoạch](02-plan.system.txt) và trường `tracking` gồm schema 1.1, tệp mẫu và [quy tắc chia việc con](TRACKING.txt).
+Hai công cụ `get_display_options` và `suggest_display_settings` giúp người dùng [chọn cách hiển thị](../REMOTE.md#suggest-a-layout). Ứng dụng chỉ lưu thay đổi sau khi người dùng duyệt trong trình duyệt.
+
+1. `get_plan_schema` trả về trường `priorities` cho phiên bản 1.3, schema, ví dụ, [chỉ dẫn lập kế hoạch](02-plan.system.txt) và trường `tracking` gồm schema 1.1, tệp mẫu và [quy tắc chia việc con](TRACKING.txt).
 2. `validate_plan` nhận `planJSON` là chuỗi JSON. Nếu hợp lệ, kết quả có phiên bản và số lượng việc, phần con, kỳ và mốc. Khi có lỗi, agent xem vị trí lỗi rồi sửa ở phía mình.
 3. `propose_project` nhận chuỗi hợp lệ rồi trả đường dẫn xem nháp. Mở đường dẫn trên chính máy đang chạy tracker. Nếu đang sửa một bản nháp khác, chọn **Mở ở thẻ mới** để giữ nguyên công việc.
 

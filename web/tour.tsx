@@ -234,7 +234,7 @@ function Tour() {
     options +
     (triedCat ? '&trial=1' : '') +
     (show ? '&show=' + show : '') +
-    (['finish', 'gantt', 'deadline', 'assist', 'assign', 'workflow'].includes(show)
+    (['finish', 'eisenhower', 'gantt', 'deadline', 'assist', 'assign', 'workflow'].includes(show)
       ? ''
       : '&paper=' + steps + (approved ? '&permission=1' : '')) +
     '#demo'
@@ -271,6 +271,7 @@ function Tour() {
       title: t.changes,
       rows: [
         [tr('Thông tin dự án'), t.details, 'details'],
+        ['Eisenhower', t.eisenhower, 'eisenhower'],
         [tr('Biểu đồ Gantt'), t.gantt, 'gantt'],
         [t.sources[0], t.sources[1], 'deadline'],
         [t.replan[0], t.replan[1], 'assist'],

@@ -53,6 +53,8 @@ try {
       'simulate_assignment',
       'compare_deadlines',
       'propose_changes',
+      'get_display_options',
+      'suggest_display_settings',
     ],
   )
   console.log(
@@ -61,6 +63,27 @@ try {
     '·',
     tools.map((t) => t.name).join(', '),
   )
+  if (local || process.argv.includes('--display')) {
+    const options = await invoke('get_display_options')
+    assert.equal(options.currentSettings, 'unavailable')
+    assert.ok(options.fields.start.includes('eisenhower'))
+    const suggestion = await invoke('suggest_display_settings', {
+      start: 'eisenhower',
+      owner: 'hide',
+      target: 'web',
+    })
+    assert.equal(suggestion.saved, false)
+    assert.equal(suggestion.status, 'pending_review')
+    assert.equal(
+      decodeURIComponent(new URL(suggestion.reviewUrl).hash.slice(9)),
+      suggestion.settingsJSON,
+    )
+    assert.deepEqual(JSON.parse(suggestion.settingsJSON).settings, {
+      start: 'eisenhower',
+      owner: 'hide',
+    })
+    console.log('Board settings · the review link matches the unsaved suggestion.')
+  }
   // The live check is opt-in. Only issue read-only calls. A response can
   // contain starter cards even when the community query itself has failed.
   if (process.argv.includes('--catalogue')) {

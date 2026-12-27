@@ -95,6 +95,7 @@
     "Comparez les heures de travail et les échéances avant de valider."
   ],
   "batch": "Ajoutez une procédure de relecture à trois tâches. Saisissez le nombre de pages une seule fois et suivez chaque tâche séparément.",
+  "eisenhower": "Utilisez les flèches pour rendre une tâche urgente tout en gardant sa date limite.",
   "gantt": "Choisissez « Modifier les dates » puis une barre. Fixez une échéance après la fin du projet. Vous pourrez prolonger le calendrier à l’enregistrement.",
   "hub": "Choisissez un modèle, renseignez les variables et fixez une date de début. Après utilisation, vous pouvez le noter ou partager le vôtre.",
   "bundle": "Changez le nombre d’appareils. Terminez les tests et le texte de l’annonce pour débloquer la publication.",

@@ -41,6 +41,14 @@ The numbers beside each name count tasks assigned to that person now. A checkmar
 
 Say you need to edit 12 photos and send them to print. Move the slider to 7. The task shows 7/12 and the project card shows 5 photos left. A run of arrow keys leaves one entry in **History**. The board keeps the latest 120 changes to tasks still on it. Members see the same history on a synced board. JSON exports include the plan and its current progress only.
 
+### Pick what you see
+
+Start with a short list. When it fills up, open **View → [Eisenhower](https://purrgress.app/?lang=en&show=eisenhower#demo)**. A task can be important without being due today. Set its priority from 0 to 100, then choose whether it’s urgent. A score of 50 or more counts as important. **By due date** marks overdue tasks and tasks due today or tomorrow as urgent.
+
+Drag a task or use the arrows beside it, check the new priority and urgency, then choose **Apply**. Moving a task into **Ask for help** leaves its assignee and deadline alone.
+
+In **Board settings**, choose the opening view, row spacing and which columns and tools to show. Try **Ask AI for ideas** if you’d like a suggestion. You see each change before it takes effect. These settings belong to this browser.
+
 ## Try the photo book
 
 | What do you want to know? | Try it on the sample board |
@@ -115,7 +123,7 @@ The prompts are also available as text files.
 
 [Moving from GitHub Pages?](./docs/HOSTING.md) Export your boards there first, then import the files on the new site. Daily counts are off by default. To opt in, open **Usage data**.
 
-You can work in this browser without an account. On [purrgress.app](https://purrgress.app/), **Email me a code** works for both new and returning users. You can also use a password. To sign in with your device next time, open **Account → Passkeys → Add a passkey**.
+You can work in this browser without an account. On [purrgress.app](https://purrgress.app/), choose **Sign up** to create an account or **Sign in** to return to one. Both accept an email code or a password. Signing in with an unknown email won’t create an account. To sign in with your device next time, open **Account → Passkeys → Add a passkey**.
 
 Signing in leaves your projects in this browser. Open a board and choose **Change storage** whenever you want to switch.
 

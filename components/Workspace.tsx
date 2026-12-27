@@ -1,7 +1,9 @@
 'use client'
 
+import type { ComponentProps, ContextType } from 'react'
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { draftKey, writeCapture } from '@/lib/capture-draft'
+import { DisplayProvider, DisplayButton } from './Display'
 import { LanguageProvider, LanguagePicker, useLanguage } from './Language'
 import { browserLanguage, type Language } from '@/lib/languages'
 import { REPOSITORY_URL, TOUR_PATH } from '@/lib/public-links'
@@ -53,6 +55,7 @@ import {
   SAMPLE_PLAN,
   permissionExample,
   progressExample,
+  matrixExample,
   scheduleExample,
 } from '@/lib/sample-plan'
 import {
@@ -132,6 +135,17 @@ const unlockedSample = permissionExample(SAMPLE_PLAN, true)
 
 type PromptProps = { prompts: Record<Language, string> }
 
+function WorkspaceProviders({
+  guards,
+  ...display
+}: ComponentProps<typeof DisplayProvider> & { guards: ContextType<typeof Navigation> }) {
+  return (
+    <Navigation.Provider value={guards}>
+      <DisplayProvider {...display} />
+    </Navigation.Provider>
+  )
+}
+
 export default function Workspace(props: PromptProps) {
   return (
     <LanguageProvider>
@@ -142,6 +156,7 @@ export default function Workspace(props: PromptProps) {
 
 function Editor({ prompts }: PromptProps) {
   const tr = useLanguage()
+  const [displayPanel, setDisplayPanel] = useState<string | null>(null)
   const [quickOpen, setQuickOpen] = useState(false)
   const [input, setInput] = useState({ name: '', tasks: '' })
   const [cue, setCue] = useState<Celebration | null>(null)
@@ -245,6 +260,11 @@ function Editor({ prompts }: PromptProps) {
       const billingLanding =
         process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && enabled && planReturn(landing)
       const scanned = enabled ? fragment(landing.hash) : null
+      if (!billingLanding && !scanned && landing.hash.startsWith('#display=')) {
+        setDisplayPanel(landing.hash)
+        landing.hash = ''
+        window.history.replaceState(window.history.state, '', landing)
+      }
       if (scanned) {
         window.history.replaceState({}, '', landing.pathname + landing.search)
         setArrival(scanned)
@@ -358,6 +378,7 @@ function Editor({ prompts }: PromptProps) {
           show === 'workflow' ||
           show === 'deadline' ||
           show === 'assist' ||
+          show === 'eisenhower' ||
           show === 'gantt' ||
           show === 'map' ||
           show === 'io' ||
@@ -367,10 +388,12 @@ function Editor({ prompts }: PromptProps) {
           show === 'details'
         ) {
           setDemoView(show)
-          if (show === 'gantt' || show === 'map' || show === 'io') setInitialPeriod('')
+          if (show === 'eisenhower' || show === 'gantt' || show === 'map' || show === 'io')
+            setInitialPeriod('')
         }
         if (show === 'workflow') setInitialPeriod(SAMPLE_PLAN.periods[1].id)
-        if (show === 'gantt') setDemo(scheduleExample())
+        if (show === 'eisenhower') setDemo(matrixExample())
+        else if (show === 'gantt') setDemo(scheduleExample())
         else if (show === 'product-hunt') {
           setDemo(LAUNCH_PLAN)
           setInitialPeriod(targetPeriod(LAUNCH_PLAN, 'project'))
@@ -517,6 +540,24 @@ function Editor({ prompts }: PromptProps) {
       alive = false
     }
   }, [reopen, cloud.hydrated])
+  useEffect(() => {
+    if (!ready) return
+    function displayLink() {
+      if (!window.location.hash.startsWith('#display=')) return
+      const hash = window.location.hash
+      const state = window.history.state
+      const screen = state?.pt?.screen
+      const old = screen && screen !== 'home' ? '#' + (screen === 'cloud' ? 'board' : screen) : ''
+      window.history.replaceState(
+        state,
+        '',
+        window.location.pathname + window.location.search + old,
+      )
+      if (!document.querySelector('[aria-modal="true"]')) setDisplayPanel(hash)
+    }
+    window.addEventListener('hashchange', displayLink)
+    return () => window.removeEventListener('hashchange', displayLink)
+  }, [ready])
   useEffect(() => {
     if (
       !ready ||
@@ -1129,7 +1170,11 @@ function Editor({ prompts }: PromptProps) {
     </label>
   )
   return (
-    <Navigation.Provider value={navigation.guards}>
+    <WorkspaceProviders
+      guards={navigation.guards}
+      panel={ready ? displayPanel : null}
+      setPanel={setDisplayPanel}
+    >
       <TemplatesContext.Provider value={{ open: openHub, account: cloud.account?.id }}>
         <main
           className="app-shell"
@@ -1138,8 +1183,14 @@ function Editor({ prompts }: PromptProps) {
             // WebKit can leave focus on the document after a pointer click. Give
             // dialogs a real return target before the portal moves focus inside.
             if (!(event.target instanceof Element)) return
-            const button = event.target.closest<HTMLButtonElement>('button[aria-haspopup="dialog"]')
-            if (button && button !== document.activeElement && event.currentTarget.contains(button))
+            const button = event.target.closest<HTMLButtonElement>(
+              'button[aria-haspopup="dialog"]',
+            )
+            if (
+              button &&
+              button !== document.activeElement &&
+              event.currentTarget.contains(button)
+            )
               button.focus({ preventScroll: true })
           }}
         >
@@ -1263,6 +1314,7 @@ function Editor({ prompts }: PromptProps) {
                 </a>
               )}
               {repositoryLink}
+              {ready && <DisplayButton />}
               <LanguagePicker />
               <button
                 type="button"
@@ -1525,7 +1577,8 @@ function Editor({ prompts }: PromptProps) {
                               launch.onCreate(name, seed)
                               // The new draft clears any previous destination. Carry over
                               // only the choice made for this particular project.
-                              if (onAccount && cloud.info) cloud.setDestination(cloud.info.personal)
+                              if (onAccount && cloud.info)
+                                cloud.setDestination(cloud.info.personal)
                             }
                       }
                       onImport={
@@ -1618,11 +1671,7 @@ function Editor({ prompts }: PromptProps) {
                 />
               )}
               {transfer && cloud.account === transfer.user && (
-                <CopyProjects
-                  choice={transfer}
-                  cloud={cloud}
-                  close={() => setTransfer(null)}
-                />
+                <CopyProjects choice={transfer} cloud={cloud} close={() => setTransfer(null)} />
               )}
               {storage && cloud.account === storage.user && (
                 <StorageTransfer
@@ -1640,8 +1689,12 @@ function Editor({ prompts }: PromptProps) {
                 <div role="status" className="pg-place-notice">
                   <ArrowRightLeft size={16} />
                   {tr.message(transferNotice)}
-                  <button type="button" aria-label={tr('Đóng')} className="pt-ghost"
-                    onClick={() => setTransferNotice('')}>
+                  <button
+                    type="button"
+                    aria-label={tr('Đóng')}
+                    className="pt-ghost"
+                    onClick={() => setTransferNotice('')}
+                  >
                     <X size={16} />
                   </button>
                 </div>
@@ -1810,7 +1863,9 @@ function Editor({ prompts }: PromptProps) {
                     'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.',
                   )
                 )
-              ) : stage === 'board' && showSave ? null : stage === 'board' && active && enabled ? (
+              ) : stage === 'board' && showSave ? null : stage === 'board' &&
+                active &&
+                enabled ? (
                 <button
                   className="pt-link"
                   type="button"
@@ -1862,6 +1917,6 @@ function Editor({ prompts }: PromptProps) {
           )}
         </main>
       </TemplatesContext.Provider>
-    </Navigation.Provider>
+    </WorkspaceProviders>
   )
 }

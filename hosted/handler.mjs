@@ -54,13 +54,18 @@ async function aggregate(db, data) {
     (data.event === 'view_changed' && data.label === 'gantt') ||
     data.event === 'template_action' ||
     data.event === 'planning_action'
-  const table = extension
-    ? 'capability_totals'
-    : Object.hasOwn(featureLabels, data.event)
-      ? 'feature_totals'
-      : Object.hasOwn(followupLabels, data.event)
-        ? 'followup_totals'
-        : 'daily_totals'
+  const display =
+    (data.event === 'plan_imported' && data.label === '1.3') ||
+    (data.event === 'view_changed' && data.label === 'eisenhower')
+  const table = display
+    ? 'display_totals'
+    : extension
+      ? 'capability_totals'
+      : Object.hasOwn(featureLabels, data.event)
+        ? 'feature_totals'
+        : Object.hasOwn(followupLabels, data.event)
+          ? 'followup_totals'
+          : 'daily_totals'
   const result = await db
     .prepare(
       'INSERT INTO ' +
@@ -104,7 +109,9 @@ export function createWorker(materials) {
           tool,
         )
           ? 'service_totals'
-          : 'capability_totals'
+          : ['get_display_options', 'suggest_display_settings'].includes(tool)
+            ? 'display_totals'
+            : 'capability_totals'
         context.waitUntil(
           Promise.resolve()
             .then(() =>

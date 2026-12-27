@@ -1,3 +1,14 @@
+# Choosing a view, signing in and setting priorities
+
+## Local checks on 27 December 2026
+
+- In Chrome, a guest created a class fair project from a name and four lines of text. Priorities 94, 72, 36 and 14 plus two urgency choices put one task in each quadrant. Changing urgency in the photo-book demo kept a precise score of 95. The editor rejected 101. A separate task stayed at 99 after a keyboard edit and reload.
+- The test used a school scenario. No children took part. It checks the interface and the outcome of each action, not how quickly a first-time student would find it.
+- Checked the list and matrix at 20 widths each, from 320 to 1,600 CSS pixels. The view control and search stayed above the first task in a single-period project. At 320 px, eight language and appearance combinations covered all six themes, the move dialog, view picker, board settings and AI form.
+- A local mail sink, Supabase Auth, PostgREST and PostgreSQL exercised both email paths. Signing in with a new address did not enroll it. Sign-up, code verification, sign-out and sign-in left the local board available. After copying the board into the test account, its priority edit to 43 survived a reload. The browser copy still had 25.
+- A display suggestion containing a storage change was refused. Canceling a preview left preferences alone. Applying, reloading and restoring worked. The older of two settings windows could not overwrite a change made in the other.
+- Regression tests cover read-only access, non-drag controls, old plans, numeric sorting, all quadrant transitions, the due-date rule across calendar boundaries, template import, MCP suggestions and patch review.
+
 # Changing where a project is saved
 
 ## Local checks on 27 December 2026

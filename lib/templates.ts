@@ -204,7 +204,7 @@ export function parseTemplate(source: string) {
 }
 export function projectTemplate(source: ProjectPlan, description: string): Template {
   const plan = fromTemplate(
-    { ...source, schemaVersion: '1.2' },
+    { ...source, schemaVersion: source.schemaVersion === '1.3' ? '1.3' : '1.2' },
     source.project.name,
     source.project.startDate,
   )

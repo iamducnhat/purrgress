@@ -1,3 +1,14 @@
+import {
+  checkedPatch,
+  displayText,
+  displayLink,
+  presets,
+  columns,
+  switches,
+  levels,
+  presetNames,
+  views,
+} from '../lib/display.ts'
 import { attachmentEdits } from '../lib/batch.ts'
 import { appendToProject, composeBundle } from '../lib/compose.ts'
 import {
@@ -165,6 +176,32 @@ export const extraTools = [
     ['editsJSON', 'reason'],
     true,
   ),
+  tool(
+    'get_display_options',
+    'Get built-in board layouts, choices and defaults. Does not read personal preferences, projects or accounts.',
+  ),
+  tool(
+    'suggest_display_settings',
+    'Suggest a board layout for the user to review and apply in their own browser. Use get_display_options first. Provide only changed display fields. No board content, personal details or secrets. Never applies or stores preferences.',
+    {
+      preset: {
+        type: 'string',
+        enum: presetNames,
+        description:
+          'Optional. Replaces the entire layout before overrides. Omit for a targeted change.',
+      },
+      start: { type: 'string', enum: ['auto', ...views] },
+      density: { type: 'string', enum: ['regular', 'compact'] },
+      ...Object.fromEntries(columns.map((k) => [k, { type: 'string', enum: levels }])),
+      ...Object.fromEntries(switches.map((k) => [k, { type: 'boolean' }])),
+      target: {
+        type: 'string',
+        enum: ['web', 'pages', 'local'],
+        description:
+          'Use the same site the user opened. Web is purrgress.app, pages is GitHub Pages, local is the local preview.',
+      },
+    },
+  ),
 ]
 export const extraNames = extraTools.map((t) => t.name)
 const answer = (value, isError = false) => ({
@@ -301,6 +338,38 @@ export async function extraCall(name, args, options = {}) {
   try {
     check(tool, args)
     const lang = args.language ?? 'en'
+    if (name === 'get_display_options')
+      return answer({
+        presets,
+        currentSettings: 'unavailable',
+        fields: {
+          start: ['auto', ...views],
+          density: ['regular', 'compact'],
+          columns,
+          visibility: levels,
+          switches,
+        },
+        rules:
+          'auto opens a short list for simple plans. The full list is always available. eisenhower groups by priority and urgency, gantt plots dates, map shows dependencies, io shows inputs and outputs. Column auto hides empty data. Switches are booleans. Workflows already in use remain accessible. The assistant switch only hides its board shortcut. Leave fields out to keep them. A preset replaces all display options. Never ask for content or access to an account.',
+        next: 'Use suggest_display_settings. Show the user what will change and the full reviewUrl including #display=. They must apply it themselves. They can also paste settingsJSON into Board settings.',
+      })
+    if (name === 'suggest_display_settings') {
+      const { preset, target, ...overrides } = args
+      const settings = checkedPatch({ ...(preset ? presets[preset] : {}), ...overrides })
+      const base =
+        target === 'pages'
+          ? 'https://iamducnhat.github.io/purrgress/'
+          : target === 'local' || (!target && options.localPort)
+            ? 'http://127.0.0.1:' + (options.localPort || 4783) + '/'
+            : 'https://purrgress.app/'
+      return answer({
+        status: 'pending_review',
+        saved: false,
+        settingsJSON: displayText(settings),
+        reviewUrl: base + displayLink(settings),
+        help: 'Show the entire review link, including its fragment, or return the exact settingsJSON. Nothing has been applied. The settings affect this browser only.',
+      })
+    }
     if (name === 'get_template_schema')
       return answer({
         schema: templateSchema,
@@ -314,7 +383,7 @@ export async function extraCall(name, args, options = {}) {
         schema: changeSchema,
         workflowExample: example,
         rules:
-          'Send only the edits array as editsJSON. Keep completed work unchanged. Use set for schedule, effort, owner IDs, text, inputs, outputs and dependencies. Add tasks only in a selected goal and period or as dependants of a selected task. Attach a reset workflow as {taskId,attach:{workflow,subtasks}}. Keep progress edits in a separate request. Confirm a conflicting deadline with the user. Never invent completion. IDs are exact and dates use YYYY-MM-DD.',
+          'Send only the edits array as editsJSON. Keep completed work unchanged. Use set for schedule, effort, owner IDs, text, inputs, outputs, dependencies, priority (integer 0–100, 50+ means important), and urgency ("urgent", "later", or null to follow due dates). Never change a deadline just to flag urgency. Add tasks only in a selected goal and period or as dependants of a selected task. Attach a reset workflow as {taskId,attach:{workflow,subtasks}}. Keep progress edits in a separate request. Confirm a conflicting deadline with the user. Never invent completion. IDs are exact and dates use YYYY-MM-DD.',
       })
     if (name === 'list_templates') {
       const results = Object.entries(libraryOriginals(lang))
@@ -466,6 +535,7 @@ export async function extraCall(name, args, options = {}) {
     return await staged(selection, parseData(args.editsJSON, templateLimit), args, options)
   } catch (e) {
     const publicErrors = new Set([
+      'invalid_settings',
       'invalid_arguments',
       'not_available',
       'use_selection_json',
@@ -502,7 +572,10 @@ export async function extraCall(name, args, options = {}) {
         valid: false,
         error: publicErrors.has(e.message) ? e.message : 'invalid_proposal',
         saved: false,
-        help: 'Check the format, references and current scope. Get a fresh selection from the user if it expired. Do not request account credentials.',
+        help:
+          name === 'suggest_display_settings' || name === 'get_display_options'
+            ? 'Use the allowed display fields only. Choose a visible starting view and include at least one setting.'
+            : 'Check the format, references and current scope. Get a fresh selection from the user if it expired. Do not request account credentials.',
       },
       true,
     )

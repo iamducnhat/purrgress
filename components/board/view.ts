@@ -1,5 +1,6 @@
 import type { Translator } from '../../lib/i18n'
 import type { PlanTask, ProjectPlan, TaskStatus } from '@/lib/types'
+import { score } from '../../lib/priority.ts'
 import { searchText, type BoardIndex } from './board-logic.ts'
 
 export const statusLabel = { todo: 'Chưa làm', in_progress: 'Đang làm', done: 'Đã xong' }
@@ -68,11 +69,18 @@ export function taskText(t: PlanTask, lookup: BoardIndex, tr?: Translator) {
       label(filterNames[taskState(t, lookup)]),
       lookup.goals.get(t.goalId)?.name ?? '',
       lookup.periods.get(t.periodId)?.label ?? '',
-      label(priorityLabel[t.priority]),
+      String(score(t.priority)),
+      typeof t.priority === 'number' ? '' : label(priorityLabel[t.priority]),
       ...(t.subtasks ?? []).flatMap((x) => [x.title, x.unit ?? '', x.group ?? '']),
-      t.workflow?.title??'',
-      ...(t.workflow?.chains??[]).map(c=>c.title),
-      ...(t.workflow?.nodes??[]).flatMap(n=>[n.title,n.instructions,n.input??'',n.output??'',n.criteria??'']),
+      t.workflow?.title ?? '',
+      ...(t.workflow?.chains ?? []).map((c) => c.title),
+      ...(t.workflow?.nodes ?? []).flatMap((n) => [
+        n.title,
+        n.instructions,
+        n.input ?? '',
+        n.output ?? '',
+        n.criteria ?? '',
+      ]),
       ...t.inputs.flatMap((i) => [i.title, i.details]),
       ...t.outputs.flatMap((i) => [i.title, i.details]),
       ...t.dependsOn.flatMap((id) => [id, lookup.byId.get(id)?.title ?? '']),
@@ -98,13 +106,23 @@ export function orderTasks(tasks: PlanTask[], lookup: BoardIndex, order: TaskOrd
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'accent' })
   function value(task: PlanTask) {
     switch (field) {
-      case 'title': return task.title
-      case 'status': return rank[taskState(task, lookup)]
-      case 'priority': return task.priority
-      case 'estimate': return task.effortMinutes
-      case 'due': return task.dueDate
+      case 'title':
+        return task.title
+      case 'status':
+        return rank[taskState(task, lookup)]
+      case 'priority':
+        return -score(task.priority)
+      case 'estimate':
+        return task.effortMinutes
+      case 'due':
+        return task.dueDate
       case 'owner':
-        return task.assigneeIds.map(id => lookup.people.get(id)?.name).filter(Boolean).join(', ') || null
+        return (
+          task.assigneeIds
+            .map((id) => lookup.people.get(id)?.name)
+            .filter(Boolean)
+            .join(', ') || null
+        )
     }
   }
   return tasks.map(task => ({ task, key: value(task) })).sort(({ key: a }, { key: b }) => {
@@ -126,7 +144,7 @@ export function byAction(tasks: PlanTask[], index: BoardIndex, groupByPeriod = f
       states.get(a.id)! - states.get(b.id)! ||
       periodOrder(a, b) ||
       (a.dueDate ?? '9999-99-99').localeCompare(b.dueDate ?? '9999-99-99') ||
-      a.priority.localeCompare(b.priority),
+      score(b.priority) - score(a.priority),
   )
 }
 

@@ -44,6 +44,24 @@ export function progressExample(paper: string | null = null) {
   return { plan: replaceTask(SAMPLE_PLAN, advance(partial, checkbox.id, 1)), taskId: target.id }
 }
 
+// The matrix demo uses the photo-book's March 4 clock. Both versions
+// share the original people, deadlines, dependencies and completion states.
+export function matrixExample(): ProjectPlan {
+  const scores: Record<string, number> = {
+    'xac-nhan': 95, giay: 42, 'chot-anh': 92, chuthich: 41, 'mau-trang': 80,
+    pdf: 89, 'in-thu': 78, duyet: 73, nhan: 32, tang: 25,
+  }
+  return {
+    ...SAMPLE_PLAN,
+    schemaVersion: '1.3',
+    tasks: SAMPLE_PLAN.tasks.map((t) => ({
+      ...t,
+      priority: scores[t.id] ?? t.priority,
+      ...(t.id === 'mau-trang' ? { urgency: 'urgent' as const } : {}),
+    })),
+  }
+}
+
 // The Gantt tour uses a scheduled copy of the same photo-book example.
 export function scheduleExample(): ProjectPlan {
   const starts: Record<string, string> = {

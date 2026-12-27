@@ -625,7 +625,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 .pt-row-labels > span {
   min-width: 0;
 }
-.pt-row-labels > span:last-child {
+.pt-row-labels > span[data-field='due'] {
   justify-self: end;
 }
 .pt-row-labels button,

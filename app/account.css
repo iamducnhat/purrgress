@@ -591,8 +591,7 @@
 .pg-login .pt-modal-head .pt-ghost {
   flex: none;
 }
-.pg-login > .pt-hint,
-.pg-login .pg-first {
+.pg-login > .pt-hint {
   margin-top: -6px;
   display: block;
   line-height: 1.5;
@@ -707,4 +706,49 @@
   .pg-login .pt-modal-head h2 {
     font-size: 21px;
   }
+}
+
+.pg-login .pg-entry-modes {
+  display: flex;
+  gap: 4px;
+  align-self: center;
+  flex-wrap: wrap;
+  padding: 3px;
+  background: var(--pt-soft);
+  border-radius: var(--control-radius);
+}
+.pg-entry-modes button {
+  padding: 9px 14px;
+  color: var(--pt-muted);
+  border: 1px solid transparent;
+  border-radius: calc(var(--control-radius) - 2px);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1 0 auto;
+  transition: background-color .15s, color .15s;
+}
+.pg-entry-modes button[aria-pressed='true'] {
+  background: var(--pt-paper);
+  border-color: var(--pt-hair);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px #16161f0c;
+}
+@media (hover: hover) {
+  .pg-entry-modes button[aria-pressed='false']:hover {
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    color: var(--text-primary);
+  }
+}
+.pg-login .pg-email-option {
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+}
+:root[data-theme] .pg-login .field input[name="code"]::placeholder {
+  font-size: 15px;
+  letter-spacing: normal;
+}
+@media(max-width:420px){
+  .pg-entry-modes button{padding:10px 9px;font-size:13px}
 }

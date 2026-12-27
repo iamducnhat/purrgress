@@ -41,6 +41,14 @@ Con số cạnh mỗi tên cho biết người đó đang phụ trách bao nhiê
 
 Ví dụ, bạn cần sửa 12 ảnh rồi gửi in. Khi bạn sửa xong 7 ảnh, dòng việc hiện 7/12 và thẻ dự án báo còn 5 ảnh. Nếu bấm phím mũi tên liên tiếp, bạn sẽ thấy một mốc trong **Lịch sử**. Bảng giữ tối đa 120 thay đổi của những việc còn trên bảng. Các thành viên xem chung lịch sử khi đồng bộ dự án. Tệp JSON chỉ chứa kế hoạch và tiến độ hiện tại.
 
+### Chọn cách xem
+
+Khi danh sách dài dần, mở **Cách xem → [Eisenhower](https://purrgress.app/?lang=vi&show=eisenhower#demo)** để xem việc nào cần làm trước. Kéo thanh ưu tiên hoặc nhập điểm từ 0 đến 100. Từ 50 điểm trở lên là việc quan trọng. Bạn có thể tự đặt độ gấp hoặc chọn **Theo hạn**. Khi đó, những việc quá hạn hoặc đến hạn hôm nay hay ngày mai sẽ được xếp vào nhóm gấp.
+
+Kéo việc sang ô khác hoặc bấm mũi tên cạnh tên việc. Kiểm tra điểm và độ gấp rồi bấm **Áp dụng**. Chuyển một việc sang ô **Nhờ giúp** vẫn giữ nguyên người phụ trách và hạn giao.
+
+Trong **Tùy chỉnh bảng**, bạn có thể chọn cách mở dự án, thu gọn các hàng, ẩn bớt cột và công cụ. Bấm **Nhờ AI gợi ý** nếu bạn muốn thử một cách sắp xếp khác. Bạn được xem từng thay đổi trước khi lưu. Cài đặt chỉ áp dụng trên trình duyệt này.
+
 ## Thử làm một cuốn sách ảnh
 
 | Bạn muốn biết gì? | Thử trên bảng mẫu |
@@ -115,7 +123,7 @@ Bạn cũng có thể lấy sẵn hướng dẫn ở đây.
 
 Nếu bạn từng dùng [bản trên GitHub Pages](./docs/HOSTING.md), hãy xuất từng bảng ở đó rồi nhập tệp vào trang mới. Bạn có thể bật thống kê theo ngày trong **Dữ liệu sử dụng**. Mục này mặc định tắt.
 
-Bạn có thể dùng Purrgress ngay trong trình duyệt mà không cần tài khoản. Trên [purrgress.app](https://purrgress.app/?lang=vi), **Gửi mã qua email** dùng được cả khi đăng ký lần đầu và khi đăng nhập lại. Bạn cũng có thể dùng mật khẩu. Để lần sau đăng nhập bằng thiết bị của mình, vào **Tài khoản → Passkey → Thêm passkey**.
+Bạn có thể dùng Purrgress ngay trong trình duyệt mà không cần tài khoản. Trên [purrgress.app](https://purrgress.app/?lang=vi), chọn **Đăng ký** nếu dùng lần đầu hoặc **Đăng nhập** nếu đã có tài khoản. Cả hai đều dùng được mã qua email hoặc mật khẩu. Nhập nhầm email khi đăng nhập sẽ không tạo tài khoản mới. Để lần sau đăng nhập bằng thiết bị của mình, vào **Tài khoản → Passkey → Thêm passkey**.
 
 Đăng nhập xong, các dự án vẫn ở trình duyệt này. Khi muốn đổi, mở bảng và bấm **Đổi nơi lưu**.
 

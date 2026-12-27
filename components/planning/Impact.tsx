@@ -4,6 +4,7 @@ import { workloadShift, type reviewChanges } from '@/lib/changes'
 import { duration } from '@/lib/duration'
 import type { ProjectPlan, PlanTask } from '@/lib/types'
 import { Steps } from '../workflow/Steps'
+import { score } from '@/lib/priority'
 import { timeline } from '@/lib/timeline'
 
 const fields: Record<keyof PlanTask, string> = {
@@ -16,6 +17,7 @@ const fields: Record<keyof PlanTask, string> = {
   dueDate: 'Hạn',
   goalId: 'Mục tiêu',
   priority: 'Ưu tiên',
+  urgency: 'Độ gấp',
   periodId: 'Kỳ',
   effortMinutes: 'Thời lượng',
   dependsOn: 'Cần xong trước',
@@ -49,6 +51,13 @@ export function Impact({ plan, preview }: { plan: ProjectPlan; preview: Reviewed
       ),
   )
   function describe(task: PlanTask | undefined, k: keyof PlanTask) {
+    if (task && k === 'priority') return score(task.priority) + '/100'
+    if (task && k === 'urgency')
+      return task.urgency === 'urgent'
+        ? t('Gấp')
+        : task.urgency === 'later'
+          ? t('Chưa gấp')
+          : t('Theo hạn')
     if (!task || task[k] === undefined || task[k] === null) return '—'
     if ((k === 'startDate' || k === 'dueDate') && task[k])
       return new Intl.DateTimeFormat(t.language, { dateStyle: 'medium', timeZone: 'UTC' }).format(

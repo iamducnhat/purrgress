@@ -29,7 +29,7 @@ import {
 import type { Message } from '@/lib/i18n'
 import BoardDialog from '../board/BoardDialog'
 
-type Mode = 'email' | 'signin' | 'signup' | 'forgot' | EmailPurpose
+type Mode = 'email' | 'register' | 'signin' | 'signup' | 'forgot' | EmailPurpose
 const initialMode = hostedCodes ? 'email' : 'signin'
 const connectionError = 'Không kết nối được máy chủ. Dự án trên máy vẫn dùng được.'
 const badCode = 'Mã không đúng hoặc đã hết hạn. Kiểm tra email hoặc yêu cầu mã mới.'
@@ -70,19 +70,22 @@ export default function Account({
   const [until, setUntil] = useState(0)
   const device = useRef<AbortController | null>(null)
   const entry = useRef<HTMLInputElement>(null)
-  const first = mode === 'email'
+  const first = mode === 'email' || mode === 'register'
+  const registering = mode === 'register' || mode === 'signup'
   const signup = mode === 'signup'
   const reset = mode === 'reset'
   const forgot = mode === 'forgot'
-  const code = reset || mode === 'verify' || mode === 'otp'
+  const code = reset || mode === 'verify' || mode === 'otp' || mode === 'enroll'
   const password = mode === 'signin' || signup || reset
   const pending = !!waiting
-  const passkeys = first && passkeysAvailable()
+  const passkeys = mode === 'email' && passkeysAvailable()
   const heading = first
-    ? tr('Đăng nhập hoặc đăng ký')
+    ? registering
+      ? tr('Đăng ký')
+      : tr('Đăng nhập')
     : signup
       ? tr('Tạo tài khoản')
-      : mode === 'otp'
+      : mode === 'otp' || mode === 'enroll'
         ? tr('Kiểm tra email')
         : mode === 'verify'
           ? tr('Xác nhận email')
@@ -142,7 +145,11 @@ export default function Account({
       const { error } = await sendCode(await database(), purpose, address, tr.language)
       if (error) {
         if (error.status === 429) setUntil(Date.now() + 60000)
-        setNotice(sendError)
+        setNotice(
+          purpose === 'otp' && error.status !== 429
+            ? 'Chưa gửi được mã đăng nhập. Kiểm tra email hoặc chọn Đăng ký nếu bạn dùng lần đầu.'
+            : sendError,
+        )
         return
       }
       setUntil(Date.now() + 60000)
@@ -169,7 +176,8 @@ export default function Account({
       return
     }
     setEmail(address)
-    if (first || forgot) return requestCode(first ? 'otp' : 'reset', address)
+    if (first || forgot)
+      return requestCode(forgot ? 'reset' : registering ? 'enroll' : 'otp', address)
     if (code && !/^\d{6,10}$/.test(token)) {
       setNotice(badCode)
       entry.current?.focus()
@@ -186,7 +194,7 @@ export default function Account({
         return
       }
       const db = await database()
-      if (mode === 'otp' || mode === 'verify') {
+      if (mode === 'otp' || mode === 'enroll' || mode === 'verify') {
         const { error, data: auth } = await confirmCode(db, mode, address, token)
         if (error || !auth.session) {
           setNotice(error?.status === 429 ? sendError : badCode)
@@ -222,12 +230,13 @@ export default function Account({
     }
   }
 
-  const back =
-    mode === 'reset'
-      ? 'forgot'
-      : mode === 'verify'
-        ? 'signup'
-        : forgot || signup
+  const back: Mode = reset
+    ? 'forgot'
+    : mode === 'verify'
+      ? 'signup'
+      : mode === 'enroll'
+        ? 'register'
+        : forgot
           ? 'signin'
           : initialMode
   const context =
@@ -239,21 +248,44 @@ export default function Account({
   const hint =
     mode === 'otp'
       ? tr('Nhập mã vừa gửi đến {0}.', email)
-      : mode === 'verify'
+      : mode === 'verify' || mode === 'enroll'
         ? tr('Nhập mã trong email gửi tới {0} để hoàn tất đăng ký.', email)
         : forgot
           ? tr('Nhập email bạn đã dùng để đăng ký.')
           : reset
             ? tr('Nếu {0} đã có tài khoản, hãy kiểm tra email để lấy mã.', email)
-            : mode === initialMode
-              ? context
-              : ''
+            : mode === 'register'
+              ? tr('Tạo tài khoản bằng mã gửi qua email. Bạn có thể thêm passkey sau.')
+              : !registering
+                ? context
+                : ''
 
   return (
     <BoardDialog title={heading} onClose={dismiss}>
       <div className="pt-account pg-login">
         <div className="pt-modal-head">
-          <h2>{heading}</h2>
+          {code || forgot ? (
+            <h2>{heading}</h2>
+          ) : (
+            <div className="pg-entry-modes" role="group" aria-label={tr('Tài khoản')}>
+              <button
+                type="button"
+                aria-pressed={!registering}
+                disabled={pending}
+                onClick={() => registering && change(first ? 'email' : 'signin')}
+              >
+                {tr('Đăng nhập')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={registering}
+                disabled={pending}
+                onClick={() => !registering && change(first ? 'register' : 'signup')}
+              >
+                {tr('Đăng ký')}
+              </button>
+            </div>
+          )}
           <button
             type="button"
             className="pt-ghost"
@@ -291,11 +323,11 @@ export default function Account({
                 autoComplete={sandbox ? 'off' : 'username'}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={sandbox ? 'an@example.com' : undefined}
+                placeholder="an@example.com"
                 autoCapitalize="none"
                 spellCheck={false}
                 maxLength={254}
-                aria-describedby={first ? 'pg-first-time' : hint ? 'pg-login-hint' : undefined}
+                aria-describedby={hint ? 'pg-login-hint' : undefined}
               />
             </label>
           ) : (
@@ -305,6 +337,7 @@ export default function Account({
                 data-start-focus
                 ref={entry}
                 name="code"
+                placeholder={tr('Nhập mã trong email')}
                 autoComplete="one-time-code"
                 type="text"
                 inputMode="numeric"
@@ -317,11 +350,6 @@ export default function Account({
               />
             </label>
           )}
-          {first && (
-            <p className="pt-hint pg-first" id="pg-first-time">
-              {tr('Lần đầu dùng Purrgress? Nhập mã để tạo tài khoản.')}
-            </p>
-          )}
           {password && (
             <div className="pt-login-password">
               <label className="field">
@@ -329,7 +357,7 @@ export default function Account({
                 <input
                   type={visible ? 'text' : 'password'}
                   readOnly={pending}
-                  placeholder={signup || reset ? tr('Ít nhất 8 ký tự') : ''}
+                  placeholder={signup || reset ? tr('Ít nhất 8 ký tự') : tr('Nhập mật khẩu')}
                   name="password"
                   required
                   minLength={signup || reset ? 8 : 1}
@@ -372,7 +400,9 @@ export default function Account({
                   ? tr('Gửi mã')
                   : mode === 'otp'
                     ? tr('Đăng nhập')
-                    : heading}
+                    : mode === 'enroll'
+                      ? tr('Tạo tài khoản')
+                      : heading}
             {!first && <ArrowRight size={16} />}
           </button>
           {first ? (
@@ -392,35 +422,35 @@ export default function Account({
                 type="button"
                 className="pt-quiet"
                 disabled={pending}
-                onClick={() => change('signin')}
+                onClick={() => change(registering ? 'signup' : 'signin')}
               >
                 <KeyRound size={16} />
                 {tr('Dùng mật khẩu')}
               </button>
             </div>
+          ) : !code && !forgot ? (
+            hostedCodes && (
+              <button
+                type="button"
+                className="pt-quiet pg-email-option"
+                disabled={pending}
+                onClick={() => change(registering ? 'register' : 'email')}
+              >
+                <Mail size={16} />
+                {tr('Dùng mã qua email')}
+              </button>
+            )
           ) : (
             <div className="pg-login-links">
-              {mode !== initialMode && (
-                <button
-                  type="button"
-                  className="pt-link"
-                  disabled={pending}
-                  onClick={() => change(back)}
-                >
-                  <ArrowLeft size={14} />
-                  {code ? tr('Đổi email') : signup ? tr('Đã có tài khoản') : tr('Quay lại')}
-                </button>
-              )}
-              {mode === 'signin' && (
-                <button
-                  type="button"
-                  disabled={pending}
-                  className="pt-link"
-                  onClick={() => change('signup')}
-                >
-                  {tr('Tạo tài khoản')}
-                </button>
-              )}
+              <button
+                type="button"
+                className="pt-link"
+                disabled={pending}
+                onClick={() => change(back)}
+              >
+                <ArrowLeft size={14} />
+                {code ? tr('Đổi email') : tr('Quay lại')}
+              </button>
               {code && (
                 <Resend
                   key={until}

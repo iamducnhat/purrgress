@@ -8,7 +8,9 @@ Try asking your agent to turn a short plan into a board.
 
 | Tool | Result |
 | --- | --- |
-| `get_plan_schema` | Rules and sample plans for versions 1.0, 1.1 and 1.2 |
+| `get_display_options` | List presets and allowed fields for the board. The server cannot read your preferences. |
+| `suggest_display_settings` | Return a link and JSON for review in the browser. No project or account is needed. |
+| `get_plan_schema` | Rules and sample plans for versions 1.0 through 1.3 |
 | `validate_plan` | Validation issues or a summary of the proposed JSON. It saves no draft. |
 | `propose_project` | A review link for a valid plan. It expires in two hours. |
 | `list_templates` | Search the six starters or, on the hosted server, the public catalogue. |
@@ -23,6 +25,16 @@ Try asking your agent to turn a short plan into a board.
 | `propose_changes` | Validate the edits and return them as JSON or a private link for review. |
 
 Open the link, check the dates, people and dependencies, then choose **Create project**. The default is this browser. Sign in on [purrgress.app](https://purrgress.app/) to save to your account and invite a teammate. You can also choose **Change storage** later. Your agent has no account access. It can inspect only the information you decide to share.
+
+## Suggest a layout
+
+Choose **Board settings → Ask AI for ideas**. Write a request such as “Open my projects in Eisenhower and hide the estimate column.” Copy the prompt into your chat. It includes your request and the visible settings, so you can leave names and private project details out.
+
+An agent can call `get_display_options` and then `suggest_display_settings` with `{"start":"eisenhower","estimate":"hide","target":"web"}`. Set `target` to `pages` or `local` for those editions. Leave fields out to keep their current values. A preset supplies every field.
+
+Open the full `reviewUrl`, including its `#display=` fragment, in the browser where you use Purrgress. You can also paste the returned `settingsJSON` into **Ask AI for ideas**. Compare each change and choose **Apply**, **Keep editing** or **Cancel**. The link carries the suggestion itself. It grants no access to your data. Board settings apply to all projects in this browser on this site.
+
+Project Plan 1.3 accepts a whole-number `priority` from 0 to 100. The earlier P0, P1 and P2 labels remain valid and correspond to 85, 50 and 15. A score of 50 or more counts as important. Set `urgency` to `urgent` or `later` to override the due date. Omit it to use the project’s local calendar. In a change proposal, `"urgency": null` restores the automatic rule.
 
 ## Work with a saved board
 

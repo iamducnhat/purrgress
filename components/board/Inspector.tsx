@@ -33,7 +33,8 @@ import {
 import type { PlanTask, TaskStatus } from '@/lib/types'
 import type { BoardIndex } from './board-logic'
 import { cardAction, timeLabel } from './board-logic'
-import { priorityLabel, waitingFor } from './view'
+import { score } from '@/lib/priority'
+import { waitingFor } from './view'
 import BoardDialog from './BoardDialog'
 import { IOList, StateMark } from './TaskRow'
 
@@ -67,7 +68,7 @@ export function TaskReference({
 
 type Props = {
   follow: () => void
-  assist: () => void
+  assist?: () => void
   sharedProject?: string
   item: PlanTask
   lookup: BoardIndex
@@ -201,7 +202,7 @@ export default function Inspector({
                 'priority',
                 tr('Ưu tiên'),
                 <>
-                  <Flag size={13} /> {tr.message(priorityLabel[t.priority])}
+                  <Flag size={13} /> {tr('Ưu tiên')} · {score(t.priority)}/100
                 </>,
               )}
             </span>
@@ -323,10 +324,12 @@ export default function Inspector({
               {tr('Thêm việc phụ thuộc')}
             </button>
           )}
-          <button type="button" className="pt-quiet" disabled={pending} onClick={assist}>
-            <WandSparkles size={15} />
-            {tr('Điều chỉnh việc này với AI')}
-          </button>
+          {assist && (
+            <button type="button" className="pt-quiet" disabled={pending} onClick={assist}>
+              <WandSparkles size={15} />
+              {tr('Điều chỉnh việc này với AI')}
+            </button>
+          )}
         </div>
         {t.definitionOfDone !== t.title && (
           <div className="pt-condition">

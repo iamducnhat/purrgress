@@ -1,5 +1,13 @@
 # Purrgress on the web
 
+## 27 December 2026 · Choose a view and set priorities
+
+- Use **View → Eisenhower** to sort unfinished work by urgency and importance. Move tasks by dragging or using the arrows. Each move previews the priority and urgency before saving.
+- Edit a priority with a slider or type a value from 0 to 100. Older projects open with their original priorities.
+- **Board settings** controls the opening view, density, columns and shortcuts on this browser. **Ask AI for ideas** supports MCP and pasted suggestions. Review each change before applying it.
+- **Sign in** and **Sign up** are separate. Returning users can request an email code without creating an account by mistake.
+- For self-hosted accounts, apply the [priority migration](supabase/migrations/20261227000500_priority.sql). The optional metrics Worker uses [aggregate display counters](hosted/migrations/0005_display.sql).
+
 ## 27 December 2026 · Change where a project is saved
 
 - Pick a save location when you create a board, or choose **Change storage** later. **Move** takes your progress and recent history with you. **Copy** leaves the original in place and starts a separate history.

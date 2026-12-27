@@ -1,4 +1,4 @@
-"""Local reference validator for Project Plan 1.0 / 1.1 / 1.2. No network or writes."""
+"""Local reference validator for Project Plan 1.0 / 1.1 / 1.2 / 1.3. No network or writes."""
 import argparse
 import json
 import re
@@ -19,6 +19,9 @@ EXTENDED_VALIDATOR = Draft202012Validator(EXTENDED, format_checker=FormatChecker
 WORKFLOW = json.loads(Path(__file__).with_name("project-plan.v1.2.schema.json").read_text(encoding="utf-8"))
 Draft202012Validator.check_schema(WORKFLOW)
 WORKFLOW_VALIDATOR = Draft202012Validator(WORKFLOW, format_checker=FormatChecker())
+SCORED = json.loads(Path(__file__).with_name("project-plan.v1.3.schema.json").read_text(encoding="utf-8"))
+Draft202012Validator.check_schema(SCORED)
+SCORED_VALIDATOR = Draft202012Validator(SCORED, format_checker=FormatChecker())
 ID = re.compile(r"[a-z][a-z0-9_-]{0,63}", re.ASCII)
 ZONES = frozenset(json.loads((Path(__file__).resolve().parents[1] / "lib/timezones.v1.json").read_text(encoding="utf-8")))
 
@@ -138,6 +141,8 @@ def validate(raw):
     validator = EXTENDED_VALIDATOR if isinstance(obj, dict) and obj.get("schemaVersion") == "1.1" else VALIDATOR
     if isinstance(obj, dict) and obj.get("schemaVersion") == "1.2":
         validator = WORKFLOW_VALIDATOR
+    if isinstance(obj, dict) and obj.get("schemaVersion") == "1.3":
+        validator = SCORED_VALIDATOR
     for err in sorted(validator.iter_errors(obj), key=lambda e: (pointer(e.absolute_path), e.validator)):
         path = list(err.absolute_path)
         if err.validator == "required" and isinstance(err.instance, dict):
@@ -295,7 +300,7 @@ def validate(raw):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Kiểm tra hợp đồng Project Plan 1.0 / 1.1 / 1.2")
+    parser = argparse.ArgumentParser(description="Kiểm tra hợp đồng Project Plan 1.0 / 1.1 / 1.2 / 1.3")
     parser.add_argument("file", type=Path)
     args = parser.parse_args()
     with args.file.open("rb") as stream:

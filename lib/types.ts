@@ -2,7 +2,8 @@ import type { Language } from './languages'
 
 export type Cadence = 'week' | 'sprint' | 'month' | 'phase' | 'custom'
 export type TaskStatus = 'todo' | 'in_progress' | 'done'
-export type Priority = 'P0' | 'P1' | 'P2'
+export type Priority = 'P0' | 'P1' | 'P2' | number
+export type Urgency = 'urgent' | 'later'
 
 export type PlanPerson = {
   id: string
@@ -64,6 +65,7 @@ export type PlanTask = {
   periodId: string
   goalId: string
   priority: Priority
+  urgency?: Urgency
   status: TaskStatus
   assigneeIds: string[]
   dependsOn: string[]
@@ -84,7 +86,7 @@ export type PlanMilestone = {
 }
 
 export type ProjectPlan = {
-  schemaVersion: '1.0' | '1.1' | '1.2'
+  schemaVersion: '1.0' | '1.1' | '1.2' | '1.3'
   project: {
     name: string
     objective: string

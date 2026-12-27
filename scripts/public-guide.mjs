@@ -11,7 +11,13 @@ const t = copy.en
 const entry = ([name, text]) => name + ' — ' + text
 const features = [t.list, t.graph, t.mixed, t.checkpoint, t.finishText]
 const assignments = [t.historyText,t.overview, t.load, entry(t.capacity),t.io,t.batch]
-const changes = [t.details,t.gantt,entry(t.sources),entry(t.replan)]
+const changes = [
+  t.details,
+  'Eisenhower. ' + t.eisenhower,
+  t.gantt,
+  entry(t.sources),
+  entry(t.replan),
+]
 const everyday = [t.today, t.undo, t.templates, t.calendar, t.repeat].map(
   ([name, tip]) => name + ' — ' + tip,
 )
@@ -19,6 +25,7 @@ const coats = THEMES.map((cat) => cat.name).join(', ')
 const planning = [
   t.quick,
   'Choose Create project to open your board. Press Enter to add a task or paste one task per line. Start a line with [x] to mark it done. Choose Add details for an owner, a deadline or a dependency.',
+  'Use View to switch between a list, Eisenhower, Gantt, dependencies, and inputs and outputs. Board settings controls the starting view, the columns and the tools on this browser. Ask AI for ideas lets you preview a suggestion before applying it.',
   t.overview,
   t.details,
   t.load,
@@ -27,10 +34,12 @@ const planning = [
   'Ask for one UTF-8 JSON object. Import JSON by choosing “Use an AI plan or JSON file”. Drop the file or paste the reply, then check dates, people and dependencies before creating the project.',
   'If a plan fails validation, copy the repair instructions back into the chat and review the revised plan.',
 ]
+const displayGuide =
+  'For board settings, call get_display_options, then suggest_display_settings with only the requested display changes. Include the full reviewUrl with its #display= fragment or return settingsJSON. A user reviews the changes and chooses Apply. These tools cannot read the board or change preferences on their own.'
 const storage =
   'Local projects stay in this browser profile. Export JSON to keep a backup. Sharing the app link does not share your board. A project export can include names, dates and private notes.'
 const format =
-  'Use schemaVersion "1.0" for ordinary tasks or "1.1" for a plan with subtasks or recurring work. Use "1.2" for optional task startDate and a workflow. A task can mix checkboxes and stepped sliders. Give separate tasks to work with different assignees, deadlines or dependencies.'
+  'Use schemaVersion "1.0" for ordinary tasks or "1.1" for a plan with subtasks or recurring work. Use "1.2" for optional task startDate and a workflow. Use "1.3" for exact priority (an integer from 0 to 100) or urgency (urgent or later). P0, P1 and P2 still work and count as 85, 50 and 15. The Eisenhower view treats 50 or more as important. Omit urgency to count only overdue tasks and tasks due today or tomorrow as urgent. A task can mix checkboxes and stepped sliders. Give separate tasks to work with different assignees, deadlines or dependencies.'
 const rules = [
   'Project dates use YYYY-MM-DD and an IANA time zone. Periods fit inside the project, in order, without overlap. The project needs a success criterion, a period and a goal.',
   'Use IDs in assigneeIds, dependsOn and taskIds. Dependencies point to earlier tasks or tasks in the same period and cannot form loops. New work starts at todo.',
@@ -45,6 +54,7 @@ const resources = [
   ['Project Plan 1.0 schema', 'project-plan.v1.schema.json'],
   ['Project Plan 1.1 schema', 'project-plan.v1.1.schema.json'],
   ['Photo book with subtasks', 'tracking.json'],
+  ['Project Plan 1.3 schema · priority and urgency', 'project-plan.v1.3.schema.json'],
   ['Project Plan 1.2 schema', 'project-plan.v1.2.schema.json'],
   ['Workflow example', 'workflow.json'],
   ['Template schema', 'template.v1.schema.json'],
@@ -72,7 +82,7 @@ export function guideText(example, hosted = false) {
     ...everyday.map((item) => '- ' + item),
     '## Plan a project',
     ...planning,
-    ...(hosted ? ['## Remote MCP', remote, privacy] : []),
+    ...(hosted ? ['## Remote MCP', remote, privacy, displayGuide] : []),
     format,
     '## Planning prompts',
     prompts.map(mdLink).join('\n'),
@@ -166,7 +176,15 @@ export function publicGuide(tour, example, hosted = false) {
     '<section id="planning"><h2>Start a project</h2>',
     list(planning),
     ...(hosted
-      ? ['<h3>Remote MCP</h3><p>' + escape(remote) + '</p><p>' + escape(privacy) + '</p>']
+      ? [
+          '<h3>Remote MCP</h3><p>' +
+            escape(remote) +
+            '</p><p>' +
+            escape(privacy) +
+            '</p><p>' +
+            escape(displayGuide) +
+            '</p>',
+        ]
       : []),
     '<p>Planning instructions (.txt)</p>',
     '<nav aria-label="Planning instructions">' + prompts.map(link).join(' · ') + '</nav>',
@@ -185,7 +203,9 @@ export function publicGuide(tour, example, hosted = false) {
       '</p><p>' +
       escape(t.comments[1]) +
       '</p>',
-    '<p>' + [t.teamText, t.rolePair, t.contactText, t.agentText].map(escape).join('</p><p>') + '</p></section>',
+    '<p>' +
+      [t.teamText, t.rolePair, t.contactText, t.agentText].map(escape).join('</p><p>') +
+      '</p></section>',
     roadmap,
     '</main>',
   ].join('\n')

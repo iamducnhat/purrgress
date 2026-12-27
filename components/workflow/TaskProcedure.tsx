@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { ProcedureEditor, newProcedure, tidyProcedure, type WorkflowCheck } from './Builder'
+import { useDisplay } from '../Display'
 import { extractProcedure, inspectFlow } from '@/lib/workflow'
 import { rollup } from '@/lib/subtasks'
 import type { PlanTask, Procedure, Subtask } from '@/lib/types'
@@ -375,6 +376,7 @@ export default function TaskProcedure({
   const t = useLanguage()
   const [info, setInfo] = useState('')
   const [detach, confirm] = useState(false)
+  const { settings } = useDisplay()
   const flow = value.workflow
   const parts = value.subtasks ?? []
   const independent = flow ? inspectFlow(flow, parts).independent : parts
@@ -458,33 +460,35 @@ export default function TaskProcedure({
           )}
         </>
       )}
-      <div className="wf-actions wf-pick-actions">
-        {!flow && (
+      {settings.workflows && (
+        <div className="wf-actions wf-pick-actions">
+          {!flow && (
+            <button
+              type="button"
+              className="pt-quiet"
+              disabled={value.status === 'done'}
+              onClick={() => merge(newProcedure(t, value), independent)}
+            >
+              <GitFork size={15} />
+              {t('Tạo quy trình')}
+            </button>
+          )}
           <button
             type="button"
             className="pt-quiet"
             disabled={value.status === 'done'}
-            onClick={() => merge(newProcedure(t, value), independent)}
+            data-pick-flow
+            onClick={() => {
+              setInfo('')
+              openPicker()
+            }}
           >
-            <GitFork size={15} />
-            {t('Tạo quy trình')}
+            <BookOpen size={16} />
+            {t('Chọn quy trình')}
           </button>
-        )}
-        <button
-          type="button"
-          className="pt-quiet"
-          disabled={value.status === 'done'}
-          data-pick-flow
-          onClick={() => {
-            setInfo('')
-            openPicker()
-          }}
-        >
-          <BookOpen size={16} />
-          {t('Chọn quy trình')}
-        </button>
-      </div>
-      {value.status === 'done' && (
+        </div>
+      )}
+      {settings.workflows && value.status === 'done' && (
         <small className="pt-hint">{t('Mở lại công việc trước khi thêm quy trình.')}</small>
       )}
       {!!info && (

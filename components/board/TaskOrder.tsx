@@ -1,9 +1,14 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, X } from 'lucide-react'
+import { allColumns, type VisibleColumns } from '@/lib/display'
 import { useLanguage } from '@/components/Language'
 import { nextOrder, type SortField, type TaskOrder } from './view'
 
-type Props = { order: TaskOrder; change: (order: TaskOrder) => void }
+type Props = { columns?: VisibleColumns; order: TaskOrder; change: (order: TaskOrder) => void }
 const fields: SortField[] = ['title', 'status', 'priority', 'estimate', 'owner', 'due']
+
+export function visibleFields(columns: VisibleColumns) {
+  return fields.filter((key) => key === 'title' || key === 'status' || columns[key])
+}
 
 function useLabels() {
   const tr = useLanguage()
@@ -40,17 +45,18 @@ function useLabels() {
   return { names, label, sort: tr('Sắp xếp') }
 }
 
-export function TaskColumns({ order, change }: Props) {
+export function TaskColumns({ order, change, columns = allColumns }: Props) {
   const { names, label, sort } = useLabels()
   return (
     <div className="pt-row-labels" role="group" aria-label={sort}>
-      {fields.map((field) => {
+      {visibleFields(columns).map((field) => {
         const next = nextOrder(order, field)
         const active = order?.field === field
         const Indicator = !active ? ArrowUpDown : order.descending ? ArrowDown : ArrowUp
         return (
           <span
             key={field}
+            data-field={field}
             className={field === 'estimate' || field === 'priority' ? 'pt-wide' : undefined}
           >
             <button
@@ -94,13 +100,19 @@ export function ActiveOrder({ order, change, timeline }: Props & { timeline: boo
 }
 
 // A native menu also exposes columns folded into the task description on narrow screens.
-export function OrderMenu({ order, change, compact = false }: Props & { compact?: boolean }) {
+export function OrderMenu({
+  order,
+  change,
+  compact = false,
+  columns = allColumns,
+}: Props & { compact?: boolean }) {
   const { label, sort } = useLabels()
+  const options = visibleFields(columns)
   const choices: TaskOrder[] = [
     null,
-    ...fields.flatMap((field) => [false, true].map((descending) => ({ field, descending }))),
+    ...options.flatMap((field) => [false, true].map((descending) => ({ field, descending }))),
   ]
-  const selected = order ? fields.indexOf(order.field) * 2 + 1 + Number(order.descending) : 0
+  const selected = order ? options.indexOf(order.field) * 2 + 1 + Number(order.descending) : 0
   const Icon = !order ? ArrowUpDown : order.descending ? ArrowDown : ArrowUp
   return (
     <label className="pg-sort" title={sort + ' · ' + label(order)} data-active={!!order}>

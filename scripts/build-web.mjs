@@ -252,6 +252,7 @@ function page(title, script, guide = false, templates = false) {
 await emit('index.html', page('Purrgress', app))
 if (hosted) await emit('templates.html', page('Purrgress · Template Hub', app, false, true))
 await cp('contracts/project-plan.v1.2.schema.json', output + '/project-plan.v1.2.schema.json')
+await cp('contracts/project-plan.v1.3.schema.json', output + '/project-plan.v1.3.schema.json')
 await cp('contracts/template.v1.schema.json', output + '/template.v1.schema.json')
 await cp('contracts/changes.v1.schema.json', output + '/changes.v1.schema.json')
 await cp('contracts/examples/workflow.json', output + '/workflow.json')

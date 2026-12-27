@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { extraCall, extraTools, extraNames } from './mcp-tools.mjs'
+import prioritySchema from '../contracts/project-plan.v1.3.schema.json' with { type: 'json' }
 import workflowSchema from '../contracts/project-plan.v1.2.schema.json' with { type: 'json' }
 import workflowExample from '../contracts/examples/workflow.json' with { type: 'json' }
 import { parseProjectPlanJson } from '../lib/plan-validation.ts'
@@ -21,7 +22,7 @@ const planArgs = {
   properties: {
     planJSON: {
       type: 'string',
-      description: 'Project Plan 1.0, 1.1 or 1.2 JSON text, UTF-8. No Markdown fences.',
+      description: 'Project Plan 1.0, 1.1, 1.2 or 1.3 JSON text, UTF-8. No Markdown fences.',
     },
   },
   required: ['planJSON'],
@@ -32,7 +33,7 @@ const tools = [
   {
     name: 'get_plan_schema',
     description:
-      'Return Project Plan 1.0, 1.1 and 1.2 schemas, examples and planning rules. No user records.',
+      'Return Project Plan 1.0 through 1.3 schemas, examples and planning rules. No user records.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: readOnly,
   },
@@ -68,7 +69,7 @@ const send = (message) =>
 const error = (id, code, message) => send({ id, error: { code, message } })
 const result = (id, value) => send({ id, result: value })
 async function call(name, args) {
-  if (extraNames.includes(name)) return extraCall(name, args)
+  if (extraNames.includes(name)) return extraCall(name, args, { localPort: port })
   if (name === 'get_plan_schema') {
     if (Object.keys(args).length) return content({ error: 'No arguments expected' }, true)
     const schema = JSON.parse(
@@ -79,6 +80,11 @@ async function call(name, args) {
     return content({
       schema,
       example,
+      priorities: {
+        schema: prioritySchema,
+        rules:
+          'Use 1.3 for exact priority (integer 0–100, 50+ is important) and optional urgency (urgent or later). Omit urgency to treat only overdue tasks and deadlines today or tomorrow as urgent, in the project time zone. P0/P1/P2 still work as 85/50/15. A change of urgency must not move a deadline or assign a person.',
+      },
       procedures: {
         schema: workflowSchema,
         example: workflowExample,
@@ -157,7 +163,7 @@ async function dispatch(message) {
       capabilities: { tools: { listChanged: false } },
       serverInfo: meta,
       instructions:
-        'Only validate plans and create review links. No access to saved projects or account data.',
+        'Prepare plans, scope-checked changes and display preferences for user review. No access to saved projects, browser preferences or account data.',
     })
   }
   if (state !== 'ready') return error(id, -32002, 'Not initialized')

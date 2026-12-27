@@ -95,6 +95,7 @@
     "So sánh giờ làm và hạn giao trước khi áp dụng."
   ],
   "batch": "Gắn quy trình soát bản in vào ba việc. Chỉ cần nhập số trang một lần. Bạn vẫn theo dõi được từng việc riêng.",
+  "eisenhower": "Dùng nút mũi tên để chuyển một việc từ “Lên lịch” sang “Làm ngay”. Độ gấp thay đổi, hạn giao vẫn giữ nguyên.",
   "gantt": "Chọn “Chỉnh ngày” rồi bấm vào một thanh. Nếu hạn mới vượt quá lịch dự án, bạn có thể kéo dài lịch ngay khi lưu.",
   "hub": "Chọn một mẫu, điền các biến và đặt ngày bắt đầu. Dùng xong, bạn có thể đánh giá mẫu hoặc chia sẻ mẫu của mình.",
   "bundle": "Thử đổi số thiết bị cần kiểm tra. Khi đã kiểm thử và viết xong lời giới thiệu, bạn có thể đăng thông báo.",

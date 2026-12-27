@@ -7,7 +7,7 @@ export const featureLabels = {
   tool_used: ['prompt_copy', 'mcp_copy', 'repair_copy', 'github'],
   planning_started: ['manual', 'json'],
   board_action: ['add', 'edit', 'remove', 'progress', 'export', 'complete', 'dependency'],
-  view_changed: ['list', 'io', 'map', 'gantt', 'workload', 'milestone', 'task'],
+  view_changed: ['list', 'io', 'map', 'gantt', 'eisenhower', 'workload', 'milestone', 'task'],
   problem: ['read', 'save', 'draft'],
   theme_saved: [
     'black-cat',
@@ -40,7 +40,7 @@ export const labels = {
   product_open: referrals,
   docs_open: ['tour'],
   project_created: ['manual', 'json', 'mcp'],
-  plan_imported: ['1.0', '1.1', '1.2'],
+  plan_imported: ['1.0', '1.1', '1.2', '1.3'],
   task_completed: ['simple', 'check', 'slider', 'mixed'],
 } as const
 

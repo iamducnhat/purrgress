@@ -35,6 +35,27 @@ class ContractTests(unittest.TestCase):
             with self.subTest(file=file):
                 self.assertEqual(validate((ROOT / f"examples/{file}.json").read_bytes()), [])
 
+    def test_numeric_priorities(self):
+        plan = load("examples/workflow.json")
+        task = plan["tasks"][1]
+        task.update(priority=50, urgency="urgent")
+
+        def errors():
+            return [x for x in validate(encoded(plan)) if x["severity"] == "error"]
+
+        self.assertTrue(errors())
+        plan["schemaVersion"] = "1.3"
+        for score in (0, 9, 49, 50, 73, 100, "P0", "P1", "P2"):
+            task.update(priority=score, urgency="later")
+            self.assertFalse(errors(), score)
+        for score in (True, -1, 101, "0", 1.5, None):
+            task["priority"] = score
+            self.assertTrue(errors(), score)
+        task.update(priority=98, urgency="auto")
+        self.assertTrue(errors())
+        del task["urgency"]
+        self.assertFalse(errors())
+
     def test_tracking(self):
         plan = load("examples/tracking.json")
         self.assertFalse([x for x in validate(encoded(plan)) if x["severity"] == "error"])

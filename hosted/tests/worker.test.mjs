@@ -119,6 +119,8 @@ test('MCP accepts both schemas, rejects bad dependencies and never creates a liv
       'simulate_assignment',
       'compare_deadlines',
       'propose_changes',
+      'get_display_options',
+      'suggest_display_settings',
     ],
   )
   const format = JSON.parse((await tool('get_plan_schema')).result.content[0].text)
@@ -178,6 +180,52 @@ test('the Worker enforces origins, media type, input limits, closed fields and r
   assert.equal((await request('/mcp', {})).status, 429)
 })
 
+test('display suggestions over hosted MCP require review and never create a draft or log its contents', async () => {
+  const { db, call, flush, drafts } = setup()
+  const invoke = async (name, args = {}) => {
+    const response = await call('tools/call', { name, arguments: args })
+    return response.result
+  }
+  const options = await invoke('get_display_options')
+  assert.equal(JSON.parse(options.content[0].text).currentSettings, 'unavailable')
+  const result = await invoke('suggest_display_settings', { start: 'eisenhower', owner: 'hide' })
+  const proposal = JSON.parse(result.content[0].text)
+  assert.equal(proposal.status, 'pending_review')
+  assert.equal(proposal.saved, false)
+  assert.equal(decodeURIComponent(new URL(proposal.reviewUrl).hash.slice(9)), proposal.settingsJSON)
+  assert.deepEqual(JSON.parse(proposal.settingsJSON).settings, {
+    start: 'eisenhower',
+    owner: 'hide',
+  })
+  for (const input of [
+    { start: 'gantt', gantt: false },
+    { email: 'example@example.com' },
+    { project: 'private' },
+  ]) {
+    assert.equal((await invoke('suggest_display_settings', input)).isError, true)
+  }
+  const schema = JSON.parse((await invoke('get_plan_schema')).content[0].text)
+  assert.equal(schema.priorities.schema.properties.schemaVersion.const, '1.3')
+  const plan = sample('tracking')
+  plan.schemaVersion = '1.3'
+  Object.assign(plan.tasks[0], { priority: 0, urgency: 'later' })
+  const checked = await invoke('validate_plan', { planJSON: JSON.stringify(plan) })
+  assert.equal(JSON.parse(checked.content[0].text).valid, true)
+  await flush()
+  assert.equal(drafts.size, 0)
+  const stats = db.prepare('SELECT * FROM display_totals').all()
+  assert.ok(stats.some((row) => row.event === 'get_display_options' && row.label === 'ok'))
+  assert.ok(
+    stats.some(
+      (row) => row.event === 'suggest_display_settings' && row.label === 'ok' && row.total === 1,
+    ),
+  )
+  for (const row of stats) {
+    assert.deepEqual(Object.keys(row), ['day', 'event', 'label', 'total'])
+    assert.match(row.label, /^(ok|rejected|unavailable)$/)
+  }
+})
+
 test('D1 stores only one daily counter per allowed pair, rejecting unexpected fields and ignoring privacy signals', async () => {
   const { db, request, bindings } = setup()
   const tally = (value, headers) => request('/api/events', value, headers)
@@ -199,6 +247,16 @@ test('D1 stores only one daily counter per allowed pair, rejecting unexpected fi
       assert.equal((await tally({ event, label })).status, 204)
     }
   await tally(data)
+  assert.deepEqual(
+    db
+      .prepare('SELECT event,label FROM display_totals ORDER BY event')
+      .all()
+      .map((r) => [r.event, r.label]),
+    [
+      ['plan_imported', '1.3'],
+      ['view_changed', 'eisenhower'],
+    ],
+  )
   const signals = db.prepare('SELECT * FROM followup_totals').all()
   assert.equal(signals.length, 11)
   assert.deepEqual(Object.keys(signals[0]), ['day', 'event', 'label', 'total'])
@@ -415,6 +473,7 @@ test('the hosted build includes all languages and canonical metadata, with expli
   for (const f of [
     'workflow.json',
     'project-plan.v1.2.schema.json',
+    'project-plan.v1.3.schema.json',
     'changes.v1.schema.json',
     'template.v1.schema.json',
   ]) {

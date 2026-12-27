@@ -10,9 +10,9 @@ import DurationField from '../DurationField'
 
 import { CalendarDays, Check, ChevronDown, GitFork, Plus, X } from 'lucide-react'
 import type { EditField } from './TaskRow'
-import { priorityLabel } from './view'
+import { PriorityControls } from './PriorityControls'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import type { PlanTask, PlanTaskIO, ProjectPlan, TaskStatus, Priority } from '@/lib/types'
+import type { PlanTask, PlanTaskIO, ProjectPlan, TaskStatus } from '@/lib/types'
 import BoardDialog from './BoardDialog'
 import { keepSchedule, taskWindow } from '@/lib/task-dates'
 import ScheduleChange, { reviewSchedule } from './ScheduleChange'
@@ -78,12 +78,14 @@ function IOEditor({
 
 export default function TaskEditor({
   task,
+  today,
   plan,
   onClose,
   onSave,
   focus = 'title',
 }: {
   task: PlanTask
+  today: string
   plan: ProjectPlan
   onClose: () => void
   focus?: EditField
@@ -348,6 +350,7 @@ export default function TaskEditor({
               onChange={(e) => update('title', e.target.value)}
             />
           </label>
+          <PriorityControls task={draft} today={today} change={setDraft} />
           <div className="pg-task-basics">
             <details className="pt-edit-group pg-early-links" open={scheduleFocus || undefined}>
               <summary>
@@ -536,7 +539,16 @@ export default function TaskEditor({
           <details
             className="pg-task-extra"
             open={
-              (!scheduleFocus && (editing || !!task.dependsOn.length || !!task.title)) || undefined
+              (!scheduleFocus &&
+                (['description', 'criteria', 'goal', 'period'].includes(focus) ||
+                  (editing &&
+                    !!(
+                      task.description !== task.title ||
+                      task.definitionOfDone !== task.title ||
+                      task.inputs.length ||
+                      task.outputs.length
+                    )))) ||
+              undefined
             }
           >
             <summary>
@@ -591,20 +603,6 @@ export default function TaskEditor({
                     {plan.goals.map((g) => (
                       <option value={g.id} key={g.id}>
                         {g.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  <span>{tr('Ưu tiên')}</span>
-                  <select
-                    data-task-priority
-                    value={draft.priority}
-                    onChange={(e) => update('priority', e.target.value as Priority)}
-                  >
-                    {Object.entries(priorityLabel).map(([p, label]) => (
-                      <option key={p} value={p}>
-                        {tr.message(label)}
                       </option>
                     ))}
                   </select>

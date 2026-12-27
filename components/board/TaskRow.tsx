@@ -26,7 +26,9 @@ import {
 import type { PlanTask, PlanTaskIO } from '@/lib/types'
 import { cardAction, timeLabel, type BoardIndex } from './board-logic'
 import { tintFor } from './overview-data'
-import { initials, isLate, priorityLabel, taskState, waitingFor } from './view'
+import { allColumns, type VisibleColumns } from '@/lib/display'
+import { score } from '@/lib/priority'
+import { initials, isLate, taskState, waitingFor } from './view'
 
 const flags = { P0: SignalHigh, P1: SignalMedium, P2: SignalLow }
 const statusIcons = {
@@ -180,6 +182,70 @@ export function Owners({
   )
 }
 
+export function TaskTick({
+  task,
+  lookup,
+  restricted,
+  onToggle,
+  onOpen,
+}: {
+  task: PlanTask
+  lookup: BoardIndex
+  restricted: string | null
+  onOpen: (id: string) => void
+  onToggle: () => void
+}) {
+  const tr = useLanguage()
+  const problem = restricted ?? cardAction(task, lookup, tr)
+  const info = task.subtasks ? metrics(task.subtasks) : null
+  const first = waitingFor(task, lookup)[0]
+  const linear = task.subtasks?.length === 1 && task.subtasks[0].kind === 'slider'
+  return info ? (
+    <button
+      type="button"
+      className="pt-tick pt-parts-open"
+      title={problem ?? tr('Xem tiến độ từng phần')}
+      aria-haspopup="dialog"
+      aria-label={tr('Tiến độ của {0}, {1}%', task.title, info.percent)}
+      onClick={() => onOpen(task.id)}
+    >
+      {first ? (
+        <LockKeyhole size={16} />
+      ) : info.done === info.total ? (
+        <Check size={19} />
+      ) : linear ? (
+        <SlidersHorizontal size={18} />
+      ) : (
+        <ListChecks size={19} />
+      )}
+    </button>
+  ) : (
+    <label
+      className="pt-tick"
+      title={problem ?? (task.status === 'done' ? tr('Mở lại') : tr('Đánh dấu xong'))}
+    >
+      <input
+        type="checkbox"
+        checked={task.status === 'done'}
+        disabled={!!problem}
+        aria-label={
+          task.status === 'done'
+            ? tr('Mở lại “{0}”', task.title)
+            : tr('Đánh dấu xong “{0}”', task.title)
+        }
+        onChange={onToggle}
+      />
+      <span aria-hidden="true">
+        {task.status === 'done' ? (
+          <Check size={14} strokeWidth={2.6} />
+        ) : first ? (
+          <LockKeyhole size={12} />
+        ) : null}
+      </span>
+    </label>
+  )
+}
+
 export default function TaskRow({
   task,
   lookup,
@@ -190,6 +256,8 @@ export default function TaskRow({
   showPeriod,
   compact = false,
   showGoal = true,
+  columns = allColumns,
+  priorityAlways = false,
   restricted,
   expanded,
   today,
@@ -198,6 +266,8 @@ export default function TaskRow({
   showPeriod: boolean
   compact?: boolean
   showGoal?: boolean
+  columns?: VisibleColumns
+  priorityAlways?: boolean
   expanded: boolean
   today: string
   task: PlanTask
@@ -209,15 +279,14 @@ export default function TaskRow({
 }) {
   const tr = useLanguage()
   const goal = lookup.goals.get(task.goalId)
-  const problem = restricted ?? cardAction(task, lookup, tr)
   const waiting = waitingFor(task, lookup)
   const first = lookup.byId.get(waiting[0])
   const contact = first?.assigneeIds.map((id) => lookup.people.get(id)?.name).filter(Boolean) ?? []
   const info = task.subtasks ? metrics(task.subtasks) : null
   const label = progressLabel(task, tr)
-  const linear =
-    task.subtasks?.length === 1 && task.subtasks[0].kind === 'slider' ? task.subtasks[0] : null
-  const Flag = flags[task.priority]
+  const value = score(task.priority)
+  const Flag = flags[value >= 75 ? 'P0' : value < 50 ? 'P2' : 'P1']
+  const priorityName = tr('Ưu tiên') + ' · ' + value + '/100'
   const late = isLate(task, today)
   const field = (key: EditField, name: string) =>
     edit && (
@@ -229,9 +298,9 @@ export default function TaskRow({
     )
   const priority = (
     <>
-      {field('priority', tr('Ưu tiên') + ' · ' + task.priority)}
+      {field('priority', priorityName)}
       <Flag size={16} strokeWidth={2.6} />
-      {task.priority}
+      {compact ? tr('Ưu tiên') + ' ' + value : value}
     </>
   )
   const effort =
@@ -261,50 +330,13 @@ export default function TaskRow({
         onOpen(task.id)
       }}
     >
-      {info ? (
-        <button
-          type="button"
-          className="pt-tick pt-parts-open"
-          title={problem ?? tr('Xem tiến độ từng phần')}
-          aria-haspopup="dialog"
-          aria-label={tr('Tiến độ của {0}, {1}%', task.title, info.percent)}
-          onClick={() => onOpen(task.id)}
-        >
-          {first ? (
-            <LockKeyhole size={16} />
-          ) : info.done === info.total ? (
-            <Check size={19} />
-          ) : linear ? (
-            <SlidersHorizontal size={18} />
-          ) : (
-            <ListChecks size={19} />
-          )}
-        </button>
-      ) : (
-        <label
-          className="pt-tick"
-          title={problem ?? (task.status === 'done' ? tr('Mở lại') : tr('Đánh dấu xong'))}
-        >
-          <input
-            type="checkbox"
-            checked={task.status === 'done'}
-            disabled={!!problem}
-            aria-label={
-              task.status === 'done'
-                ? tr('Mở lại “{0}”', task.title)
-                : tr('Đánh dấu xong “{0}”', task.title)
-            }
-            onChange={onToggle}
-          />
-          <span aria-hidden="true">
-            {task.status === 'done' ? (
-              <Check size={14} strokeWidth={2.6} />
-            ) : first ? (
-              <LockKeyhole size={12} />
-            ) : null}
-          </span>
-        </label>
-      )}
+      <TaskTick
+        task={task}
+        lookup={lookup}
+        restricted={restricted}
+        onOpen={onOpen}
+        onToggle={onToggle}
+      />
       <div className="pt-task-copy">
         <h3>
           <button
@@ -354,7 +386,7 @@ export default function TaskRow({
               {tr('Đang làm')}
             </span>
           )}
-          {compact && (task.startDate || task.dueDate) && (
+          {compact && columns.due && (task.startDate || task.dueDate) && (
             <span className="pt-compact-stat" data-late={late}>
               {field(task.dueDate ? 'due' : 'start', task.dueDate ? tr('Hạn') : tr('Ngày bắt đầu'))}
               <CalendarDays size={13} />
@@ -370,17 +402,21 @@ export default function TaskRow({
               )}
             </span>
           )}
-          {(!compact || task.priority !== 'P1') && (
-            <span
-              className="pt-compact-stat"
-              title={tr.message(priorityLabel[task.priority])}
-              role={edit ? undefined : 'img'}
-              aria-label={edit ? undefined : tr.message(priorityLabel[task.priority])}
-            >
-              {priority}
-            </span>
+          {columns.priority &&
+            (!compact || priorityAlways || task.priority !== 'P1' || task.urgency) && (
+              <span
+                className="pt-compact-stat"
+                title={priorityName}
+                role={edit ? undefined : 'img'}
+                aria-label={edit ? undefined : priorityName}
+              >
+                {priority}
+              </span>
+            )}
+          {columns.priority && task.urgency === 'urgent' && task.status !== 'done' && (
+            <span className="pg-urgent-note">{tr('Gấp')}</span>
           )}
-          {effort && (
+          {columns.estimate && effort && (
             <span className="pt-compact-stat">
               {estimate}
               {effort}
@@ -417,37 +453,43 @@ export default function TaskRow({
         )}
       </div>
       <StateMark task={task} lookup={lookup} />
-      <span
-        className="pt-wide"
-        title={tr.message(priorityLabel[task.priority])}
-        role={edit ? undefined : 'img'}
-        aria-label={edit ? undefined : tr.message(priorityLabel[task.priority])}
-      >
-        {priority}
-      </span>
-      <span className="pt-wide">
-        {estimate}
-        {effort ?? <Minus size={14} aria-label={tr('Chưa ước lượng')} />}
-      </span>
-      <Owners task={task} lookup={lookup} edit={edit} pending={pending} />
-      <span
-        className="pt-task-due"
-        data-late={late}
-        title={task.dueDate ? timeLabel(task.dueDate, tr.language) : tr('Chưa đặt hạn')}
-      >
-        {field(
-          'due',
-          tr('Hạn') +
-            ' · ' +
-            (task.dueDate ? timeLabel(task.dueDate, tr.language) : tr('Chưa đặt hạn')),
-        )}
-        {late && <small>{tr('Quá hạn')}</small>}
-        {task.dueDate ? (
-          <time dateTime={task.dueDate}>{timeLabel(task.dueDate, tr.language, false)}</time>
-        ) : (
-          <Minus size={14} aria-label={tr('Chưa đặt hạn')} />
-        )}
-      </span>
+      {columns.priority && (
+        <span
+          className="pt-wide"
+          title={priorityName}
+          role={edit ? undefined : 'img'}
+          aria-label={edit ? undefined : priorityName}
+        >
+          {priority}
+        </span>
+      )}
+      {columns.estimate && (
+        <span className="pt-wide">
+          {estimate}
+          {effort ?? <Minus size={14} aria-label={tr('Chưa ước lượng')} />}
+        </span>
+      )}
+      {columns.owner && <Owners task={task} lookup={lookup} edit={edit} pending={pending} />}
+      {columns.due && (
+        <span
+          className="pt-task-due"
+          data-late={late}
+          title={task.dueDate ? timeLabel(task.dueDate, tr.language) : tr('Chưa đặt hạn')}
+        >
+          {field(
+            'due',
+            tr('Hạn') +
+              ' · ' +
+              (task.dueDate ? timeLabel(task.dueDate, tr.language) : tr('Chưa đặt hạn')),
+          )}
+          {late && <small>{tr('Quá hạn')}</small>}
+          {task.dueDate ? (
+            <time dateTime={task.dueDate}>{timeLabel(task.dueDate, tr.language, false)}</time>
+          ) : (
+            <Minus size={14} aria-label={tr('Chưa đặt hạn')} />
+          )}
+        </span>
+      )}
       {edit ? (
         <button
           type="button"

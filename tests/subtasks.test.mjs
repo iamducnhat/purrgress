@@ -92,7 +92,8 @@ test('a solo counter, grouped checks and arbitrary mixed work use the same stric
 test('unsupported versions and inconsistent or private fields fail at import', () => {
   assert.equal(valid({ ...tracked, schemaVersion: '1.0' }), null)
   assert.ok(valid({ ...tracked, schemaVersion: '1.2' }))
-  assert.equal(valid({ ...tracked, schemaVersion: '1.3' }), null)
+  assert.ok(valid({ ...tracked, schemaVersion: '1.3' }))
+  assert.equal(valid({ ...tracked, schemaVersion: '9.9' }), null)
   for (const subtasks of [
     [],
     [first, first],

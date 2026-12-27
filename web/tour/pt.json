@@ -95,6 +95,7 @@
     "Compare as horas de trabalho e os prazos antes de aplicar a mudança."
   ],
   "batch": "Adicione o mesmo fluxo de revisão a três tarefas. Informe o número de páginas uma vez e acompanhe o progresso de cada tarefa em separado.",
+  "eisenhower": "Use as setas para marcar uma tarefa como urgente sem mudar o prazo.",
   "gantt": "Escolha “Editar datas” e selecione uma barra. Tente definir um prazo após o fim do projeto. Você pode estender o cronograma ao salvar.",
   "hub": "Escolha um modelo, preencha as variáveis e defina a data de início. Depois de usá-lo, você pode avaliar o modelo ou compartilhar o seu.",
   "bundle": "Altere o número de dispositivos. Conclua os testes e o texto do anúncio para liberar a publicação.",

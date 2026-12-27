@@ -72,11 +72,20 @@
                     "pattern": "^[a-z][a-z0-9_-]*$"
                   },
                   "priority": {
-                    "type": "string",
-                    "enum": [
-                      "P0",
-                      "P1",
-                      "P2"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "P0",
+                          "P1",
+                          "P2"
+                        ]
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      }
                     ]
                   },
                   "assigneeIds": {
@@ -188,6 +197,20 @@
                         "type": "string",
                         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
                         "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "urgency": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "urgent",
+                          "later"
+                        ]
                       },
                       {
                         "type": "null"
@@ -501,11 +524,20 @@
                     "pattern": "^[a-z][a-z0-9_-]*$"
                   },
                   "priority": {
-                    "type": "string",
-                    "enum": [
-                      "P0",
-                      "P1",
-                      "P2"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "P0",
+                          "P1",
+                          "P2"
+                        ]
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      }
                     ]
                   },
                   "status": {
@@ -808,6 +840,13 @@
                     "type": "string",
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
                     "format": "date"
+                  },
+                  "urgency": {
+                    "type": "string",
+                    "enum": [
+                      "urgent",
+                      "later"
+                    ]
                   }
                 },
                 "required": [

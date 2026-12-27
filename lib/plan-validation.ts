@@ -1,6 +1,7 @@
 import type { PlanIssue, ProjectPlan, ValidationResult } from './types'
 
 import { flowErrors, flowIssue } from './workflow.ts'
+import scored from '../contracts/project-plan.v1.3.schema.json' with { type: 'json' }
 import procedures from '../contracts/project-plan.v1.2.schema.json' with { type: 'json' }
 import extended from '../contracts/project-plan.v1.1.schema.json' with { type: 'json' }
 import { rollup } from './subtasks.ts'
@@ -409,11 +410,13 @@ export function validateProjectPlan(value: unknown): ValidationResult {
     const issues: PlanIssue[] = []
     checkRule(
       value,
-      record(value) && value.schemaVersion === '1.2'
-        ? (procedures as Rule)
-        : record(value) && value.schemaVersion === '1.1'
-          ? (extended as Rule)
-          : rules,
+      record(value) && value.schemaVersion === '1.3'
+        ? (scored as Rule)
+        : record(value) && value.schemaVersion === '1.2'
+          ? (procedures as Rule)
+          : record(value) && value.schemaVersion === '1.1'
+            ? (extended as Rule)
+            : rules,
       [],
       issues,
     )

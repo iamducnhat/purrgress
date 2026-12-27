@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Language } from '../languages'
 
-export type EmailPurpose = 'otp' | 'verify' | 'reset'
+export type EmailPurpose = 'otp' | 'enroll' | 'verify' | 'reset'
 
 // Supabase delivers a confirmation email for a new address, a sign-in email for
 // an existing address. Both are verified with type "email". Password signups
@@ -16,7 +16,10 @@ export async function sendCode(
   if (purpose === 'verify') return client.auth.resend({ type: 'signup', email })
   return client.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: true, data: { language } },
+    options:
+      purpose === 'enroll'
+        ? { shouldCreateUser: true, data: { language } }
+        : { shouldCreateUser: false },
   })
 }
 
@@ -26,7 +29,7 @@ export function confirmCode(
   email: string,
   token: string,
 ) {
-  return client.auth.verifyOtp({ email, token, type: purpose === 'otp' ? 'email' : 'signup' })
+  return client.auth.verifyOtp({ email, token, type: purpose === 'verify' ? 'signup' : 'email' })
 }
 
 export const cleanCode = (raw: string) => raw.replace(/[\s\u200b-]+/g, '')

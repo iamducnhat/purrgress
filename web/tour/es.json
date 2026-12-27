@@ -95,6 +95,7 @@
     "Compara las horas de trabajo y los plazos antes de aplicar el cambio."
   ],
   "batch": "Añade el mismo proceso de revisión a tres tareas. Indica el número de páginas una vez y sigue el progreso de cada tarea por separado.",
+  "eisenhower": "Usa las flechas para hacer que una tarea sea urgente sin cambiar la fecha de entrega.",
   "gantt": "Elige «Editar fechas» y selecciona una barra. Prueba con una fecha posterior al fin del proyecto. Puedes ampliar el plazo al guardar.",
   "hub": "Elige una plantilla, completa las variables y fija una fecha de inicio. Después de usarla, puedes valorarla o compartir la tuya.",
   "bundle": "Cambia el número de dispositivos. Completa las pruebas y el anuncio para desbloquear la publicación.",
