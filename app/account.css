@@ -574,3 +574,137 @@
 .pg-receive > .form-error svg {
   margin-top: 2px;
 }
+
+/* One primary action per step. The alternative methods remain visible even
+   when the browser has no passkey support. */
+.pt-account.pg-login {
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.pg-login .pt-modal-head {
+  align-items: flex-start;
+}
+.pg-login .pt-modal-head h2 {
+  line-height: 1.22;
+  align-self: center;
+}
+.pg-login .pt-modal-head .pt-ghost {
+  flex: none;
+}
+.pg-login > .pt-hint,
+.pg-login .pg-first {
+  margin-top: -6px;
+  display: block;
+  line-height: 1.5;
+}
+.pg-login .form-stack {
+  gap: 14px;
+}
+.pg-login .form-stack > .primary-action {
+  width: 100%;
+  min-height: 44px;
+}
+.pg-login .pg-forgot {
+  margin-block: -10px;
+  justify-self: end;
+}
+.pg-login-options,
+.pg-login-links,
+.pg-key-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pg-login-options {
+  margin-top: -3px;
+}
+.pg-login-options .pt-quiet {
+  flex: 1 0 auto;
+  min-height: 42px;
+  max-width: 100%;
+  white-space: normal;
+}
+.pg-login-links {
+  justify-content: space-between;
+  margin-block: -5px;
+  gap: 0 12px;
+}
+.pg-login-links button:disabled {
+  opacity: 1;
+  color: var(--pt-muted);
+  font-weight: 480;
+  font-variant-numeric: tabular-nums;
+}
+.pg-login-notice {
+  background: var(--pt-soft);
+  color: var(--text-primary);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  border-radius: var(--control-radius);
+}
+.pg-login-storage {
+  border-top: 1px solid var(--pt-hair);
+  display: flex;
+  gap: 9px;
+  padding-top: 14px;
+  color: var(--pt-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pg-login-storage svg {
+  margin-top: 2px;
+  flex: none;
+}
+:root[data-theme] .pg-login .field input[name="code"] {
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}
+.pg-passkeys {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pg-passkeys > button {
+  justify-self: start;
+}
+.pg-key-entry {
+  border-top: 1px solid var(--pt-hair);
+  padding-top: 14px;
+}
+.pg-key-entry form {
+  margin-top: 13px;
+}
+.pg-key-row {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.pg-key-row > div {
+  flex: 1;
+  overflow-wrap: anywhere;
+  margin-inline: 4px;
+}
+.pg-key-row > svg,
+.pg-key-row > button {
+  flex: none;
+}
+.pg-key-row strong {
+  font-size: 14px;
+  font-weight: var(--pt-weight);
+}
+.pg-key-row small {
+  display: block;
+  color: var(--pt-muted);
+  font-size: 12.5px;
+}
+@media (max-width: 540px) {
+  :root[data-theme] .pg-login .field input {
+    font-size: 16px;
+  }
+  .pg-login .pt-modal-head h2 {
+    font-size: 21px;
+  }
+}

@@ -4,7 +4,7 @@ import {
   ArrowUpRight,
   CalendarClock,
   CalendarPlus,
-  Check,
+  CircleCheck,
   ChevronDown,
   Cloud as CloudIcon,
   CopyPlus,
@@ -159,8 +159,10 @@ export function Agenda({
           Math.floor(now.valueOf() / 900000),
         ].join('|')
       : ''
-  const loading = !!key && result?.key !== key
-  const failed = !!key && result?.key === key && !result.tasks
+  const pendingAccount = !!cloud.account && !cloud.info
+  const loading = (pendingAccount && !cloud.problem) || (!!key && result?.key !== key)
+  const failed =
+    (pendingAccount && !!cloud.problem) || (!!key && result?.key === key && !result.tasks)
   useEffect(() => {
     const update = () => {
       if (!document.hidden) setNow(new Date())
@@ -211,52 +213,61 @@ export function Agenda({
         a.title.localeCompare(b.title, tr.language),
     )
   }, [entries, now, key, result, tr.language])
-  if (!entries.some((e) => !e.sample) && !key) return null
+  if (!entries.some((e) => !e.sample) && !key && !pendingAccount) return null
   const late = rows.filter((r) => r.late).length
+  const hasTasks = rows.length > 0
+  const Header = hasTasks ? 'button' : 'div'
+  const refresh = () => {
+    if (pendingAccount) void cloud.refresh()
+    else setRetry((attempt) => attempt + 1)
+  }
   return (
     <section className="pt-agenda">
-      <button
-        type="button"
-        className="pt-agenda-toggle"
-        aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
-      >
-        <CalendarClock size={19} />
-        <strong>{tr('Hôm nay')}</strong>
-        <span>
-          {late > 0 && (
-            <span className="pt-due-late">
-              {tr('Quá hạn')} · {late}
-            </span>
-          )}
-          {loading ? (
-            tr('Đang tìm việc đến hạn…')
-          ) : failed ? (
-            tr('Chưa tải được lịch từ tài khoản.')
-          ) : !rows.length ? (
-            <>
-              <Check size={15} />
-              {tr('Hôm nay bạn không còn việc nào đến hạn.')}
-            </>
-          ) : (
-            tr('Đến hạn hôm nay') + ' · ' + (rows.length - late)
-          )}
-        </span>
-        <ChevronDown size={17} />
-      </button>
-      {expanded && (
+      <div className="pt-agenda-bar">
+        <Header
+          type={hasTasks ? 'button' : undefined}
+          className="pt-agenda-toggle"
+          aria-expanded={hasTasks ? expanded : undefined}
+          onClick={hasTasks ? () => setExpanded(!expanded) : undefined}
+        >
+          <CalendarClock size={19} />
+          <strong>{tr('Hôm nay')}</strong>
+          <span>
+            {late > 0 && (
+              <span className="pt-due-late">
+                {tr('Quá hạn')} · {late}
+              </span>
+            )}
+            {loading ? (
+              tr('Đang tìm việc đến hạn…')
+            ) : failed ? (
+              tr('Chưa tải được lịch từ tài khoản.')
+            ) : !rows.length ? (
+              <>
+                <CircleCheck size={15} />
+                {tr('Không có việc nào đến hạn.')}
+              </>
+            ) : (
+              tr('Đến hạn hôm nay') + ' · ' + (rows.length - late)
+            )}
+          </span>
+          {hasTasks && <ChevronDown size={17} />}
+        </Header>
+        {(failed || (key && hasTasks && expanded)) && (
+          <button
+            type="button"
+            className="pt-ghost"
+            disabled={loading}
+            onClick={refresh}
+            aria-label={tr('Làm mới')}
+            title={tr('Làm mới')}
+          >
+            <RefreshCw size={16} />
+          </button>
+        )}
+      </div>
+      {hasTasks && expanded && (
         <div className="pt-due-list">
-          {key && (
-            <button
-              className="pt-ghost"
-              type="button"
-              onClick={() => setRetry((r) => r + 1)}
-              disabled={loading}
-            >
-              <RefreshCw size={14} />
-              {tr('Làm mới')}
-            </button>
-          )}
           {rows.slice(0, count).map((row) => (
             <button
               type="button"
@@ -273,6 +284,7 @@ export function Agenda({
                 <strong>{row.title}</strong>
                 <small>
                   {row.project}
+                  {cloud.account && ' · ' + (row.local ? tr('Trên máy') : tr('Trên tài khoản'))}
                   {row.blocked ? ' · ' + tr('Đang chờ') : ''}
                 </small>
               </span>

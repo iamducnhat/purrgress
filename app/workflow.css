@@ -622,11 +622,11 @@
     padding: 9px;
   }
   .wf-summary {
-    padding-inline: 3px;
+    padding-inline: 8px;
     gap: 6px;
   }
   .wf-node::before {
-    left: 15px;
+    left: 20px;
   }
   .wf-fields {
     padding-inline: 9px;

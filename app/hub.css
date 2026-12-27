@@ -509,7 +509,7 @@
 .hub .hub-preview-task summary {
   cursor: pointer;
   list-style: none;
-  padding: 12px 5px;
+  padding: 11px 9px;
   gap: 7px;
   font-weight: var(--pt-weight);
 }

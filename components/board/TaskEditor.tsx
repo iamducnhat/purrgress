@@ -353,7 +353,7 @@ export default function TaskEditor({
               <summary>
                 <CalendarDays size={16} />
                 <span>
-                  {plan.people.length ? tr('Lịch và người phụ trách') : tr('Ngày và thời lượng')}
+                  {plan.people.length ? tr('Hạn và người phụ trách') : tr('Hạn và thời lượng')}
                   {summary && <span className="pg-linked-caption">{summary}</span>}
                 </span>
                 <ChevronDown size={15} />

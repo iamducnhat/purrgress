@@ -3,6 +3,8 @@ import {
   ArrowRight,
   BookOpen,
   CircleAlert,
+  Cloud,
+  Laptop,
   CalendarDays,
   ChevronRight,
   FileUp,
@@ -17,13 +19,23 @@ export type StartProps = {
   input: Input
   setInput: (value: Input) => void
   onQuick: (plan: ProjectPlan) => string | null
-  onCreate?: (name: string, seed?: ProjectPlan) => void
+  account?: {
+    id: string
+    email: string
+    available: boolean
+    full: boolean
+    create: (plan: ProjectPlan) => Promise<string | null>
+  }
+  busy?: boolean
+  onCreate?: (name: string, seed?: ProjectPlan, onAccount?: boolean) => void
   onImport?: () => void
   onTemplates?: () => void
 }
 
 export default function QuickStart({
   onQuick,
+  account,
+  busy = false,
   onCreate,
   onImport,
   onTemplates,
@@ -32,8 +44,18 @@ export default function QuickStart({
 }: StartProps) {
   const tr = useLanguage()
   const { name, tasks } = input
+  const [destination, setDestination] = useState('')
+  const online = !!destination && destination === account?.id
   const [error, setError] = useState<{ field?: string; message: string } | null>(null)
   const errorId = useId()
+  const placeHint = useId()
+  const full = online && account.full
+  function validPlace() {
+    if (!destination || online) return true
+    setError({ message: tr('Tài khoản đã thay đổi. Hãy chọn lại nơi lưu.') })
+    setDestination('')
+    return false
+  }
   const issue = error && (
     <p id={errorId} className="pg-issue" role="alert">
       <CircleAlert size={15} />
@@ -47,15 +69,16 @@ export default function QuickStart({
   return (
     <form
       className="pg-start"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault()
+        if (busy || full || !validPlace()) return
         const result = quickPlan(tr.language, name, tasks)
         if ('field' in result) {
           setError(result)
           event.currentTarget.querySelector<HTMLElement>('[name="' + result.field + '"]')?.focus()
           return
         }
-        const message = onQuick(result.plan)
+        const message = online ? await account.create(result.plan) : onQuick(result.plan)
         if (message) setError({ message })
       }}
     >
@@ -68,6 +91,7 @@ export default function QuickStart({
             maxLength={160}
             placeholder={tr('Sinh nhật của Mơ')}
             autoComplete="off"
+            readOnly={busy}
             value={name}
             onChange={(e) => change('name', e.target.value)}
             aria-describedby={error?.field === 'name' ? errorId : undefined}
@@ -83,8 +107,9 @@ export default function QuickStart({
           </span>
           <textarea
             name="tasks"
-            rows={2}
+            rows={Math.max(2, tasks.split('\n', 5).length)}
             placeholder={tr('Chọn ngày') + '\n' + tr('Mời bạn bè')}
+            readOnly={busy}
             value={tasks}
             onChange={(e) => change('tasks', e.target.value)}
             aria-describedby={error?.field === 'tasks' ? errorId : undefined}
@@ -93,18 +118,60 @@ export default function QuickStart({
         </label>
         {error?.field === 'tasks' && issue}
       </div>
+      {account && (
+        <fieldset className="pg-save-location" aria-describedby={placeHint}>
+          <legend>{tr('Nơi lưu')}</legend>
+          <div>
+            {[
+              { id: '', name: tr('Trình duyệt này'), Icon: Laptop },
+              { id: account.id, name: tr('Tài khoản của tôi'), Icon: Cloud },
+            ].map(({ id, name, Icon }) => (
+              <label key={id}>
+                <input
+                  type="radio"
+                  name="destination"
+                  value={id}
+                  checked={id === (online ? account.id : '')}
+                  disabled={busy || (!!id && !account.available)}
+                  onChange={() => {
+                    setDestination(id)
+                    setError(null)
+                  }}
+                />
+                <Icon size={16} aria-hidden="true" />
+                {name}
+              </label>
+            ))}
+          </div>
+          <small id={placeHint} aria-live="polite" className={full ? 'pg-issue' : undefined}>
+            {full
+              ? tr(
+                  'Đã đủ số dự án trên tài khoản. Hãy lưu trữ bớt dự án hoặc chọn “Trình duyệt này”.',
+                )
+              : online
+                ? tr('Mở trên thiết bị khác bằng tài khoản {0}.', account.email)
+                : tr('Chỉ mở được trong trình duyệt này, kể cả sau khi đăng xuất.')}
+          </small>
+        </fieldset>
+      )}
       {!error?.field && issue}
-      <button type="submit" className="primary-action">
-        {tr('Tạo dự án')} <ArrowRight size={17} />
+      <button
+        type="submit"
+        className="primary-action"
+        disabled={busy || full || (online && !account.available)}
+      >
+        {busy ? tr('Đang lưu…') : tr('Tạo dự án')} <ArrowRight size={17} />
       </button>
-      <small className="pg-store">
-        <ShieldCheck size={15} />
-        {tr('Không cần tài khoản. Dự án chỉ lưu trong trình duyệt này.')}
-      </small>
+      {!account && (
+        <small className="pg-store">
+          <ShieldCheck size={15} />
+          {tr('Không cần tài khoản. Dự án chỉ lưu trong trình duyệt này.')}
+        </small>
+      )}
       {(onCreate || onImport || onTemplates) && (
         <div className="pg-options">
           {onTemplates && (
-            <button type="button" onClick={onTemplates}>
+            <button type="button" disabled={busy} onClick={onTemplates}>
               <BookOpen size={17} />
               <span>{tr('Thư viện mẫu')}</span>
               <ChevronRight size={15} />
@@ -113,8 +180,10 @@ export default function QuickStart({
           {onCreate && (
             <button
               type="button"
+              disabled={busy}
               onClick={(event) => {
-                if (!tasks.trim()) return onCreate(name.trim())
+                if (!validPlace()) return
+                if (!tasks.trim()) return onCreate(name.trim(), undefined, online)
                 const result = quickPlan(tr.language, name, tasks)
                 if ('field' in result) {
                   setError(result)
@@ -123,7 +192,7 @@ export default function QuickStart({
                     ?.focus()
                   return
                 }
-                onCreate(name.trim(), result.plan)
+                onCreate(name.trim(), result.plan, online)
               }}
             >
               <CalendarDays size={17} />
@@ -132,7 +201,7 @@ export default function QuickStart({
             </button>
           )}
           {onImport && (
-            <button type="button" onClick={onImport}>
+            <button type="button" disabled={busy} onClick={onImport}>
               <FileUp size={17} />
               <span>{tr('Dùng kế hoạch từ AI hoặc tệp JSON')}</span>
               <ChevronRight size={15} />

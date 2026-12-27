@@ -115,9 +115,13 @@ Bạn cũng có thể lấy sẵn hướng dẫn ở đây.
 
 Nếu bạn từng dùng [bản trên GitHub Pages](./docs/HOSTING.md), hãy xuất từng bảng ở đó rồi nhập tệp vào trang mới. Bạn có thể bật thống kê theo ngày trong **Dữ liệu sử dụng**. Mục này mặc định tắt.
 
-Bạn có thể bắt đầu ngay trên trình duyệt. Khi cần mở bảng trên máy khác, đăng nhập tại [purrgress.app](https://purrgress.app/?lang=vi) rồi chọn bảng để chép lên tài khoản. Từ đó, bản trên tài khoản và bản trên máy lưu thay đổi riêng. Gói Free cho phép ba dự án đang hoạt động và hai người, tính cả bạn. Các bảng trên máy không tính vào hạn mức.
+Bạn có thể dùng Purrgress ngay trong trình duyệt mà không cần tài khoản. Trên [purrgress.app](https://purrgress.app/?lang=vi), **Gửi mã qua email** dùng được cả khi đăng ký lần đầu và khi đăng nhập lại. Bạn cũng có thể dùng mật khẩu. Để lần sau đăng nhập bằng thiết bị của mình, vào **Tài khoản → Passkey → Thêm passkey**.
 
-Mở **Hôm nay** để xem các việc quá hạn và đến hạn trong ngày. Trong phần sửa việc, bạn có thể chọn lặp theo ngày hoặc tuần. Bấm **Hoàn tác** để lấy lại việc vừa xóa cùng các việc con. Riêng bình luận trong việc đã xóa sẽ mất hẳn. Bấm vòng tiến độ để mở **Tổng quan dự án**. Tại đây bạn có thể dùng lại bảng làm mẫu với ngày bắt đầu mới hoặc tải lịch .ics gồm hạn giao và các mốc.
+Đăng nhập xong, các dự án vẫn ở trên máy. Bấm **Chép lên tài khoản** rồi chọn những dự án bạn muốn dùng trên thiết bị khác. Purrgress chép kế hoạch và tiến độ hiện tại. Lịch sử cũ ở lại với bản gốc. Hai bản không tự đồng bộ. Nếu dùng nhiều thiết bị, hãy mở bản trong mục **Trên tài khoản**. Ai dùng chung hồ sơ trình duyệt cũng có thể mở bản gốc sau khi bạn đăng xuất.
+
+Gói Free cho phép ba dự án đang hoạt động và hai người, tính cả bạn. Các bảng trên máy không tính vào hạn mức.
+
+**Hôm nay** hiện các việc quá hạn và đến hạn trong ngày. Trong danh sách, bấm tên cột để sắp xếp, bấm lần nữa để đảo chiều và lần thứ ba để về thứ tự ban đầu. Trên điện thoại, dùng nút **Sắp xếp**. Trong phần sửa việc, bạn có thể chọn lặp theo ngày hoặc tuần. Bấm **Hoàn tác** để lấy lại việc vừa xóa cùng các việc con. Riêng bình luận trong việc đã xóa sẽ mất hẳn. Bấm vòng tiến độ để mở **Tổng quan dự án**. Tại đây bạn có thể dùng lại bảng làm mẫu với ngày bắt đầu mới hoặc tải lịch .ics gồm hạn giao và các mốc.
 
 Nhớ sao lưu bảng trên máy. Xóa dữ liệu trang hoặc đóng cửa sổ riêng tư có thể làm mất dự án. Bấm **Tải JSON** để sao lưu hoặc mang sang máy khác. Bảng mẫu trở về ban đầu khi tải lại trang.
 

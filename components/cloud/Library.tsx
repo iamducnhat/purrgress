@@ -2,6 +2,7 @@
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 import {
+  Fingerprint,
   CircleUserRound,
   Cloud as CloudIcon,
   LogOut,
@@ -16,7 +17,7 @@ import {
   X,
   WandSparkles,
 } from 'lucide-react'
-import { sandbox, database, rpc, cloudMessage } from '@/lib/cloud/client'
+import { sandbox, hostedCodes, database, rpc, cloudMessage } from '@/lib/cloud/client'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import BoardDialog from '../board/BoardDialog'
 import { ProgressLine } from '../Progress'
@@ -25,7 +26,8 @@ import { ScanCode } from './Code'
 import TicketReview from './TicketReview'
 import { initials } from '../board/view'
 import type { Ticket } from '@/lib/cloud/links'
-type Section = 'profile' | 'people' | 'plan' | 'scan'
+type Section = 'profile' | 'people' | 'plan' | 'scan' | 'passkeys'
+import Passkeys from './Passkeys'
 import Account from './Account'
 import Billing from './Billing'
 
@@ -123,7 +125,9 @@ export default function CloudLibrary({
       : tr('Kết nối')
     : section === 'scan'
       ? tr('Mở lời mời')
-      : tr('Tài khoản')
+      : section === 'passkeys'
+        ? tr('Passkey')
+        : tr('Tài khoản')
   const editName = () => {
     setReturnToPeople(section === 'people')
     setIssue('')
@@ -137,7 +141,7 @@ export default function CloudLibrary({
     setIssue('')
     setTicket(null)
   }
-  const sub = section === 'scan' || !!ticket
+  const sub = section === 'scan' || section === 'passkeys' || !!ticket
   return (
     <BoardDialog title={title} onClose={dismiss} sheet>
       <div className="pt-sheet-head pg-account-head">
@@ -147,7 +151,7 @@ export default function CloudLibrary({
             className="pt-ghost"
             aria-label={tr('Quay lại')}
             disabled={disabled}
-            onClick={() => move('people')}
+            onClick={() => move(section === 'passkeys' ? 'profile' : 'people')}
           >
             <ChevronLeft size={19} />
           </button>
@@ -166,6 +170,13 @@ export default function CloudLibrary({
       <div className="pg-account">
         {logout ? (
           <p role="status">{tr('Đang đăng xuất…')}</p>
+        ) : section === 'passkeys' && cloud.account && hostedCodes ? (
+          <Passkeys
+            key={cloud.account.id}
+            userId={cloud.account.id}
+            disabled={disabled}
+            lock={setChanging}
+          />
         ) : sub ? (
           ticket ? (
             <TicketReview
@@ -307,6 +318,16 @@ export default function CloudLibrary({
                   )}
                 </section>
                 <div className="pg-account-list">
+                  {hostedCodes && (
+                    <button type="button" disabled={disabled} onClick={() => move('passkeys')}>
+                      <Fingerprint size={19} />
+                      <span>
+                        <b>{tr('Passkey')}</b>
+                        <small>{tr('Đăng nhập bằng vân tay, khuôn mặt hoặc mã mở khóa.')}</small>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  )}
                   <button type="button" disabled={disabled} onClick={() => move('people')}>
                     <QrCode size={19} />
                     <span>

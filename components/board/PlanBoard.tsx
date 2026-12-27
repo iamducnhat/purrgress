@@ -50,7 +50,8 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { byAction, filterNames, matches, taskText, type StatusFilter } from './view'
+import { byAction, filterNames, matches, orderTasks, taskText, type StatusFilter, type TaskOrder } from './view'
+import { ActiveOrder, OrderMenu, TaskColumns } from './TaskOrder'
 import { restoreDeleted, withNextOccurrence } from '@/lib/planner-tools'
 import { ProgressDial, ProgressLine } from '../Progress'
 import PeriodStrip from './PeriodStrip'
@@ -180,6 +181,11 @@ export default function PlanBoard({
           : current.periodId),
   )
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [order, setOrder] = useState<TaskOrder>(null)
+  function sortTasks(next: TaskOrder) {
+    setOrder(next)
+    setShown(60)
+  }
   const [editingProject, setEditingProject] = useState<ProjectTarget | null>(null)
   const panel = useRef<HTMLElement>(null)
   const needsRestore = useRef(false)
@@ -416,17 +422,25 @@ export default function PlanBoard({
     }
     return counts
   }, [narrowed, lookup, today])
-  const filtered = compact ? plan.tasks : narrowed.filter((t) => matches(t, lookup, status, today))
+  const filtered = useMemo(
+    () => compact ? plan.tasks : narrowed.filter((t) => matches(t, lookup, status, today)),
+    [compact, plan.tasks, narrowed, lookup, status, today],
+  )
+  const listOrder = mode === 'map' ? null : order
+  const ordered = useMemo(
+    () => orderTasks(filtered, lookup, listOrder, tr.language),
+    [filtered, lookup, listOrder, tr.language],
+  )
   // Keep the last save within the rendered page without mounting an entire
   // large project or changing its order in storage.
   const recentlyAdded = new Set(recent)
   const visible =
-    recentlyAdded.size && (filtered.length > 60 || plan.tasks.length > 60)
+    !listOrder && recentlyAdded.size && (filtered.length > 60 || plan.tasks.length > 60)
       ? [
           ...filtered.filter((t) => recentlyAdded.has(t.id)),
           ...filtered.filter((t) => !recentlyAdded.has(t.id)),
         ]
-      : filtered
+      : ordered
   function setNote(next: CaptureNote) {
     showNote(next)
     markRestored(false)
@@ -1105,6 +1119,7 @@ export default function PlanBoard({
                           >
                             <ChartGantt size={18} />
                           </button>
+                          {mode !== 'map' && <OrderMenu order={order} change={sortTasks} />}
                         </div>
                       </div>
                     </div>
@@ -1142,6 +1157,9 @@ export default function PlanBoard({
                         <ChevronDown size={14} />
                       </label>
                     </div>
+                    {listOrder && (
+                      <ActiveOrder order={listOrder} change={sortTasks} timeline={mode === 'gantt'} />
+                    )}
                     {filterCount > 0 && (
                       <div className="pt-filter-summary">
                         {(status === 'late' || status === 'todo' || status === 'missing') && (
@@ -1225,14 +1243,14 @@ export default function PlanBoard({
                     />
                   ) : (
                     <div className="pt-rows">
-                      <div className="pt-row-labels" aria-hidden="true">
-                        <span>{tr('Công việc')}</span>
-                        <span>{tr('Trạng thái')}</span>
-                        <span className="pt-wide">{tr('Ưu tiên')}</span>
-                        <span className="pt-wide">{tr('Ước lượng')}</span>
-                        <span>{tr('Phụ trách')}</span>
-                        <span>{tr('Hạn')}</span>
-                      </div>
+                      {compact ? (
+                        <div className="pg-order-line">
+                          <span>{tr('{0} việc', visible.length)}</span>
+                          <OrderMenu order={order} change={sortTasks} compact />
+                        </div>
+                      ) : (
+                        <TaskColumns order={order} change={sortTasks} />
+                      )}
                       {visible.slice(0, shown).map((t) => (
                         <TaskRow
                           key={t.id}

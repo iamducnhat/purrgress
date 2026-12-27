@@ -38,6 +38,14 @@ Khi nhận ra một bản sandbox cũ được hỗ trợ, lệnh mặc định 
 4. Lấy URL của dự án và [publishable key](https://supabase.com/docs/guides/api/api-keys). Đặt `NEXT_PUBLIC_SUPABASE_URL` và `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` vào `.env.local` tại gốc dự án trước khi build. URL không có dấu gạch chéo cuối. Khóa cần bắt đầu bằng `sb_publishable_`. Hai biến này sẽ có mặt trong trình duyệt. Giữ thông tin quản trị, khóa AI và mật khẩu cơ sở dữ liệu ngoài hai biến đó.
 5. Chạy `npm run local`. Đăng ký hai tài khoản thử trong hai hồ sơ trình duyệt khác nhau. Sau khi xác nhận email, đăng nhập, tạo dự án với nơi lưu **Tài khoản của tôi** hoặc chọn chép một dự án cục bộ lên tài khoản. Dự án trên máy vẫn được giữ riêng.
 
+### Đăng nhập trên purrgress.app
+
+Bản trên purrgress.app dùng mã nhập ngay trong ứng dụng. Trong Supabase Auth, cấu hình SMTP rồi chọn ba mẫu thư tương ứng. **Confirm signup** dùng [confirmation.html](./templates/confirmation.html), **Magic link** dùng [magic_link.html](./templates/magic_link.html) và **Reset password** dùng [recovery.html](./templates/recovery.html). Bản Next.js tự chạy dùng liên kết xác nhận qua email. Nếu đang dùng bản đó, hãy giữ mẫu thư có liên kết.
+
+Trên trang chính, bật passkey cho `www.purrgress.app` với origin `https://www.purrgress.app` và tên hiển thị `Purrgress`. Nếu triển khai trên tên miền riêng, xem [hướng dẫn cấu hình](../docs/HOSTING.md#sign-in-on-purrgressapp). Thử tạo passkey trong **Tài khoản → Passkey**, đăng xuất rồi đăng nhập bằng passkey vừa tạo. Sau khi gỡ, thử đăng nhập lại bằng mã qua email.
+
+Đăng nhập không tự đưa dự án lên máy chủ. Khi người dùng chọn **Chép lên tài khoản**, mỗi dự án đã chọn có một bản riêng gồm kế hoạch và tiến độ hiện tại. Lịch sử cũ chỉ có ở bản gốc trong trình duyệt. Ai dùng chung hồ sơ trình duyệt cũng có thể mở bản gốc sau khi người tạo đăng xuất.
+
 ## Lịch sử công việc
 
 Từ 0.13, thành viên dự án có thể bấm vào tiến độ ở thanh bên để xem tối đa 120 thay đổi gần nhất. Mỗi thay đổi lưu mã việc, mã người phụ trách, thời điểm và loại thay đổi. Từ 0.14, khi chỉnh một thanh trượt, lịch sử còn lưu mã việc con, số nấc và giá trị trước và sau khi chỉnh. Các lần chỉnh liên tiếp của cùng một người trong vòng 30 giây có thể gộp thành một dòng. Mỗi lần lưu vẫn có phiên bản riêng. Lịch sử không chứa tên việc, nội dung thảo luận hay thông tin tài khoản. Tên hiển thị lấy từ dự án hiện tại. Khi xóa việc, lịch sử của việc đó cũng được gỡ. Máy chủ không dựng lại các thao tác trước khi nâng cấp.

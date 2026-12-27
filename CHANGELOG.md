@@ -1,5 +1,12 @@
 # Purrgress on the web
 
+## 27 December 2026 · Sorting, sign-in and local projects
+
+- Sort the task list by name, status, priority, estimate, assignee or due date. Click the same heading again to reverse it and once more to restore the original order.
+- **Today** opens only when it has tasks to show. Each task tells you which copy you’re opening if you also have an account. Workload rows, activity labels and the project calendar have more room around their controls.
+- On [purrgress.app](https://purrgress.app/), use an email code to sign up or sign in. Passwords still work. You can add, rename and remove passkeys in **Account**.
+- Choose where to save a new project. Signing in keeps existing projects in this browser. **Copy to account** creates independent copies of the boards you select, keeping the originals and their history on this device.
+
 ## 27 December 2026 · Tabby, White Pearl and the product tour
 
 - Tabby uses a full-width board, a monochrome schedule and the system font in light and dark modes. White Pearl uses frosted controls around a quieter reading surface.

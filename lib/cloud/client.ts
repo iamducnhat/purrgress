@@ -19,6 +19,23 @@ export const sandbox =
   process.env.NEXT_PUBLIC_TRACKER_SANDBOX === '1' &&
   url === 'http://127.0.0.1:4792' &&
   publicKey === 'sb_publishable_progress_tracker_local_sandbox'
+// A copy on a preview domain must never ask the device for a production passkey.
+// Local development uses its own loopback auth server and credentials.
+export function passkeysAvailable() {
+  if (!enabled || !hostedCodes || typeof window === 'undefined') return false
+  const origin = window.location.origin
+  const allowed =
+    origin === 'https://www.purrgress.app' ||
+    (/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url ?? '') &&
+      /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin))
+  return (
+    allowed &&
+    window.isSecureContext &&
+    !!window.PublicKeyCredential &&
+    !!navigator.credentials?.create &&
+    !!navigator.credentials?.get
+  )
+}
 let pending: Promise<SupabaseClient> | undefined
 function loadSdk() {
   // Keep all Supabase code out of the account-free static distribution.
@@ -40,7 +57,7 @@ export function database() {
         sandbox
           ? { auth: { storageKey: 'progress-tracker:sandbox:auth' } }
           : hostedCodes
-            ? { auth: { detectSessionInUrl: false } }
+            ? { auth: { detectSessionInUrl: false, experimental: { passkey: true } } }
             : undefined,
       ),
     )

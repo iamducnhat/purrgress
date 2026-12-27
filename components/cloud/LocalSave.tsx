@@ -33,7 +33,7 @@ export default function LocalSave({ cloud, plan, login, dismiss, copy, outdated 
             enabled &&
             (sandbox
               ? ' ' + tr('Đăng nhập để thử chia sẻ trên máy này.')
-              : ' ' + tr('Đăng nhập để sao lưu và mời nhóm.'))}
+              : ' ' + tr('Đăng nhập rồi chọn chép dự án để mời nhóm hoặc mở trên thiết bị khác.'))}
           {signedIn && sandbox && ' ' + tr('Tài khoản thử chỉ dùng trên máy này.')}
         </p>
       </div>
@@ -44,6 +44,7 @@ export default function LocalSave({ cloud, plan, login, dismiss, copy, outdated 
               type="button"
               className="primary-action"
               disabled={cloud.busy || !cloud.info || outdated}
+              aria-haspopup="dialog"
               onClick={copy}
             >
               <CloudUpload size={15} />
@@ -64,7 +65,7 @@ export default function LocalSave({ cloud, plan, login, dismiss, copy, outdated 
           {tr('Tải bản sao lưu')}
         </button>
         <button className="pt-link pt-use-local" type="button" onClick={dismiss}>
-          {enabled ? tr('Tiếp tục trên máy') : tr('Đóng')}
+          {signedIn ? tr('Giữ trên máy') : enabled ? tr('Tiếp tục trên máy') : tr('Đóng')}
         </button>
       </div>
     </aside>

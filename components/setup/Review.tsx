@@ -96,7 +96,9 @@ export function ReviewChecks({
                             <CircleAlert size={15} />
                             {ids.length
                               ? tr('Việc đã bị xóa. Kiểm tra lại trước khi tạo dự án.')
-                              : tr('AI chưa chỉ ra việc tương ứng. Kiểm tra hoặc thêm việc trên bảng.')}
+                              : tr(
+                                  'AI chưa chỉ ra việc tương ứng. Kiểm tra hoặc thêm việc trên bảng.',
+                                )}
                           </span>
                         )}
                       </div>
@@ -156,11 +158,18 @@ export function ReviewBar({
   const links = plan.tasks.reduce((n, t) => n + t.dependsOn.length, 0)
   const Icon = imported ? FileJson2 : ClipboardCheck
   const available = cloud.info?.workspaces.filter((w) => w.canCreate)
+  const missing = !!cloud.destination && !available?.some((w) => w.id === cloud.destination)
+  const full = cloud.destination === cloud.info?.personal && cloud.projectSlots === 0
+  const destinationIssue = missing
+    ? tr('Tài khoản đã thay đổi. Hãy chọn lại nơi lưu.')
+    : full
+      ? tr('Đã đủ số dự án trên tài khoản. Hãy lưu trữ bớt dự án hoặc chọn “Trình duyệt này”.')
+      : ''
   return (
     <section className="pt-review-bar" aria-label={tr('Tạo dự án từ bản nháp')}>
-      {warning && (
+      {(destinationIssue || warning) && (
         <p className="form-error pt-review-issue" role="alert">
-          {tr.message(warning)}
+          {destinationIssue || tr.message(warning)}
         </p>
       )}
       <div className="pt-review-stat">
@@ -188,6 +197,11 @@ export function ReviewBar({
             disabled={cloud.busy}
             onChange={(e) => cloud.setDestination(e.target.value)}
           >
+            {missing && (
+              <option value={cloud.destination} disabled>
+                {tr('Nơi lưu')}
+              </option>
+            )}
             <option value="">{tr('Trình duyệt này')}</option>
             {available.map((w) => (
               <option key={w.id} value={w.id}>
@@ -202,7 +216,12 @@ export function ReviewBar({
           <ArrowLeft size={15} />
           {imported ? tr('Sửa JSON') : tr('Sửa thông tin')}
         </button>
-        <button type="button" className="primary-action" disabled={cloud.busy} onClick={confirm}>
+        <button
+          type="button"
+          className="primary-action"
+          disabled={cloud.busy || !!destinationIssue}
+          onClick={confirm}
+        >
           {cloud.busy ? tr('Đang lưu…') : tr('Tạo dự án')}
           <ArrowRight size={16} />
         </button>

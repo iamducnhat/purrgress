@@ -19,6 +19,8 @@ import {
   Download,
   FolderClosed,
   CloudCheck,
+  CloudUpload,
+  Laptop,
   RefreshCw,
   UserRoundPlus,
 } from 'lucide-react'
@@ -73,6 +75,7 @@ import CloudLibrary from './cloud/Library'
 import Sharing from './cloud/Sharing'
 import LinkedRole from './cloud/LinkedRole'
 import LocalSave from './cloud/LocalSave'
+import CopyProjects, { type CopyChoice } from './cloud/CopyProjects'
 import AccountNav from './cloud/AccountNav'
 import { fragment, type Ticket } from '@/lib/cloud/links'
 import Account from './cloud/Account'
@@ -158,6 +161,7 @@ function Editor({ prompts }: PromptProps) {
   const [arrival, setArrival] = useState<Ticket | null>(null)
   const [loginHere, setLoginHere] = useState(false)
   const [localNotice, setLocalNotice] = useState('')
+  const [transfer, setTransfer] = useState<CopyChoice | null>(null)
   const [sharing, setSharing] = useState(false)
   const stage = route === 'cloud' && !cloud.current ? 'home' : route
   const publicHome = ready && stage === 'home' && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
@@ -173,6 +177,7 @@ function Editor({ prompts }: PromptProps) {
   const prefersDark = useSystemDark()
   const [entries, setEntries] = useState<Entry[]>([])
   const [active, setActive] = useState<Entry | null>(null)
+  const showSave = active && (localNotice === active.id || (cloud.offerCopy && !active.sample))
   const latest = active && entries.find((e) => e.id === active.id)
   const changed = stage === 'board' && active && active.revision !== latest?.revision
   const [generation, setGeneration] = useState(0)
@@ -839,6 +844,7 @@ function Editor({ prompts }: PromptProps) {
           onCreated(measure, draft, origin, document.referrer)
         remember(id)
         if (!cloud.account) setLocalNotice(id)
+        else cloud.dismissOffer()
       }
       setDraft(null)
       setSource('')
@@ -862,10 +868,14 @@ function Editor({ prompts }: PromptProps) {
     void cloud.refresh()
     return null
   }
-  async function copyToAccount() {
-    if (!active || !cloud.info || changed) return
-    const issue = await cloud.create(active.plan, cloud.info.personal)
-    if (issue) return
+  function chooseCopies(entry?: Entry) {
+    if (!cloud.account || !cloud.info || cloud.busy || changed) return
+    const projects = entry ? [entry] : entries.filter((e) => !e.sample)
+    if (projects.length)
+      setTransfer({ user: cloud.account, personal: cloud.info.personal, projects, direct: !!entry })
+  }
+  function openCopy() {
+    setTransfer(null)
     remember('')
     setLocalNotice('')
     setActive(null)
@@ -961,6 +971,20 @@ function Editor({ prompts }: PromptProps) {
       return describeError(error)
     }
   }
+  async function quickOnAccount(plan: ProjectPlan) {
+    if (!cloud.account || !cloud.info) return tr('Chưa kết nối được tài khoản.')
+    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('planning_started', 'manual')
+    const error = await cloud.create(plan, cloud.info.personal)
+    if (error) return tr.message(error)
+    setInitialPeriod(undefined)
+    setInitialTask(undefined)
+    setDemoView(undefined)
+    setAccountPanel(null)
+    setInput({ name: '', tasks: '' })
+    setQuickOpen(false)
+    go('cloud')
+    return null
+  }
   function onQuick(plan: ProjectPlan, taskId?: string) {
     const id = crypto.randomUUID()
     if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('planning_started', 'manual')
@@ -976,6 +1000,7 @@ function Editor({ prompts }: PromptProps) {
     setQuickOpen(false)
     remember(id)
     if (!cloud.account) setLocalNotice(id)
+    else cloud.dismissOffer()
     go('board')
     return null
   }
@@ -1382,15 +1407,7 @@ function Editor({ prompts }: PromptProps) {
                     onDraft={openDraft}
                     onClearDraft={discard}
                     onRemove={remove}
-                    onCopy={
-                      cloud.info
-                        ? async (entry) => {
-                            const result = await cloud.create(entry.plan, cloud.info!.personal)
-                            if (!result) go('cloud')
-                            return result
-                          }
-                        : null
-                    }
+                    onCopy={cloud.info ? chooseCopies : null}
                     {...launch}
                     onCreate={() => setQuickOpen(true)}
                   />
@@ -1412,7 +1429,12 @@ function Editor({ prompts }: PromptProps) {
                   />
                 ))}
               {quickOpen && (stage === 'home' || stage === 'demo') && (
-                <BoardDialog title={tr('Tạo dự án riêng')} onClose={() => setQuickOpen(false)}>
+                <BoardDialog
+                  title={tr('Tạo dự án riêng')}
+                  onClose={() => {
+                    if (!cloud.busy) setQuickOpen(false)
+                  }}
+                >
                   <div className="pg-create-dialog">
                     <div>
                       <h2>{tr('Tạo dự án riêng')}</h2>
@@ -1420,6 +1442,7 @@ function Editor({ prompts }: PromptProps) {
                         type="button"
                         aria-label={tr('Đóng')}
                         className="pt-ghost"
+                        disabled={cloud.busy}
                         onClick={() => setQuickOpen(false)}
                       >
                         <X size={18} />
@@ -1427,12 +1450,26 @@ function Editor({ prompts }: PromptProps) {
                     </div>
                     <QuickStart
                       {...{ input, setInput, onQuick }}
+                      busy={cloud.busy}
+                      account={
+                        cloud.account
+                          ? {
+                              ...cloud.account,
+                              available: !!cloud.info,
+                              full: cloud.projectSlots === 0,
+                              create: quickOnAccount,
+                            }
+                          : undefined
+                      }
                       onCreate={
                         hasDraft
                           ? undefined
-                          : (name, seed) => {
+                          : (name, seed, onAccount) => {
                               setQuickOpen(false)
                               launch.onCreate(name, seed)
+                              // The new draft clears any previous destination. Carry over
+                              // only the choice made for this particular project.
+                              if (onAccount && cloud.info) cloud.setDestination(cloud.info.personal)
                             }
                       }
                       onImport={
@@ -1524,15 +1561,44 @@ function Editor({ prompts }: PromptProps) {
                   }
                 />
               )}
-              {stage === 'board' && active && localNotice === active.id && (
+              {transfer && cloud.account === transfer.user && (
+                <CopyProjects
+                  choice={transfer}
+                  cloud={cloud}
+                  close={() => setTransfer(null)}
+                  open={openCopy}
+                />
+              )}
+              {stage === 'board' && active && showSave && (
                 <LocalSave
                   cloud={cloud}
                   plan={active.plan}
                   outdated={!!changed}
                   login={() => setLoginHere(true)}
-                  dismiss={() => setLocalNotice('')}
-                  copy={() => void copyToAccount()}
+                  dismiss={() => {
+                    setLocalNotice('')
+                    cloud.dismissOffer()
+                  }}
+                  copy={() => chooseCopies(active)}
                 />
+              )}
+              {stage === 'board' && active && !active.sample && cloud.account && !showSave && (
+                <div className="shared-head pg-browser-place">
+                  <span>
+                    <Laptop size={16} />
+                    {tr('Trên trình duyệt này')}
+                  </span>
+                  <button
+                    type="button"
+                    className="pt-link"
+                    aria-haspopup="dialog"
+                    disabled={!cloud.info || changed || cloud.busy}
+                    onClick={() => chooseCopies(active)}
+                  >
+                    <CloudUpload size={15} />
+                    {tr('Chép lên tài khoản')}
+                  </button>
+                </div>
               )}
               {stage === 'board' && loginHere && <Account close={() => setLoginHere(false)} />}
               {remote && (
@@ -1656,10 +1722,7 @@ function Editor({ prompts }: PromptProps) {
                     'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.',
                   )
                 )
-              ) : stage === 'board' && active && localNotice === active.id ? null : stage ===
-                  'board' &&
-                active &&
-                enabled ? (
+              ) : stage === 'board' && showSave ? null : stage === 'board' && active && enabled ? (
                 <button
                   className="pt-link"
                   type="button"

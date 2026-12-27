@@ -23,6 +23,7 @@ export function useCloud() {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [destination, setDestination] = useState('')
+  const [offerCopy, setOfferCopy] = useState(false)
   const active = useRef('')
   const opened = useRef<Pick<SharedBoard, 'id' | 'role' | 'person'> | null>(null)
   const saving = useRef(false)
@@ -68,11 +69,13 @@ export function useCloud() {
     if (!enabled) return
     let unsubscribe: (() => void) | undefined
     let mounted = true
+    let initialized = false
     database()
       .then((db) => {
         if (!mounted) return
         const { data } = db.auth.onAuthStateChange((_event, session) => {
           if (!mounted) return
+          if (_event === 'INITIAL_SESSION') initialized = true
           setHydrated(true)
           const user = session?.user
           if (active.current === (user?.id ?? '')) return
@@ -81,6 +84,9 @@ export function useCloud() {
           opened.current = null
           setCurrent(null)
           setDestination('')
+          // Offer a choice only on sign-in. Session restoration, token refresh and
+          // returning to this tab must never re-open the prompt or copy a plan.
+          setOfferCopy(initialized && !!user && _event === 'SIGNED_IN')
           setInfo(null)
           setBusy(false)
           setProblem('')
@@ -178,14 +184,28 @@ export function useCloud() {
     await refresh()
     return result
   }
-  async function create(plan: ProjectPlan, target = destination) {
-    const latest = JSON.stringify([target, plan])
+  async function create(
+    plan: ProjectPlan,
+    target = destination,
+    copy?: { userId: string; localId: string; open: boolean },
+  ) {
+    if (copy && (copy.userId !== active.current || target !== info?.personal))
+      return 'Tài khoản vừa thay đổi. Hãy mở lại dự án.'
+    const latest = JSON.stringify([target, copy?.localId, plan])
     if (previous.current?.latest !== latest) previous.current = { latest, key: crypto.randomUUID() }
     const body = { requestId: previous.current.key, workspaceId: target, plan }
-    const result = await perform(() => fetchBoard('create', body))
+    const result = await perform(async () => {
+      if (copy) {
+        // Another tab may have switched users since the confirmation opened.
+        const { data } = await (await database()).auth.getSession()
+        if (copy.userId !== active.current || copy.userId !== data.session?.user.id)
+          throw new Error('stale')
+      }
+      return fetchBoard('create', body)
+    }, copy?.open ?? true)
     if (!result) {
       previous.current = null
-      setDestination('')
+      if (!copy) setDestination('')
     }
     return result
   }
@@ -208,7 +228,11 @@ export function useCloud() {
       return false
     }
   }
+  const usage = info?.usage
+  const projectSlots =
+    usage?.projectLimit == null ? null : Math.max(0, usage.projectLimit - usage.projects)
   return {
+    projectSlots,
     hydrated,
     account,
     info,
@@ -217,6 +241,8 @@ export function useCloud() {
     problem,
     destination,
     setDestination,
+    offerCopy,
+    dismissOffer: () => setOfferCopy(false),
     refresh,
     create,
     changeArchive,

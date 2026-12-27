@@ -307,12 +307,17 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 }
 /* Keep translated headings and short dates on one line. Both the column
    labels and task rows use the same tracks, including the wide table. */
-.pt-work:lang(fr),
+.pt-work:is(:lang(fr), :lang(es), :lang(pt)) {
+  --pt-assignee-width: 108px;
+}
 .pt-work:lang(zh) {
-  --pt-date-width: 66px;
+  --pt-date-width: 76px;
+}
+.pt-work:lang(fr) {
+  --pt-date-width: 88px;
 }
 .pt-work:lang(es) {
-  --pt-date-width: 92px;
+  --pt-date-width: 112px;
 }
 :root[data-theme='black-cat'] .pt-work:lang(en) {
   --pt-state-width: 108px;
@@ -617,8 +622,112 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   grid-column: 1/3;
   padding-left: 6px;
 }
-.pt-row-labels span:last-child {
-  text-align: right;
+.pt-row-labels > span {
+  min-width: 0;
+}
+.pt-row-labels > span:last-child {
+  justify-self: end;
+}
+.pt-row-labels button,
+.pg-sort {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 3px 6px;
+  border-radius: calc(var(--control-radius) * 0.7);
+  text-align: start;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pt-row-labels button {
+  margin-inline: -6px;
+  max-width: calc(100% + 12px);
+}
+@container worklist (max-width: 1119px) {
+  .pt-row-labels button {
+    padding-inline: 4px;
+    margin-inline: -3px;
+    max-width: calc(100% + 6px);
+    gap: 4px;
+  }
+}
+.pt-row-labels button svg {
+  flex: none;
+  opacity: .52;
+}
+.pt-row-labels button[aria-pressed='true'],
+.pg-sort[data-active='true'] {
+  color: var(--pt-ink);
+  font-weight: var(--pt-weight);
+}
+.pt-row-labels button[aria-pressed='true'] svg {
+  opacity: 1;
+}
+.pg-sort {
+  position: relative;
+  cursor: pointer;
+  min-width: 32px;
+  align-self: stretch;
+  color: var(--pt-muted);
+}
+.pt-layout .pg-sort {
+  border-inline-start: 1px solid var(--pt-hair);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.pg-sort select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+.pg-sort:focus-within {
+  outline: 2px solid var(--pt-ink);
+  outline-offset: 2px;
+}
+.pg-order-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px;
+  color: var(--pt-muted);
+  font-size: var(--pt-small);
+}
+.pg-order-line > span {
+  flex-shrink: 0;
+}
+.pg-order-line .pg-sort {
+  min-height: 34px;
+  padding-inline: 10px;
+}
+.pg-active-order:has(+ .pt-filter-summary) {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+@media (min-width: 656px) {
+  .pg-active-order:not([data-column="timeline"], [data-column="priority"], [data-column="estimate"]) {
+    display: none;
+  }
+  @container worklist (min-width: 1120px) {
+    .pg-active-order:not([data-column="timeline"]) {
+      display: none;
+    }
+  }
+}
+@media (hover:hover) and (pointer:fine) {
+  .pt-row-labels button:hover, .pg-sort:hover {
+    background-color: var(--pt-hover);
+    color: var(--pt-ink);
+  }
+  .pt-row-labels button:hover svg { opacity: 1 }
 }
 .pt-task {
   padding: 14px 0;
@@ -639,7 +748,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 @media (min-width: 656px) {
   .pt-row-labels,
   .pt-task {
-    padding-inline: clamp(6px, 0.85vw, 16px);
+    padding-inline: clamp(8px, 0.85vw, 16px);
   }
 }
 .pt-row-labels .pt-wide,
@@ -741,6 +850,11 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   font-size: var(--pt-small);
   color: var(--pt-muted);
   line-height: 1.45;
+}
+.pt-task .pt-task-meta:has(.pt-compact-stat > .pg-edit-cell) {
+  /* Allow room for the 4px hit area when metadata wraps. */
+  padding-inline-end: 4px;
+  row-gap: 9px;
 }
 .pt-task-meta > span {
   gap: 4px;
@@ -1690,6 +1804,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
     gap: 0;
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: start;
+    --pt-mobile-filter: 132px;
   }
   .pt-work > *:not(.pt-status-tabs) {
     grid-column: 1/-1;
@@ -1722,12 +1837,14 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   }
   .pt-task-tools .pt-search {
     grid-row: 3;
-    grid-column: 1;
+    grid-column: 1/-1;
     width: auto;
-    margin: 10px 6px 10px 0;
+    /* The search field and status share a row independent of the view toolbar. */
+    margin: 10px calc(var(--pt-mobile-filter) + 9px) 10px 0;
   }
   .pt-status-tabs {
     grid-column: 2;
+    justify-self: end;
     grid-row: 3;
     border: 0;
     align-self: center;
@@ -1743,7 +1860,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
     border: 1px solid var(--pt-hair);
     background: var(--surface-raised);
     gap: 6px;
-    width: 132px;
+    width: var(--pt-mobile-filter);
     font-size: 12px;
     justify-content: space-between;
   }
@@ -1798,7 +1915,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
     grid-template-columns: 30px auto minmax(0, 1fr) auto;
     align-items: start;
     gap: 10px 8px;
-    padding-block: 16px;
+    padding: 16px 9px 16px 6px;
   }
   .pt-tick {
     grid-column: 1;
@@ -1974,11 +2091,11 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
     padding-inline: 9px;
     gap: 6px;
   }
-  .pt-status-tabs .pt-status-select {
-    width: 120px;
+  .pt-work {
+    --pt-mobile-filter: 120px;
   }
   .pt-filter-item {
-    padding-inline: 4px;
+    padding-inline: 8px;
     gap: 5px;
     grid-template-columns: 19px 1fr auto;
     font-size: 12px;
@@ -2033,8 +2150,8 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   .pt-search input::placeholder {
     font-size: 12px;
   }
-  .pt-status-tabs .pt-status-select {
-    width: 104px;
+  .pt-work {
+    --pt-mobile-filter: 104px;
   }
   .pt-task > .pt-owners .pt-owner-stack,
   .pt-rail-range,
@@ -2335,7 +2452,7 @@ main.app-shell:has(.tracker-board[data-simple]) .pt-local-save + .tracker-board 
     display: none;
   }
   .tracker-board[data-simple] .pt-task {
-    padding: 10px 0;
+    padding: 10px 6px;
     gap: 7px;
     min-height: 54px;
   }

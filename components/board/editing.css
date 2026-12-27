@@ -134,7 +134,7 @@
   background: transparent;
   color: var(--pt-ink);
   position: absolute;
-  inset: -5px -3px;
+  inset: -6px -5px;
   z-index: 1;
   padding: 0;
   border-radius: 6px;
@@ -145,7 +145,17 @@
   outline-offset: 0;
 }
 .pt-owners > .pg-edit-cell {
-  right: 0;
+  left: -7px;
+  right: -3px;
+}
+.pt-task .pt-compact-stat > .pg-edit-cell {
+  inset: -4px;
+}
+@media (min-width: 656px) and (max-width: 1150px) {
+  .pt-task .pt-owners > .pg-edit-cell {
+    left: -5px;
+    right: -3px;
+  }
 }
 .pg-task-actions {
   display: flex;
@@ -336,7 +346,7 @@
 }
 @media (min-width: 656px) and (max-width: 1180px) {
   .tracker-board:not([data-simple]) .pt-work {
-    --pt-cols: 27px minmax(0, 1fr) var(--pt-state-width, 92px) 85px var(--pt-date-width, 48px) 18px;
+    --pt-cols: 27px minmax(0, 1fr) var(--pt-state-width, 92px) var(--pt-assignee-width, 85px) var(--pt-date-width, 52px) 18px;
   }
   .tracker-board:not([data-simple]) .pt-row-labels,
   .tracker-board:not([data-simple]) .pt-task {
@@ -392,10 +402,11 @@
     border-left: 1px solid var(--pt-line);
   }
   .tracker-board .pt-task > .pt-owners .pg-edit-cell {
-    left: 4px;
+    left: 2px;
+    right: -4px;
   }
   .tracker-board .pt-task .pt-task-due .pg-edit-cell {
-    right: 0;
+    inset-inline: -4px -6px;
   }
   .tracker-board:not([data-simple]) .pt-task > .pt-owners .pt-owner-names {
     min-width: 0;
@@ -457,8 +468,8 @@
   background: transparent;
   border: 0;
   gap: 8px;
-  padding: 4px 7px;
-  margin: -4px -7px;
+  padding: 5px 8px;
+  margin: -5px -8px;
   min-height: 28px;
   max-width: calc(100% + 14px);
   color: inherit;

@@ -437,9 +437,9 @@
 .pg-ov-goal,
 .pg-ov-person,
 .pg-ov-milestone {
-  width: calc(100% + 12px);
-  margin-inline: -6px;
-  padding: 8px 6px;
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding: 8px;
   border-radius: 8px;
   text-align: left;
 }
@@ -487,7 +487,7 @@
   text-align: left;
   width: 100%;
   gap: 9px;
-  padding: 10px 6px;
+  padding: 10px 8px;
   border-radius: var(--round);
 }
 .pg-ov-milestone > button > span {
@@ -589,7 +589,7 @@
   align-items: center;
   gap: 12px;
   border-radius: var(--round);
-  padding: 6px 7px;
+  padding: 9px 10px;
   text-align: left;
 }
 .pg-load-main:disabled,
@@ -663,14 +663,17 @@
 .pg-load-flags {
   flex-wrap: wrap;
   gap: 5px;
-  margin: 0 0 0 52px;
+  margin: 0 0 0 56px;
+}
+.pg-load-flags:not(:empty) {
+  margin-top: 6px;
 }
 .pg-load-flags button {
   font-size: 12px;
   border-radius: 6px;
   gap: 4px;
-  padding: 3px 7px;
-  min-height: 25px;
+  padding: 4px 9px;
+  min-height: 27px;
   color: var(--pt-muted);
   background: var(--pt-soft);
 }
@@ -869,7 +872,7 @@
     height: 10px;
   }
   .pg-load-flags {
-    margin-left: 5px;
+    margin-left: 10px;
   }
   .pg-load-detail {
     margin-left: 6px;
@@ -901,7 +904,7 @@
   }
   .pg-overview .pt-reference {
     gap: 4px 10px;
-    padding: 6px 4px;
+    padding: 8px;
   }
   .pg-overview .pt-reference .pt-state {
     grid-area: 2/1;
@@ -945,7 +948,7 @@
   .pg-overview .pg-load-main {
     gap: 7px;
     grid-template-columns: 28px minmax(0, 1fr) 15px;
-    padding-inline: 1px;
+    padding-inline: 8px;
   }
   .pg-load-numbers {
     font-size: 12px;
@@ -967,7 +970,7 @@
     font-size: 11.5px;
   }
   .pg-load-flags {
-    margin-left: 0;
+    margin-left: 8px;
     gap: 5px;
   }
   .pg-load-flags button {
@@ -1164,8 +1167,8 @@
 .pg-grid-name {
   gap: 8px;
   min-width: 0;
-  min-height: 25px;
-  padding: 2px 10px 2px 0;
+  min-height: 29px;
+  padding: 4px 9px;
   text-align: left;
   border-radius: 5px;
 }
@@ -1333,6 +1336,7 @@
   min-height: 33px;
 }
 .pg-clear {
+  padding-inline: 9px;
   color: var(--pt-muted);
 }
 .pg-history-feed {
@@ -1503,7 +1507,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: 4px;
     row-gap: 0;
-    padding-right: 5px;
+    padding-inline: 6px;
     line-height: 1.25;
   }
   .pg-grid-name i {
@@ -1564,7 +1568,7 @@
   .pg-history-feed :is(button,a).pg-event {
     grid-template-columns: minmax(0, 1fr) auto;
     padding-block: 11px;
-    padding-right: 0;
+    padding-right: 8px;
     min-height: 59px;
   }
   .pg-event-copy strong,

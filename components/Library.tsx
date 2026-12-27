@@ -81,7 +81,7 @@ export default function Library({
   onTemplates: () => void
   resume: (entry: Entry, taskId?: string, periodId?: string) => void
   onRemove: (entry: Entry) => string | null
-  onCopy: ((entry: Entry) => Promise<string | null>) | null
+  onCopy: ((entry?: Entry) => void) | null
   hasDraft: boolean
   onDraft: (() => void) | null
   onClearDraft: () => void
@@ -99,9 +99,8 @@ export default function Library({
   const [manage, setManage] = useState<Entry | 'draft' | null>(null)
   const [remove, setRemove] = useState(false)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const offer = cloud.offerCopy && !!cloud.account && entries.some((entry) => !entry.sample)
   function close() {
-    if (busy) return
     setManage(null)
     setError('')
     setRemove(false)
@@ -199,10 +198,33 @@ export default function Library({
               </button>
             </div>
           </div>
+          {offer && (
+            <aside className="pg-local-choice">
+              <Laptop size={21} />
+              <div>
+                <strong>{tr('Bạn muốn mở dự án trên thiết bị khác?')}</strong>
+                <p>{tr('Chọn dự án để chép lên tài khoản. Bản gốc vẫn ở trình duyệt này.')}</p>
+              </div>
+              <div className="pt-actions">
+                <button type="button" className="pt-quiet" onClick={cloud.dismissOffer}>
+                  {tr('Giữ trên máy')}
+                </button>
+                <button
+                  type="button"
+                  className="primary-action"
+                  disabled={!onCopy || cloud.busy}
+                  aria-haspopup="dialog"
+                  onClick={() => onCopy?.()}
+                >
+                  {tr('Chọn dự án')}
+                </button>
+              </div>
+            </aside>
+          )}
           {!!shared.length && (
             <ProjectShelf projects={shared} cloud={cloud} enter={enter} searching={!!term} />
           )}
-          {!projects.length && (
+          {!projects.length && (!offer || !cloud.info) && (
             <p className="pt-no-projects">
               {cloud.info
                 ? sandbox
@@ -226,6 +248,18 @@ export default function Library({
               <Laptop size={16} />
               {tr('Trên trình duyệt này')} <span>{entries.length}</span>
             </h2>
+            {!offer && onCopy && entries.some((entry) => !entry.sample) && (
+              <button
+                type="button"
+                className="pt-link"
+                disabled={cloud.busy}
+                aria-haspopup="dialog"
+                onClick={() => onCopy()}
+              >
+                <UploadCloud size={15} />
+                {tr('Chép lên tài khoản')}
+              </button>
+            )}
           </div>
           <div className="pt-shelf">
             {local.map(({ entry, count, total, next, period }) => {
@@ -347,16 +381,16 @@ export default function Library({
                 {onCopy && (
                   <button
                     className="pt-quiet"
-                    disabled={busy}
-                    onClick={async () => {
-                      setBusy(true)
-                      const issue = await onCopy(target)
-                      setBusy(false)
-                      if (issue) setError(issue)
+                    type="button"
+                    aria-haspopup="dialog"
+                    disabled={cloud.busy}
+                    onClick={() => {
+                      close()
+                      onCopy(target)
                     }}
                   >
                     <UploadCloud size={16} />
-                    {busy ? tr('Đang chép…') : tr('Tạo bản sao trên tài khoản')}
+                    {tr('Tạo bản sao trên tài khoản')}
                   </button>
                 )}
               </div>
@@ -377,13 +411,13 @@ export default function Library({
             </p>
           )}
           <div className="pt-actions">
-            <button type="button" className="pt-quiet" onClick={close} disabled={busy}>
+            <button type="button" className="pt-quiet" onClick={close}>
               {tr('Hủy')}
             </button>
             <button
               type="button"
               className={remove || !target ? 'primary-action pt-delete' : 'pt-quiet pt-remove'}
-              disabled={busy}
+
               onClick={() => (!remove && target ? setRemove(true) : discard())}
             >
               {target ? (remove ? tr('Xác nhận xóa') : tr('Xóa khỏi máy')) : tr('Bỏ nháp')}

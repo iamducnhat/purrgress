@@ -1,11 +1,55 @@
 'use client'
 import { useLanguage } from '@/components/Language'
-import { useState, type FormEvent } from 'react'
-import { ArrowRight, Eye, EyeOff, X } from 'lucide-react'
-import { database, hostedCodes, recoverPassword, sandbox } from '@/lib/cloud/client'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Fingerprint,
+  HardDrive,
+  KeyRound,
+  Mail,
+  X,
+} from 'lucide-react'
+import {
+  database,
+  hostedCodes,
+  passkeysAvailable,
+  recoverPassword,
+  sandbox,
+} from '@/lib/cloud/client'
+import {
+  cleanCode,
+  confirmCode,
+  secondsLeft,
+  sendCode,
+  type EmailPurpose,
+} from '@/lib/cloud/auth-flow'
+import type { Message } from '@/lib/i18n'
 import BoardDialog from '../board/BoardDialog'
 
-type Mode = 'signin' | 'signup' | 'verify' | 'forgot' | 'reset'
+type Mode = 'email' | 'signin' | 'signup' | 'forgot' | EmailPurpose
+const initialMode = hostedCodes ? 'email' : 'signin'
+const connectionError = 'Không kết nối được máy chủ. Dự án trên máy vẫn dùng được.'
+const badCode = 'Mã không đúng hoặc đã hết hạn. Kiểm tra email hoặc yêu cầu mã mới.'
+const sendError = 'Chưa gửi được mã. Đợi một phút rồi thử lại.'
+
+function Resend({ until, pending, send }: { until: number; pending: boolean; send: () => void }) {
+  const tr = useLanguage()
+  const [remaining, setRemaining] = useState(() => secondsLeft(until))
+  useEffect(() => {
+    if (!remaining) return
+    const timer = setTimeout(() => setRemaining(secondsLeft(until)), 1000)
+    return () => clearTimeout(timer)
+  }, [remaining, until])
+  return (
+    <button type="button" className="pt-link" disabled={!!remaining || pending} onClick={send}>
+      {remaining ? tr('Gửi lại sau {0} giây', remaining) : tr('Gửi lại mã')}
+    </button>
+  )
+}
+
 export default function Account({
   close,
   keepOpen = false,
@@ -16,48 +60,98 @@ export default function Account({
   reason?: 'join' | 'connect'
 }) {
   const tr = useLanguage()
-  const [mode, setMode] = useState<Mode>('signin')
+  const [mode, setMode] = useState<Mode>(initialMode)
   const [email, setEmail] = useState('')
   const [visible, setVisible] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [pending, setPending] = useState(false)
-  const signup = mode === 'signup',
-    verify = mode === 'verify',
-    reset = mode === 'reset',
-    forgot = mode === 'forgot'
-  const heading = signup
-    ? tr('Tạo tài khoản')
-    : verify
-      ? tr('Xác nhận email')
-      : forgot
-        ? tr('Quên mật khẩu?')
-        : reset
-          ? tr('Đặt lại mật khẩu')
-          : tr('Đăng nhập')
-  const connectionError = 'Không kết nối được máy chủ. Dự án trên máy vẫn dùng được.'
-  const badCode = 'Mã không đúng hoặc đã hết hạn. Kiểm tra email hoặc yêu cầu mã mới.'
-  const change = (next: Mode, message = '') => {
+  const [notice, setNotice] = useState<Message | ''>('')
+  const [waiting, setWaiting] = useState<'form' | 'device' | null>(null)
+  const [until, setUntil] = useState(0)
+  const device = useRef<AbortController | null>(null)
+  const entry = useRef<HTMLInputElement>(null)
+  const first = mode === 'email'
+  const signup = mode === 'signup'
+  const reset = mode === 'reset'
+  const forgot = mode === 'forgot'
+  const code = reset || mode === 'verify' || mode === 'otp'
+  const password = mode === 'signin' || signup || reset
+  const pending = !!waiting
+  const passkeys = first && passkeysAvailable()
+  const heading = first
+    ? tr('Đăng nhập hoặc đăng ký')
+    : signup
+      ? tr('Tạo tài khoản')
+      : mode === 'otp'
+        ? tr('Kiểm tra email')
+        : mode === 'verify'
+          ? tr('Xác nhận email')
+          : forgot
+            ? tr('Quên mật khẩu?')
+            : reset
+              ? tr('Đặt lại mật khẩu')
+              : tr('Đăng nhập')
+
+  useEffect(() => {
+    entry.current?.focus({ preventScroll: true })
+  }, [mode])
+  useEffect(() => () => device.current?.abort(), [])
+
+  function change(next: Mode, message: Message | '' = '') {
     setMode(next)
     setVisible(false)
     setNotice(message)
   }
-  const sendAgain = async () => {
-    if (pending) return
-    setPending(true)
+  function dismiss() {
+    if (waiting === 'form') return
+    device.current?.abort()
+    close()
+  }
+  function signedIn() {
+    if (!keepOpen) close()
+  }
+  async function signInOnDevice() {
+    if (pending || !passkeys || device.current) return
+    const controller = new AbortController()
+    device.current = controller
+    setWaiting('device')
+    setNotice('')
     try {
       const db = await database()
-      const { error } = verify
-        ? await db.auth.resend({ type: 'signup', email: email.trim() })
-        : await db.auth.resetPasswordForEmail(email.trim())
-      setNotice(
-        error
-          ? 'Chưa gửi được mã. Đợi một phút rồi thử lại.'
-          : 'Kiểm tra hộp thư và thư rác để lấy mã mới.',
-      )
+      if (controller.signal.aborted) return
+      const { data, error } = await db.auth.signInWithPasskey({
+        options: { signal: controller.signal },
+      })
+      if (controller.signal.aborted) return
+      if (error || !data?.session)
+        setNotice('Chưa đăng nhập bằng passkey. Thử lại hoặc dùng mã qua email.')
+      else signedIn()
+    } catch {
+      if (!controller.signal.aborted) setNotice(connectionError)
+    } finally {
+      device.current = null
+      setWaiting(null)
+    }
+  }
+  async function requestCode(purpose: EmailPurpose, address: string, resend = false) {
+    if (pending || (resend && secondsLeft(until))) return
+    setNotice('')
+    setWaiting('form')
+    try {
+      const { error } = await sendCode(await database(), purpose, address, tr.language)
+      if (error) {
+        if (error.status === 429) setUntil(Date.now() + 60000)
+        setNotice(sendError)
+        return
+      }
+      setUntil(Date.now() + 60000)
+      if (resend) {
+        if (entry.current) entry.current.value = ''
+        entry.current?.focus()
+        setNotice('Kiểm tra hộp thư và thư rác để lấy mã mới.')
+      } else change(purpose)
     } catch {
       setNotice(connectionError)
     } finally {
-      setPending(false)
+      setWaiting(null)
     }
   }
   async function authenticate(e: FormEvent<HTMLFormElement>) {
@@ -66,22 +160,21 @@ export default function Account({
     const data = new FormData(e.currentTarget)
     const address = String(data.get('email') ?? email).trim()
     const credentials = { email: address, password: String(data.get('password') ?? '') }
-    const token = String(data.get('code') ?? '').trim()
-    if (sandbox && !credentials.email.toLowerCase().endsWith('@example.com')) {
+    const token = cleanCode(String(data.get('code') ?? ''))
+    if (sandbox && !address.toLowerCase().endsWith('@example.com')) {
       setNotice('Chỉ dùng địa chỉ thử có đuôi @example.com trên máy này.')
       return
     }
     setEmail(address)
-    setPending(true)
+    if (first || forgot) return requestCode(first ? 'otp' : 'reset', address)
+    if (code && !/^\d{6,10}$/.test(token)) {
+      setNotice(badCode)
+      entry.current?.focus()
+      return
+    }
+    setWaiting('form')
     setNotice('')
     try {
-      const db = await database()
-      if (forgot) {
-        const { error } = await db.auth.resetPasswordForEmail(address)
-        if (error) setNotice('Chưa gửi được mã. Đợi một phút rồi thử lại.')
-        else change('reset')
-        return
-      }
       if (reset) {
         const state = await recoverPassword(address, token, credentials.password)
         if (state === 'invalid') setNotice(badCode)
@@ -89,23 +182,23 @@ export default function Account({
         else change('signin', 'Đã đổi mật khẩu. Bạn có thể đăng nhập lại.')
         return
       }
-      if (verify) {
-        const { error, data: auth } = await db.auth.verifyOtp({
-          email: address,
-          token,
-          type: 'signup',
-        })
-        if (error || !auth.session) setNotice(badCode)
-        else if (!keepOpen) close()
+      const db = await database()
+      if (mode === 'otp' || mode === 'verify') {
+        const { error, data: auth } = await confirmCode(db, mode, address, token)
+        if (error || !auth.session) {
+          setNotice(error?.status === 429 ? sendError : badCode)
+          entry.current?.select()
+        } else signedIn()
         return
       }
       const response = signup
         ? await db.auth.signUp({ ...credentials, options: { data: { language: tr.language } } })
         : await db.auth.signInWithPassword(credentials)
       if (response.error) {
-        if (hostedCodes && response.error.code === 'email_not_confirmed') change('verify')
-        else if (response.error.status === 429)
-          setNotice('Chưa gửi được mã. Đợi một phút rồi thử lại.')
+        if (hostedCodes && response.error.code === 'email_not_confirmed') {
+          setUntil(0)
+          change('verify')
+        } else if (response.error.status === 429) setNotice(sendError)
         else
           setNotice(
             signup
@@ -114,53 +207,65 @@ export default function Account({
                 ? 'Email hoặc mật khẩu thử chưa đúng.'
                 : 'Chưa đăng nhập được. Kiểm tra email, mật khẩu và thư xác nhận.',
           )
-      } else if (response.data.session) {
-        if (!keepOpen) close()
-      } else if (hostedCodes) change('verify')
-      else setNotice('Kiểm tra email để xác nhận tài khoản, sau đó đăng nhập tại đây.')
+      } else if (response.data.session) signedIn()
+      else if (hostedCodes) {
+        setUntil(Date.now() + 60000)
+        change('verify')
+      } else setNotice('Kiểm tra email để xác nhận tài khoản, sau đó đăng nhập tại đây.')
     } catch {
       setNotice(connectionError)
     } finally {
-      setPending(false)
+      setWaiting(null)
     }
   }
-  function dismiss() {
-    if (!pending) close()
-  }
+
+  const back =
+    mode === 'reset'
+      ? 'forgot'
+      : mode === 'verify'
+        ? 'signup'
+        : forgot || signup
+          ? 'signin'
+          : initialMode
+  const context =
+    reason === 'connect'
+      ? tr('Đăng nhập để xem mã này của ai rồi chọn có gửi lời mời hay không.')
+      : reason === 'join'
+        ? tr('Đăng nhập để xem dự án và quyền được mời trước khi tham gia.')
+        : ''
+  const hint =
+    mode === 'otp'
+      ? tr('Nhập mã vừa gửi đến {0}.', email)
+      : mode === 'verify'
+        ? tr('Nhập mã trong email gửi tới {0} để hoàn tất đăng ký.', email)
+        : forgot
+          ? tr('Nhập email bạn đã dùng để đăng ký.')
+          : reset
+            ? tr('Nếu {0} đã có tài khoản, hãy kiểm tra email để lấy mã.', email)
+            : mode === initialMode
+              ? context
+              : ''
+
   return (
     <BoardDialog title={heading} onClose={dismiss}>
-      <div className="pt-account">
+      <div className="pt-account pg-login">
         <div className="pt-modal-head">
           <h2>{heading}</h2>
           <button
             type="button"
             className="pt-ghost"
-            disabled={pending}
+            disabled={waiting === 'form'}
             aria-label={tr('Đóng')}
             onClick={dismiss}
           >
             <X size={18} />
           </button>
         </div>
-        <p className="pt-hint" style={{ overflowWrap: 'anywhere' }}>
-          {mode === 'signin' && reason
-            ? reason === 'connect'
-              ? tr('Đăng nhập để xem mã này của ai rồi chọn có gửi lời mời hay không.')
-              : tr('Đăng nhập để xem dự án và quyền được mời trước khi tham gia.')
-            : signup
-              ? tr(
-                  'Tạo tài khoản để mời nhóm cùng làm. Các dự án đã lưu trên trình duyệt vẫn ở đây.',
-                )
-              : verify
-                ? tr('Nhập mã trong email gửi tới {0} để hoàn tất đăng ký.', email)
-                : forgot
-                  ? tr('Nhập email bạn đã dùng để đăng ký.')
-                  : reset
-                    ? tr('Nếu {0} đã có tài khoản, hãy kiểm tra email để lấy mã.', email)
-                    : tr(
-                        'Đăng nhập để mở dự án của nhóm và nhận lời mời. Bạn tự chọn dự án nào trên máy cần chép lên tài khoản.',
-                      )}
-        </p>
+        {hint && (
+          <p className="pt-hint" id="pg-login-hint">
+            {hint}
+          </p>
+        )}
         {sandbox && (
           <p className="pt-sandbox-note">
             <strong>{tr('Thử trên máy này')}</strong>{' '}
@@ -169,41 +274,58 @@ export default function Account({
             )}
           </p>
         )}
-        <form key={mode} onSubmit={authenticate} className="form-stack">
-          {!verify && !reset ? (
+        <form key={mode} onSubmit={authenticate} className="form-stack" aria-busy={pending}>
+          {!code ? (
             <label className="field">
               {tr('Email')}
               <input
+                data-start-focus
+                ref={entry}
                 type="email"
                 name="email"
                 required
+                readOnly={pending}
                 autoComplete={sandbox ? 'off' : 'username'}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={sandbox ? 'an@example.com' : undefined}
+                autoCapitalize="none"
+                spellCheck={false}
                 maxLength={254}
+                aria-describedby={first ? 'pg-first-time' : hint ? 'pg-login-hint' : undefined}
               />
             </label>
           ) : (
             <label className="field">
               {tr('Mã xác nhận')}
               <input
+                data-start-focus
+                ref={entry}
                 name="code"
                 autoComplete="one-time-code"
                 type="text"
                 inputMode="numeric"
                 required
-                pattern="[0-9]{6,10}"
-                maxLength={10}
+                readOnly={pending}
+                aria-describedby="pg-login-hint"
+                onChange={(event) => {
+                  event.currentTarget.value = cleanCode(event.currentTarget.value)
+                }}
               />
             </label>
           )}
-          {!verify && !forgot && (
+          {first && (
+            <p className="pt-hint pg-first" id="pg-first-time">
+              {tr('Lần đầu dùng Purrgress? Nhập mã để tạo tài khoản.')}
+            </p>
+          )}
+          {password && (
             <div className="pt-login-password">
               <label className="field">
                 {reset ? tr('Mật khẩu mới') : tr('Mật khẩu')}
                 <input
                   type={visible ? 'text' : 'password'}
+                  readOnly={pending}
                   placeholder={signup || reset ? tr('Ít nhất 8 ký tự') : ''}
                   name="password"
                   required
@@ -226,46 +348,95 @@ export default function Account({
             <button
               type="button"
               disabled={pending}
-              className="pt-link"
+              className="pt-link pg-forgot"
               onClick={() => change('forgot')}
             >
               {tr('Quên mật khẩu?')}
             </button>
           )}
-          {(verify || reset) && (
-            <button
-              type="button"
-              disabled={pending}
-              className="pt-link"
-              onClick={() => void sendAgain()}
-            >
-              {tr('Gửi lại mã')}
-            </button>
-          )}
           {notice && (
-            <p role="status" className="microcopy">
-              {tr.message(notice)}
+            <p role="status" className="pg-login-notice">
+              {tr(notice)}
             </p>
           )}
-          <div className="pt-actions">
-            <button
-              type="button"
-              disabled={pending}
-              className="pt-link"
-              onClick={() => change(mode === 'signin' ? 'signup' : 'signin')}
-            >
-              {signup
-                ? tr('Đã có tài khoản')
-                : mode === 'signin'
-                  ? tr('Tạo tài khoản')
-                  : tr('Đăng nhập')}
-            </button>
-            <button type="submit" className="primary-action" disabled={pending}>
-              {pending ? tr('Đang kết nối…') : forgot ? tr('Gửi mã') : heading}
-              <ArrowRight size={16} />
-            </button>
-          </div>
+          <button type="submit" className="primary-action" disabled={pending}>
+            {first && <Mail size={17} />}
+            {waiting === 'form'
+              ? tr('Đang kết nối…')
+              : first
+                ? tr('Gửi mã qua email')
+                : forgot
+                  ? tr('Gửi mã')
+                  : mode === 'otp'
+                    ? tr('Đăng nhập')
+                    : heading}
+            {!first && <ArrowRight size={16} />}
+          </button>
+          {first ? (
+            <div className="pg-login-options">
+              {passkeys && (
+                <button
+                  type="button"
+                  className="pt-quiet"
+                  disabled={pending}
+                  onClick={() => void signInOnDevice()}
+                >
+                  <Fingerprint size={17} />
+                  {waiting === 'device' ? tr('Chờ xác nhận…') : tr('Dùng passkey')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="pt-quiet"
+                disabled={pending}
+                onClick={() => change('signin')}
+              >
+                <KeyRound size={16} />
+                {tr('Dùng mật khẩu')}
+              </button>
+            </div>
+          ) : (
+            <div className="pg-login-links">
+              {mode !== initialMode && (
+                <button
+                  type="button"
+                  className="pt-link"
+                  disabled={pending}
+                  onClick={() => change(back)}
+                >
+                  <ArrowLeft size={14} />
+                  {code ? tr('Đổi email') : signup ? tr('Đã có tài khoản') : tr('Quay lại')}
+                </button>
+              )}
+              {mode === 'signin' && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  className="pt-link"
+                  onClick={() => change('signup')}
+                >
+                  {tr('Tạo tài khoản')}
+                </button>
+              )}
+              {code && (
+                <Resend
+                  key={until}
+                  until={until}
+                  pending={pending}
+                  send={() => void requestCode(mode, email, true)}
+                />
+              )}
+            </div>
+          )}
         </form>
+        {!code && !forgot && (
+          <p className="pg-login-storage">
+            <HardDrive size={16} />
+            {tr(
+              'Dự án vẫn ở trình duyệt này. Sau khi đăng nhập, bạn chọn dự án nào cần chép lên tài khoản.',
+            )}
+          </p>
+        )}
       </div>
     </BoardDialog>
   )

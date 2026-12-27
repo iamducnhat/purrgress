@@ -115,9 +115,13 @@ The prompts are also available as text files.
 
 [Moving from GitHub Pages?](./docs/HOSTING.md) Export your boards there first, then import the files on the new site. Daily counts are off by default. To opt in, open **Usage data**.
 
-Projects start in your browser. On [purrgress.app](https://purrgress.app/), sign in if you want to open a project on a second device. Choose which boards to copy. A free account holds three active projects and two people, including you. Local boards do not use this allowance.
+You can work in this browser without an account. On [purrgress.app](https://purrgress.app/), **Email me a code** works for both new and returning users. You can also use a password. To sign in with your device next time, open **Account → Passkeys → Add a passkey**.
 
-**Today** shows the tasks due today and any overdue work. Open a task to set a daily or weekly repeat. **Undo** restores a task you just deleted, including its subtasks. Comments on a shared task are deleted permanently. Click the progress ring to open **Project overview**. From there, you can start a fresh copy on a new date or export a snapshot of deadlines and milestones as an .ics file.
+Signing in leaves your local projects where they are. Choose **Copy to account** and select the boards you want on other devices. Each copy starts with the current plan and progress. The original keeps its history and stays available in this browser after you sign out, even to someone else using the same browser profile. Changes to one copy won’t update the other. For work across devices, open the project under **In your account**.
+
+A free account holds three active projects and two people, including you. Local boards don’t count toward that limit.
+
+**Today** lists overdue tasks and tasks due today. In the task list, click a column heading to sort, click again to reverse the order and once more to reset it. On a phone, use **Sort by**. Open a task to set a daily or weekly repeat. **Undo** restores a task you just deleted, including its subtasks. Comments on a shared task are deleted permanently. Click the progress ring to open **Project overview**. From there, you can start a fresh copy on a new date or export a snapshot of deadlines and milestones as an .ics file.
 
 Back up your local boards. Clearing site data or closing a private session can erase them. Use **Export JSON** to keep a backup or move a project to another device. Sample edits reset on reload.
 

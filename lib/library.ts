@@ -54,6 +54,59 @@ export function readLibrary(storage: Storage) {
   return { entries, skipped }
 }
 
+// Reserve names for this selection in display order. A retry must propose
+// the same name and plan as the request whose response might have been lost.
+export function planAccountCopies(entries: Entry[], existingNames: string[]) {
+  const normalize = (s: string) => s.trim().normalize('NFC').toLowerCase()
+  const taken = new Set(existingNames.map(normalize))
+  const plans = new Map<string, ProjectPlan>()
+  for (const { id, plan } of entries) {
+    const original = plan.project.name
+    let name = original
+    for (let index = 2; taken.has(normalize(name)); index++) {
+      const suffix = ' (' + index + ')'
+      // Project names allow 160 Unicode code points. Never split a surrogate pair.
+      name =
+        Array.from(original)
+          .slice(0, 160 - suffix.length)
+          .join('')
+          .trimEnd() + suffix
+    }
+    taken.add(normalize(name))
+    if (name === original) {
+      plans.set(id, plan)
+      continue
+    }
+    // Quick projects reuse their title as the default objective. Keep that
+    // relationship so a copy opens in the same list view.
+    const project = { ...plan.project, name }
+    if (project.objective === original) project.objective = name
+    plans.set(id, { ...plan, project })
+  }
+  return plans
+}
+
+// Copy the snapshot the person reviewed, or stop if another tab has since
+// edited, removed or replaced the local project. History never leaves storage.
+export function snapshotMatches(storage: Storage, entry: Entry): boolean {
+  try {
+    const stored = JSON.parse(storage.getItem(KEY + entry.id) ?? 'null')
+    if (
+      !stored ||
+      stored.id !== entry.id ||
+      stored.revision !== entry.revision ||
+      stored.updated !== entry.updated ||
+      stored.sample !== entry.sample
+    )
+      return false
+    const { plan } = parseProjectPlanJson(JSON.stringify(stored.plan))
+    const reviewed = parseProjectPlanJson(JSON.stringify(entry.plan)).plan
+    return !!plan && !!reviewed && JSON.stringify(plan) === JSON.stringify(reviewed)
+  } catch {
+    return false
+  }
+}
+
 // Both the revision and the entire plan are replaced in one synchronous storage write.
 // Detect an already-observed change in another tab. Cross-device locking requires the server.
 export function saveEntry(storage: Storage, entry: Entry): Entry {

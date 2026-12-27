@@ -82,6 +82,40 @@ export function taskText(t: PlanTask, lookup: BoardIndex, tr?: Translator) {
 }
 
 const rank = { in_progress: 0, ready: 1, blocked: 2, done: 3 }
+export type SortField = 'title' | 'status' | 'priority' | 'estimate' | 'owner' | 'due'
+export type TaskOrder = { field: SortField; descending: boolean } | null
+
+export function nextOrder(current: TaskOrder, field: SortField): TaskOrder {
+  if (current?.field !== field) return { field, descending: false }
+  return current.descending ? null : { field, descending: true }
+}
+
+// Sort the filtered view, never the project. Keep missing values at the end
+// in either direction and retain the original order for equivalent values.
+export function orderTasks(tasks: PlanTask[], lookup: BoardIndex, order: TaskOrder, locale: string) {
+  if (!order) return tasks
+  const { field, descending } = order
+  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'accent' })
+  function value(task: PlanTask) {
+    switch (field) {
+      case 'title': return task.title
+      case 'status': return rank[taskState(task, lookup)]
+      case 'priority': return task.priority
+      case 'estimate': return task.effortMinutes
+      case 'due': return task.dueDate
+      case 'owner':
+        return task.assigneeIds.map(id => lookup.people.get(id)?.name).filter(Boolean).join(', ') || null
+    }
+  }
+  return tasks.map(task => ({ task, key: value(task) })).sort(({ key: a }, { key: b }) => {
+    if (a === null || b === null) return Number(a === null) - Number(b === null)
+    const result = typeof a === 'number' && typeof b === 'number'
+      ? a - b
+      : collator.compare(String(a), String(b))
+    return descending ? -result : result
+  }).map(({ task }) => task)
+}
+
 export function byAction(tasks: PlanTask[], index: BoardIndex, groupByPeriod = false) {
   const states = new Map(tasks.map((t) => [t.id, rank[taskState(t, index)]]))
   const periodOrder = (a: PlanTask, b: PlanTask) =>

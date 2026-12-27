@@ -157,7 +157,7 @@ label:has(> input:disabled):is(.pt-keep, .pt-part-check, .pt-reading, .attach-do
   :is(button, a, summary, .pt-task, .pt-reference):hover {
     transition-duration: var(--pt-in);
   }
-  .pt-task:hover:not(:has(.pt-tick:hover, .pt-waiting:hover)) {
+  .pt-task:hover:not(:has(.pt-tick:hover, .pt-waiting:hover, .pg-edit-cell:hover, .pg-edit-row:hover)) {
     background-color: var(--pt-over);
     transition-duration: 75ms;
   }
@@ -188,7 +188,6 @@ label:has(> input:disabled):is(.pt-keep, .pt-part-check, .pt-reading, .attach-do
   .pt-load-assignment:enabled:hover,
   .pt-peek button:enabled:hover,
   .pt-try:enabled:hover,
-  .pt-reference-link:enabled:hover,
   .pt-review-detail > summary:hover {
     background-color: var(--pt-over);
   }
