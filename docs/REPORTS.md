@@ -41,3 +41,8 @@ Anyone with a copy of a working URL can read the snapshot. Revocation prevents s
 Free projects have one active link. A paid plan allows up to ten active links per project. Where checkout is available, masking is a separate one-time USD 1 unlock per project and also raises that project’s limit to ten links. The AI allowance is limited and manual masking stays available when the allowance runs out. A sandbox checkout uses test orders only.
 
 [Privacy](https://www.purrgress.app/privacy) · [Security](https://www.purrgress.app/security) · [Request help](https://www.purrgress.app/help?topic=report)
+
+
+## If you leave checkout
+
+Open **Share report** on the same project. An open checkout has a **Resume checkout** button. If you already paid, choose **Check order**. If the status is still unclear, [request help](https://www.purrgress.app/help?topic=billing). Keep the receipt. Leave out payment card details, passwords and private report links.

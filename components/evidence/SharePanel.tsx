@@ -1,3 +1,4 @@
+import { policyHref } from '@/lib/policy'
 import { PolicyLinks } from '@/components/Policy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -277,6 +278,94 @@ function Titles({
   )
 }
 
+type OrderState = 'checking' | 'pending' | 'open' | 'paid' | 'closed' | 'unavailable'
+function CheckOrder({
+  account,
+  id,
+  busy,
+  onResume,
+  onRefresh,
+}: {
+  account: string
+  id: string
+  busy: boolean
+  onResume: () => void
+  onRefresh: () => void
+}) {
+  const t = useLanguage()
+  const [status, update] = useState<OrderState>('checking')
+  const [attempt, check] = useState(0)
+  useEffect(() => {
+    let active = true,
+      timer = 0
+    const verify = async (step: number) => {
+      if (!active) return
+      try {
+        const result = await requestReport<{ state: 'open' | 'paid' | 'closed' | 'pending' }>(
+          'redaction-state',
+          { id },
+          account,
+        )
+        if (!active) return
+        if (!['open', 'paid', 'closed', 'pending'].includes(result.state)) throw Error('invalid')
+        update(result.state)
+        if (result.state === 'paid' || result.state === 'closed') {
+          onRefresh()
+          return
+        }
+        if (result.state === 'pending' && step < 3)
+          timer = window.setTimeout(() => void verify(step + 1), [2500, 5500, 12000][step])
+      } catch {
+        if (active) update('unavailable')
+      }
+    }
+    timer = window.setTimeout(() => void verify(0), 0)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [account, id, onRefresh, attempt])
+  return (
+    <>
+      <p role="status">
+        {status === 'open'
+          ? t('Bạn có một đơn chưa hoàn tất. Có thể tiếp tục với đơn này.')
+          : status === 'pending'
+            ? t('Đang chờ Polar xác nhận đơn. Bạn không cần thanh toán lại.')
+            : status === 'unavailable'
+              ? t('Chưa kiểm tra được đơn. Nếu đã thanh toán, đừng trả thêm lần nữa.')
+              : t('Đang kiểm tra…')}
+      </p>
+      <div className="wf-actions">
+        {status === 'open' && (
+          <button className="pt-quiet" type="button" disabled={busy} onClick={onResume}>
+            {t('Tiếp tục thanh toán')}
+          </button>
+        )}
+        <button
+          className="pt-quiet"
+          type="button"
+          disabled={busy || status === 'checking'}
+          onClick={() => {
+            update('checking')
+            check((n) => n + 1)
+          }}
+        >
+          {t('Kiểm tra đơn')}
+        </button>
+        <a
+          className="pt-link"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={policyHref('help', t.language) + '?topic=billing'}
+        >
+          {t('Hỗ trợ')}
+        </a>
+      </div>
+    </>
+  )
+}
+
 export default function SharePanel({ account, board, close }: Props) {
   const t = useLanguage()
   const [access, set] = useState<ReportAccess>()
@@ -320,6 +409,7 @@ export default function SharePanel({ account, board, close }: Props) {
     },
     [t],
   )
+  const reloadOrder = useCallback(() => void run(refresh), [run, refresh])
   useEffect(() => {
     const timer = window.setTimeout(() => void run(refresh), 0)
     return () => clearTimeout(timer)
@@ -429,7 +519,15 @@ export default function SharePanel({ account, board, close }: Props) {
   const pay = () =>
     run(async () => {
       if (!access?.enabled) return
-      const result = await requestReport<{ url: string }>('redaction', { id }, account)
+      const result = await requestReport<{ url: string }>('redaction', { id }, account).catch(
+        async (retry) => {
+          if (retry instanceof Error && retry.message === 'pending') {
+            await refresh()
+            ask(false)
+          }
+          throw retry
+        },
+      )
       const url = new URL(result.url)
       if (
         url.origin !== (access.sandbox ? 'https://sandbox.polar.sh' : 'https://polar.sh') ||
@@ -540,6 +638,11 @@ export default function SharePanel({ account, board, close }: Props) {
                         'Báo cáo giữ nguyên đến khi bạn cập nhật. Nếu minh chứng bị thay hoặc có người yêu cầu làm rõ, mọi liên kết tạm dừng.',
                       )}
                     </p>
+                    {access.masked && (
+                      <p className="pg-report-hint" role="status">
+                        {t('Khi tạo liên kết, bạn có thể chọn “Ẩn nội dung”.')}
+                      </p>
+                    )}
                     {free && (
                       <button
                         type="button"
@@ -697,7 +800,15 @@ export default function SharePanel({ account, board, close }: Props) {
                               <strong>Polar Sandbox · {t('Không thu tiền thật')}</strong>
                             )}
                             <PolicyLinks mode="billing" />
-                            {!buying ? (
+                            {access.pendingOrder ? (
+                              <CheckOrder
+                                id={id}
+                                account={account}
+                                busy={pending}
+                                onRefresh={reloadOrder}
+                                onResume={() => void pay()}
+                              />
+                            ) : !buying ? (
                               <button
                                 type="button"
                                 className="pt-quiet"

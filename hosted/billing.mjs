@@ -1,8 +1,9 @@
 import { Webhook } from 'standardwebhooks'
+import { readOrder, projectCheckout } from './project-checkout.mjs'
 
 const origin = 'https://www.purrgress.app'
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-const actions = ['status', 'checkout', 'portal', 'redaction', 'webhook']
+const actions = ['status', 'checkout', 'portal', 'redaction', 'redaction-state', 'webhook']
 const prices = { pro: 400, team: 1000 }
 const response = (status, body = {}) =>
   Response.json(body, {
@@ -36,7 +37,11 @@ export function config(env) {
     base: mode === 'sandbox' ? 'https://sandbox-api.polar.sh' : 'https://api.polar.sh',
     portal: mode === 'sandbox' ? 'https://sandbox.polar.sh' : 'https://polar.sh',
     product: { pro: env.POLAR_PRO, team: env.POLAR_TEAM },
-    redaction:uuid.test(env.POLAR_REDACTION)&&![env.POLAR_PRO,env.POLAR_TEAM].includes(env.POLAR_REDACTION)?env.POLAR_REDACTION:null,
+    redaction:
+      uuid.test(env.POLAR_REDACTION) &&
+      ![env.POLAR_PRO, env.POLAR_TEAM].includes(env.POLAR_REDACTION)
+        ? env.POLAR_REDACTION
+        : null,
   }
 }
 
@@ -85,16 +90,19 @@ async function route(request, env, action, cfg, transport) {
       sb,
       post({ proof: env.BILLING_PROOF, op, body: { ...data, mode: cfg.mode } }),
     )
-  const purchase=(op,data)=>getJson(
-    env.SUPABASE_URL+'/rest/v1/rpc/tracker_report_order_v1',sb,
-    post({proof:env.BILLING_PROOF,op,body:{...data,mode:cfg.mode}})
-  )
+  const purchase = (op, data) =>
+    getJson(
+      env.SUPABASE_URL + '/rest/v1/rpc/tracker_report_order_v1',
+      sb,
+      post({ proof: env.BILLING_PROOF, op, body: { ...data, mode: cfg.mode } }),
+    )
   const polar = (path, body) =>
     getJson(
       cfg.base + '/v1/' + path,
       { Authorization: 'Bearer ' + env.POLAR_ACCESS_TOKEN, 'Polar-Version': '2026-10' },
       body ? post(body) : {},
     )
+  const productOptions = { org: env.POLAR_ORG, product: cfg.redaction, prefix: prefix(cfg) }
   if (action === 'webhook') {
     const bytes = await raw(request, 128 * 1024)
     const id = request.headers.get('webhook-id')
@@ -108,27 +116,19 @@ async function route(request, env, action, cfg, transport) {
     } catch {
       return response(403)
     }
-    if (cfg.redaction && ['order.paid','order.refunded'].includes(event?.type)) {
-      if(!uuid.test(event?.data?.id))return response(400)
-      if (event.data.product_id && event.data.product_id!==cfg.redaction)return response(200,{ignored:true})
+    if (cfg.redaction && ['order.paid', 'order.refunded'].includes(event?.type)) {
+      if (!uuid.test(event?.data?.id)) return response(400)
+      if (event.data.product_id && event.data.product_id !== cfg.redaction)
+        return response(200, { ignored: true })
       // Only Polar can supply the latest payment, refund, product, customer
       // and checkout state. The checkout lease was bound to a project by SQL.
-      const order=await polar('orders/'+event.data.id)
-      const customer=order.customer?.external_id
-      const workspace=typeof customer==='string'&&customer.startsWith(prefix(cfg))?customer.slice(prefix(cfg).length):''
-      const lease=order.metadata?.report_lease
-      if(order.id!==event.data.id||order.product_id!==cfg.redaction||
-        order.product?.id!==cfg.redaction||order.product?.organization_id!==env.POLAR_ORG||
-        order.customer?.organization_id!==env.POLAR_ORG||!uuid.test(workspace)||!uuid.test(lease)||
-        !uuid.test(order.checkout_id)||order.subscription_id!=null||order.product?.is_recurring!==false||
-        order.currency!=='usd'||order.subtotal_amount!==100||order.net_amount!==100||order.discount_amount!==0)
-        return response(200,{ignored:true})
-      const modified=order.modified_at||order.created_at
-      const paid=order.status==='paid'&&order.paid===true&&order.refunded_amount===0
-      const refunded=['refunded','partially_refunded','void'].includes(order.status)||order.refunded_amount>0
-      if(!Number.isFinite(Date.parse(modified))||(!paid&&!refunded)||(event.type==='order.refunded'&&!refunded))throw 502
-      const saved=await purchase('apply',{workspace,checkout:order.checkout_id,lease,order:order.id,event:id,paid,modified})
-      return response(200,{ok:true,...(saved.ignored&&{ignored:true})})
+      const order = await polar('orders/' + event.data.id)
+      const buy = readOrder(order, event.data.id, productOptions)
+      if (!buy) return response(200, { ignored: true })
+      if (!buy.settled || (event.type === 'order.refunded' && buy.record.paid)) throw 502
+      const { record } = buy
+      const saved = await purchase('apply', { ...record, event: id })
+      return response(200, { ok: true, ...(saved.ignored && { ignored: true }) })
     }
     if (!/^subscription\.[a-z_]+$/.test(event?.type)) return response(200, { ignored: true })
     const subscription = event?.data?.id
@@ -193,11 +193,13 @@ async function route(request, env, action, cfg, transport) {
   }
   if (!args || typeof args !== 'object' || Array.isArray(args)) return response(400)
   const buy = action === 'checkout'
-  const project=action==='redaction'
-  if(project&&(!cfg.redaction||!env.REPORTS_PROOF||!env.DREX_REVIEW_KEY))return response(404)
+  const checking = action === 'redaction-state'
+  const project = action === 'redaction' || checking
+  if (project && (!cfg.redaction || !env.REPORTS_PROOF || (!checking && !env.DREX_REVIEW_KEY)))
+    return response(404)
   if (
-    Object.keys(args).length !== (buy||project ? 1 : 0) ||
-    (project&& (typeof args.id!=='string'||!uuid.test(args.id))) ||
+    Object.keys(args).length !== (buy || project ? 1 : 0) ||
+    (project && (typeof args.id !== 'string' || !uuid.test(args.id))) ||
     (buy &&
       (typeof args.tier !== 'string' ||
         !Object.hasOwn(args, 'tier') ||
@@ -210,34 +212,19 @@ async function route(request, env, action, cfg, transport) {
   })
   if (!uuid.test(user.id) || !user.email_confirmed_at || !user.email) return response(403)
   const actor = user.id
-  if(project){
-    const id=args.id
-    const info=await purchase('lease',{actor,id})
-    if(!info.enabled)return response(403)
-    if(info.purchased)return response(409,{purchased:true})
-    if(!uuid.test(info.workspace)||!uuid.test(info.lease))throw 502
-    const external_customer_id=prefix(cfg)+info.workspace
-    const return_url=origin+'/?reportPayment=return'
-    if(info.busy&&!uuid.test(info.checkout))return response(409,{pending:true})
-    const checkout=info.busy?await polar('checkouts/'+info.checkout):await polar('checkouts/',{
-      products:[cfg.redaction],external_customer_id,customer_email:user.email,
-      metadata:{report_lease:info.lease},
-      allow_discount_codes:false,allow_trial:false,success_url:return_url,return_url
+  if (project)
+    return projectCheckout({
+      actor,
+      id: args.id,
+      email: user.email,
+      checking,
+      options: productOptions,
+      origin,
+      polar,
+      purchase,
+      response,
+      open: (url) => trustedLink(cfg, url),
     })
-    if(!uuid.test(checkout.id)||checkout.external_customer_id!==external_customer_id||
-      checkout.metadata?.report_lease!==info.lease||checkout.product_id!==cfg.redaction||
-      checkout.currency!=='usd'||checkout.amount!==100||!Number.isFinite(Date.parse(checkout.expires_at)))throw 502
-    if(info.busy&&['expired','failed'].includes(checkout.status)){
-      await purchase('release',{actor,id,checkout:info.checkout})
-      return response(409,{pending:true})
-    }
-    if(checkout.status!=='open')return response(409,{pending:true})
-    if(!info.busy){
-      const saved=await purchase('created',{actor,id,lease:info.lease,checkout:checkout.id,expires:checkout.expires_at})
-      if(!saved.ok)throw 502
-    }
-    return trustedLink(cfg,checkout.url)
-  }
   const info = await control(buy ? 'lease' : 'status', {
     actor,
     ...(buy ? { tier: args.tier } : {}),

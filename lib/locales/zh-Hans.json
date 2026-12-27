@@ -2143,5 +2143,12 @@
   "Sau vài ngày cập nhật đều đặn, bạn có thể xem ngày dự kiến hoàn thành. Hạn đã đặt vẫn giữ nguyên.": "连续几天记录进度后，即可看到预计完成日期。原定截止日期保持不变。",
   "Cho phép người khác dịch mẫu. Bạn duyệt từng bản dịch, còn người dịch tự chọn tên ghi công. Người đã dùng mẫu có thể chọn phần muốn cập nhật.": "开放模板翻译。每份译文由你审核，译者可选择署名。已使用模板的人可以选择应用哪些更新。",
   "Từ một việc đến cả quy trình": "从单个任务到整个流程",
-  "Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.": "输入“拍摄 6 个视频”，Purrgress 会建议使用六格滑块。之后添加审核和交付步骤，已拍摄的数量会保留。"
+  "Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.": "输入“拍摄 6 个视频”，Purrgress 会建议使用六格滑块。之后添加审核和交付步骤，已拍摄的数量会保留。",
+  "Bạn có một đơn chưa hoàn tất. Có thể tiếp tục với đơn này.": "您有一笔未完成的订单，可以继续付款。",
+  "Đang chờ Polar xác nhận đơn. Bạn không cần thanh toán lại.": "正在等待 Polar 确认订单。无需再次付款。",
+  "Chưa kiểm tra được đơn. Nếu đã thanh toán, đừng trả thêm lần nữa.": "暂时无法核实订单。如果已付款，请勿重复支付。",
+  "Tiếp tục thanh toán": "继续付款",
+  "Kiểm tra đơn": "查看订单",
+  "Tạm thời chưa thể thanh toán. Hãy thử lại sau.": "暂时无法结账，请稍后重试。",
+  "Khi tạo liên kết, bạn có thể chọn “Ẩn nội dung”.": "此项目已开通内容隐藏功能。创建链接时可选择隐藏内容。"
 }

@@ -205,6 +205,7 @@ function setup() {
     discount_amount: 0,
     refunded_amount: 0,
   }
+  const orderPath = 'https://sandbox-api.polar.sh/v1/orders/' + order.id
   const options = { ...mask, days: 7, link: randomUUID(), version: 0, revision: 2, id: project }
   const src = source()
   const rpc = {
@@ -214,8 +215,11 @@ function setup() {
     list: { links: [], enabled: true, masked: true },
     read: { gone: true },
     ping: { gone: true },
+    inspect: { enabled: true, workspace, busy: false, purchased: false },
+    found: { items: [] },
     lease: { enabled: true, workspace, lease },
     created: { ok: true },
+    release: { ok: true },
     apply: { paid: true },
   }
   const transport = async (url, options) => {
@@ -233,10 +237,16 @@ function setup() {
         rpc.list.links = [{ id: link, seed, version: version + 1 }]
         return Response.json(rpc.list.links[0])
       }
+      if (body.op === 'apply' && !rpc.apply.ignored)
+        rpc.inspect = { ...rpc.inspect, purchased: body.body.paid }
       const value = rpc[body.op]
       return value instanceof Response ? value : Response.json(value)
     }
-    if (url === 'https://sandbox-api.polar.sh/v1/orders/' + order.id) return Response.json(order)
+    if (url.startsWith('https://sandbox-api.polar.sh/v1/orders/?'))
+      return rpc.found instanceof Response ? rpc.found : Response.json(rpc.found)
+    if (url === 'https://sandbox-api.polar.sh/v1/checkouts/' + checkout.id)
+      return Response.json(checkout)
+    if (url === orderPath) return Response.json(order)
     if (url === 'https://sandbox-api.polar.sh/v1/checkouts/') return Response.json(checkout)
     if (url === 'https://console.nace.ai/v1/systemone')
       return Response.json({
@@ -376,4 +386,99 @@ test('one-off checkout ignores arbitrary prices and independent order events are
   assert.equal((await buy({ id: project })).status, 502)
   env.POLAR_ENV = 'live'
   assert.equal((await buy({ id: project })).status, 404)
+})
+
+function stalledOrder() {
+  const ctx = setup()
+  const { checkout, order, rpc, send, project } = ctx
+  checkout.status = 'succeeded'
+  rpc.inspect = {
+    ...rpc.inspect,
+    busy: true,
+    checkout: checkout.id,
+    lease: checkout.metadata.report_lease,
+  }
+  rpc.lease = rpc.inspect
+  rpc.found = { items: [{ id: order.id }] }
+  return { ...ctx, check: () => send('redaction-state', { id: project }, {}, 'billing') }
+}
+
+test('a missing order-read grant blocks checkout before creating or reserving anything', async () => {
+  const { send, rpc, project, calls } = setup()
+  rpc.found = new Response(null, { status: 403 })
+  const res = await send('redaction', { id: project }, {}, 'billing')
+  assert.equal(res.status, 503)
+  assert.equal((await res.json()).error, 'order_unavailable')
+  assert(!calls.some((c) => c.body?.op === 'lease' || c.url.includes('/checkouts/')))
+})
+
+test('a delayed notification can be recovered only by matching the original order and checkout', async () => {
+  const { check, calls, checkout, order, env } = stalledOrder()
+  assert.deepEqual(await (await check()).json(), { state: 'paid' })
+  const query = new URL(calls.find((c) => c.url.includes('orders/?')).url).searchParams
+  assert.equal(query.get('checkout_id'), checkout.id)
+  assert.equal(query.get('external_customer_id'), checkout.external_customer_id)
+  assert.equal(query.get('product_id'), env.POLAR_REDACTION)
+  const applied = calls.find((c) => c.body?.op === 'apply').body.body
+  assert(
+    applied.paid && applied.order === order.id && applied.lease === checkout.metadata.report_lease,
+  )
+  assert.deepEqual(await (await check()).json(), { state: 'paid' })
+  assert.equal(calls.filter((c) => c.body?.op === 'apply').length, 1)
+  assert(!calls.some((c) => c.body?.op === 'lease' || c.url.endsWith('/checkouts/')))
+})
+
+test('the project check never grants access with a mismatched or unsettled order', async () => {
+  for (const override of [
+    { checkout_id: randomUUID() },
+    { metadata: { report_lease: randomUUID() } },
+    { id: randomUUID() },
+    { net_amount: 10 },
+    { product_id: randomUUID() },
+    { subscription_id: randomUUID() },
+    { status: 'pending', paid: false },
+    { currency: 'eur' },
+  ]) {
+    const { order, check, calls } = stalledOrder()
+    Object.assign(order, override)
+    const res = await check()
+    assert(res.status === 502 || (await res.json()).state === 'pending')
+    assert(!calls.some((c) => ['lease', 'created', 'apply', 'release'].includes(c.body?.op)))
+  }
+  const { check, calls, order } = stalledOrder()
+  order.customer.external_id = 'purrgress-sandbox-' + randomUUID()
+  assert.equal((await check()).status, 502)
+  assert(!calls.some((c) => c.body?.op === 'apply'))
+})
+
+test('check reports only state and keeps the current checkout until Polar closes it', async () => {
+  const { checkout, check, calls, rpc, send, project } = stalledOrder()
+  assert.equal(
+    (await send('redaction-state', { id: project, order: randomUUID() }, {}, 'billing')).status,
+    400,
+  )
+  rpc.inspect.enabled = false
+  assert.equal((await check()).status, 403)
+  rpc.inspect.enabled = true
+  rpc.found = { items: [] }
+  for (const [status, state] of [
+    ['confirmed', 'pending'],
+    ['succeeded', 'pending'],
+    ['open', 'open'],
+    ['expired', 'closed'],
+  ]) {
+    checkout.status = status
+    assert.deepEqual(await (await check()).json(), { state })
+  }
+  assert.equal(calls.filter((c) => c.body?.op === 'release').length, 1)
+  assert(!calls.some((c) => c.body?.op === 'apply' || c.url.endsWith('/checkouts/')))
+})
+
+test('a refund arriving before the receipt wins over a late success', async () => {
+  const { check, order, rpc, calls } = stalledOrder()
+  order.status = 'refunded'
+  order.refunded_amount = 100
+  assert.notEqual((await (await check()).json()).state, 'paid')
+  assert.equal(calls.find((c) => c.body?.op === 'apply').body.body.paid, false)
+  assert.equal(rpc.inspect.purchased, false)
 })

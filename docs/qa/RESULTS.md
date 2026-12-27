@@ -9,6 +9,8 @@
 - A contributor submitted an English translation of a Vietnamese template. Its owner approved it. A visitor could read the credit and both editions. A project created from the English edition kept its language and progress after reload.
 - Calendar measurements checked square cells and equal horizontal and vertical gaps, including 320 and 1,920 pixels. The shared report calendar and project calendar use the same grid.
 
+The payment panel was tested with simulated pending, unavailable, resumable and settled orders. The Worker tests also cover a lost webhook, an unrelated order, missing read permission and a refund. With an isolated account and sample tasks on the hosted service, we published a full report, refreshed it to include proof, and revoked it. A fresh reader received HTTP 410. No live payments were processed.
+
 These checks cover browser behavior and authorization rules. They do not measure how quickly a new user can learn the product. No classroom records were used.
 
 # Account settings, personal project views and authors

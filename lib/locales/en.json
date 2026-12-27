@@ -2143,5 +2143,12 @@
   "Sau vài ngày cập nhật đều đặn, bạn có thể xem ngày dự kiến hoàn thành. Hạn đã đặt vẫn giữ nguyên.": "After a few days of steady updates, you can see an estimated finish date. Your deadline stays put.",
   "Cho phép người khác dịch mẫu. Bạn duyệt từng bản dịch, còn người dịch tự chọn tên ghi công. Người đã dùng mẫu có thể chọn phần muốn cập nhật.": "Invite people to translate a template. You approve each translation and the translator chooses their credit. People who used the template can pick which updates to apply.",
   "Từ một việc đến cả quy trình": "From a task to a workflow",
-  "Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.": "Try “Film 6 scenes”. Purrgress suggests a six-step slider. Add a review and handoff later without losing the scenes you’ve already shot."
+  "Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.": "Try “Film 6 scenes”. Purrgress suggests a six-step slider. Add a review and handoff later without losing the scenes you’ve already shot.",
+  "Bạn có một đơn chưa hoàn tất. Có thể tiếp tục với đơn này.": "You have an open order. You can pick up where you left off.",
+  "Đang chờ Polar xác nhận đơn. Bạn không cần thanh toán lại.": "Waiting for Polar to confirm your order. You don’t need to pay again.",
+  "Chưa kiểm tra được đơn. Nếu đã thanh toán, đừng trả thêm lần nữa.": "We couldn’t check this order. If you’ve already paid, don’t pay again.",
+  "Tiếp tục thanh toán": "Resume checkout",
+  "Kiểm tra đơn": "Check order",
+  "Tạm thời chưa thể thanh toán. Hãy thử lại sau.": "Checkout is temporarily unavailable. Try again later.",
+  "Khi tạo liên kết, bạn có thể chọn “Ẩn nội dung”.": "Masking is available for this project. Choose “Redact details” when you create a link."
 }

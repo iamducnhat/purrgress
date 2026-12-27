@@ -33,6 +33,7 @@ export type ReportAccess = {
   remaining: number
   enabled: boolean
   sandbox: boolean
+  pendingOrder?: boolean
   masked: boolean
   ai: boolean
   links: ReportLink[]

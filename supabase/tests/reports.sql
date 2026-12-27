@@ -45,15 +45,33 @@ select tests.expect('reader gets only snapshot and timestamps',tests.report('rea
 select tests.expect('ping never receives the report',not tests.report('ping',:'key_a')?'report');
 select tests.expect('false link has no existence signal',tests.report('read',jsonb_build_object('digest',repeat('b',64)))@>'{"gone":true}');
 select tests.expect('another viewer cannot buy with sandbox privileges',tests.orders('lease',:'buyer'::jsonb||jsonb_build_object('actor',tests.uid(7)))@>'{"enabled":false}');
+select tests.expect('checking a nonexistent order cannot create a lease',tests.orders('inspect',:'buyer')@>'{"enabled":true,"busy":false,"checkout":null}');
+select tests.expect('a different person cannot see checkout details',tests.orders('inspect',:'buyer'::jsonb||jsonb_build_object('actor',tests.uid(7)))='{"enabled":false}'::jsonb);
 select tests.orders('lease',:'buyer')->>'lease' lease \gset
 select tests.expect('only one pending project checkout',tests.orders('lease',:'buyer')@>'{"busy":true}');
 select :'buyer'::jsonb||jsonb_build_object('checkout',gen_random_uuid(),'lease',:'lease','expires',now()+interval '10 minutes') cart \gset
 select tests.expect('checkout recorded before returning the URL',tests.orders('created',:'cart')@>'{"ok":true}');
+select tests.expect('inspect resumes exactly the same checkout',tests.orders('inspect',:'buyer')->'checkout'=:'cart'::jsonb->'checkout');
+reset role;
+update tracker_internal.report_orders set expires_at=now()-interval '10 minutes' where project_id=:'pid' and mode='sandbox';
+set role anon;
+select tests.expect('expiry alone cannot replace a possibly paid checkout',tests.orders('lease',:'buyer')->'checkout'=:'cart'::jsonb->'checkout');
+select tests.expect('expiry is not administrator confirmation of failure',tests.orders('inspect',:'buyer')@>'{"busy":true}');
+set role authenticated;
+select tests.expect('show a pending order without returning a checkout id',tests.report('list',:'base')@>'{"pendingOrder":true}'
+  and not (tests.report('list',:'base') ?| array['checkout','lease','order']));
+set role anon;
+select tests.expect('release confirmed failure',tests.orders('release',:'cart')@>'{"ok":true}');
+select tests.expect('release alone never grants access',tests.orders('inspect',:'buyer')@>'{"busy":false,"purchased":false,"checkout":null}');
+select tests.orders('lease',:'buyer')->>'lease' lease \gset
+select :'buyer'::jsonb||jsonb_build_object('checkout',gen_random_uuid(),'lease',:'lease','expires',now()+interval '10 minutes') cart \gset
+select tests.expect('a new session is possible after provider failure',tests.orders('created',:'cart')@>'{"ok":true}');
 select :'cart'::jsonb||jsonb_build_object('workspace',:'wid','order',gen_random_uuid(),'modified',now(),'event','paid-1','paid',true) purchase \gset
 select tests.expect('an unrelated order is ignored',tests.orders('apply',:'purchase'::jsonb||jsonb_build_object('checkout',gen_random_uuid()))@>'{"ignored":true}');
 select tests.expect('the payer workspace must match',tests.orders('apply',:'purchase'::jsonb||jsonb_build_object('workspace',gen_random_uuid()))@>'{"ignored":true}');
 select tests.expect('paid order unlocks only the bound project',tests.orders('apply',:'purchase')@>'{"paid":true}');
 select tests.expect('duplicate event is idempotent',tests.orders('apply',:'purchase')@>'{"duplicate":true}');
+select tests.expect('an already paid order cannot be released by a late failure',tests.orders('inspect',:'buyer')@>'{"purchased":true,"checkout":null,"busy":false}');
 select tests.expect('no second checkout after purchase',tests.orders('lease',:'buyer')@>'{"purchased":true}');
 set role authenticated;
 select tests.as_actor(6);

@@ -2143,5 +2143,12 @@
   "Sau vài ngày cập nhật đều đặn, bạn có thể xem ngày dự kiến hoàn thành. Hạn đã đặt vẫn giữ nguyên.": "며칠 동안 꾸준히 기록하면 예상 완료일을 볼 수 있어요. 원래 마감일은 그대로 유지됩니다.",
   "Cho phép người khác dịch mẫu. Bạn duyệt từng bản dịch, còn người dịch tự chọn tên ghi công. Người đã dùng mẫu có thể chọn phần muốn cập nhật.": "템플릿 번역을 받을 수 있습니다. 작성자가 번역을 승인하고 번역자는 표시할 이름을 정합니다. 사용자는 적용할 변경 사항을 고를 수 있습니다.",
   "Từ một việc đến cả quy trình": "하나의 작업을 워크플로로",
-  "Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.": "‘6장면 촬영’을 입력하면 6단계 슬라이더를 제안합니다. 촬영한 분량을 그대로 두고 검토와 전달 단계를 추가할 수 있어요."
+  "Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.": "‘6장면 촬영’을 입력하면 6단계 슬라이더를 제안합니다. 촬영한 분량을 그대로 두고 검토와 전달 단계를 추가할 수 있어요.",
+  "Bạn có một đơn chưa hoàn tất. Có thể tiếp tục với đơn này.": "완료하지 않은 주문이 있어요. 이어서 진행할 수 있어요.",
+  "Đang chờ Polar xác nhận đơn. Bạn không cần thanh toán lại.": "Polar의 주문 확인을 기다리고 있어요. 다시 결제할 필요가 없어요.",
+  "Chưa kiểm tra được đơn. Nếu đã thanh toán, đừng trả thêm lần nữa.": "주문을 확인할 수 없어요. 이미 결제했다면 다시 결제하지 마세요.",
+  "Tiếp tục thanh toán": "결제 계속하기",
+  "Kiểm tra đơn": "주문 확인",
+  "Tạm thời chưa thể thanh toán. Hãy thử lại sau.": "지금은 결제할 수 없어요. 잠시 후 다시 시도해 주세요.",
+  "Khi tạo liên kết, bạn có thể chọn “Ẩn nội dung”.": "이 프로젝트의 링크를 만들 때 내용을 숨길 수 있어요."
 }

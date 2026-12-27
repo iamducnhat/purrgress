@@ -2143,5 +2143,12 @@
   "Sau vài ngày cập nhật đều đặn, bạn có thể xem ngày dự kiến hoàn thành. Hạn đã đặt vẫn giữ nguyên.": "Tras varios días de avances regulares, verás una fecha estimada de fin. La fecha límite no cambia.",
   "Cho phép người khác dịch mẫu. Bạn duyệt từng bản dịch, còn người dịch tự chọn tên ghi công. Người đã dùng mẫu có thể chọn phần muốn cập nhật.": "Permite que otros traduzcan tu plantilla. Tú apruebas cada traducción y quien traduce elige cómo firmarla. Cada persona decide qué cambios aplicar.",
   "Từ một việc đến cả quy trình": "De una tarea a un flujo de trabajo",
-  "Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.": "Escribe «Grabar 6 escenas». Purrgress sugiere un control con seis pasos. Añade la revisión y la entrega sin perder la cuenta de las escenas grabadas."
+  "Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.": "Escribe «Grabar 6 escenas». Purrgress sugiere un control con seis pasos. Añade la revisión y la entrega sin perder la cuenta de las escenas grabadas.",
+  "Bạn có một đơn chưa hoàn tất. Có thể tiếp tục với đơn này.": "Tienes un pedido sin terminar. Puedes retomarlo cuando quieras.",
+  "Đang chờ Polar xác nhận đơn. Bạn không cần thanh toán lại.": "Esperando la confirmación de Polar. No hace falta volver a pagar.",
+  "Chưa kiểm tra được đơn. Nếu đã thanh toán, đừng trả thêm lần nữa.": "No pudimos comprobar el pedido. Si ya pagaste, no vuelvas a pagar.",
+  "Tiếp tục thanh toán": "Continuar con el pago",
+  "Kiểm tra đơn": "Comprobar pedido",
+  "Tạm thời chưa thể thanh toán. Hãy thử lại sau.": "El pago no está disponible en este momento. Inténtalo más tarde.",
+  "Khi tạo liên kết, bạn có thể chọn “Ẩn nội dung”.": "Ya puedes ocultar el contenido de este proyecto al crear un enlace."
 }

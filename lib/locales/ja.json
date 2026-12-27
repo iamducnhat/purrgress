@@ -2143,5 +2143,12 @@
   "Sau vài ngày cập nhật đều đặn, bạn có thể xem ngày dự kiến hoàn thành. Hạn đã đặt vẫn giữ nguyên.": "数日間継続して進捗を記録すると、完了予想日が表示されます。設定した期限は変わりません。",
   "Cho phép người khác dịch mẫu. Bạn duyệt từng bản dịch, còn người dịch tự chọn tên ghi công. Người đã dùng mẫu có thể chọn phần muốn cập nhật.": "テンプレートの翻訳を募集できます。作者が訳を承認し、翻訳者は表示名を決められます。利用者は更新内容を選んで反映できます。",
   "Từ một việc đến cả quy trình": "タスクを手順に展開",
-  "Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.": "「6シーン撮影」と入力すると、6段階のスライダーが提案されます。撮影済みの数を残したまま、確認と引き渡しを追加できます。"
+  "Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.": "「6シーン撮影」と入力すると、6段階のスライダーが提案されます。撮影済みの数を残したまま、確認と引き渡しを追加できます。",
+  "Bạn có một đơn chưa hoàn tất. Có thể tiếp tục với đơn này.": "手続き中の注文があります。続きから再開できます。",
+  "Đang chờ Polar xác nhận đơn. Bạn không cần thanh toán lại.": "Polar の注文確認を待っています。再度のお支払いは不要です。",
+  "Chưa kiểm tra được đơn. Nếu đã thanh toán, đừng trả thêm lần nữa.": "注文を確認できませんでした。お支払い済みの場合は、もう一度支払わないでください。",
+  "Tiếp tục thanh toán": "支払いを再開",
+  "Kiểm tra đơn": "注文を確認",
+  "Tạm thời chưa thể thanh toán. Hãy thử lại sau.": "現在お支払い手続きを開始できません。しばらくしてからもう一度お試しください。",
+  "Khi tạo liên kết, bạn có thể chọn “Ẩn nội dung”.": "このプロジェクトではリンクを作成するときに内容を非表示にできます。"
 }

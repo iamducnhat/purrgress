@@ -140,7 +140,9 @@ if (process.argv.includes('--check')) {
 
 function generate(name, parts) {
   const target='supabase/migrations/'+name+'.sql'
-  const title = name.endsWith('_translations')
+  const title = name.endsWith('_checkout')
+    ? '-- 0.22 • Resume the existing checkout and reconcile delayed payment notifications.'
+    : name.endsWith('_translations')
     ? '-- 0.21 • Template translations, contributor review and owner revision history.'
     : name.endsWith('_reports')
     ? '-- 0.20 • Owner-published read-only reports, visibility controls and per-project orders.'
@@ -425,3 +427,6 @@ if (!listingLanguages.includes('hub_language_info(') || !translated.includes('hu
     !translated.includes("return tracker_internal.hub_language_action") ||
     !translated.includes("insert into tracker_internal.hub_follow")) throw Error('Translation routing missing')
 generate('20261228000400_translations',[sql('21-translations.sql'),listingLanguages,translated])
+
+
+generate('20261228000500_checkout', [sql('22-checkout.sql')])

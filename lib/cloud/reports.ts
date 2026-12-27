@@ -9,7 +9,7 @@ export function reportURL(code: string) {
   return location.origin + '/report#' + code
 }
 export async function requestReport<T>(
-  op: 'list' | 'screen' | 'publish' | 'revoke' | 'preview' | 'redaction',
+  op: 'list' | 'screen' | 'publish' | 'revoke' | 'preview' | 'redaction' | 'redaction-state',
   data: object,
   account: string,
 ) {
@@ -21,18 +21,21 @@ export async function requestReport<T>(
     data: { session },
   } = await db.auth.getSession()
   if (!session || session.user.id !== account) throw Error('session')
-  const res = await fetch(op === 'redaction' ? '/api/billing/redaction' : '/api/reports/' + op, {
-    method: 'POST',
-    cache: 'no-store',
-    referrerPolicy: 'no-referrer',
-    redirect: 'error',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: 'Bearer ' + session.access_token,
+  const res = await fetch(
+    (op === 'redaction' || op === 'redaction-state' ? '/api/billing/' : '/api/reports/') + op,
+    {
+      method: 'POST',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+      redirect: 'error',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + session.access_token,
+      },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(op === 'screen' ? 132000 : 30000),
     },
-    body: JSON.stringify(data),
-    signal: AbortSignal.timeout(op === 'screen' ? 132000 : 30000),
-  })
+  )
   if (!res.ok) {
     const error = await res.json().catch(() => ({}))
     if (error.pending || error.purchased) throw Error('pending')
@@ -63,6 +66,8 @@ export function reportProblem(t: Translator, err: unknown) {
       return t('Đã hết lượt gợi ý. Bạn vẫn có thể tự chọn tên công việc.')
     case '429':
       return t('Bạn thao tác hơi nhanh. Thử lại sau một phút.')
+    case 'order_unavailable':
+      return t('Tạm thời chưa thể thanh toán. Hãy thử lại sau.')
     case 'pending':
       return t('Đang chờ Polar xác nhận. Tải lại sau ít phút, đừng thanh toán lần nữa.')
     default:
