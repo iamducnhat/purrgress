@@ -1996,7 +1996,6 @@
   "Mức xác nhận": "Peer confirmation",
   "Mỗi vạch là một đồng đội đã xác nhận, tối đa ba vạch. Nếu có người yêu cầu làm rõ, lần cập nhật vẫn đang chờ kiểm tra.": "Each bar represents one teammate who checked the update, up to three bars. An open question keeps it under review.",
   "{0} lượt có ít nhất hai người xác nhận": "Confirmed by at least two teammates · {0}",
-  "Không có cập nhật nào được xác nhận hai lần.": "No update has two confirmations yet.",
   "{0} bản dịch chờ duyệt": "Translations to review · {0}",
   "Ngôn ngữ của mẫu": "Template language",
   "Bản gốc": "Original",
@@ -2158,5 +2157,8 @@
   "Đã soát 9 trong 12 chú thích.": "I checked 9 of the 12 captions.",
   "Nhóm đã chọn 12 ảnh để in.": "We picked 12 photos for print.",
   "Mình đã thử hai mẫu giấy dưới đèn vàng.": "I tested both paper samples under warm light.",
-  "Mọi người trong ảnh đều đã đồng ý cho in.": "Everyone in the photos agreed to be in the book."
+  "Mọi người trong ảnh đều đã đồng ý cho in.": "Everyone in the photos agreed to be in the book.",
+  "Từ 2 người xác nhận": "2+ confirmations",
+  "Xem thêm {0} lần cập nhật": "Show {0} more [0:update/updates]",
+  "“{0}” và {1} việc khác": "“{0}” and {1} [1:other task/other tasks]"
 }

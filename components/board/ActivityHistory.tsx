@@ -13,7 +13,15 @@ import {
 } from './activity-data'
 
 type Props = {
-  changes: (TimelineChange & {receipt?:{label:string;version:number;expanded:boolean;toggle:()=>void;detail?:import('react').ReactNode}})[]
+  changes: (TimelineChange & {
+    receipt?: {
+      label: import('react').ReactNode
+      version: number
+      expanded: boolean
+      toggle: () => void
+      detail?: import('react').ReactNode
+    }
+  })[]
   team: string[]
   lookup: BoardIndex
   timeZone: string
@@ -78,7 +86,11 @@ export default function ActivityHistory({
     const children = Array.from(el.children) as HTMLElement[]
     function update() {
       if (!el!.clientWidth) return
-      const coords = children.map((node) => node.offsetTop + ((node.firstElementChild as HTMLElement|null)?.offsetHeight??node.offsetHeight) / 2)
+      const coords = children.map(
+        (node) =>
+          node.offsetTop +
+          ((node.firstElementChild as HTMLElement | null)?.offsetHeight ?? node.offsetHeight) / 2,
+      )
       const phone = el!.clientWidth < 520
       measure((value) =>
         value.narrow === phone &&
@@ -153,12 +165,12 @@ export default function ActivityHistory({
         </svg>
         <ol ref={ref}>
           {list.map((item) => (
-            <li key={eventKey(item)+(item.receipt?.version??"")}>
+            <li key={eventKey(item) + (item.receipt?.version ?? '')}>
               <Entry
                 type={linkFor ? undefined : 'button'}
                 className="pg-event"
                 href={linkFor?.(item.id)}
-                aria-haspopup={linkFor||item.receipt ? undefined : 'dialog'}
+                aria-haspopup={linkFor || item.receipt ? undefined : 'dialog'}
                 aria-expanded={item.receipt?.expanded}
                 data-person-tone={color(item.people[0])}
                 onPointerEnter={(event) => {
@@ -173,7 +185,7 @@ export default function ActivityHistory({
                   show({ size: count, anchor: eventKey(item) })
                   point(undefined)
                   focus(undefined)
-                  if(item.receipt)item.receipt.toggle()
+                  if (item.receipt) item.receipt.toggle()
                   else open?.(item.id)
                 }}
               >
@@ -181,13 +193,13 @@ export default function ActivityHistory({
                   <strong>{item.task.title}</strong>
                   <small>
                     {(item.kind === 'done' || item.kind === 'logged') && <CheckCheck size={14} />}
-                    {item.receipt?.label??describe(item)}
+                    {item.receipt?.label ?? describe(item)}
                   </small>
                 </span>
                 <time dateTime={new Date(item.at).toISOString()}>
                   {date(item.day)} <span>{clock.format(item.at)}</span>
                 </time>
-                <ArrowUpRight size={15} />
+                {item.receipt ? <ChevronDown size={15} aria-hidden /> : <ArrowUpRight size={15} />}
               </Entry>
               {item.receipt?.detail}
             </li>
@@ -201,7 +213,10 @@ export default function ActivityHistory({
           onClick={() => show({ size: count + 24 })}
         >
           <ChevronDown size={15} />
-          {tr('Xem thêm {0} thay đổi', Math.min(24, changes.length - count))}
+          {tr(
+            changes[0]?.receipt ? 'Xem thêm {0} lần cập nhật' : 'Xem thêm {0} thay đổi',
+            Math.min(24, changes.length - count),
+          )}
         </button>
       )}
     </>

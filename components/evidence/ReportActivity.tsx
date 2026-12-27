@@ -6,12 +6,13 @@ import ActivityGrid, { useActivityColumns } from '../board/ActivityGrid'
 import ActivityHistory from '../board/ActivityHistory'
 import { calendarWindow } from '../board/activity-data'
 import { tintFor } from '../board/overview-data'
-import { corroboration, strength, type Receipt, type WorkKind } from '@/lib/evidence'
+import { reviewHistory, type HistoryScope, type HistoryFilter } from '@/lib/review-history'
+import { corroboration, type Receipt, type WorkKind } from '@/lib/evidence'
 import { type Report, shortId } from '@/lib/reports'
 import { todayInZone } from '@/lib/schedule'
 import { offsetDate } from '@/lib/planner-tools'
 import type { TaskEvent } from '@/lib/task-history'
-import { actorName, eventNames, ReceiptCard } from './Receipt'
+import { actorName, eventNames, PeerStrength, ReceiptCard } from './Receipt'
 
 const kinds: Record<WorkKind, TaskEvent['kind']> = {
   created: 'added',
@@ -39,8 +40,8 @@ export default function ReportActivity({
   const { receipts, plan } = report
   const zone = plan.project.timeZone
   const [start, page] = useState<string>()
-  const [focus, select] = useState<{ id: string; day?: string }>()
-  const [filter, setFilter] = useState('all')
+  const [focus, select] = useState<HistoryScope>()
+  const [filter, setFilter] = useState<HistoryFilter>('all')
   const [expanded, toggle] = useState('')
   const host = useRef<HTMLElement>(null)
   const results = useRef<HTMLDivElement>(null)
@@ -84,6 +85,7 @@ export default function ReportActivity({
     rows,
     start,
     focus?.day,
+    'last-update',
   )
   const fmt = new Intl.DateTimeFormat(t.language, {
     month: 'short',
@@ -91,30 +93,29 @@ export default function ReportActivity({
     timeZone: 'UTC',
   })
   const date = (day: string) => shortDate(day, fmt)
+  const range = new Intl.DateTimeFormat(t.language, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).formatRange(new Date(first), new Date(last))
   const days = Array.from({ length: width }, (_, i) => offsetDate(first, i))
-  const multiple = (r: Receipt) => {
-    const s = strength(r)
-    return s.state === 'confirmed' && s.confirmations >= 2
-  }
-  const strong = receipts.filter(multiple).length
-  const list = receipts.filter(
-    (r) =>
-      (!focus ||
-        (focus.id === r.actor.key && (!focus.day || focus.day === when.get(r.revision)))) &&
-      (filter === 'all' || strength(r).state === filter || (filter === 'multiple' && multiple(r))),
+  const { entries, multiple, confirmed } = useMemo(
+    () => reviewHistory(receipts, when, focus, filter),
+    [receipts, when, focus, filter],
   )
-  const matches = list.flatMap((r) => r.changes.map((c) => ({ r, c })))
-  const tabs = [
+  const tabs: [HistoryFilter, string][] = [
     ['all', t('Tất cả')],
     ['confirmed', t('Đã xác nhận')],
     ['disputed', t('Cần làm rõ')],
     ['waiting', t('Chờ đồng đội')],
     ['unsubmitted', t('Chưa có minh chứng')],
-    ['multiple', t('{0} lượt có ít nhất hai người xác nhận', strong)],
+    ['multiple', t('Từ 2 người xác nhận')],
   ]
   function choose(id?: string, day?: string) {
-    select(id && !(focus?.id === id && focus.day === day) ? { id, day } : undefined)
-    if (id) setFilter('all')
+    const nextScope = id && !(focus?.id === id && focus.day === day) ? { id, day } : undefined
+    if (focus?.day && !nextScope?.day) page(first)
+    select(nextScope)
     toggle('')
     if (id)
       requestAnimationFrame(() => {
@@ -123,29 +124,35 @@ export default function ReportActivity({
           el.scrollIntoView({ block: 'center' })
       })
   }
+  function clearFilters() {
+    if (focus?.day) page(first)
+    select(undefined)
+    setFilter('all')
+    toggle('')
+    results.current?.querySelector('select')?.focus({ preventScroll: true })
+  }
   function go(day?: string) {
     page(day)
     select(undefined)
     toggle('')
   }
-  const feed = matches.map(({ r, c }) => {
-    const tag = r.revision + '-' + c.task
+  const feed = entries.map(({ item: r, day, id, kind, title, extra }) => {
+    const tag = String(r.revision)
     const active = tag === expanded
-    const { state, confirmations } = strength(r)
-    const label =
-      actorName(r.actor, t) +
-      ' · ' +
-      t.message(eventNames[c.kind]) +
-      ' · ' +
-      (state === 'confirmed'
-        ? t('{0} người xác nhận', confirmations)
-        : tabs.find(([key]) => key === state)?.[1])
+    const label = (
+      <span className="pg-log-meta">
+        <span>
+          {actorName(r.actor, t)} · {t.message(eventNames[kind])}
+        </span>
+        <PeerStrength item={r} />
+      </span>
+    )
     return {
       at: Date.parse(r.at),
-      day: when.get(r.revision)!,
-      id: c.task,
-      kind: kinds[c.kind],
-      task: { title: c.title },
+      day,
+      id,
+      kind: kinds[kind],
+      task: { title: extra ? t('“{0}” và {1} việc khác', title, extra) : title },
       owners: [r.actor.key],
       people: [r.actor.key],
       receipt: {
@@ -182,10 +189,11 @@ export default function ReportActivity({
             <button
               type="button"
               className="pg-range"
-              aria-label={t('Về khoảng ngày ban đầu')}
+              title={t('Về khoảng ngày ban đầu')}
+              aria-label={range + ' · ' + t('Về khoảng ngày ban đầu')}
               onClick={() => go()}
             >
-              {date(first)} – {date(last)}
+              {range}
             </button>
             <button
               type="button"
@@ -294,18 +302,16 @@ export default function ReportActivity({
           </ActivityGrid>
           <details className="pg-strength-help">
             <summary>
-              <span className="pg-strength" data-state="confirmed">
-                <span aria-hidden>
-                  <i data-on />
-                  <i data-on />
-                  <i />
-                </span>
-              </span>
-              {t('Mức xác nhận')} ·{' '}
-              {strong
-                ? t('{0} lượt có ít nhất hai người xác nhận', strong)
-                : t('Không có cập nhật nào được xác nhận hai lần.')}
+              {t('Mức xác nhận')}
+              {entries.length > 0 && (
+                <> · {t('{0}/{1} lần lưu được xác nhận', confirmed, entries.length)}</>
+              )}
             </summary>
+            {multiple > 0 && (
+              <p className="pg-report-hint">
+                {t('{0} lượt có ít nhất hai người xác nhận', multiple)}
+              </p>
+            )}
             <p className="pg-report-hint">
               {t(
                 'Mỗi vạch là một đồng đội đã xác nhận, tối đa ba vạch. Nếu có người yêu cầu làm rõ, lần cập nhật vẫn đang chờ kiểm tra.',
@@ -314,10 +320,15 @@ export default function ReportActivity({
           </details>
           <div className="pg-log-head" ref={results}>
             <h3>
-              {t('Lịch sử cập nhật')} <small>{list.length}</small>
+              {t('Lịch sử cập nhật')} <small aria-live="polite">{entries.length}</small>
             </h3>
             {!!focus && (
-              <button type="button" className="pt-quiet" onClick={() => choose()}>
+              <button
+                type="button"
+                className="pt-quiet"
+                title={t('Xóa bộ lọc')}
+                onClick={() => choose()}
+              >
                 {actors.get(focus.id)}
                 {focus.day ? ' · ' + date(focus.day) : ''}
                 <X size={14} />
@@ -327,7 +338,8 @@ export default function ReportActivity({
               aria-label={t('Minh chứng và xác nhận')}
               value={filter}
               onChange={(e) => {
-                setFilter(e.target.value)
+                const choice = tabs.find(([key]) => key === e.target.value)
+                if (choice) setFilter(choice[0])
                 toggle('')
               }}
             >
@@ -348,7 +360,14 @@ export default function ReportActivity({
               open={open}
             />
           ) : (
-            <p>{t('Không có cập nhật nào khớp với bộ lọc.')}</p>
+            <div className="pg-empty-reviews">
+              <p role="status">{t('Không có cập nhật nào khớp với bộ lọc.')}</p>
+              {(focus || filter !== 'all') && (
+                <button type="button" className="pt-quiet" onClick={clearFilters}>
+                  {t('Xóa bộ lọc')}
+                </button>
+              )}
+            </div>
           )}
         </>
       )}

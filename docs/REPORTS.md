@@ -17,6 +17,8 @@ Open the project progress ring on a shared board and choose **Proof and peer rev
 | What if something is wrong? | Ask for clarification. A question takes precedence even when other people agree. Replacing the proof starts a new round of checks. |
 | What does the check on a day mean? | Every recorded update by that person on that day was confirmed. |
 
+To check an update, choose a teammate or a day on the calendar. The report opens with the last update in view. Combine the selection with **Needs clarification** or **2+ confirmations**. The history count and its confirmation summary follow those filters. The totals above the calendar still cover the whole report. Open a history entry to see every task in that save.
+
 A confirmation tells you that another account reviewed that version. It cannot establish who actually did the work, how long it took, whether it was good or how a grade should be divided. A teammate who recorded the meeting for the group may have made every update that day. Ask the group for context before drawing conclusions.
 
 The starting state of a project, imported progress and work previously done offline do not generate peer confirmations. An empty day can mean someone worked away from the board. Reports show up to the most recent 2,500 updates, with a size limit that can reduce the number shown. Check the coverage notice before comparing periods.

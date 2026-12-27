@@ -168,6 +168,7 @@ export function calendarWindow(
   rows: ReadonlyMap<string, ReadonlyMap<string, unknown>>,
   requested?: string,
   selected?: string,
+  anchor: 'today' | 'last-update' = 'today',
 ) {
   const dates = [...new Set([...rows.values()].flatMap((row) => [...row.keys()]))].sort()
   const end = (first: string) => shift(first, count - 1)
@@ -204,6 +205,9 @@ export function calendarWindow(
       if (end(start) < through) start = ending(through)
     }
   }
+  // A read-only snapshot has no upcoming changes. Even a seven-day screen
+  // should open on the latest save, regardless of when the link is read.
+  if (anchor === 'last-update' && dates.length) start = ending(dates.at(-1)!)
   let first = fit(requested ?? start)
   if (selected && (selected < first || selected > end(first)))
     first = fit(shift(selected, -Math.floor(count / 2)))

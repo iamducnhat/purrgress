@@ -1996,7 +1996,6 @@
   "Mức xác nhận": "Confirmación del equipo",
   "Mỗi vạch là một đồng đội đã xác nhận, tối đa ba vạch. Nếu có người yêu cầu làm rõ, lần cập nhật vẫn đang chờ kiểm tra.": "Cada barra representa a alguien del equipo que confirmó el cambio, hasta tres. Si queda una pregunta, la revisión sigue abierta.",
   "{0} lượt có ít nhất hai người xác nhận": "Al menos dos confirmaciones · {0}",
-  "Không có cập nhật nào được xác nhận hai lần.": "Aún no hay cambios con dos confirmaciones.",
   "{0} bản dịch chờ duyệt": "Traducciones por revisar · {0}",
   "Ngôn ngữ của mẫu": "Idioma de la plantilla",
   "Bản gốc": "Original",
@@ -2158,5 +2157,8 @@
   "Đã soát 9 trong 12 chú thích.": "Revisé 9 de los 12 pies de foto.",
   "Nhóm đã chọn 12 ảnh để in.": "Elegimos 12 fotos para imprimir.",
   "Mình đã thử hai mẫu giấy dưới đèn vàng.": "Probé las dos muestras de papel bajo luz cálida.",
-  "Mọi người trong ảnh đều đã đồng ý cho in.": "Todas las personas de las fotos aceptaron aparecer en el libro."
+  "Mọi người trong ảnh đều đã đồng ý cho in.": "Todas las personas de las fotos aceptaron aparecer en el libro.",
+  "Từ 2 người xác nhận": "2 o más confirmaciones",
+  "Xem thêm {0} lần cập nhật": "Ver {0} [0:actualización/actualizaciones] más",
+  "“{0}” và {1} việc khác": "«{0}» y {1} [1:tarea más/tareas más]"
 }

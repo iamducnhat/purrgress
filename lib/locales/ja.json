@@ -1996,7 +1996,6 @@
   "Mức xác nhận": "チームの確認状況",
   "Mỗi vạch là một đồng đội đã xác nhận, tối đa ba vạch. Nếu có người yêu cầu làm rõ, lần cập nhật vẫn đang chờ kiểm tra.": "棒は確認したメンバーの人数を最大3本まで示します。質問が残っている更新は確認中として扱います。",
   "{0} lượt có ít nhất hai người xác nhận": "2人以上が確認 · {0}件",
-  "Không có cập nhật nào được xác nhận hai lần.": "2人以上が確認した更新はまだありません。",
   "{0} bản dịch chờ duyệt": "承認待ちの翻訳 · {0}件",
   "Ngôn ngữ của mẫu": "テンプレートの言語",
   "Bản gốc": "原文",
@@ -2158,5 +2157,8 @@
   "Đã soát 9 trong 12 chú thích.": "12 件の写真説明のうち 9 件を確認しました。",
   "Nhóm đã chọn 12 ảnh để in.": "印刷する写真を 12 枚選びました。",
   "Mình đã thử hai mẫu giấy dưới đèn vàng.": "暖色の照明で 2 種類の紙を試しました。",
-  "Mọi người trong ảnh đều đã đồng ý cho in.": "写真に写った全員から掲載の許可を得ました。"
+  "Mọi người trong ảnh đều đã đồng ý cho in.": "写真に写った全員から掲載の許可を得ました。",
+  "Từ 2 người xác nhận": "2人以上が確認",
+  "Xem thêm {0} lần cập nhật": "さらに{0}件の更新を表示",
+  "“{0}” và {1} việc khác": "「{0}」ほか{1}件"
 }

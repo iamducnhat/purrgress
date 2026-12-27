@@ -1996,7 +1996,6 @@
   "Mức xác nhận": "队友确认程度",
   "Mỗi vạch là một đồng đội đã xác nhận, tối đa ba vạch. Nếu có người yêu cầu làm rõ, lần cập nhật vẫn đang chờ kiểm tra.": "每格代表一名已确认的队友，最多三格。有人提出疑问时，该更新仍为待核实。",
   "{0} lượt có ít nhất hai người xác nhận": "至少两名队友确认 · {0} 次",
-  "Không có cập nhật nào được xác nhận hai lần.": "暂时没有两人以上确认的更新。",
   "{0} bản dịch chờ duyệt": "待审核翻译 · {0}",
   "Ngôn ngữ của mẫu": "模板语言",
   "Bản gốc": "原文",
@@ -2158,5 +2157,8 @@
   "Đã soát 9 trong 12 chú thích.": "已核对 12 条图片说明中的 9 条。",
   "Nhóm đã chọn 12 ảnh để in.": "我们选出了 12 张要印刷的照片。",
   "Mình đã thử hai mẫu giấy dưới đèn vàng.": "我在暖光下试了两种纸样。",
-  "Mọi người trong ảnh đều đã đồng ý cho in.": "照片中的每个人都同意将照片印在书中。"
+  "Mọi người trong ảnh đều đã đồng ý cho in.": "照片中的每个人都同意将照片印在书中。",
+  "Từ 2 người xác nhận": "至少 2 人确认",
+  "Xem thêm {0} lần cập nhật": "再显示 {0} 次更新",
+  "“{0}” và {1} việc khác": "“{0}”等任务，另有 {1} 项"
 }

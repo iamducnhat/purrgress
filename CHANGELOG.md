@@ -8,6 +8,7 @@
 - Shared boards can require proof with each task change. [Read-only reports](docs/REPORTS.md) separate assignments, updates and teammate confirmations. The hosted service can also offer masking where checkout is available.
 - Contribution calendars now use square cells and the same gap in both directions. Short filter labels stay together. Signed-in users reach their settings from the account menu.
 - The [terms](https://www.purrgress.app/terms), [privacy notice](https://www.purrgress.app/privacy), [security guide](https://www.purrgress.app/security) and [refund policy](https://www.purrgress.app/refunds) are available in English and Vietnamese.
+- Report history counts one save per row. Select a day and a review status together, then expand an update to see every affected task and its reviewers.
 - Project checkout now checks order access before payment. An interrupted checkout reopens the original order, and the owner can check its status if the payment notification is delayed.
 - Operators using accounts should apply the five [Supabase migrations](supabase/migrations) for December 28 in order after preferences. See [hosted configuration](docs/REMOTE.md) for the optional reporting, support and billing services. The stand-alone build needs none of these services.
 

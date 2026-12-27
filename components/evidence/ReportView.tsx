@@ -439,7 +439,7 @@ export default function ReportView({ report: raw }: { report: Report }) {
   const shared = { lookup, report, open }
   const tabs = [
     ['overview', t('Tổng quan')],
-    ['tasks', t('Bảng việc') + ' · ' + plan.tasks.length],
+    ['tasks', t('Bảng việc')],
     ['details', t('Thông tin dự án')],
   ] as const
   return (
@@ -449,8 +449,9 @@ export default function ReportView({ report: raw }: { report: Report }) {
         <div>
           <h2>{plan.project.name || t('Báo cáo dự án')}</h2>
           <small>
-            {periodLabel(plan.project.startDate, plan.project.endDate, t.language)} ·{' '}
-            {t('{0}/{1} việc đã xong', done, plan.tasks.length)}
+            <span>{periodLabel(plan.project.startDate, plan.project.endDate, t.language)}</span>
+            <i aria-hidden="true">·</i>
+            <span>{t('{0}/{1} việc đã xong', done, plan.tasks.length)}</span>
           </small>
         </div>
         {report.scope === 'masked' && (
@@ -471,13 +472,26 @@ export default function ReportView({ report: raw }: { report: Report }) {
             <button
               key={id}
               aria-pressed={id === tab}
+              aria-label={id === 'tasks' ? text + ' · ' + plan.tasks.length : undefined}
               type="button"
               onClick={() => {
                 view(id)
                 pick('')
               }}
             >
-              {text}
+              {id === 'details' ? (
+                <>
+                  <span className="pg-details-label">{text}</span>
+                  <span className="pg-details-compact">{t('Chi tiết')}</span>
+                </>
+              ) : id === 'tasks' ? (
+                <span>
+                  {text}
+                  <span className="pg-summary-total"> · {plan.tasks.length}</span>
+                </span>
+              ) : (
+                text
+              )}
             </button>
           ))
         )}
