@@ -132,6 +132,14 @@
   font-size: var(--pt-small);
   font-variant-numeric: tabular-nums;
 }
+.pt-entry-title .pg-project-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 12px;
+}
+.pg-project-range > span {
+  text-wrap: balance;
+}
 .pt-recent-draft strong,
 .pt-cloud-title strong {
   font-size: 18px;

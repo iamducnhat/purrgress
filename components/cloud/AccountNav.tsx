@@ -19,10 +19,11 @@ export default function AccountNav({
   const user = cloud.account
   const name = cloud.info?.displayName
   return (
-    <div className="pg-session" data-signed={!!user}>
+    <div className="pg-session" data-signed={!!user} aria-hidden={!cloud.hydrated}>
       {user && <Inbox key={user.id} cloud={cloud} canEnter={canEnter} enter={enter} />}
       <button
         className={user ? 'pg-who' : 'pg-signin'}
+        disabled={!cloud.hydrated}
         type="button"
         aria-haspopup="dialog"
         title={user ? tr('Tài khoản') : tr('Đăng nhập')}

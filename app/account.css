@@ -23,6 +23,10 @@
   padding-inline-start: 14px;
   margin-inline-start: 3px;
 }
+/* Reserve the account control while checking for an existing session. */
+.pg-session[aria-hidden='true'] {
+  visibility: hidden;
+}
 .pg-session::before {
   content: '';
   position: absolute;

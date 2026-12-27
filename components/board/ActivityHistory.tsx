@@ -16,10 +16,12 @@ type Props = {
   changes: Change[]
   team: string[]
   lookup: BoardIndex
-  open: (id: string) => void
   timeZone: string
   date: (day: string) => string
-}
+} & (
+  | { open: (id: string) => void; linkFor?: never }
+  | { open?: never; linkFor: (id: string) => string }
+)
 
 // Connect the centres of the rendered rows, even after wrapping, switching
 // languages, expanding the feed, or folding the sidebar.
@@ -35,7 +37,16 @@ function trace(line: Thread, x: (n: number) => number, y: (n: number) => number)
   return `M${a} ${from}V${start} C${a} ${start - size * 0.62} ${b} ${end + size * 0.62} ${b} ${end}V${to}`
 }
 
-export default function ActivityHistory({ changes, team, lookup, open, timeZone, date }: Props) {
+export default function ActivityHistory({
+  changes,
+  team,
+  lookup,
+  open,
+  linkFor,
+  timeZone,
+  date,
+}: Props) {
+  const Entry = linkFor ? 'a' : 'button'
   const tr = useLanguage()
   const [page, show] = useState<{ size: number; anchor?: string }>({ size: 8 })
   const [pointed, point] = useState<string>()
@@ -143,10 +154,11 @@ export default function ActivityHistory({ changes, team, lookup, open, timeZone,
         <ol ref={ref}>
           {list.map((item) => (
             <li key={eventKey(item)}>
-              <button
-                type="button"
+              <Entry
+                type={linkFor ? undefined : 'button'}
                 className="pg-event"
-                aria-haspopup="dialog"
+                href={linkFor?.(item.id)}
+                aria-haspopup={linkFor ? undefined : 'dialog'}
                 data-person-tone={color(item.people[0])}
                 onPointerEnter={(event) => {
                   if (event.pointerType !== 'touch') point(item.id)
@@ -160,7 +172,7 @@ export default function ActivityHistory({ changes, team, lookup, open, timeZone,
                   show({ size: count, anchor: eventKey(item) })
                   point(undefined)
                   focus(undefined)
-                  open(item.id)
+                  open?.(item.id)
                 }}
               >
                 <span className="pg-event-copy">
@@ -174,7 +186,7 @@ export default function ActivityHistory({ changes, team, lookup, open, timeZone,
                   {date(item.day)} <span>{clock.format(item.at)}</span>
                 </time>
                 <ArrowUpRight size={15} />
-              </button>
+              </Entry>
             </li>
           ))}
         </ol>

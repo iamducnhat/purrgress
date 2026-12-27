@@ -22,9 +22,7 @@ export default function Groups({
         </h2>
         <p>
           {people.length
-            ? tr(
-                'Ghi tên và vai trò của từng người. Sau khi tạo dự án, bạn có thể mời họ nhận vai trò trên bảng.',
-              )
+            ? tr('Thêm tên và vai trò để phân công.')
             : tr('Bạn làm một mình? Cứ để trống phần này.')}
         </p>
       </div>

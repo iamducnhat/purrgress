@@ -4,12 +4,11 @@
   "roadmap": "Feuille de route",
   "open": "Ouvrir l’appli",
   "intro": "Linh demande aux personnes photographiées leur accord pour publier les clichés. En attendant, aidez Nam à choisir le papier.",
-  "hint": "Déplacez les deux curseurs et cochez les cases. Chaque étape compte pour un quart du total.",
-  "result": "Le papier est choisi. Nam attend encore les 12 photos retenues pour commencer la mise en page.",
+  "hint": "Amenez les deux curseurs à 2/2 et cochez les cases restantes. Chaque partie compte pour 25 %.",
+  "result": "Le papier est prêt. Nam attend les 12 photos retenues pour la mise en page.",
   "reset": "Recommencer",
   "board": "Essayer le tableau",
-  "themes": "Essayer un thème",
-  "themeHelp": "Le thème choisi s’applique à la visite et au tableau d’exemple. Vos projets gardent leur thème.",
+  "themes": "Essayez un chat",
   "tryIt": "Dans les coulisses du livre photo",
   "fresh": "Modifiez le tableau d’exemple à votre guise. Rechargez la page pour repartir de zéro.",
   "list": "Terminez la demande d’autorisation de Linh. La sélection des 12 photos peut alors commencer.",
@@ -23,14 +22,14 @@
   "finishText": "Envoyez les livres aux personnes photographiées. Cochez la dernière tâche et regardez le logo.",
   "start": "Démarrer votre projet",
   "brief": "Fixez les dates et les périodes. Ajoutez les participants, les objectifs et les documents, puis relisez le brouillon avant de l’enregistrer.",
-  "json": "Collez votre plan ou déposez un fichier. Purrgress repère les tâches manquantes et les dépendances circulaires et vous aide à demander une correction.",
+  "json": "Collez un plan ou déposez un fichier. Si une tâche préalable manque, cliquez sur l’erreur pour retrouver la ligne.",
   "ai": "Télécharger les consignes",
   "aiText": "Envoyez ce texte à votre assistant IA et décrivez le projet. Rapportez sa réponse JSON pour la vérifier.",
   "save": "Télécharger le projet photo",
   "saveText": "Le fichier JSON contient le résultat de vos essais. Vos propres projets restent dans ce navigateur tant que vous ne les exportez pas.",
   "host": "Travail en équipe et IA locale",
   "team": "Projets partagés",
-  "teamText": "Avec Supabase, le propriétaire invite des éditeurs, des contributeurs ou des lecteurs. An propose à Linh le rôle de rédactrice du livre. Elle accepte depuis la cloche. An reçoit une notification quand elle termine une tâche.",
+  "teamText": "Dans Partager, choisissez les droits et envoyez un lien ou un QR code. L’invitation est à usage unique et expire sous 48 heures. La personne voit ses droits avant de rejoindre le projet.",
   "agent": "IA locale et MCP",
   "agentText": "Sur un Mac compatible, le serveur local peut préparer un plan sur l’appareil. Un agent MCP peut aussi soumettre un brouillon à votre approbation.",
   "next": "En priorité",
@@ -95,16 +94,16 @@
     "Comparez les heures de travail et les échéances avant de valider."
   ],
   "batch": "Ajoutez une procédure de relecture à trois tâches. Saisissez le nombre de pages une seule fois et suivez chaque tâche séparément.",
-  "gantt": "Repérez les chevauchements et suivez les liens. Cliquez sur une barre pour ouvrir la tâche.",
-  "hub": "Choisissez un modèle et remplissez les champs. Le calendrier suit la date de départ.",
+  "gantt": "Choisissez « Modifier les dates » puis une barre. Fixez une échéance après la fin du projet. Vous pourrez prolonger le calendrier à l’enregistrement.",
+  "hub": "Choisissez un modèle, renseignez les variables et fixez une date de début. Après utilisation, vous pouvez le noter ou partager le vôtre.",
   "bundle": "Changez le nombre d’appareils. Terminez les tests et le texte de l’annonce pour débloquer la publication.",
-  "overview": "Cliquez sur la progression du projet dans le volet de gauche. Chaque case indique les changements du jour. Suivez une tâche d’une personne à l’autre jusqu’à sa clôture.",
-  "quick": "Un nom suffit. Ajoutez des tâches au fil du projet, collez une liste ou notez ce que vous avez déjà fait.",
+  "overview": "Ouvrez la progression dans la barre latérale. Choisissez une personne, suivez une passation ou consultez les tâches en attente.",
+  "quick": "Nommez le projet et ajoutez les tâches au fur et à mesure. Vous pouvez coller une liste, même avec des tâches terminées. Si vous rechargez cet onglet, « Ajout rapide » garde les lignes en cours.",
   "quickTitle": "Avancer au fil des tâches",
   "mobile": [
-    "Applications iOS et Android",
-    "Notez une tâche sur votre téléphone, même hors ligne. Cochez-la en rentrant chez vous.",
-    "Le tableau se synchronise au retour de la connexion. Si deux personnes ont modifié la même tâche, vous pouvez comparer les deux versions."
+    "Apps iOS et Android avec widgets",
+    "Consultez les échéances du jour dans un widget sur l’écran d’accueil. Ajoutez une tâche sur votre téléphone, même hors ligne.",
+    "Cochez une tâche dans le widget. Le tableau se met à jour dès que le téléphone se reconnecte. En cas de modification simultanée, vous pouvez comparer les deux versions."
   ],
   "handoff": [
     "Demandes de transfert",
@@ -132,5 +131,10 @@
     "Comparez la nouvelle version à la tâche avant de modifier la date ou les instructions."
   ],
   "who": "Qui fait quoi ?",
-  "changes": "Quand le projet évolue"
+  "changes": "Quand le projet évolue",
+  "historyTitle": "Quelle tâche An a-t-il confiée à Linh ?",
+  "historyText": "Ouvrez la ligne An → Linh pour voir la tâche. Dans la vue d’ensemble, choisissez un jour pour voir ce qui a changé.",
+  "contacts": "QR codes personnels",
+  "contactText": "Présentez votre QR code depuis Compte et acceptez la demande via la cloche. Chaque tableau nécessite sa propre invitation.",
+  "rolePair": "Proposez à Linh de prendre en charge l’édition du livre. Dès son acceptation via la cloche, son compte est associé aux tâches qui lui étaient déjà attribuées."
 }

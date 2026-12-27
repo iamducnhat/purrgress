@@ -4,7 +4,7 @@ import test from 'node:test'
 import { examplePlan } from '../lib/example-language.ts'
 import { LANGUAGES } from '../lib/languages.ts'
 import { parseProjectPlanJson } from '../lib/plan-validation.ts'
-import { progressExample, LAUNCH_PLAN, SAMPLE_PLAN } from '../lib/sample-plan.ts'
+import { permissionExample, progressExample, LAUNCH_PLAN, SAMPLE_PLAN } from '../lib/sample-plan.ts'
 import { completion, targetPeriod } from '../brand/purrgress/sample.mjs'
 import { metrics } from '../lib/subtasks.ts'
 import { copy, priorities, roadmapPlan } from '../web/tour/data.ts'
@@ -73,6 +73,37 @@ test('the paper test carries every slider and checkbox combination into the samp
     assert.equal(metrics(paper(translated).subtasks).percent, 50)
   }
   assert.deepEqual(SAMPLE_PLAN, original)
+})
+
+test('the paper test and permission trial stay independent when reopened in another language', () => {
+  const done = (p) => p.tasks.filter((t) => t.status === 'done').length
+  for (const lang of LANGUAGES) {
+    const paper = progressExample('2,2,1,1')
+    const item = (p) => p.tasks.find((t) => t.id === paper.taskId)
+    const permission = (p) => p.tasks.find((t) => t.id === 'xac-nhan')
+    const sample = (approved) =>
+      examplePlan(SAMPLE_PLAN, lang, permissionExample(paper.plan, approved))
+    const both = roundTrip(sample(true))
+    assert.equal(done(both), 3)
+    assert.equal(item(both).status, 'done')
+    assert.equal(permission(both).status, 'done')
+    const reopened = roundTrip(sample(false))
+    assert.equal(done(reopened), 2)
+    assert.equal(item(reopened).status, 'done')
+    assert.notEqual(permission(reopened).status, 'done')
+    const resetPaper = permissionExample(progressExample().plan, true)
+    assert.equal(done(resetPaper), 2)
+    assert.equal(permission(resetPaper).status, 'done')
+    assert.equal(metrics(item(resetPaper).subtasks).percent, 38)
+    assert.ok(copy[lang].historyText.includes('An') && copy[lang].historyText.includes('Linh'))
+    assert.equal('themesText' in copy[lang], false)
+    assert.match(copy[lang].mobile[0], /iOS/i)
+    assert.match(copy[lang].mobile[0], /Android/i)
+  }
+  assert.equal(copy.en.themes, 'Try a cat')
+  assert.match(copy.en.mobile[0], /widget/i)
+  assert.match(copy.vi.mobile[0], /Widget/)
+  assert.equal(done(SAMPLE_PLAN), 1)
 })
 
 test('incomplete, malformed or out-of-range steps never partially update the paper test', () => {

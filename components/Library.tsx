@@ -1,5 +1,6 @@
 'use client'
 
+import { remaining, partCount } from '@/lib/progress-label'
 import { useLanguage } from '@/components/Language'
 import { BookOpen } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -240,9 +241,11 @@ export default function Library({
                           <ArrowUpRight size={16} />
                         </button>
                       </h3>
-                      <span>
-                        {periodLabel(p.project.startDate, p.project.endDate, tr.language)}
-                        {total ? ' ' + tr('· {0}/{1} việc đã xong', count, total) : ''}
+                      <span className="pg-project-range">
+                        <span>
+                          {periodLabel(p.project.startDate, p.project.endDate, tr.language)}
+                        </span>
+                        {total > 0 && <span>{tr('{0}/{1} việc đã xong', count, total)}</span>}
                       </span>
                     </div>
                     <button
@@ -257,7 +260,7 @@ export default function Library({
                               ? tr('Đang làm')
                               : tr('Có thể bắt đầu')) +
                             ' · ' +
-                            period?.label
+                            (remaining(partCount(next.subtasks), tr) ?? period?.label ?? '')
                           : total
                             ? tr('Tất cả công việc đã xong')
                             : tr('Bảng đang trống')}
@@ -284,7 +287,11 @@ export default function Library({
                   </div>
                   <details
                     className="pt-entry-calendar"
-                    open={entries.length === 1 && !shared.length}
+                    open={
+                      entries.length === 1 &&
+                      !shared.length &&
+                      (p.periods.length > 1 || p.milestones.length > 0)
+                    }
                   >
                     <summary>
                       <CalendarRange size={15} />

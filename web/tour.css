@@ -34,6 +34,7 @@ main.app-shell.tour-page {
   gap: 8px;
 }
 .tour-bar nav, .tour-back { margin-right: auto }
+.tour-bar :is(.pg-language, .tour-label, nav a) { white-space: nowrap }
 .tour-page .tour-bar nav { margin-left: auto; margin-right: 0 }
 .tour-label {
   padding-left: 17px;
@@ -165,44 +166,128 @@ main.app-shell.tour-practice .tour-sandbox-note {
 .tour-themes, .tour-group {
   grid-template-columns: minmax(0, .64fr) minmax(0, 1.36fr);
 }
-.tour-themes { padding-block: 30px }
-.tour-themes h2 { font-size: 23px }
-.tour-themes p, .tour-group p, .tour-roadmap p {
+.tour-group p, .tour-roadmap p {
   margin-top: 10px;
   font-size: 15px;
 }
-.tour-themes :is(.pt-appearance, .tour-mode) { margin-top: 16px }
-.tour-mode {
-  display: inline-flex;
+/* Keep the paper test in reach. Changing coats never changes the strip's height. */
+.tour-page > .tour-themes {
+  padding: 12px 0;
+  grid-template-columns: minmax(106px, auto) minmax(0, 1fr) 134px;
+  gap: clamp(16px, 2vw, 32px);
   align-items: center;
-  gap: 7px;
-  height: 38px;
-  font-size: 14px;
-  font-weight: var(--pt-weight);
+  border: 0;
+  border-bottom: 1px solid var(--pt-hair);
+  position: relative;
 }
-.tour-cats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px }
-.tour-cats button {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 4px;
-  color: var(--pt-muted);
+.tour-page .tour-themes h2 {
+  font-size: 16px;
+  white-space: nowrap;
+  letter-spacing: var(--pt-title);
+}
+.tour-page .tour-themes :is(.pt-appearance, .tour-mode) {
+  margin: 0;
+  justify-self: end;
   font-size: 13px;
-  line-height: 1.25;
   font-weight: var(--pt-weight);
-  padding: 5px 1px 9px;
+  line-height: 1.2;
 }
-.tour-cats .cat-sticker {
-  width: clamp(68px, 7.6vw, 92px);
+.tour-mode { display: inline-flex; gap: 8px; align-items:center; color: var(--pt-muted) }
+.tour-themes .pt-appearance [role=radio] span { display: none }
+.tour-page .tour-themes .pt-appearance button[role=radio] {
+  width: 40px;
+  min-height: 33px;
+  padding: 0;
+  justify-content: center;
+}
+.tour-themes .tour-cats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0,1fr));
+  gap: 5px;
+}
+.tour-themes .tour-cats button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 50px;
+  border-radius: var(--control-radius);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--pt-muted);
+  font-weight: var(--pt-weight);
+  font-size: 13px;
+  letter-spacing: -.015em;
+  line-height: 1.22;
+  padding: 3px 4px;
+  transition: border-color .16s, background .16s, color .16s;
+}
+.tour-themes .tour-cats .cat-sticker {
+  width: 37px;
   max-width: 100%;
-  height: auto;
-  transition: transform 180ms ease;
+  height: 40px;
+  object-fit: contain;
+  flex: none;
+  transition: transform .18s ease;
 }
-.tour-cats button[aria-pressed=true] { color: var(--pt-ink) }
-.tour-cats button[aria-pressed=true] span {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
+.tour-themes .tour-cats button[aria-pressed=true] {
+  background: var(--pt-paper);
+  box-shadow: var(--shadow-soft);
+  border-color: var(--pt-ink);
+  color: var(--text-primary);
+}
+.tour-themes .tour-cats button:focus-visible {
+  outline: 2px solid var(--pt-ink);
+  outline-offset: 2px;
+}
+.pg-history-trial {
+  border-top: 1px solid var(--pt-line);
+}
+.pg-history-trial .tour-test {
+  container: project-overview / inline-size;
+  padding-bottom: 12px;
+}
+.pg-history-trial .tour-task { margin-bottom: 10px }
+.pg-history-trial output { font-size: 14px; color: var(--pt-muted); letter-spacing: 0 }
+.pg-history-trial .pg-history-feed { border-top: 1px solid var(--pt-hair) }
+.pg-history-trial .pg-event { text-decoration: none; color: var(--text-primary) }
+.pg-history-trial .pg-event-copy small { color: var(--pt-muted) }
+@media (hover: hover) {
+  .pg-history-trial a.pg-event:hover { background: var(--pt-over); }
+}
+.tour-mode .tour-coat-name { display: none }
+@media (hover:hover) {
+  .tour-themes .tour-cats button[aria-pressed=false]:hover {
+    background: var(--pt-hover); color: var(--text-primary);
+  }
+}
+@media (min-width: 1181px) {
+  /* The names are fixed. Let longer ones borrow room from shorter neighbours. */
+  .tour-themes .tour-cats { grid-template-columns: repeat(6, minmax(max-content, 1fr)) }
+  .tour-themes .tour-cats button { padding-inline: 2px; gap: 3px }
+  :root[data-theme='black-cat'] .tour-themes .tour-cats button { font-size: 12px }
+}
+@media (max-width: 1180px) {
+  .tour-label { display: none }
+  .tour-page > .tour-themes { grid-template-columns: auto minmax(0,1fr) 134px; gap: 12px }
+  .tour-themes .tour-cats button { flex-direction: column; font-size: 12px; padding-inline: 2px }
+}
+@media (max-width: 950px) {
+  .tour-page > .tour-themes { grid-template-columns: minmax(0,1fr) auto; gap: 7px }
+  .tour-themes .tour-cats { grid-area: 2 / 1 / 3 / -1 }
+  .tour-page .tour-themes :is(.tour-mode, .pt-appearance) { min-height: 39px }
+}
+@media (max-width: 580px) {
+  .tour-themes .tour-cats button { padding: 2px; min-height: 45px; gap: 1px }
+  .tour-themes .tour-cats button span { display: none }
+  .tour-themes .tour-cats .cat-sticker { width: 39px; height: 39px }
+  .tour-page > .tour-themes { padding: 7px 0 10px; gap: 5px }
+  .tour-page .tour-themes h2 { font-size: 15px }
+  .tour-mode .tour-coat-mode { display: none }
+  .tour-mode .tour-coat-name { display: inline }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-themes .tour-cats button .cat-sticker { transform: none; transition: none }
 }
 .tour-group { align-items: start }
 .tour-rows > * {
@@ -256,7 +341,7 @@ main.app-shell.tour-practice .tour-sandbox-note {
   box-shadow: var(--shadow-soft);
 }
 .tour-roadmap { padding-block: var(--space); overflow-wrap:anywhere }
-.tour-roadmap > div {
+.tour-roadmap > div:first-child {
   display: flex;
   justify-content: space-between;
   gap: 15px 30px;
@@ -264,10 +349,10 @@ main.app-shell.tour-practice .tour-sandbox-note {
   align-items: center;
 }
 .tour-roadmap p { max-width: 61ch }
+.tour-plans { margin-top: 26px }
 .tour-roadmap table {
   width: 100%;
   font-size: 15px;
-  margin-top: 26px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -318,16 +403,14 @@ main.app-shell.tour-practice .tour-sandbox-note {
   .tour-link:hover svg { transform: translateX(3px) }
   .tour-rows a:hover svg { transform: translate(2px,-2px) }
   .tour-rows button:hover svg { transform: translateY(2px) }
-  .tour-cats button:hover .cat-sticker { transform: translateY(-4px) rotate(-3deg) }
+  .tour-cats button:hover .cat-sticker { transform: translateY(-2px) rotate(-3deg) }
 }
 @media (max-width: 910px) {
-  .tour-themes, .tour-group { grid-template-columns: 1fr; gap: 20px }
+  .tour-group { grid-template-columns: 1fr; gap: 20px }
   .tour-page h1 { font-size: 36px }
-  .tour-label { display: none }
   .tour-host > div { grid-template-columns: repeat(2, minmax(0,1fr)) }
   .tour-host-copy { grid-column: 1 / -1 }
   .tour-sample { grid-template-columns: 4fr 5fr; gap: 27px }
-  .tour-themes :is(.pt-appearance, .tour-mode) { margin-top: 10px }
 }
 @media (max-width: 740px) {
   .tour-sample { grid-template-columns: minmax(0, 1fr); gap: 24px }
@@ -335,6 +418,7 @@ main.app-shell.tour-practice .tour-sandbox-note {
   .tour-print { width: min(74%, 354px); margin: 0 0 0 4px; padding: 6px }
   .tour-intro h1 { margin-top: 24px }
   .tour-intro > p { margin: 8px 0 3px; font-size: 16px }
+  .tour-intro > h1 + p { min-block-size: 2lh; text-wrap: balance }
   .tour-rows > * { grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px }
   .tour-rows svg { grid-row: 1; grid-column: 2 }
   .tour-rows span { grid-column: 1 / -1 }
@@ -356,9 +440,6 @@ main.app-shell.tour-practice .tour-sandbox-note {
 }
 @media (max-width: 620px) {
   .topbar.tour-bar .brand-lockup strong, .tour-primary svg { display: none }
-  .tour-cats { grid-template-columns: repeat(3, 1fr) }
-  .tour-cats .cat-sticker { width: 72px }
-  .tour-cats button { font-size: 12px }
   .tour-bar { font-size: 13px }
   .tour-task output { font-size: 19px }
   .tour-page .tour-bar > nav { margin-inline: auto }
@@ -387,6 +468,8 @@ main.app-shell.tour-practice .tour-sandbox-note {
 }
 
 .pg-lesson {
+  /* The first checkbox stays put when a different font wraps the introduction. */
+  align-self: start;
   padding-bottom: var(--pad);
 }
 .pg-lesson .tour-task output {
@@ -410,7 +493,7 @@ main.app-shell.tour-practice .tour-sandbox-note {
 .pg-paper {
   border-top: 1px solid var(--pt-line);
 }
-@media (max-width: 760px) {
+@media (max-width: 910px) {
   .tour-page .tour-bar nav {
     display: none;
   }
@@ -436,6 +519,8 @@ main.app-shell.tour-practice .tour-sandbox-note {
   .tour-page .tour-bar .tour-primary svg {
     display: none;
   }
+}
+@media (max-width: 760px) {
   .tour-page .tour-intro h1 {
     font-size: clamp(28px, 7vw, 38px);
     margin-top: 16px;

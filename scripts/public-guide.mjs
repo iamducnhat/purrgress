@@ -10,7 +10,7 @@ const escape = (text) =>
 const t = copy.en
 const entry = ([name, text]) => name + ' — ' + text
 const features = [t.list, t.graph, t.mixed, t.checkpoint, t.finishText]
-const assignments = [t.overview, t.load, entry(t.capacity),t.io,t.batch]
+const assignments = [t.historyText,t.overview, t.load, entry(t.capacity),t.io,t.batch]
 const changes = [t.details,t.gantt,entry(t.sources),entry(t.replan)]
 const everyday = [t.today, t.undo, t.templates, t.calendar, t.repeat].map(
   ([name, tip]) => name + ' — ' + tip,
@@ -90,6 +90,8 @@ export function guideText(example, hosted = false) {
     t.accounts[1],
     t.comments[1],
     t.teamText,
+    t.rolePair,
+    t.contactText,
     t.agentText,
     '## ' + t.roadmap,
     t.roadmapIntro,
@@ -183,7 +185,7 @@ export function publicGuide(tour, example, hosted = false) {
       '</p><p>' +
       escape(t.comments[1]) +
       '</p>',
-    '<p>' + escape(t.teamText) + '</p><p>' + escape(t.agentText) + '</p></section>',
+    '<p>' + [t.teamText, t.rolePair, t.contactText, t.agentText].map(escape).join('</p><p>') + '</p></section>',
     roadmap,
     '</main>',
   ].join('\n')

@@ -177,7 +177,7 @@ export default function ProjectActivity({
   return (
     <section className="pg-activity" ref={chart}>
       <div className="pg-activity-head">
-        <h3>{tr('Đóng góp theo ngày')}</h3>
+        <h3>{tr('Hoạt động theo ngày')}</h3>
         <div className="pg-week-nav">
           <button
             type="button"
@@ -210,7 +210,7 @@ export default function ProjectActivity({
       </div>
       <ActivityGrid columns={count}>
         <div className="pg-grid-row pg-dates" role="row">
-          <span role="columnheader">{lookup.people.size ? tr('Phụ trách') : ''}</span>
+          <span role="columnheader">{lookup.people.size ? tr('Đang phụ trách') : ''}</span>
           {days.map((d) => (
             <span
               role="columnheader"
@@ -227,7 +227,9 @@ export default function ProjectActivity({
           const group = counts.get(id)
           const name = display(id)
           const score = [group?.done ?? 0, group?.total ?? 0] as const
-          const owner = name + ' · ' + tr('{0}/{1} việc đã xong', ...score)
+          const assigned =
+            (id ? tr('Đang phụ trách') + ' · ' : '') + tr('{0}/{1} việc đã xong', ...score)
+          const owner = name + ' · ' + assigned
           return (
             <div key={id} role="row" className="pg-grid-row" data-person-tone={tone(id)}>
               <span role="rowheader" aria-colindex={1}>
@@ -237,13 +239,13 @@ export default function ProjectActivity({
                   className="pg-grid-name"
                   aria-label={owner}
                   data-preview={name}
-                  data-detail={tr('{0}/{1} việc đã xong', ...score)}
+                  data-detail={assigned}
                   disabled={!lookup.people.size}
                   aria-pressed={visible?.id === id && !visible.day}
                   onClick={() => tab(visible?.id === id && !visible.day ? undefined : { id }, true)}
                 >
                   <i />
-                  <strong>{name}</strong>
+                  <strong>{id || !lookup.people.size ? name : tr('Chưa giao')}</strong>
                   <small>{score.join('/')}</small>
                 </button>
               </span>
@@ -327,7 +329,9 @@ export default function ProjectActivity({
       </div>
       {lookup.people.size > 0 && (
         <p className="pt-hint pg-grid-note">
-          {tr('Mỗi hàng cho biết việc của ai vừa thay đổi, kể cả khi đồng đội sửa giúp.')}
+          {tr(
+            'Số bên tên là số việc hiện đang phụ trách. Dấu tích ghi nhận người phụ trách lúc việc hoàn tất, kể cả khi đồng đội tích giúp.',
+          )}
         </p>
       )}
       <div className="pg-history-tools" ref={results}>

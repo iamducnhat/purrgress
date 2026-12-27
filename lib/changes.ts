@@ -194,6 +194,8 @@ export function workloadShift(before: ProjectPlan, after: ProjectPlan) {
         {
           person: person.id,
           period: id,
+          tasksBefore: from?.tasks ?? 0,
+          tasksAfter: to?.tasks ?? 0,
           minutesBefore: from?.minutes ?? 0,
           minutesAfter: to?.minutes ?? 0,
           excessBefore: from?.excess ?? 0,

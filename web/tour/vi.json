@@ -4,12 +4,11 @@
   "roadmap": "Lộ trình phát triển",
   "open": "Mở ứng dụng",
   "intro": "Linh đang xin phép những người trong ảnh để in sách. Trong lúc chờ, bạn cùng Nam thử hai loại giấy nhé.",
-  "hint": "Kéo cả hai thanh rồi tích các ô bên dưới. Mỗi phần chiếm 25% tiến độ.",
-  "result": "Chọn xong giấy rồi. Nam còn phải đợi nhóm chốt 12 tấm ảnh mới dàn trang được.",
+  "hint": "Kéo cả hai thanh đến 2/2 rồi xem còn ô nào chưa tích. Mỗi phần chiếm 25% tiến độ thử giấy.",
+  "result": "Thử giấy xong. Nam còn chờ nhóm chốt 12 ảnh để dàn trang.",
   "reset": "Làm lại",
   "board": "Thử trên bảng mẫu",
-  "themes": "Thử giao diện",
-  "themeHelp": "Giao diện bạn chọn chỉ áp dụng cho phần dùng thử và bảng mẫu.",
+  "themes": "Thử đổi mèo",
   "tryIt": "Cùng làm một cuốn sách ảnh",
   "fresh": "Bạn cứ sửa thử trên bảng mẫu. Tải lại trang là bảng trở về ban đầu.",
   "list": "Đánh dấu việc xin phép của Linh là đã xong. Việc chốt 12 tấm ảnh sẽ chuyển từ “Đang chờ” sang “Sẵn sàng”.",
@@ -23,14 +22,14 @@
   "finishText": "Gửi tặng sách cho những người có mặt trong ảnh. Tích việc cuối rồi nhìn logo nhé.",
   "start": "Bắt đầu dự án của bạn",
   "brief": "Chọn ngày, chia kỳ, thêm thành viên, mục tiêu và tài liệu. Bạn có thể sửa bản nháp trước khi lưu.",
-  "json": "Dán nội dung hoặc thả tệp kế hoạch vào đây. Nếu thiếu việc hoặc có vòng lặp phụ thuộc, bạn sẽ thấy chỗ sai và cách yêu cầu AI sửa.",
+  "json": "Dán kế hoạch hoặc thả tệp vào đây. Nếu thiếu việc cần xong trước, bấm vào lỗi để tới đúng dòng.",
   "ai": "Tải hướng dẫn cho AI",
   "aiText": "Gửi đoạn hướng dẫn này cho AI bạn đang dùng rồi kể về dự án. Mang phần JSON mà AI trả về sang đây để duyệt.",
   "save": "Tải dự án sách ảnh",
   "saveText": "Tải tệp JSON để giữ các thay đổi bạn vừa thử trên bảng mẫu.",
   "host": "Làm việc nhóm và AI trên máy",
   "team": "Dự án chung",
-  "teamText": "Chủ dự án có thể mời người khác cùng sửa, đóng góp hoặc chỉ xem. An mời Linh nhận vai trò biên tập của cuốn sách. Linh bấm chuông để nhận lời. Khi Linh làm xong một việc, An nhận được thông báo.",
+  "teamText": "Trong Chia sẻ, chọn quyền rồi gửi liên kết hoặc mã QR. Lời mời dùng được một lần trong 48 giờ. Người nhận xem quyền trước khi tham gia.",
   "agent": "AI trên máy và MCP",
   "agentText": "Trên máy Mac được hỗ trợ, bạn có thể nhờ AI ngay trên máy soạn kế hoạch. Agent qua MCP cũng có thể gửi bản nháp vào ứng dụng để bạn duyệt trước khi tạo dự án.",
   "next": "Trước mắt",
@@ -95,16 +94,16 @@
     "So sánh số giờ làm và các hạn giao trước khi áp dụng."
   ],
   "batch": "Gắn cùng một quy trình soát bản in vào ba việc. Nhập số trang một lần, rồi theo dõi từng việc riêng.",
-  "gantt": "Xem việc nào chồng lịch, lần theo đường nối rồi bấm một thanh để mở chi tiết.",
-  "hub": "Chọn mẫu dự án, điền tên và ngày bắt đầu. Lịch của bản mới sẽ dời theo ngày bạn chọn.",
+  "gantt": "Chọn “Chỉnh ngày” rồi bấm vào một thanh. Đặt hạn muộn hơn ngày kết thúc dự án để thử nới lịch ngay khi lưu.",
+  "hub": "Chọn một mẫu, điền các biến rồi chọn ngày bắt đầu. Sau khi dùng, bạn có thể đánh giá mẫu hoặc chia sẻ mẫu của riêng mình.",
   "bundle": "Thử đổi số thiết bị. Tích xong phần kiểm thử và lời giới thiệu để mở bước đăng thông báo.",
-  "overview": "Bấm Tiến độ dự án ở thanh bên. Chọn một ô màu để xem hôm đó việc nào thay đổi và ai phụ trách.",
-  "quick": "Chỉ cần đặt tên dự án. Bạn có thể thêm từng việc, dán cả danh sách hoặc ghi lại những việc đã xong.",
+  "overview": "Bấm vào tiến độ ở thanh bên. Lọc theo người, xem các lần bàn giao hoặc mở nhóm việc đang chờ.",
+  "quick": "Đặt tên dự án rồi thêm việc dần. Bạn có thể dán cả danh sách, kể cả việc đã xong. Nếu tải lại thẻ, ô Thêm nhanh vẫn giữ những dòng chưa lưu.",
   "quickTitle": "Làm đến đâu, thêm việc đến đó",
   "mobile": [
-    "Ứng dụng iOS và Android",
-    "Ghi nhanh một việc hoặc đánh dấu đã xong ngay cả khi điện thoại mất mạng.",
-    "Với bảng đồng bộ, thay đổi được cập nhật khi có mạng trở lại. Nếu hai người cùng sửa một việc, bạn có thể xem cả hai bản."
+    "Ứng dụng iOS, Android và Widget",
+    "Xem việc hôm nay trên Widget ở màn hình chính. Thêm việc trên điện thoại ngay cả khi mất mạng.",
+    "Tích một việc trên Widget. Khi điện thoại có mạng, bảng cập nhật theo. Nếu có người vừa sửa cùng việc, bạn được xem cả hai bản."
   ],
   "handoff": [
     "Yêu cầu bàn giao",
@@ -132,5 +131,10 @@
     "Bạn có thể so sánh tài liệu mới với nội dung công việc trước khi sửa hướng dẫn hoặc đổi hạn."
   ],
   "who": "Ai đang làm gì?",
-  "changes": "Khi kế hoạch thay đổi"
+  "changes": "Khi kế hoạch thay đổi",
+  "historyTitle": "Linh nhận việc gì từ An?",
+  "historyText": "Bấm vào dòng An → Linh để mở công việc. Trong Tổng quan, chọn một ngày để xem những gì đã thay đổi.",
+  "contacts": "Mã QR cá nhân",
+  "contactText": "Mở mã QR trong Tài khoản để kết nối. Duyệt yêu cầu ở chuông thông báo. Mỗi bảng vẫn cần lời mời riêng.",
+  "rolePair": "Mời Linh nhận vai trò biên tập. Khi Linh đồng ý ở chuông thông báo, tài khoản của Linh gắn với những việc đã phân công."
 }

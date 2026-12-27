@@ -12,6 +12,7 @@ import {
   type SharedBoard,
   type SharedEntry,
 } from './client'
+import { forgetSharedDrafts } from '../capture-draft.ts'
 import type { ProjectPlan } from '../types'
 
 export function useCloud() {
@@ -75,6 +76,7 @@ export function useCloud() {
           setHydrated(true)
           const user = session?.user
           if (active.current === (user?.id ?? '')) return
+          if (active.current) forgetSharedDrafts(active.current)
           sequence.current++
           opened.current = null
           setCurrent(null)

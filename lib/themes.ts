@@ -13,7 +13,7 @@ export const THEMES = [
     name: 'Tabby Cat',
     style: 'Neutral',
     font: 'System UI / Inter',
-    swatches: ['#ffffff', '#d0d5db', '#202328'],
+    swatches: ['#ffffff', '#cecece', '#151515'],
     avatarSrc: '/theme-cats/tabbycat_theme_avatar.webp',
     avatarAlt: 'Mèo mướp bạc',
   },
@@ -29,9 +29,9 @@ export const THEMES = [
   {
     id: 'white-pearl',
     name: 'White Pearl',
-    style: 'Ethereal',
+    style: 'Pearl Glass',
     font: 'Rethink Sans VN',
-    swatches: ['#f2effb', '#baaef8', '#654bb1'],
+    swatches: ['#edf3fb', '#9ab6e3', '#394f92'],
     avatarSrc: '/theme-cats/whitepearlcat_theme_avatar.webp',
     avatarAlt: 'Mèo trắng',
   },
@@ -56,6 +56,9 @@ export const THEMES = [
 ] as const
 
 export type ThemeId = (typeof THEMES)[number]['id']
+
+// Only the static and hosted builds generate these small menu assets.
+export const menuPortrait = (id: ThemeId) => '/theme-cats/menu/' + id + '.webp'
 export const DEFAULT_THEME: ThemeId = 'tabby-cat'
 
 export function isThemeId(value: string | null | undefined): value is ThemeId {
@@ -71,7 +74,7 @@ export const DEFAULT_APPEARANCE: Appearance = 'light'
 export const DARK_COATS: ThemeId[] = ['black-cat', 'russian-blue']
 export const DARK_SWATCHES = {
   'calico-cat': ['#2a2222', '#ffa477', '#fff2df'],
-  'tabby-cat': ['#1b1d20', '#a6adb9', '#f1f2f4'],
+  'tabby-cat': ['#1b1b1b', '#ababab', '#f5f5f5'],
 } as const
 export function dualCoat(theme: ThemeId): theme is keyof typeof DARK_SWATCHES {
   return Object.hasOwn(DARK_SWATCHES, theme)

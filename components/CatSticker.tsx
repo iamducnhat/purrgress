@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { THEMES, ThemeId } from '@/lib/themes'
+import { menuPortrait, type THEMES, type ThemeId } from '@/lib/themes'
 
 type Portrait = (typeof THEMES)[number]
 type Cut = { ink: string; centerX: number; centerY: number; height: number }
@@ -10,7 +10,7 @@ const cuts: Record<ThemeId, Cut> = {
   'black-cat':    { ink: '#111113', centerX: 612, centerY: 617, height: 1136 },
   'tabby-cat':    { ink: '#686868', centerX: 655, centerY: 624, height: 1171 },
   'ginger-cat':   { ink: '#f7bb59', centerX: 640, centerY: 620, height: 1104 },
-  'white-pearl':  { ink: '#c66cff', centerX: 595, centerY: 622, height: 1166 },
+  'white-pearl':  { ink: '#b6c8eb', centerX: 595, centerY: 622, height: 1166 },
   'calico-cat':   { ink: '#f48753', centerX: 651, centerY: 617, height: 1125 },
   'russian-blue': { ink: '#8ab4df', centerX: 611, centerY: 610, height: 1148 },
 }
@@ -21,8 +21,11 @@ export function portraitUrl(item: Portrait) {
 }
 
 export default function CatSticker({
-  cat, className = '', outline = STICKER_OUTLINE,
-}: { cat: Portrait; className?: string; outline?: number }) {
+  cat, className = '', outline = STICKER_OUTLINE, compact = false,
+}: { cat: Portrait; className?: string; outline?: number; compact?: boolean }) {
+  const src = compact && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
+    ? '.' + menuPortrait(cat.id)
+    : portraitUrl(cat)
   const id = 'coat-' + useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const { ink, centerX, centerY, height } = cuts[cat.id]
   const scale = 76 / height
@@ -47,7 +50,7 @@ export default function CatSticker({
         </filter>
       </defs>
       <image
-        href={portraitUrl(cat)}
+        href={src}
         filter={outline ? 'url(#' + id + ')' : undefined}
         x={50 - centerX * scale} y={50 - centerY * scale}
         width={1254 * scale} height={1254 * scale}

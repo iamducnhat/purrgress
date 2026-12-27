@@ -25,10 +25,12 @@ import './workflow.css'
 import './hub.css'
 import './gantt.css'
 import './assist.css'
-import './tabby.css'
 import './account.css'
 import '../components/board/editing.css'
 import '../components/board/overview.css'
+import './task-feedback.css'
+import './tabby.css'
+import './white-pearl.css'
 
 export const metadata: Metadata = {
   title: 'Purrgress',

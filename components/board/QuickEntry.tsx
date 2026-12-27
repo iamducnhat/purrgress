@@ -1,13 +1,15 @@
 import { useId, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Check, Plus, X } from 'lucide-react'
+import { ArrowUpRight, Check, Plus, X, Trash2 } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { extractLines } from '@/lib/intake'
 
-export type Note = { text: string; done: boolean }
+import type { CaptureNote as Note } from '@/lib/capture-draft'
 export const emptyNote: Note = { text: '', done: false }
 
 type Props = {
   value: Note
+  restored?: boolean
+  unsaved?: boolean
   change: (note: Note) => void
   pending: boolean
   context: string
@@ -19,6 +21,8 @@ type Props = {
 
 export default function QuickEntry({
   value,
+  restored,
+  unsaved,
   change,
   pending,
   context,
@@ -140,6 +144,22 @@ export default function QuickEntry({
             {tr('Thêm chi tiết')} <ArrowUpRight size={14} />
           </button>
         )}
+        {value.text.trim() && (
+          <button
+            type="button"
+            className="pg-scrap"
+            disabled={busy}
+            title={tr('Bỏ nháp')}
+            aria-label={tr('Bỏ nháp')}
+            onClick={() => {
+              change(emptyNote)
+              setError(null)
+              input.current?.focus()
+            }}
+          >
+            <Trash2 size={14} />
+          </button>
+        )}
         <small id={help}>
           {context && <span>{context}</span>}
           <span className="pg-entry-hint">
@@ -147,6 +167,16 @@ export default function QuickEntry({
           </span>
         </small>
       </div>
+      {restored && (
+        <small className="pg-note-message" role="status">
+          {tr('Đã khôi phục bản nháp trong thẻ này.')}
+        </small>
+      )}
+      {unsaved && (
+        <small role="alert" className="form-error">
+          {tr('Trình duyệt không giữ được bản nháp này. Hãy thêm việc trước khi tải lại.')}
+        </small>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}

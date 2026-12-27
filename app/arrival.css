@@ -216,6 +216,26 @@
     transform: translateX(3px);
   }
 }
+/* Let the footer occupy its real height. This also accommodates localized
+   controls that wrap without adding a strip of empty scroll at the bottom. */
+@media (min-width: 826px) {
+  :root:is([data-theme='tabby-cat'], [data-theme='white-pearl']) {
+    & main.app-shell[data-stage='home']:has(> .pt-welcome) {
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 12px;
+    }
+    & .app-shell > .pt-welcome {
+      min-height: 0;
+      flex: 1 0 auto;
+      padding-block: clamp(24px, 4svh, 60px);
+    }
+    & .pt-welcome ~ .local-foot {
+      margin-top: 0;
+      padding-block: 0;
+    }
+  }
+}
 @media (max-width: 1100px) {
   .app-shell > .pt-welcome {
     width: 98%;
@@ -379,8 +399,8 @@
   --type: #58371f;
 }
 .pt-picker .theme-onboarding-card[data-coat='white-pearl'] {
-  --coat: #f2efff;
-  --type: #36276b;
+  --coat: #e8eff9;
+  --type: #192540;
 }
 .pt-picker .theme-onboarding-card.active {
   outline: 2px solid var(--pt-ink);

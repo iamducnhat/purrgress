@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { draftKey, writeCapture } from '@/lib/capture-draft'
 import { LanguageProvider, LanguagePicker, useLanguage } from './Language'
 import { browserLanguage, type Language } from '@/lib/languages'
 import { REPOSITORY_URL, TOUR_PATH } from '@/lib/public-links'
@@ -33,7 +34,7 @@ import {
   dualCoat,
   type Appearance,
 } from '@/lib/themes'
-import { saveThemeChoice, type ThemeChoice } from '@/lib/theme-settings'
+import { carriesTourTheme, saveThemeChoice, type ThemeChoice } from '@/lib/theme-settings'
 import { useSystemDark } from './AppearanceSwitcher'
 import {
   DRAFT_KEY,
@@ -77,6 +78,7 @@ import { fragment, type Ticket } from '@/lib/cloud/links'
 import Account from './cloud/Account'
 import Library from './Library'
 import Home from './Home'
+import { useThemeSurface } from './useThemeSurface'
 import ThemePicker from './ThemePicker'
 import BoardDialog from './board/BoardDialog'
 import PlanBoard, { type DemoView, type ReviewBoard } from './board/PlanBoard'
@@ -214,6 +216,7 @@ function Editor({ prompts }: PromptProps) {
   const activeMode = stage === 'demo' && demoMode ? demoMode : mode
   const displayTheme = preview?.theme ?? activeTheme
   const scheme = colorScheme(displayTheme, preview?.mode ?? activeMode, prefersDark)
+  useThemeSurface(displayTheme, scheme, ready)
   function chooseTheme() {
     setPreview({ theme: activeTheme, mode: activeMode })
   }
@@ -311,13 +314,21 @@ function Editor({ prompts }: PromptProps) {
           )
         }
       }
-      if (screen === 'home' && !scanned) {
+      // A tour can arrive at any planning entry. Never carry trial settings
+      // onto a direct board, sign-in, invitation or billing link.
+      if (!scanned && !billingLanding && carriesTourTheme(screen, landing.searchParams)) {
         const url = new URL(window.location.href)
-        if (!billingLanding && url.searchParams.get('start') === '1') {
-          if (returning || restored) setQuickOpen(true)
-          url.searchParams.delete('start')
-          window.history.replaceState(window.history.state, '', url)
+        const params = url.searchParams
+        const start = screen === 'home' && params.get('start') === '1'
+        if (start && (returning || restored)) setQuickOpen(true)
+        const cat = params.get('theme')
+        const appearance = params.get('mode')
+        if (isThemeId(cat)) {
+          setTheme(cat)
+          if (dualCoat(cat) && isAppearance(appearance)) setMode(appearance)
         }
+        for (const key of ['start', 'trial', 'theme', 'mode']) params.delete(key)
+        window.history.replaceState(window.history.state, '', url)
       }
       if (screen === 'demo') {
         // Share only a synthetic example. Query options never modify the saved
@@ -359,8 +370,11 @@ function Editor({ prompts }: PromptProps) {
           if (paper) {
             setDemo(permissionExample(paper.plan, url.searchParams.get('permission') === '1'))
             if (show === 'progress') setInitialTask(paper.taskId)
+            if (show === 'permission') setInitialTask('xac-nhan')
+            if (show === 'selection') setInitialTask('tuyen-anh')
           }
         }
+        url.searchParams.delete('trial')
         url.searchParams.delete('paper')
         url.searchParams.delete('permission')
         url.searchParams.delete('theme')
@@ -576,12 +590,18 @@ function Editor({ prompts }: PromptProps) {
   }, [ready])
   useLayoutEffect(() => {
     if (!ready) return
-    document.documentElement.dataset.theme = displayTheme
-    document.documentElement.dataset.scheme = scheme
-  }, [displayTheme, scheme, ready])
-  useLayoutEffect(() => {
-    if (!ready) return
     if (document.activeElement?.matches('.pg-capture textarea')) return
+    if (stage === 'import' && process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') {
+      const url = new URL(window.location.href)
+      const guide = document.getElementById('connect-mcp')
+      if (url.searchParams.get('focus') === 'mcp' && guide) {
+        url.searchParams.delete('focus')
+        window.history.replaceState(window.history.state, '', url)
+        guide.focus({ preventScroll: true })
+        guide.closest('.pg-connect')?.scrollIntoView({ block: 'center' })
+        return
+      }
+    }
     window.scrollTo(0, 0)
     const title = document.querySelector<HTMLElement>('main h1')
     if (title && !title.closest('[inert]')) {
@@ -934,6 +954,7 @@ function Editor({ prompts }: PromptProps) {
   function remove(entry: Entry) {
     try {
       removeEntry(localStorage, entry)
+      writeCapture(draftKey(entry.id), null)
       setEntries((items) => items.filter((i) => i.id !== entry.id))
       return null
     } catch (error) {
@@ -1182,11 +1203,11 @@ function Editor({ prompts }: PromptProps) {
                 title={tr('Chọn giao diện')}
                 onClick={chooseTheme}
               >
-                <CatSticker cat={current} />
+                <CatSticker cat={current} compact />
                 <span>{current.name}</span>
                 <ChevronDown size={14} />
               </button>
-              {ready && enabled && cloud.hydrated && (
+              {ready && enabled && (
                 <AccountNav
                   cloud={cloud}
                   account={() => setAccountPanel('account')}
@@ -1563,6 +1584,7 @@ function Editor({ prompts }: PromptProps) {
                         : undefined
                   }
                   history={stage === 'board' ? active?.history : remote?.history}
+                  draftAccount={remote ? cloud.account?.id : undefined}
                   sharedProject={remote?.id}
                   ref={stage === 'review' ? reviewBoard : undefined}
                   key={(remote?.id ?? active?.id ?? stage) + '-' + generation}

@@ -23,6 +23,8 @@
 2. Type a task and press **Enter**, or paste a checklist with one task per line. Mark a line with `[x]` or choose **Already done** to log work you finished earlier.
 3. Open a task and choose **Add a dependent task** when you discover what comes next. The new task waits for the first one. Choose **Full board** when you need filters or a schedule.
 
+Reloaded mid-list? Open the same board in that tab. Quick add keeps unsent lines there until you add the tasks or discard the draft.
+
 Already have a plan? [Set dates and assign people](https://purrgress.app/?lang=en#brief), start from a [template](https://purrgress.app/templates?lang=en) or [import a plan from a chat](#bring-a-plan-from-a-chat).
 
 ## Find the next step
@@ -31,11 +33,13 @@ Click **Project progress** in the sidebar. The [overview](https://purrgress.app/
 
 Using a keyboard? Tab into the calendar once. The arrow keys skip empty days. Press Enter for details or Tab again to reach the history.
 
-[![Daily contributions and the history of the photo book. An finished selecting 18 photos and handed the permissions task to Linh.](./docs/assets/overview.jpg)](https://purrgress.app/?lang=en&show=overview#demo)
+[![Daily activity and the history of the photo book. An finished selecting 18 photos and handed the permissions task to Linh.](./docs/assets/overview.jpg)](https://purrgress.app/?lang=en&show=overview#demo)
 
 [Workload](https://purrgress.app/?lang=en&show=workload#demo) compares planned hours with each person’s availability. Select a cell to see the tasks behind the number. A joint task counts once for the project and splits its estimated hours equally between assignees. Tasks without estimates appear separately.
 
-The grid shows changes under the person responsible for the task, even when a teammate made the edit. A board keeps up to 120 changes to tasks still on it. Project members share that history on a synced board. Local history stays in this browser. JSON exports include the plan and its current progress only.
+The numbers beside each name count tasks assigned to that person now. A checkmark stays with whoever held the task when it was completed, even if a teammate checked it off.
+
+Say you need to edit 12 photos and send them to print. Move the slider to 7. The task shows 7/12 and the project card shows 5 photos left. A run of arrow keys leaves one entry in **History**. The board keeps the latest 120 changes to tasks still on it. Members see the same history on a synced board. JSON exports include the plan and its current progress only.
 
 ## Try the photo book
 
@@ -51,7 +55,9 @@ Try a change before you commit to it. [Compare two ways to assign the work](http
 
 Want to skip to the ending? [Tick the last task](https://purrgress.app/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) and watch the cat.
 
-[Try all six cat themes](https://purrgress.app/tour?lang=en#cats) or [inspect the sample JSON](./contracts/examples/tracking.json). Tabby and Calico can follow your device’s light or dark setting.
+[Try all six cat themes](https://purrgress.app/tour?lang=en#cats) or [inspect the sample JSON](./contracts/examples/tracking.json). [Tabby](https://purrgress.app/?lang=en&theme=tabby-cat&mode=system#demo) and Calico can follow your device’s light or dark setting. Tabby uses your system font. [White Pearl](https://purrgress.app/?lang=en&theme=white-pearl#demo) puts the controls on frosted glass.
+
+To keep a cat from the tour, open the theme picker on the board and choose **Save theme**.
 
 ## Reuse a workflow
 
@@ -61,7 +67,7 @@ Try the [release checklist](https://purrgress.app/templates?lang=en#template=rel
 
 ## Adjust the schedule
 
-[Open the Gantt chart](https://purrgress.app/?lang=en&show=gantt#demo) to see when the photos go to print and which tasks could hold up the handoff. Dashed bars use estimated dates. Drag a bar to shift the work or drag an edge to adjust one date. On mobile, tap **Edit dates** and pick a task. Check the other tasks and milestones that could be affected before you save.
+[Open the Gantt chart](https://purrgress.app/?lang=en&show=gantt#demo) to see when the photos go to print and which tasks could hold up the handoff. Dashed bars use estimated dates. Drag a bar to shift the work or drag an edge to adjust one date. On mobile, tap **Edit dates** and pick a task. If you need another week, enter the new due date and choose **Extend project and save**. The other tasks and milestones keep their dates.
 
 ![The Gantt chart for all 11 tasks, from picking photos to sending copies. Four diamonds mark the weekly handoffs.](./docs/assets/gantt.jpg)
 
@@ -77,7 +83,7 @@ Choose **Plan dates and assign people** to set the schedule and team. **Plan wit
 
 ### Connect an MCP client
 
-In **Use an AI plan or JSON file**, copy the MCP address or add `https://www.purrgress.app/mcp` as a Streamable HTTP server. Ask your agent to check the plan and send you a review link. On a board, open **AI & tools**, select tasks and inspect the data before sharing it. In the Hub, choose **Create a template with AI**. Your agent can read what you share and propose changes. You decide whether to apply them. Purrgress keeps encrypted previews and selection codes for two hours. Anyone with the link can open it. [How the handoff works](./docs/REMOTE.md)
+[Copy the MCP address](https://purrgress.app/?lang=en&focus=mcp#import) or add `https://www.purrgress.app/mcp` as a Streamable HTTP server. Ask your agent to check the plan and send you a review link. On a board, open **AI & tools**, select tasks and inspect the data before sharing it. In the Hub, choose **Create a template with AI**. Your agent can read what you share and propose changes. You decide whether to apply them. Purrgress keeps encrypted previews and selection codes for two hours. Anyone with the link can open it. [How the handoff works](./docs/REMOTE.md)
 
 ## Invite someone to a board
 
@@ -107,7 +113,7 @@ The prompts are also available as text files.
 
 ## Keep a copy
 
-[Moving from GitHub Pages?](./docs/HOSTING.md) Export your boards there first, then import the files on the new site. You can opt in to daily counts via **Usage data**. It starts off.
+[Moving from GitHub Pages?](./docs/HOSTING.md) Export your boards there first, then import the files on the new site. Daily counts are off by default. To opt in, open **Usage data**.
 
 Projects start in your browser. On [purrgress.app](https://purrgress.app/), sign in if you want to open a project on a second device. Choose which boards to copy. A free account holds three active projects and two people, including you. Local boards do not use this allowance.
 
@@ -139,7 +145,7 @@ These are plans, with no release dates yet. Open any idea to see how it would wo
 
 | Priority | Feature |
 | --- | --- |
-| Up next | [iOS and Android apps](https://purrgress.app/tour?lang=en&view=roadmap&idea=mobile) · [Task handoff requests](https://purrgress.app/tour?lang=en&view=roadmap&idea=handoff) |
+| Up next | [iOS and Android apps with Home Screen widgets](https://purrgress.app/tour?lang=en&view=roadmap&idea=mobile) · [Task handoff requests](https://purrgress.app/tour?lang=en&view=roadmap&idea=handoff) |
 | Later | [Google Calendar and Outlook](https://purrgress.app/tour?lang=en&view=roadmap&idea=live-calendar) · [GitHub issues and pull requests](https://purrgress.app/tour?lang=en&view=roadmap&idea=github) |
 | Exploring | [Slack and Discord](https://purrgress.app/tour?lang=en&view=roadmap&idea=chat) · [Google Drive and Notion](https://purrgress.app/tour?lang=en&view=roadmap&idea=documents) |
 

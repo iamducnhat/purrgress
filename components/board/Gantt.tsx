@@ -26,7 +26,7 @@ import {
   type GanttGesture,
   type Span,
 } from '@/lib/timeline'
-import { timeLabel } from './board-logic'
+import { periodLabel, timeLabel } from './board-logic'
 const rowHeight = 50
 const pct = (number: number) => String(number * 100) + '%'
 type Drag = EditSpan & {
@@ -42,6 +42,7 @@ type Props = {
   pending: boolean
   plan: ProjectPlan
   tasks: PlanTask[]
+  hasScheduleHeader?: boolean
   period: Span
   today: string
   open: (id: string) => void
@@ -50,6 +51,7 @@ type Props = {
 export default function Gantt({
   plan,
   tasks,
+  hasScheduleHeader,
   period,
   today,
   open,
@@ -60,6 +62,10 @@ export default function Gantt({
   const t = useLanguage()
   const model = useMemo(() => timeline(plan, tasks, period), [plan, period, tasks])
   const { rows, days, lo, hi, relative, edges, markers } = model
+  const headerShowsSpan =
+    hasScheduleHeader &&
+    dayStamp(lo) === plan.project.startDate &&
+    dayStamp(hi) === plan.project.endDate
   const [scale, setScale] = useState(0)
   const [active, pick] = useState('')
   const [editing, chooseDates] = useState(false)
@@ -180,11 +186,13 @@ export default function Gantt({
   }
   return (
     <section className="gt-board" aria-label={t('Biểu đồ Gantt')}>
-      <div className="gt-tools">
-        <strong>
-          <CalendarDays size={16} />
-          {label(lo)} – {label(hi)}
-        </strong>
+      <div className="gt-tools" data-short={headerShowsSpan || undefined}>
+        {!headerShowsSpan && (
+          <strong>
+            <CalendarDays size={16} />
+            {periodLabel(dayStamp(lo), dayStamp(hi), t.language)}
+          </strong>
+        )}
         <div className="gt-actions">
           {commit && rows.some((r) => r.task.status !== 'done') && (
             <button
@@ -285,11 +293,18 @@ export default function Gantt({
                 <span>
                   <span>{task.title}</span>
                   <small>
-                    {task.startDate || task.dueDate
-                      ? (task.startDate ? label(start) : '…') +
-                        ' – ' +
-                        (task.dueDate ? label(end) : '…')
-                      : t('Chưa đặt ngày')}
+                    {task.startDate && task.dueDate
+                      ? periodLabel(
+                          task.startDate,
+                          task.dueDate,
+                          t.language,
+                          dayStamp(lo).slice(0, 4) !== dayStamp(hi).slice(0, 4),
+                        )
+                      : task.startDate
+                        ? t('Bắt đầu {0}', label(start))
+                        : task.dueDate
+                          ? t('Hạn {0}', label(end))
+                          : t('Chưa đặt ngày')}
                   </small>
                 </span>
                 {late ? (
@@ -381,6 +396,16 @@ export default function Gantt({
                 (task.startDate ?? '…') +
                 ' – ' +
                 (task.dueDate ?? '…') +
+                ' · ' +
+                (late
+                  ? t('Trùng lịch với việc cần xong trước')
+                  : blocked
+                    ? t('Đang chờ')
+                    : task.status === 'done'
+                      ? t('Đã xong')
+                      : task.status === 'in_progress'
+                        ? t('Đang làm')
+                        : t('Sẵn sàng')) +
                 (task.subtasks || task.status === 'done' ? ' · ' + progress + '%' : '')
               return (
                 <div
@@ -478,6 +503,12 @@ export default function Gantt({
               <span>
                 <i className="gt-estimate" />
                 {t('Nét đứt là khoảng ước tính khi thiếu ngày bắt đầu hoặc hạn.')}
+              </span>
+            )}
+            {rows.some((r) => r.blocked && !r.late) && (
+              <span className="gt-waiting-key">
+                <i aria-hidden="true" />
+                {t('Đang chờ')}
               </span>
             )}
             {markers.length > 0 && (

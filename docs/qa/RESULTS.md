@@ -1,3 +1,26 @@
+# Tabby, White Pearl and the product tour
+
+## Local checks on 27 December 2026
+
+- The app passed 207 tests, the static site 9, the hosted worker 26 and the Python project format suite 17. Lint, type checking, the browser builds and the production Next.js build passed.
+- PostgreSQL 17 passed 378 assertions. The Auth and REST suite used four disposable accounts. A second account saw two separate project revisions as one slider adjustment in history. Shared boards need the [progress migration](../../supabase/migrations/20261227000300_progress.sql).
+- Chrome rendered the tour in eight languages and six themes at 19 widths from 320 to 1,440 px. At each width and language the first exercise kept its position across themes. All six names fit when labels were visible. The six menu images totalled 37,450 bytes in this build. Their originals totalled 1,147,210 bytes.
+- A second set of 912 checks covered the sample list at 19 widths from 655 to 1,810 px. The visible period names, column headings, statuses and short dates fit. A separate pass covered the overview, Gantt chart and paper task in English and Vietnamese at five widths across eight appearances. The detail sheet fit at 320 px once its opening transition finished.
+- The measurements used desktop Chrome with resized viewports, sample data and local services. They do not establish usability on a physical phone, translation quality or whether new users will find the controls on their own.
+
+## Replay the fixes
+
+1. Start a board with just a name. Type three tasks, reload the same tab and add the restored lines. Reload again. There should be three tasks and no draft. Check **Discard draft** on a second batch.
+2. Set a due date one week beyond the project. Decline the extension, check that the other edits survived and then accept it. Repeat in Gantt. The project and its last period should end on the new date. A deadline before the start should point to the date conflict.
+3. Give one task a 12-step photo slider and a checkbox for sending the photos to print. Advance seven steps with the keyboard. Look for 7/12, five photos left on the project card, an unchecked print step and a single 0 → 7 entry in history. The task should still be open.
+4. Complete a task assigned to An, then reassign it to Mai. Check Mai’s current count and An’s mark on the day of completion. Preview reassignment of an unestimated task and check that the missing estimate is explicit.
+5. On the tour, check the permission task. Change the paper test, switch cats and open the list. The next instruction should match the checked state. Return with Back and confirm the choices survived. Follow the MCP link to its instructions. From the sample, start a project. The chosen cat should carry over. Reload to return to the saved preference, or choose **Save theme** first to keep the new one.
+6. Change a dependency ID in the tracking example to a nonexistent ID. Select the import error to reach the affected line. The file should stay editable until you fix the reference.
+
+For a first-time user session, give the person the photo book board and ask “What can the team do now, and what will become possible once Linh finishes?” Record what they open first and whether they can answer without a hint. This session has yet to run.
+
+---
+
 # Project overview and quick entry
 
 ## Checks on 27 December 2026

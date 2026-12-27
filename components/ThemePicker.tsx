@@ -157,7 +157,7 @@ export default function ThemePicker({
             {tr('Hủy')}
           </button>
           <button className="primary-action theme-onboarding-confirm" type="button" onClick={onSave}>
-            {tr('Xác nhận')}
+            {tr('Lưu giao diện')}
           </button>
           <span className="visually-hidden" role="status">
             {theme === first ? '' : THEMES.find((t) => t.id === theme)?.name}

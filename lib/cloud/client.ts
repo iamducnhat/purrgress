@@ -103,6 +103,7 @@ export type SharedEntry = Header & {
   startDate: string
   endDate: string
   next: {
+    parts?: import('../progress-label.ts').PartCount
     id: string
     title: string
     period: string

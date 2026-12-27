@@ -1,3 +1,4 @@
+import TabbyDrawing from '../TabbyDrawing'
 import { useLanguage } from '@/components/Language'
 import {
   AlertCircle,
@@ -324,6 +325,9 @@ export default function BoardFilters({
             </section>
           )}
         </div>
+      </div>
+      <div className="tb-rest" aria-hidden="true">
+        <TabbyDrawing key={done} awake={done > 0 && done === plan.tasks.length} />
       </div>
       <div className="pt-rail-foot">
         <button

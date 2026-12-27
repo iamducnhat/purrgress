@@ -6,7 +6,8 @@ import postcss from 'postcss'
 import tailwind from '@tailwindcss/postcss'
 import { publicGuide, summary, guideText } from './public-guide.mjs'
 import { LANGUAGES } from '../lib/languages.ts'
-import { THEMES } from '../lib/themes.ts'
+import sharp from 'sharp'
+import { THEMES, menuPortrait } from '../lib/themes.ts'
 import { themeBootScript } from '../lib/theme-settings.ts'
 
 const hosted = process.argv.includes('--hosted')
@@ -95,6 +96,7 @@ if (hosted) sheets.push(await read('web/hosted.css'))
 const styles = sheets
   .join('\n')
   .replaceAll('url(/fonts/', 'url(./fonts/')
+  .replaceAll('url(/pearl.svg)', 'url(./pearl.svg)')
   .replace(
     '@import "tailwindcss";',
     '@import "tailwindcss" source(none);\n@source "../components";\n@source "./*.tsx";',
@@ -111,15 +113,21 @@ await emit(sheet, css)
 const fonts = new Set([...styles.matchAll(/url\(\.\/fonts\/([-\w~.]+\.woff2)\)/g)].map((m) => m[1]))
 const licenses = ['inter', 'jetbrainsmono', 'spacemono', 'rethink-sans-vn']
 await mkdir(output + '/fonts/licenses', { recursive: true })
-await mkdir(output + '/theme-cats')
+await mkdir(output + '/theme-cats/menu', { recursive: true })
+await cp('public/pearl.svg', output + '/pearl.svg')
 for (const name of fonts) await cp('public/fonts/' + name, output + '/fonts/' + name)
 for (const name of licenses) {
   const path = '/fonts/licenses/' + name + '.txt'
   await cp('public' + path, output + path)
 }
-for (const { avatarSrc } of THEMES) {
+for (const { avatarSrc, id } of THEMES) {
   if (!/^\/theme-cats\/[a-z_]+\.webp$/.test(avatarSrc)) throw Error('Bad portrait path')
   await cp('public' + avatarSrc, output + avatarSrc)
+  // A menu cat is at most 40 CSS pixels. Keep the full cutouts for the cover and picker.
+  await sharp('public' + avatarSrc)
+    .resize(160, 160, { fit: 'contain', background: '#00000000' })
+    .webp({ quality: 88 })
+    .toFile(output + menuPortrait(id))
 }
 for (const name of ['invitation.jpg', 'notifications.jpg']) {
   await cp('docs/assets/' + name, output + '/' + name)
@@ -204,7 +212,9 @@ function page(title, script, guide = false, templates = false) {
     '<!doctype html>',
     '<html lang="en" data-theme="' +
       (guide ? 'calico-cat' : 'tabby-cat') +
-      '" data-scheme="light">',
+      '" data-scheme="light"' +
+      (guide ? ' data-page="tour"' : '') +
+      '>',
     '<head>',
     '  <meta charset="utf-8">',
     '  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
@@ -222,9 +232,12 @@ function page(title, script, guide = false, templates = false) {
     '  <title>' + title + '</title>',
     '  <meta name="description" content="' + summary + '">',
     '  <link rel="icon" href="./icon.svg" type="image/svg+xml">',
-    guide ? '' : '  <script src="./' + boot + '"></script>',
+    '  <script src="./' + boot + '"></script>',
     '  <link rel="stylesheet" href="./' + sheet + '">',
     guide ? '  <link rel="stylesheet" href="./' + basename(tourAssets.cssBundle) + '">' : '',
+    ...(guide
+      ? THEMES.map(({ id }) => '  <link rel="preload" as="image" href=".' + menuPortrait(id) + '">')
+      : []),
     '  <script type="module" src="./' + script + '"></script>',
     '</head>',
     '<body><div id="purrgress">',

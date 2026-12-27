@@ -98,10 +98,12 @@ export function HostedAgent() {
     return () => clearTimeout(timer)
   }, [copied])
   return (
-    <section className="pg-connect">
+    <section className="pg-connect" aria-labelledby="connect-mcp">
       <div className="pt-side-title">
         <Cable size={18} aria-hidden="true" />
-        <h2>{t.connect}</h2>
+        <h2 id="connect-mcp" tabIndex={-1}>
+          {t.connect}
+        </h2>
       </div>
       <p>{t.setup}</p>
       <input

@@ -167,7 +167,7 @@ export default function ActivityGrid({
         role="grid"
         className="pg-heat"
         data-keyboard={preview?.keyboard || undefined}
-        aria-label={tr('Đóng góp theo ngày')}
+        aria-label={tr('Hoạt động theo ngày')}
         aria-describedby={help}
         style={{ '--pg-cols': columns } as CSSProperties}
         onFocus={(e) => {

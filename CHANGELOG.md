@@ -1,5 +1,13 @@
 # Purrgress on the web
 
+## 27 December 2026 · Tabby, White Pearl and the product tour
+
+- Tabby uses a full-width board, a monochrome schedule and the system font in light and dark modes. White Pearl uses frosted controls around a quieter reading surface.
+- The [tour](https://purrgress.app/tour?lang=en) starts with **Try a cat**. Follow a handoff, take your chosen theme into project setup or open the MCP instructions directly. Mobile widgets are on the roadmap.
+- Extend a project while editing a deadline. A new date takes effect only when you confirm the longer schedule.
+- Reload the same tab to recover unfinished lines in Quick add. A broken dependency in a JSON import now names the affected task.
+- Read individual slider counts in the list. History groups consecutive adjustments and keeps the original assignee on completed work. Shared boards use the [progress migration](supabase/migrations/20261227000300_progress.sql).
+
 ## 27 December 2026
 
 - Start with a project name. Add tasks one at a time, paste a checklist or log finished work. Open a task to add one that depends on it.

@@ -1,4 +1,5 @@
 import { useLanguage } from '@/components/Language'
+import { progressLabel } from '@/lib/progress-label'
 import { metrics } from '@/lib/subtasks'
 import { ListChecks, SlidersHorizontal } from 'lucide-react'
 import { duration } from '@/lib/duration'
@@ -20,6 +21,7 @@ import {
   SignalHigh,
   SignalLow,
   SignalMedium,
+  Square,
 } from 'lucide-react'
 import type { PlanTask, PlanTaskIO } from '@/lib/types'
 import { cardAction, timeLabel, type BoardIndex } from './board-logic'
@@ -212,6 +214,7 @@ export default function TaskRow({
   const first = lookup.byId.get(waiting[0])
   const contact = first?.assigneeIds.map((id) => lookup.people.get(id)?.name).filter(Boolean) ?? []
   const info = task.subtasks ? metrics(task.subtasks) : null
+  const label = progressLabel(task, tr)
   const linear =
     task.subtasks?.length === 1 && task.subtasks[0].kind === 'slider' ? task.subtasks[0] : null
   const Flag = flags[task.priority]
@@ -314,18 +317,34 @@ export default function TaskRow({
           </button>
         </h3>
         <div className="pt-task-meta">
-          {info && (
-            <span
-              className="pt-parts-inline"
-              title={tr('{0}/{1} việc con đã xong', info.done, info.total)}
-            >
-              <span aria-hidden="true">
-                <i style={{ width: info.percent + '%' }} />
+          {info && label && (
+            <>
+              <span
+                className="pt-parts-inline"
+                title={[
+                  label.detail,
+                  tr('{0}/{1} việc con đã xong', info.done, info.total),
+                  info.percent + '%',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              >
+                <span aria-hidden="true">
+                  <i style={{ width: info.percent + '%' }} />
+                </span>
+                {label.detail && <span className="visually-hidden">{label.detail}</span>}
+                <bdi>{label.text}</bdi>
               </span>
-              {linear
-                ? linear.value + '/' + linear.steps + ' ' + (linear.unit ?? tr('nấc'))
-                : info.percent + '%'}
-            </span>
+              {label.pending && (
+                <span className="pg-check-due" title={tr('Chưa tích “{0}”', label.pending)}>
+                  <Square size={12} aria-hidden="true" />
+                  <bdi>
+                    <span className="visually-hidden">{tr('Chưa tích “{0}”', label.pending)}</span>
+                    <span aria-hidden="true">{label.pending}</span>
+                  </bdi>
+                </span>
+              )}
+            </>
           )}
           {showPeriod && <span>{lookup.periods.get(task.periodId)?.label}</span>}
           {showGoal && <span>{goal?.name}</span>}

@@ -16,6 +16,7 @@ export function ProgressDial({ done, total, label }: { done: number; total: numb
     >
       <svg viewBox="0 0 80 80" aria-hidden="true">
         <circle
+          className="pt-dial-base"
           cx="40"
           cy="40"
           r="36"
@@ -26,6 +27,7 @@ export function ProgressDial({ done, total, label }: { done: number; total: numb
         />
         <circle
           className="pt-dial-fill"
+          opacity={progress ? 1 : 0}
           cx="40"
           cy="40"
           r="36"
@@ -35,6 +37,16 @@ export function ProgressDial({ done, total, label }: { done: number; total: numb
           fill="none"
           strokeDasharray="100 100"
           strokeDashoffset={100 - progress}
+          transform="rotate(-90 40 40)"
+        />
+        <circle
+          className="tb-dial-marks"
+          cx="40" cy="40" r="36"
+          pathLength="120"
+          strokeDasharray="0.8 2.2"
+          strokeWidth="10"
+          stroke="var(--tb-dial-cut)"
+          fill="none"
           transform="rotate(-90 40 40)"
         />
       </svg>

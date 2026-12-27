@@ -29,7 +29,23 @@ export function activityLabels(tr: Translator, lookup: BoardIndex) {
     edited: tr('Đã sửa việc'),
   }
   return (item: TaskEvent, compact = false) => {
-    const verb = verbs[item.kind]
+    const range = item.range
+    const part = range && lookup.byId.get(item.id)?.subtasks?.find((p) => p.id === range.partId)
+    const change =
+      part && range
+        ? part.title +
+          ' · ' +
+          range.before +
+          ' → ' +
+          range.after +
+          '/' +
+          range.steps +
+          (part.unit ? ' ' + part.unit : '')
+        : ''
+    const verb =
+      change && item.kind === 'progress'
+        ? change
+        : [verbs[item.kind], change].filter(Boolean).join(' · ')
     if (!lookup.people.size || (compact && !item.from)) return verb
     const handoff = (item.from ? names(item.from) + ' → ' : '') + names(item.people)
     return compact ? handoff : verb + ' · ' + handoff

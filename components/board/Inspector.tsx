@@ -4,6 +4,7 @@ import { Steps } from '../workflow/Steps'
 import { LibraryLink } from '../templates/LibraryLink'
 import { extractProcedure } from '@/lib/workflow'
 import { procedureTemplate } from '@/lib/templates'
+import { progressLabel } from '@/lib/progress-label'
 import { useLanguage } from '@/components/Language'
 import Tracking from './Tracking'
 import Discussion from '../cloud/Discussion'
@@ -45,13 +46,15 @@ export function TaskReference({
   lookup: BoardIndex
   open: (id: string) => void
 }) {
+  const tr = useLanguage()
+  const progress = progressLabel(item, tr)
   return (
     <button type="button" className="pt-reference board-link" onClick={() => open(item.id)}>
       <span>
         <strong>{item.title}</strong>
         <small>
           {[
-            lookup.periods.get(item.periodId)?.label,
+            progress?.text ?? lookup.periods.get(item.periodId)?.label,
             ...item.assigneeIds.map((id) => lookup.people.get(id)?.name),
           ].join(' · ')}
         </small>

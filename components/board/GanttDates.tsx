@@ -3,8 +3,10 @@ import { CalendarDays, TriangleAlert, X } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { dateConflicts, dayStamp } from '@/lib/timeline'
 import type { PlanTask, ProjectPlan } from '@/lib/types'
+import { keepSchedule, taskWindow } from '@/lib/task-dates'
+import ScheduleChange, { reviewSchedule } from './ScheduleChange'
 import BoardDialog from './BoardDialog'
-import { timeLabel } from './board-logic'
+import { periodLabel, timeLabel } from './board-logic'
 
 export type EditSpan = { task: PlanTask; start: number; end: number }
 export type SaveSpan = (task: PlanTask) => Promise<string | null>
@@ -29,8 +31,8 @@ export default function GanttDates({
   const [source] = useState(plan)
   const stale = source !== plan
   const unchanged = start === task.startDate && end === task.dueDate
-  const invalid =
-    !start || !end || end < start || start < plan.project.startDate || end > plan.project.endDate
+  const range = taskWindow(plan, { startDate: start, dueDate: end })
+  const invalid = !start || !end || range.invalid || range.reversed
   const risk = dateConflicts(source, task.id, start, end)
   const groups = [
     { title: t('Trùng lịch với việc cần xong trước'), items: risk.waitingOn.map((a) => a.title) },
@@ -74,22 +76,24 @@ export default function GanttDates({
       <p className="gt-before" aria-live="polite">
         <CalendarDays size={15} />
         <span>
-          {task.startDate || task.dueDate
-            ? nice(task.startDate) + ' – ' + nice(task.dueDate)
-            : t('Chưa đặt ngày')}
-          {!unchanged && !invalid && (
+          {task.startDate && task.dueDate
+            ? periodLabel(task.startDate, task.dueDate, t.language)
+            : task.startDate
+              ? t('Bắt đầu {0}', nice(task.startDate))
+              : task.dueDate
+                ? t('Hạn {0}', nice(task.dueDate))
+                : t('Chưa đặt ngày')}
+          {!unchanged && !invalid && !range.extended && (
             <>
               {' '}
-              →{' '}
-              <strong>
-                {nice(start)} – {nice(end)}
-              </strong>
+              → <strong>{periodLabel(start, end, t.language)}</strong>
             </>
           )}
         </span>
       </p>
       <form
         className="gt-dates"
+        onKeyDown={range.extended ? reviewSchedule : undefined}
         onSubmit={(e) => {
           e.preventDefault()
           void apply()
@@ -101,8 +105,8 @@ export default function GanttDates({
             required
             type="date"
             value={start}
-            min={plan.project.startDate}
-            max={plan.project.endDate}
+            min="0001-01-01"
+            max="9999-12-31"
             disabled={pending}
             onChange={(e) => from(e.target.value)}
           />
@@ -113,12 +117,29 @@ export default function GanttDates({
             required
             type="date"
             value={end}
-            min={plan.project.startDate}
-            max={plan.project.endDate}
+            min="0001-01-01"
+            max="9999-12-31"
             disabled={pending}
             onChange={(e) => to(e.target.value)}
           />
         </label>
+        <ScheduleChange
+          plan={plan}
+          range={range}
+          reset={() => {
+            const dates = keepSchedule(
+              plan,
+              { startDate: start, dueDate: end },
+              {
+                startDate: task.startDate ?? dayStamp(initial.start),
+                dueDate: task.dueDate ?? dayStamp(initial.end),
+              },
+            )
+            from(dates.startDate ?? '')
+            to(dates.dueDate ?? '')
+            fail('')
+          }}
+        />
         {!invalid && groups.length > 0 && (
           <div className="gt-risk" role="status">
             {groups.map((g) => (
@@ -133,12 +154,12 @@ export default function GanttDates({
             <small>{t('Các việc và mốc khác vẫn giữ ngày cũ.')}</small>
           </div>
         )}
-        {(error || invalid || stale) && (
+        {(error || !start || !end || stale) && (
           <p className="form-error" role="alert">
             {error ||
               (stale
                 ? t('Bảng vừa thay đổi. Mở lại lịch để chọn ngày.')
-                : t('Ngày bắt đầu phải nằm trong dự án và không muộn hơn hạn giao.'))}
+                : t('Chọn ngày bắt đầu và hạn.'))}
           </p>
         )}
         <div className="pt-actions">
@@ -150,7 +171,7 @@ export default function GanttDates({
             className="primary-action"
             disabled={pending || invalid || unchanged || stale}
           >
-            {t('Lưu thay đổi')}
+            {range.extended ? t('Mở rộng lịch và lưu') : t('Lưu thay đổi')}
           </button>
         </div>
       </form>

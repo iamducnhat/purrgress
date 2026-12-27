@@ -73,6 +73,29 @@ select tests.rejected('cannot change another assignment',format('select tests.op
 select gen_random_uuid() request \gset
 select tests.step(:'pid',1,'frames',1,:'request') doc \gset
 select tests.expect('server changes only the chosen value and status', :'doc'::jsonb->'plan'=jsonb_set(jsonb_set(tests.tracked(),'{tasks,1,subtasks,0,value}','1'),'{tasks,1,status}','"in_progress"'));
+select tests.expect('the slider event only stores an ID and actual limits',
+  :'doc'::jsonb#>'{history,0,range}' = '{"partId":"frames","before":0,"after":1,"steps":4}'::jsonb);
+select tests.expect('the project card has counts and a unit, not all subtasks',
+  (select p#>'{next,parts}' = '{"done":0,"total":2,"slider":{"value":1,"steps":4,"unit":"frames"}}'::jsonb
+    from jsonb_array_elements(public.tracker_v1('overview')->'projects') p where p->>'id'=:'pid'));
+savepoint reset_slider;
+select tests.step(:'pid',2,'frames',0) reset_doc \gset
+select tests.expect('a slider reset shows the reversal rather than a fictitious 0 to 0 start',
+  jsonb_array_length(:'reset_doc'::jsonb->'history')=2 and
+  :'reset_doc'::jsonb#>'{history,0,range}' @> '{"before":1,"after":0}'::jsonb);
+rollback to reset_slider;
+savepoint slide;
+select tests.step(:'pid',2,'frames',2);
+select tests.step(:'pid',3,'frames',3) slider_doc \gset
+select tests.expect('save every revision but combine arrow keys in the same session',
+  :'slider_doc'::jsonb->>'revision'='4' and jsonb_array_length(:'slider_doc'::jsonb->'history')=1 and
+  :'slider_doc'::jsonb#>'{history,0}' @> '{"kind":"started","range":{"partId":"frames","before":0,"after":3}}');
+select tests.as_actor(6);
+select tests.expect('a different editor starts a separate event',
+  jsonb_array_length(tests.step(:'pid',4,'frames',4)->'history')=2);
+select tests.expect('a checkbox completion stays separate',
+  tests.step(:'pid',5,'review',1)#>>'{history,0,kind}'='done');
+rollback to slide;
 select tests.expect('replayed change is idempotent',tests.step(:'pid',1,'frames',1,:'request')->>'revision'='2');
 select tests.rejected('stale update rejected',format('select tests.step(%L,1,''frames'',3)',:'pid'),'stale');
 select tests.as_actor(6);

@@ -4,12 +4,11 @@
   "roadmap": "Roadmap",
   "open": "Open app",
   "intro": "Linh is asking the people in these photos for permission to print them. In the meantime, help Nam pick the paper.",
-  "hint": "Move both sliders and tick the boxes. Each of the four checks counts equally.",
-  "result": "The paper is ready. Nam still needs the final 12 photos before he can lay out the pages.",
+  "hint": "Move both sliders to 2/2 and check any empty boxes. Each of the four parts counts for 25%.",
+  "result": "The paper is ready. Nam needs the final 12 photos before he can lay out the pages.",
   "reset": "Reset",
   "board": "Try the sample board",
-  "themes": "Try a theme",
-  "themeHelp": "These colors follow you into the sample. Your own boards keep their theme.",
+  "themes": "Try a cat",
   "tryIt": "Inside the photo book",
   "fresh": "Try an edit on the sample board. Reload the page to start over.",
   "list": "Mark Linh’s permission task as done. The team can now pick the final 12 photos for print.",
@@ -23,14 +22,14 @@
   "finishText": "Send the books to the people in the photos. Tick the last task and watch the logo.",
   "start": "Start your own project",
   "brief": "Set dates, split work into periods and add people, goals and documents. Review the draft before saving.",
-  "json": "Paste a plan or drop in a file. Purrgress flags missing tasks and dependency loops and gives you instructions for repairs.",
+  "json": "Paste a plan or drop in a file. If a task depends on one that’s missing, click the error to jump to the line.",
   "ai": "Download the prompt",
   "aiText": "Give this text to your AI chat and describe your project. Bring the JSON reply back for review.",
   "save": "Download the photo book",
   "saveText": "Download a JSON file to keep your changes to the sample.",
   "host": "Sharing and local AI",
   "team": "Shared projects",
-  "teamText": "Owners invite editors, contributors and viewers. An links Linh’s account to her role on the book. She accepts from the bell and updates her tasks. An gets a notification when she finishes one.",
+  "teamText": "In Share, choose what someone can do and send a link or QR code. The invite works once and expires in 48 hours. They see their access level before joining.",
   "agent": "Local AI and MCP",
   "agentText": "On a supported Mac, the local server can draft a plan on the device. An MCP agent can also send a proposal to the app. You review it before it becomes a project.",
   "next": "Up next",
@@ -95,16 +94,16 @@
     "Compare the hours and deadlines before applying the change."
   ],
   "batch": "Add a proofreading workflow to three tasks. Enter the page count once and track each task separately.",
-  "gantt": "See when tasks overlap. Follow a dependency line or click a bar to open the task.",
-  "hub": "Pick a template, fill in the blanks and choose a start date. The new schedule moves with it.",
+  "gantt": "Choose Edit dates and select a bar. Try a due date past the end of the project. You can extend the schedule when you save.",
+  "hub": "Choose a template, fill in its variables and set a start date. Once you’ve used it, leave a rating or share a template of your own.",
   "bundle": "Change the device count. Finish testing and writing the announcement to unlock publishing.",
-  "overview": "Click Project progress in the sidebar. Pick a day to see which tasks changed and who was responsible for them.",
-  "quick": "A name is enough. Add tasks as they come up, paste a checklist or log something you’ve already finished.",
+  "overview": "Open Project progress in the sidebar. Pick a person, follow a handoff or open the list of waiting tasks.",
+  "quick": "Name a project and add tasks as you go. Paste a checklist, including finished work. If you reload this tab, Quick add keeps the lines you haven’t submitted.",
   "quickTitle": "Add tasks as you go",
   "mobile": [
-    "iOS and Android apps",
-    "Jot down a task on your phone, even offline. Check it off on the way home.",
-    "On a synced board, changes appear once you reconnect. If two people changed the same task, you can review both versions."
+    "iOS and Android apps with Home Screen widgets",
+    "See what’s due today in a Home Screen widget. Add a task on your phone, even offline.",
+    "Check off a task in the widget. The board updates when your phone reconnects. If someone else edited the task, you can review both versions."
   ],
   "handoff": [
     "Task handoff requests",
@@ -132,5 +131,10 @@
     "You can compare the updated brief with the task before changing its deadline or instructions."
   ],
   "who": "Who’s doing what?",
-  "changes": "When plans change"
+  "changes": "When plans change",
+  "historyTitle": "What did An hand over to Linh?",
+  "historyText": "Open the An → Linh entry to see the task. In the overview, pick a day to see what changed.",
+  "contacts": "Personal QR codes",
+  "contactText": "Show your QR code from Account and accept the request in Notifications. Each board still needs its own invite.",
+  "rolePair": "Invite Linh to take the editor’s role on the book. When she accepts the invitation, her account is linked to the tasks already assigned to her."
 }

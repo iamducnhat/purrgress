@@ -17,18 +17,6 @@
   --pt-gutter: clamp(16px, 3.75vw, 56px);
   --pt-inset: clamp(16px, 2.05vw, 32px);
 }
-:root[data-theme='white-pearl'] {
-  --pt-ink: #5c409e;
-  --pt-muted: #4e5185;
-  --pt-sel: linear-gradient(135deg, #7559ca, #6045b5);
-  --pt-soft: #ffffff60;
-  --pt-hover: #6751ad12;
-  --pt-paper: #faf8ff;
-  --pt-track: rgba(144, 114, 225, 0.23);
-  --pt-line: #5c409e49;
-  --pt-weight: 680;
-  --pt-small: 12.5px;
-}
 :root[data-theme='ginger-cat'] {
   --pt-sel: linear-gradient(160deg, #784826, #5b341b);
   --pt-track: #79461a28;
@@ -90,7 +78,7 @@ main.app-shell .topbar {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-:root:is([data-theme='ginger-cat'], [data-theme='white-pearl'], [data-theme='calico-cat'])
+:root:is([data-theme='ginger-cat'], [data-theme='calico-cat'])
   main.app-shell .topbar {
   box-shadow:
     0 2px 5px -3px color-mix(in srgb, var(--text-primary) 10%, transparent),
@@ -98,9 +86,6 @@ main.app-shell .topbar {
 }
 :root[data-theme='ginger-cat'] main.app-shell .topbar {
   background: #fcf3df;
-}
-:root[data-theme='white-pearl'] main.app-shell .topbar {
-  background: linear-gradient(115deg, #f7f4ff, #f4f1ff 55%, #f9f7ff);
 }
 .pt-breadcrumb,
 .topbar .brand-lockup,

@@ -478,3 +478,59 @@
     padding-inline: 6px;
   }
 }
+
+/* Quick projects already show the same editable span above the view switcher. */
+.gt-tools[data-short] .gt-actions {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+}
+.gt-tools[data-short] .gt-scale {
+  margin-left: auto;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .gt-tools[data-short] .gt-scale {
+    flex: 1 1 208px;
+  }
+  .pt-task-title[data-single] .pt-compact-progress { display: none }
+  .pt-task-title[data-single] h2 {
+    display: block;
+    font-size: 17px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* On a wide board, room for full-length names matters as much as the dates.
+   Keep the time scale flexible when the sticky name column is on a phone. */
+@media (min-width: 1150px) {
+  :root:is([data-theme='tabby-cat'], [data-theme='white-pearl']) .gt-board {
+    --gt-label: min(23vw, 340px);
+  }
+}
+.gt-board .gt-note .gt-waiting-key {
+  display: none;
+}
+:root[data-theme='tabby-cat'] {
+  & .gt-board .gt-note .gt-waiting-key { display: inline-flex }
+  & .gt-waiting-key i {
+    flex: none;
+    width: 19px;
+    height: 11px;
+    border-radius: 3px;
+    border: 1px solid var(--pt-muted);
+  }
+  /* Stipple for waiting, diagonal marks for schedule conflicts. Solid bars
+     and a check still mark completed work in both colour schemes. */
+  & .gt-lane .gt-bar[data-state='blocked'], & .gt-waiting-key i {
+    background-image: radial-gradient(circle at 2px 2px, color-mix(in srgb, var(--text-primary) 21%, transparent) .8px, transparent 1px);
+    background-size: 5px 5px;
+    border-color: color-mix(in srgb, var(--pt-muted) 68%, var(--pt-paper));
+  }
+  & .gt-lane .gt-bar[data-state='in_progress'] {
+    background-color: color-mix(in srgb, var(--text-primary) 22%, var(--pt-paper));
+    border-color: var(--text-primary);
+  }
+}

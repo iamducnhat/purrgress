@@ -2,7 +2,7 @@
 
 import { useLanguage } from '@/components/Language'
 import { feedback, type Feedback } from '@/lib/i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -177,6 +177,20 @@ export default function ImportPlan({
   const errors = result?.issues.filter((i) => i.severity === 'error') ?? []
   const warnings = result?.issues.filter((i) => i.severity === 'warning') ?? []
   const items = errors.length ? errors : warnings
+  // Only a schema-checked plan can have an unknown task. Look up titles once
+  // per such result, never on keystrokes or once per broken reference.
+  const taskTitles = useMemo(() => {
+    if (!result?.issues.some((i) => i.code === 'unknown_task' && i.path.startsWith('/tasks/')))
+      return
+    const plan = JSON.parse(source) as ProjectPlan
+    return plan.tasks.map((task) => task.title)
+  }, [result, source])
+  function issueTitle(issue: PlanIssue) {
+    const hit = issue.code === 'unknown_task' && /^\/tasks\/(\d+)\/dependsOn\/\d+$/.exec(issue.path)
+    const title = hit && taskTitles?.[Number(hit[1])]
+    if (title) return tr('“{0}” đang chờ một việc không có trong tệp.', title)
+    return tr.issue(issue.message)
+  }
   const changes = result?.plan && brief ? briefChanges(brief, result.plan, tr) : []
   const block = errors.some((i) => i.code === 'invalid_json') ? fromAnswer(source) : null
 
@@ -420,7 +434,8 @@ export default function ImportPlan({
             {items.slice(0, 10).map((issue, i) => (
               <button type="button" key={i} onClick={() => jump(issue)}>
                 <span>
-                  {issue.path && <code>{issue.path}</code>} {tr.issue(issue.message)}
+                  {issueTitle(issue)}
+                  {issue.path && <code className="pg-issue-path">{issue.path}</code>}
                 </span>
                 <ArrowUpRight size={14} />
               </button>

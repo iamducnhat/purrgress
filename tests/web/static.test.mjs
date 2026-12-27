@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import postcss from 'postcss'
+import sharp from 'sharp'
 
 const read = (p) => readFileSync(join('out', p), 'utf8')
 const files = readdirSync('out', { recursive: true, encoding: 'utf8' })
@@ -57,6 +58,22 @@ test('both root and project subpaths load relative resources including fonts', (
   }
 })
 
+test('home and tour load their palette before rendering and share the local pearl artwork', () => {
+  const files = [html, read('tour.html')]
+  const boot = files.map(page => page.match(/<script[^>]+src="\.\/(color-[a-z0-9]+\.js)"/)?.[1])
+  assert.ok(boot[0])
+  assert.equal(boot[0], boot[1])
+  assert.match(read(boot[0]), /dataset\.scheme/)
+  for (const page of files) {
+    assert.ok(page.indexOf(boot[0]) < page.indexOf('<body'))
+    const sheet = read(page.match(/href="([^"]+\.css)"/)[1])
+    assert.match(sheet, /\.\/pearl\.svg/)
+  }
+  assert.deepEqual(readFileSync('public/pearl.svg'), readFileSync('out/pearl.svg'))
+  assert.ok(files[1].includes('data-page="tour"'))
+  assert.match(files[1],/Home Screen widgets/)
+})
+
 test('public package excludes private configuration, API calls, service client and source maps', () => {
   assert.ok(entries.length >= 2)
   for (const f of files) {
@@ -77,7 +94,25 @@ test('public package excludes private configuration, API calls, service client a
   assert.ok(read('LICENSE.txt').includes('Nguyen Duc Nhat'))
   assert.deepEqual(readFileSync('out/pdf.worker.min.mjs'), readFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs'))
   assert.deepEqual(readFileSync('app/icon.svg'), readFileSync('out/icon.svg'))
-  assert.equal(files.filter(f => f.endsWith('.webp')).length, 6)
+  const originals = files.filter(f => /^theme-cats\/[^/]+\.webp$/.test(f))
+  assert.equal(originals.length, 6)
+  for (const file of originals) assert.deepEqual(readFileSync('out/'+file),readFileSync('public/'+file))
+})
+
+test('the tour preloads only small transparent versions of the six menu cats', async () => {
+  const thumbs = files.filter(f => /^theme-cats\/menu\/[a-z-]+\.webp$/.test(f))
+  assert.equal(thumbs.length, 6)
+  assert.equal(files.filter(f => f.endsWith('.webp')).length, 12)
+  const tour = read('tour.html')
+  let bytes = 0
+  for (const path of thumbs) {
+    const data = await sharp(join('out', path)).metadata()
+    assert.deepEqual([data.format, data.width, data.height, data.hasAlpha], ['webp', 160, 160, true])
+    assert.ok(tour.includes('<link rel="preload" as="image" href="./' + path + '">'))
+    bytes += statSync(join('out', path)).size
+  }
+  assert.ok(bytes < 72 * 1024, 'combined picker size was ' + bytes + ' bytes')
+  assert.doesNotMatch(html, /rel="preload" as="image"/)
 })
 
 test('the tour has a separate entry point and relative assets under any site prefix', () => {

@@ -1,0 +1,90 @@
+/* Shared by the list, quick capture, and the two schedule editors. */
+.pt-task-meta .pt-parts-inline,
+.pt-task-meta .pg-check-due {
+  max-width: 100%;
+  white-space: normal;
+  min-width: 0;
+}
+.pt-parts-inline > span:first-child { flex: none }
+.pt-parts-inline bdi,
+.pg-check-due bdi {
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 32ch;
+}
+.pt-task-meta .pg-check-due { gap: 5px }
+.pt-task-meta .pg-check-due svg { stroke-width: 1.9 }
+.pg-task-basics {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pt-edit-group.pg-early-links {
+  min-width: 0;
+  margin: 0;
+  border-width: 0;
+  padding: 0;
+}
+.pg-early-links + .pg-early-links { border-top: 1px solid var(--pt-hair) }
+.pg-early-links > summary { padding: 8px; min-height: 47px }
+.pg-early-links summary > svg { flex: none }
+.pg-early-links > .board-form-grid { padding: 8px 0 15px }
+.pg-early-links[open] > .board-form-grid + fieldset { margin-top: 0 }
+.pg-early-links summary > span { min-width: 0; flex: 1; overflow-wrap: anywhere }
+.pg-linked-caption {
+  display: block;
+  color: var(--pt-muted);
+  font-size: var(--pt-small);
+  font-weight: 460;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-early-links[open] .pg-linked-caption { display: none }
+.pg-capture-tools .pg-scrap {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.pg-note-message {
+  font-size: var(--pt-small);
+  display: block;
+  margin: 4px 5px 0;
+  line-height: 1.4;
+  color: var(--pt-muted);
+}
+.pg-date-issue, .pg-extend {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  line-height: 1.48;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pg-extend {
+  display: flex;
+  align-items: center;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+  background: var(--pt-soft);
+  border: 1px solid var(--pt-line);
+  border-radius: var(--control-radius);
+  padding: 10px 12px;
+}
+.pg-extend > span { flex: 1 1 218px; font-weight: 540 }
+.pg-extend button.pt-quiet { font-size: 13px; padding: 6px 10px; min-height: 34px }
+.pt-problems button .pg-issue-path {
+  display: block; width: fit-content; margin: 5px 0 0; font-size: 12px;
+  color: var(--pt-muted); background: transparent; padding: 0; overflow-wrap: anywhere;
+}
+@media (hover:hover) {
+  .pg-capture-tools .pg-scrap:hover { color: var(--danger); background: var(--pt-soft) }
+}
+@media (max-width: 620px) {
+  .pt-task-meta .pt-parts-inline > span:first-child { width: 32px }
+  .pt-parts-inline bdi, .pg-check-due bdi { max-width: min(33ch, 57vw) }
+  .pg-capture .pg-capture-tools { gap: 2px 5px }
+}

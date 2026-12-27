@@ -176,6 +176,24 @@ test('assignment simulation preserves effort shares and makes overload visible',
     0,
   )
 })
+test('the workload preview distinguishes missing estimates, explicit zero and no assignments', () => {
+  const p = board()
+  const person = p.people[0]
+  const task = { ...p.tasks[0], assigneeIds: [], effortMinutes: null }
+  const before = { ...p, tasks: [task] }
+  const assigned = { ...p, tasks: [{ ...task, assigneeIds: [person.id] }] }
+  const measured = { ...p, tasks: [{ ...assigned.tasks[0], effortMinutes: 0 }] }
+  const changed = workloadShift(before, assigned)[0]
+  assert.deepEqual(
+    [changed.tasksBefore, changed.unknownBefore, changed.tasksAfter, changed.unknownAfter],
+    [0, 0, 1, 1],
+  )
+  const estimated = workloadShift(assigned, measured)[0]
+  assert.equal(estimated.minutesAfter, 0)
+  assert.equal(estimated.tasksAfter, 1)
+  assert.equal(estimated.unknownAfter, 0)
+  assert.equal(workloadShift(assigned, before)[0].tasksAfter, 0)
+})
 test('members turn into independent variables without replacing substrings inside words', () => {
   const p = board()
   p.project.name = 'Analysis by An'

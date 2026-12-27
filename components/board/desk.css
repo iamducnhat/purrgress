@@ -275,7 +275,23 @@
 .pt-work {
   min-width: 0;
   padding: 20px var(--pt-inset) 16px;
-  --pt-cols: 30px minmax(0, 1fr) minmax(102px, 13%) minmax(114px, 16%) 54px 13px;
+  --pt-cols: 30px minmax(0, 1fr) minmax(var(--pt-state-width, 102px), 13%) minmax(114px, 16%) var(--pt-date-width, 54px) 13px;
+}
+/* Keep translated headings and short dates on one line. Both the column
+   labels and task rows use the same tracks, including the wide table. */
+.pt-work:lang(fr),
+.pt-work:lang(zh) {
+  --pt-date-width: 66px;
+}
+.pt-work:lang(es) {
+  --pt-date-width: 92px;
+}
+:root[data-theme='black-cat'] .pt-work:lang(en) {
+  --pt-state-width: 108px;
+}
+.pt-work:lang(pt) {
+  --pt-state-width: 118px;
+  --pt-date-width: 84px;
 }
 .pt-rail-head {
   font-size: var(--pt-small);
@@ -306,6 +322,7 @@
   margin: 10px 0 0;
 }
 .pt-period {
+  container: period / inline-size;
   min-width: 0;
   display: grid;
   grid-template-columns: 20px 1fr auto;
@@ -347,6 +364,27 @@
   font-size: var(--pt-small);
   letter-spacing: -0.01em;
   line-height: 1.4;
+}
+/* In a tight strip give the name the first line and share the next one
+   between the date and the task count. This also covers a folded sidebar. */
+@container period (max-width: 165px) {
+  .pt-period .pt-number {
+    display: none;
+  }
+  .pt-period .pt-period-name {
+    grid-column: 1 / -1;
+  }
+  :root[data-theme] .pt-rail .pt-period .pt-period-dates {
+    grid-column: 1 / -2;
+    grid-row: 2;
+    min-width: 0;
+    padding-left: 0;
+  }
+  .pt-period .pt-period-ratio {
+    grid-column: -2 / -1;
+    grid-row: 2;
+    justify-self: end;
+  }
 }
 .pt-period .pt-line {
   grid-column: 1/-1;
@@ -583,7 +621,7 @@
 @container worklist (min-width: 1120px) {
   .pt-row-labels,
   .pt-task {
-    grid-template-columns: 30px minmax(0, 1fr) 12% 9% 13% 15% 70px 16px;
+    grid-template-columns: 30px minmax(0, 1fr) 12% 9% 13% 15% max(70px, var(--pt-date-width, 54px)) 16px;
     column-gap: clamp(12px, 1cqi, 22px);
   }
   .pt-task .pt-task-meta > .pt-compact-stat {
@@ -2019,7 +2057,7 @@
     color: var(--pt-muted);
   }
   .pt-compact-progress .pt-line {
-    width: min(100%, 166px);
+    width: min(100% - 14px, 166px);
     height: 4px;
     gap: 2px;
   }

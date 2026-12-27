@@ -306,30 +306,3 @@
     background: #eee4c8;
   }
 }
-:root[data-theme='white-pearl'] {
-  & .tracker-board .pt-desk {
-    background: linear-gradient(130deg, #ffffffbd, #fbfaffde);
-    border: 1px solid #61508a24;
-    box-shadow: var(--shadow-panel);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-  & .pt-sidebar {
-    background: #e4defd52;
-  }
-  & .pt-period[aria-pressed='false'] {
-    background: #ffffffab;
-  }
-  & .pt-filter-item[aria-pressed='true'] {
-    background: #ded7f980;
-    color: #463683;
-  }
-  & .pt-avatar[data-tint='1'] {
-    color: #413c90;
-    background: #e3e9ff;
-  }
-  & .pt-avatar[data-tint='2'] {
-    color: #703d78;
-    background: #f4e3fb;
-  }
-}

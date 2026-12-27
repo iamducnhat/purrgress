@@ -13,7 +13,7 @@ import {
   DARK_SWATCHES,
 } from '../lib/themes.ts'
 import { THEME_KEY } from '../lib/library.ts'
-import { saveThemeChoice, themeBootScript } from '../lib/theme-settings.ts'
+import { carriesTourTheme, saveThemeChoice, themeBootScript } from '../lib/theme-settings.ts'
 
 function settings(theme, mode) {
   const data = new Map()
@@ -25,15 +25,16 @@ function settings(theme, mode) {
     removeItem: (key) => data.delete(key),
   }
 }
-function boot(localStorage, prefersDark, search = '', hash = '') {
+function boot(localStorage, prefersDark, search = '', hash = '', page, pathname = '/') {
   const dataset = {}
+  if (page) Object.defineProperty(dataset,'page',{value:page})
   runInNewContext(themeBootScript, {
     document: { documentElement: { dataset } },
     window: {
       matchMedia: (query) => ({ matches: query === '(prefers-color-scheme: dark)' && prefersDark }),
     },
     localStorage,
-    location: { search, hash },
+    location: { search, hash, pathname },
     URLSearchParams,
   })
   return dataset
@@ -81,6 +82,39 @@ test('Direct samples do not modify a user preference or recolor another route', 
     { theme: 'calico-cat', scheme: 'dark' },
   )
 })
+test('the first paint of a tour follows the trial URL even if local preferences differ',()=>{
+  const p = settings('russian-blue','dark')
+  assert.deepEqual(boot(p,true,'','','tour'),{theme:'calico-cat',scheme:'light'})
+  assert.deepEqual(boot(p,true,'?theme=white-pearl','','tour'),{theme:'white-pearl',scheme:'light'})
+  assert.deepEqual(boot(p,false,'?theme=tabby-cat&mode=dark','#roadmap','tour'),{theme:'tabby-cat',scheme:'dark'})
+  assert.deepEqual(boot(p,true,'?theme=tabby-cat&mode=system','','tour'),{theme:'tabby-cat',scheme:'dark'})
+})
+test('the tour can carry a trial to project creation without overwriting a preference',()=>{
+  const p=settings('tabby-cat','light')
+  const query='?theme=calico-cat&mode=dark'
+  assert.deepEqual(boot(p,false,query,'#home'),{theme:'tabby-cat',scheme:'light'})
+  assert.deepEqual(boot(p,false,query+'&start=1','#home'),{theme:'calico-cat',scheme:'dark'})
+  assert.deepEqual(boot(p,false,query+'&start=1','#board'),{theme:'tabby-cat',scheme:'light'})
+  assert.deepEqual(boot(p,false,'?theme=bad&mode=dark&start=1','#home'),{theme:'tabby-cat',scheme:'light'})
+  assert.deepEqual(boot(p,false),{theme:'tabby-cat',scheme:'light'})
+})
+test('a trial carries across the tour’s setup links, never into a board or a private landing', () => {
+  const p = settings('calico-cat', 'light')
+  const q = '?trial=1&theme=tabby-cat&mode=dark'
+  const tried = { theme: 'tabby-cat', scheme:'dark' }
+  for (const hash of ['#brief','#import','#templates','#template=release-check','#home']) {
+    assert.deepEqual(boot(p,false,q,hash),tried,hash)
+  }
+  for (const pathname of ['/templates','/templates.html','/purrgress/templates']) {
+    assert.deepEqual(boot(p,false,q,'',undefined,pathname),tried,pathname)
+  }
+  for (const hash of ['', '#board','#account','#review','#review='+'a'.repeat(43),'#template=']) {
+    assert.deepEqual(boot(p,false,q,hash),{theme:'calico-cat',scheme:'light'},hash)
+  }
+  assert.deepEqual(boot(p,false,'?trial=1&theme=other&mode=dark','#import'),{theme:'calico-cat',scheme:'light'})
+  assert.deepEqual(boot(p,false),{theme:'calico-cat',scheme:'light'})
+})
+
 test('Choosing a fixed coat does not forget the shared mode, and partial writes roll back', () => {
   const p = settings('tabby-cat')
   saveThemeChoice(p, { theme: 'calico-cat', mode: 'dark' })
@@ -217,4 +251,21 @@ test('Original theme swatches and status text stay legible on the working surfac
     }
     assert.ok(contrast(props['accent-strong'], props['accent-contrast']) >= 4.5)
   }
+})
+
+test('a tour selection follows the sample into setup, shared demo links stay temporary', () => {
+  const q = new URLSearchParams('theme=white-pearl&mode=light')
+  assert.equal(carriesTourTheme('demo', q), false)
+  q.set('trial', '1')
+  for (const path of ['demo', 'home', 'brief', 'import', 'templates']) {
+    assert.equal(carriesTourTheme(path, q), true, path)
+  }
+  for (const path of ['board', 'account', 'review', 'cloud', null]) {
+    assert.equal(carriesTourTheme(path, q), false)
+  }
+  q.set('show', 'product-hunt')
+  assert.equal(carriesTourTheme('demo', q), false)
+  const start = new URLSearchParams('start=1')
+  assert.equal(carriesTourTheme('home', start), true)
+  assert.equal(carriesTourTheme('board', start), false)
 })

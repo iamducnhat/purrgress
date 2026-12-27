@@ -1,4 +1,5 @@
 import { useLanguage } from '@/components/Language'
+import TabbyDrawing from './TabbyDrawing'
 import CatSticker from '@/components/CatSticker'
 import { ArrowRight, CheckCircle2, Circle, CircleDot, Hourglass } from 'lucide-react'
 import { THEMES, type ThemeId } from '@/lib/themes'
@@ -53,7 +54,11 @@ export default function Home({
       aria-haspopup="dialog"
       title={tr('Chọn giao diện')}
     >
-      <CatSticker cat={current} />
+      {current.id === 'tabby-cat' ? (
+        <TabbyDrawing awake={done > 1} />
+      ) : (
+        <CatSticker cat={current} />
+      )}
     </button>
   )
   return (

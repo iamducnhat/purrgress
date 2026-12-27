@@ -21,7 +21,9 @@ import ProjectEditor, { type EditProject, type ProjectTarget } from '../setup/Pr
 import { useBeforeLeave } from '../Navigation'
 import { photoActivity } from '@/lib/sample-plan'
 import { recordTasks, type TaskEvent } from '@/lib/task-history'
+import { extendSchedule } from '@/lib/task-dates'
 import { appendTasks, newTask, readTasks } from '@/lib/quick-plan'
+import { draftKey, readCapture, writeCapture, type CaptureNote } from '@/lib/capture-draft'
 import QuickEntry, { emptyNote } from './QuickEntry'
 import { advance, replaceTask } from '@/lib/subtasks'
 import TaskEditor from './TaskEditor'
@@ -107,11 +109,13 @@ export default function PlanBoard({
   dismissPatch,
   tools,
   sharedProject,
+  draftAccount,
   undatedSample = false,
   sampleTimeline = false,
 }: {
   tools?: { id: string; create: import('../PlannerTools').NewCopy }
   sharedProject?: string
+  draftAccount?: string
   undatedSample?: boolean
   sampleTimeline?: boolean
   initialView?: DemoView
@@ -159,9 +163,16 @@ export default function PlanBoard({
     }
   }, [plan.periods, plan.project.timeZone])
   const firstTask = initialTaskId ? lookup.byId.get(initialTaskId) : undefined
+  const captureKey =
+    editable && tools && !reviewing && !isSample && (!sharedProject || draftAccount)
+      ? draftKey(tools.id, draftAccount)
+      : null
+  const [recovered] = useState(() => readCapture(captureKey, plan))
+  const restorePlace = !firstTask && !initialPeriodId ? recovered?.place : undefined
   const [periodId, setPeriodId] = useState(
     firstTask?.periodId ??
       initialPeriodId ??
+      (restorePlace?.periodId || undefined) ??
       (reviewing && plan.periods.length > 1 && plan.tasks.length
         ? ''
         : isSample
@@ -210,9 +221,22 @@ export default function PlanBoard({
     const offset = target.getBoundingClientRect().top - y
     if (Math.abs(offset) > 1) window.scrollBy(0, offset)
   }, [editingProject, pending])
-  const [note, setNote] = useState(emptyNote)
-  const [capture, setCapture] = useState(false)
-  useBeforeLeave(() => window.confirm(tr('Bỏ những thay đổi chưa lưu?')), !!note.text.trim())
+  const [note, showNote] = useState<CaptureNote>(() =>
+    recovered ? { text: recovered.text, done: recovered.done } : emptyNote,
+  )
+  const [capture, setCapture] = useState(!!recovered)
+  const [unsavedNote, flagNote] = useState(false)
+  const [restored, markRestored] = useState(!!recovered)
+  useBeforeLeave(() => window.confirm(tr('Bỏ những thay đổi chưa lưu?')), unsavedNote)
+  useLayoutEffect(() => {
+    if (!unsavedNote || !captureKey) return
+    const guard = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', guard)
+    return () => window.removeEventListener('beforeunload', guard)
+  }, [unsavedNote, captureKey])
   const [trail, setTrail] = useState<string[]>([])
   const contentId = useId()
   const [overview, setOverview] = useState<OverviewTab | null>(
@@ -265,8 +289,8 @@ export default function PlanBoard({
     id: string
     value: number
   } | null>(null)
-  const [goalId, setGoalId] = useState('')
-  const [memberId, setMemberId] = useState<string | null>(null)
+  const [goalId, setGoalId] = useState(restorePlace?.goalId ?? '')
+  const [memberId, setMemberId] = useState<string | null>(restorePlace?.memberId ?? null)
   const [status, setStatus] = useState<StatusFilter>('all')
   const layoutKey = tools && !sharedProject ? 'progress-tracker:layout:' + tools.id : null
   const [fullBoard, setFullBoard] = useState(() => {
@@ -403,6 +427,15 @@ export default function PlanBoard({
           ...filtered.filter((t) => !recentlyAdded.has(t.id)),
         ]
       : filtered
+  function setNote(next: CaptureNote) {
+    showNote(next)
+    markRestored(false)
+    const stored = writeCapture(captureKey, {
+      ...next,
+      place: { periodId: period.id, goalId, memberId },
+    })
+    flagNote(!stored && !!next.text.trim())
+  }
   function choosePeriod(id: string) {
     setPeriodId(id)
     setNotice('')
@@ -560,7 +593,7 @@ export default function PlanBoard({
     }
   }
   async function saveTask(task: PlanTask, milestoneIds: string[]) {
-    const error = await save(moveTask(plan, task, milestoneIds))
+    const error = await save(moveTask(extendSchedule(plan, task), task, milestoneIds))
     if (!error) {
       if (dialog?.kind === 'create' && dialog.fromNote) {
         setNote(emptyNote)
@@ -946,9 +979,7 @@ export default function PlanBoard({
                             <ChevronRight size={15} />
                           </h2>
                           <p>
-                            {blank
-                              ? tr('Thêm việc ngay khi bạn nghĩ ra.')
-                              : tr('Tích vào ô để đánh dấu xong. Bấm tên việc để xem chi tiết.')}
+                            {blank ? tr('Thêm việc ngay khi bạn nghĩ ra.') : tr('Mở tổng quan')}
                           </p>
                         </div>
                         <button
@@ -994,8 +1025,18 @@ export default function PlanBoard({
                 {!blank && !compact && (
                   <>
                     <div className="pt-board-actions">
-                      <div className="pt-task-title">
-                        <h2>{smallList ? tr('Bảng việc') : period.label}</h2>
+                      <div className="pt-task-title" data-single={smallList || undefined}>
+                        <h2>
+                          {!smallList
+                            ? period.label
+                            : mode === 'io'
+                              ? tr('Đầu vào và đầu ra')
+                              : mode === 'map'
+                                ? tr('Sơ đồ phụ thuộc')
+                                : mode === 'gantt'
+                                  ? tr('Biểu đồ Gantt')
+                                  : tr('Bảng việc')}
+                        </h2>
                         <div className="pt-compact-progress">
                           <span>
                             {' '}
@@ -1136,6 +1177,8 @@ export default function PlanBoard({
                   <QuickEntry
                     value={note}
                     change={setNote}
+                    restored={restored}
+                    unsaved={!!captureKey && unsavedNote}
                     pending={pending}
                     first={blank}
                     context={entryContext}
@@ -1150,12 +1193,15 @@ export default function PlanBoard({
                   mode === 'gantt' ? (
                     <Gantt
                       key={'timeline-' + period.id}
+                      hasScheduleHeader={smallList}
                       plan={plan}
                       pending={pending}
                       commit={
                         editable
                           ? async (task) => {
-                              const problem = await save(replaceTask(plan, task))
+                              const problem = await save(
+                                replaceTask(extendSchedule(plan, task), task),
+                              )
                               if (!problem) setNotice(taskNotice('Đã lưu “{0}”.', task))
                               return problem
                             }

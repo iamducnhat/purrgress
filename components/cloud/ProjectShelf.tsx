@@ -1,5 +1,6 @@
 'use client'
 
+import { remaining } from '@/lib/progress-label'
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 import { Archive, ArchiveRestore, ArrowRight, ArrowUpRight, ChevronDown, X } from 'lucide-react'
@@ -93,7 +94,7 @@ export default function ProjectShelf({
             aria-haspopup={next ? 'dialog' : undefined}
             onClick={() => void open(p, next?.id)}
           >
-            <span>{next ? tr.message(states[next.state]) + ' · ' + next.period : note}</span>
+            <span>{next ? tr.message(states[next.state]) + ' · ' + (remaining(next.parts, tr) ?? next.period) : note}</span>
             <strong>
               {next?.title ?? (p.archived || allDone ? tr('Xem lại dự án') : tr('Mở bảng'))}
               <ArrowRight size={15} />

@@ -336,7 +336,7 @@
 }
 @media (min-width: 656px) and (max-width: 1180px) {
   .tracker-board:not([data-simple]) .pt-work {
-    --pt-cols: 27px minmax(0, 1fr) 92px 85px 48px 18px;
+    --pt-cols: 27px minmax(0, 1fr) var(--pt-state-width, 92px) 85px var(--pt-date-width, 48px) 18px;
   }
   .tracker-board:not([data-simple]) .pt-row-labels,
   .tracker-board:not([data-simple]) .pt-task {

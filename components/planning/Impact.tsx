@@ -35,6 +35,12 @@ export function Impact({ plan, preview }: { plan: ProjectPlan; preview: Reviewed
   const person = (id: string) => plan.people.find((p) => p.id === id)?.name ?? id
   const period = (id: string) => plan.periods.find((p) => p.id === id)?.label ?? id
   const clock = (n: number) => duration(n, t.language)
+  function describeLoad(tasks: number, minutes: number, missing: number) {
+    if (!tasks) return t('Không có việc')
+    return [tasks > missing && clock(minutes), missing > 0 && t('{0} việc chưa ước lượng', missing)]
+      .filter(Boolean)
+      .join(' · ')
+  }
   const risk = timeline(next, next.tasks, { ...next.project, id: '' }).rows.filter(
     (r) =>
       r.late &&
@@ -70,16 +76,27 @@ export function Impact({ plan, preview }: { plan: ProjectPlan; preview: Reviewed
     <div className="pa-stack">
       {delta.length > 0 && (
         <section className="pa-shift">
-          <h3>{t('Thời gian mỗi người cần')}</h3>
-          <p>{t('Nếu một việc có nhiều người, thời lượng được chia đều.')}</p>
+          <h3>{t('Phân công trong kỳ')}</h3>
+          <p>
+            {t(
+              'Tính cả việc đã xong. Nếu cùng làm một việc, mỗi người được tính một phần thời gian bằng nhau.',
+            )}
+          </p>
           {delta.map((a) => (
             <div data-overload={a.excessAfter > 0} key={a.person + '|' + a.period}>
               <strong>
                 {person(a.person)} · {period(a.period)}
               </strong>
               <span>
-                {clock(a.minutesBefore)} <ArrowRight size={13} /> {clock(a.minutesAfter)}
-                {a.capacity !== null && ' / ' + clock(a.capacity)}
+                {a.tasksBefore === 0 && a.unknownAfter > 0 && a.unknownAfter === a.tasksAfter ? (
+                  t('Nhận thêm {0} việc chưa ước lượng', a.unknownAfter)
+                ) : (
+                  <>
+                    {describeLoad(a.tasksBefore, a.minutesBefore, a.unknownBefore)}{' '}
+                    <ArrowRight size={13} />
+                    {describeLoad(a.tasksAfter, a.minutesAfter, a.unknownAfter)}
+                  </>
+                )}
               </span>
               {(a.excessAfter > 0 || a.excessBefore > 0) && (
                 <small>
@@ -87,11 +104,7 @@ export function Impact({ plan, preview }: { plan: ProjectPlan; preview: Reviewed
                   {clock(a.excessAfter)}
                 </small>
               )}
-              {(a.unknownAfter > 0 || a.unknownBefore > 0) && (
-                <small>
-                  {t('Chưa ước tính')} · {a.unknownBefore} → {a.unknownAfter}
-                </small>
-              )}
+              {a.capacity !== null && <small>{t('Có thể dành {0}', clock(a.capacity))}</small>}
             </div>
           ))}
         </section>

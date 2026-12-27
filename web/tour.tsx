@@ -6,12 +6,17 @@ import { TOUR_PATH } from '@/lib/public-links'
 import SampleStep from '@/components/SampleStep'
 import Brand from '@/components/Brand'
 import NightCover from '@/components/NightCover'
+import TabbyDrawing from '@/components/TabbyDrawing'
+import { useThemeSurface } from '@/components/useThemeSurface'
 import CatSticker from '@/components/CatSticker'
 import AppearanceSwitcher, { useSystemDark } from '@/components/AppearanceSwitcher'
 import { download } from '@/components/Files'
 import Tracking from '@/components/board/Tracking'
 import PlanBoard from '@/components/board/PlanBoard'
-import { permissionExample, progressExample, SAMPLE_PLAN } from '@/lib/sample-plan'
+import ActivityHistory from '@/components/board/ActivityHistory'
+import { activityData } from '@/components/board/activity-data'
+import { indexPlan, timeLabel } from '@/components/board/board-logic'
+import { photoActivity, permissionExample, progressExample, SAMPLE_PLAN } from '@/lib/sample-plan'
 import { examplePlan } from '@/lib/example-language'
 import { validateProjectPlan } from '@/lib/plan-validation'
 import { advance, metrics, replaceTask } from '@/lib/subtasks'
@@ -36,10 +41,8 @@ const query = new URLSearchParams(location.search)
 const mode = query.get('mode')
 const example = progressExample()!
 const defaultCat = THEMES.find((c) => c.id === 'calico-cat')!
-const defaultSteps = example.plan.tasks
-  .find((task) => task.id === example.taskId)!
-  .subtasks!.map((part) => part.value)
-  .join(',')
+const defaultPaper = example.plan.tasks.find((task) => task.id === example.taskId)!
+const defaultSteps = defaultPaper.subtasks!.map((part) => part.value).join(',')
 
 // Open a real board from an inbox without putting its name or tasks in a URL.
 function TourAccount() {
@@ -57,7 +60,6 @@ function TourAccount() {
     )
     location.reload()
   }, [move, id, tr.language])
-  if (!cloud.hydrated) return null
   return (
     <>
       <AccountNav
@@ -164,21 +166,41 @@ function Tour() {
   )
   const [appearance, setAppearance] = useState<Appearance>(isAppearance(mode) ? mode : 'light')
   const scheme = colorScheme(cat.id, appearance, useSystemDark())
+  useThemeSurface(cat.id, scheme)
   const practice = query.get('view') === 'roadmap'
   const options = '?lang=' + tr.language + '&theme=' + cat.id + '&mode=' + appearance
-  const home = './?lang=' + tr.language
+  const [triedCat, setTriedCat] = useState(() => THEMES.some((c) => c.id === query.get('theme')))
+  const entry = triedCat ? options + '&trial=1' : '?lang=' + tr.language
+  const home = './' + entry
   const start = home + '&start=1#home'
   const [approved, setApproved] = useState(query.get('permission') === '1')
-  const [plan, setPlan] = useState(() => progressExample(query.get('paper'))?.plan ?? example.plan)
+  // Keep only the paper task in this state. Storing the rendered board would
+  // also copy the permission checkbox and freeze the current translation.
+  const [paper, setPaper] = useState(
+    () =>
+      progressExample(query.get('paper'))?.plan.tasks.find((t) => t.id === example.taskId) ??
+      defaultPaper,
+  )
+  const plan = replaceTask(example.plan, paper)
   const [resetCount, setResetCount] = useState(0)
   const book = examplePlan(SAMPLE_PLAN, tr.language, permissionExample(plan, approved))
   const done = book.tasks.filter((t) => t.status === 'done').length
   const task = book.tasks.find((item) => item.id === example.taskId)!
+  const permission = book.tasks.find((item) => item.id === 'xac-nhan')!
+  const story = activityData(
+    book.tasks,
+    photoActivity(book)!.events,
+    book.project.timeZone,
+  ).changes.filter(
+    (e) =>
+      (e.id === permission.id || e.id === 'tuyen-anh') &&
+      (e.kind === 'started' || e.kind === 'moved' || e.kind === 'done'),
+  )
   const parts = task.subtasks!
   const { percent } = metrics(parts)
   const steps = parts.map((item) => item.value).join(',')
   const trial =
-    (cat === defaultCat && appearance === 'light' ? '?lang=' + tr.language : options) +
+    (!triedCat && cat === defaultCat && appearance === 'light' ? '?lang=' + tr.language : options) +
     (steps === defaultSteps ? '' : '&paper=' + steps) +
     (approved ? '&permission=1' : '')
 
@@ -189,11 +211,8 @@ function Tour() {
   }, [practice, trial])
 
   useLayoutEffect(() => {
-    const root = document.documentElement
-    root.dataset.theme = cat.id
-    root.dataset.scheme = scheme
     document.title = 'Purrgress · ' + (practice ? t.roadmap : t.tour)
-  }, [cat, scheme, practice, t])
+  }, [practice, t])
   useLayoutEffect(() => {
     const anchor = location.hash.slice(1)
     if (anchor && !practice) document.getElementById(anchor)?.scrollIntoView()
@@ -214,6 +233,7 @@ function Tour() {
   const demo = (show = '') =>
     './' +
     options +
+    (triedCat ? '&trial=1' : '') +
     (show ? '&show=' + show : '') +
     (['finish', 'gantt', 'deadline', 'assist', 'assign', 'workflow'].includes(show)
       ? ''
@@ -227,7 +247,7 @@ function Tour() {
       rows: [
         [
           tr('Danh sách'),
-          approved ? tr('Đã mở khóa việc chọn ảnh. Thử bỏ tích để xem điều gì thay đổi.') : t.list,
+          approved ? tr('Bỏ tích “{0}”. Việc nào phải chờ?', permission.title) : t.list,
           '',
         ],
         [tr('Sơ đồ phụ thuộc'), t.graph, 'map'],
@@ -273,18 +293,50 @@ function Tour() {
         </a>
         {enabled && <TourAccount />}
       </header>
+      <section className="tour-themes" aria-labelledby="cats">
+        <h2 id="cats">{t.themes}</h2>
+        <div className="tour-cats" role="group" aria-label={tr('Chọn giao diện')}>
+          {THEMES.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              title={item.name}
+              aria-label={item.name}
+              aria-pressed={item.id === cat.id}
+              onClick={() => {
+                setCat(item)
+                setTriedCat(true)
+              }}
+            >
+              <CatSticker cat={item} compact />
+              <span>{item.name}</span>
+            </button>
+          ))}
+        </div>
+        {dualCoat(cat.id) ? (
+          <AppearanceSwitcher
+            mode={appearance}
+            onChange={(mode) => {
+              setAppearance(mode)
+              setTriedCat(true)
+            }}
+          />
+        ) : (
+          <span className="tour-mode">
+            {scheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+            <span className="tour-coat-mode">{scheme === 'dark' ? tr('Tối') : tr('Sáng')}</span>
+            <span className="tour-coat-name">{cat.name}</span>
+          </span>
+        )}
+      </section>
       <section className="tour-sample" aria-labelledby="tour-title">
         <div className="tour-intro">
           <div className="tour-print" aria-hidden="true">
             <NightCover />
-            <CatSticker cat={cat} />
+            {cat.id === 'tabby-cat' ? <TabbyDrawing awake={approved} /> : <CatSticker cat={cat} />}
           </div>
           <h1 id="tour-title">{tr('Làm gì tiếp theo?')}</h1>
-          <p>
-            {tr(
-              'Bạn đang làm một cuốn sách ảnh. Trước khi chọn ảnh để in, Linh cần xin phép những người trong ảnh.',
-            )}
-          </p>
+          <p>{tr('Linh hỏi từng người xem họ có đồng ý cho in ảnh không.')}</p>
         </div>
         <div className="tour-test pg-lesson">
           <div className="tour-task">
@@ -338,7 +390,7 @@ function Tour() {
             parts={parts}
             locked={false}
             pending={false}
-            onProgress={(id, value) => setPlan(replaceTask(book, advance(task, id, value)))}
+            onProgress={(id, value) => setPaper((current) => advance(current, id, value))}
           />
           <div className="tour-hint">
             <p role="status">
@@ -352,8 +404,9 @@ function Tour() {
             </p>
             <button
               type="button"
+              aria-label={t.reset + ' · ' + task.title}
               onClick={() => {
-                setPlan(example.plan)
+                setPaper(defaultPaper)
                 setResetCount((n) => n + 1)
               }}
             >
@@ -363,6 +416,29 @@ function Tour() {
         </div>
       </section>
 
+      <section className="tour-sample pg-history-trial" aria-labelledby="history-title">
+        <div className="tour-intro">
+          <h2 id="history-title">{t.historyTitle}</h2>
+          <p>{t.historyText}</p>
+          <a className="tour-link" href={demo('overview')}>
+            {tr('Mở tổng quan')} <ArrowRight size={16} />
+          </a>
+        </div>
+        <div className="tour-test">
+          <div className="tour-task">
+            <h2>{tr('Lịch sử')}</h2>
+            <output>{tr('{0} thay đổi', story.length)}</output>
+          </div>
+          <ActivityHistory
+            lookup={indexPlan(book)}
+            changes={story}
+            team={book.people.map((p) => p.id)}
+            timeZone={book.project.timeZone}
+            date={(d) => timeLabel(d, tr.language, false)}
+            linkFor={(id) => demo(id === permission.id ? 'permission' : 'selection')}
+          />
+        </div>
+      </section>
       {sections.map(({ id, title, intro, rows }) => (
         <section className="tour-group" id={id} key={id} aria-labelledby={id + '-heading'}>
           <div>
@@ -391,7 +467,7 @@ function Tour() {
           <a
             href={
               process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
-                ? './templates?lang=' + tr.language
+                ? './templates' + entry
                 : home + '#templates'
             }
           >
@@ -401,9 +477,8 @@ function Tour() {
           </a>
           <a
             href={
-              (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
-                ? './templates?lang=' + tr.language
-                : home) + '#template=release-check'
+              (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' ? './templates' + entry : home) +
+              '#template=release-check'
             }
           >
             <strong>{tr('Bộ quy trình')}</strong>
@@ -426,7 +501,7 @@ function Tour() {
             <ArrowUpRight size={17} />
           </a>
           {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
-            <a href={home + '#import'}>
+            <a href={home + '&focus=mcp#import'}>
               <strong>{hostedCopy[tr.language].connect}</strong>
               <span>{hostedCopy[tr.language].teaser}</span>
               <ArrowUpRight size={17} />
@@ -468,6 +543,9 @@ function Tour() {
             <h3>{t.team}</h3>
             <p>{t.hostedTeam}</p>
             <p>{t.teamText}</p>
+            <p>{t.rolePair}</p>
+            <h3>{t.contacts}</h3>
+            <p>{t.contactText}</p>
             <h3>{t.accounts[0]}</h3>
             <p>{t.accounts[1]}</p>
             <h3>{t.comments[0]}</h3>
@@ -476,50 +554,27 @@ function Tour() {
             <p>{t.agentText}</p>
           </div>
           <TourPhoto
-            caption={'Linh · ' + tr('Lời mời')}
+            caption={tr('Chia sẻ dự án')}
             src="./invitation.jpg"
-            height={449}
-            alt={'Linh · ' + tr('Biên tập') + ' · ' + tr('Người đóng góp')}
+            height={838}
+            alt={
+              tr('Chia sẻ dự án') + ' · ' + tr('Quyền trên bảng') + ' · ' + tr('Tạo liên kết và QR')
+            }
           />
           <TourPhoto
             caption={'An · ' + tr('Thông báo')}
             src="./notifications.jpg"
-            height={422}
+            height={838}
             alt={
-              tr('{0} đã nhận vai trò', 'Linh') +
-              '. ' +
-              tr('{0} đã hoàn tất công việc', 'Linh') +
-              '.'
+              tr('Thông báo') +
+              ' · ' +
+              tr('Kết nối') +
+              ' · ' +
+              tr('Lời mời') +
+              ' · ' +
+              tr('Nhận vai trò')
             }
           />
-        </div>
-      </section>
-
-      <section className="tour-themes" aria-labelledby="cats">
-        <div>
-          <h2 id="cats">{t.themes}</h2>
-          <p>{t.themeHelp}</p>
-          {dualCoat(cat.id) ? (
-            <AppearanceSwitcher mode={appearance} onChange={setAppearance} />
-          ) : (
-            <span className="tour-mode">
-              {scheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
-              {cat.name} · {scheme === 'dark' ? tr('Tối') : tr('Sáng')}
-            </span>
-          )}
-        </div>
-        <div className="tour-cats">
-          {THEMES.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              aria-pressed={item.id === cat.id}
-              onClick={() => setCat(item)}
-            >
-              <CatSticker cat={item} />
-              <span>{item.name}</span>
-            </button>
-          ))}
         </div>
       </section>
 
@@ -533,34 +588,36 @@ function Tour() {
             {t.roadBoard} <ArrowRight size={17} />
           </a>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>{t.priority}</th>
-              <th>{t.feature}</th>
-              <th>{t.outcome}</th>
-            </tr>
-          </thead>
-          {priorities.map(({ id, items }) => (
-            <tbody key={id}>
-              {items.map((key, i) => (
-                <tr key={key}>
-                  {i === 0 && (
-                    <th scope="rowgroup" rowSpan={items.length}>
-                      {t[id]}
+        <div className="tour-plans">
+          <table>
+            <thead>
+              <tr>
+                <th>{t.priority}</th>
+                <th>{t.feature}</th>
+                <th>{t.outcome}</th>
+              </tr>
+            </thead>
+            {priorities.map(({ id, items }) => (
+              <tbody key={id}>
+                {items.map((key, i) => (
+                  <tr key={key}>
+                    {i === 0 && (
+                      <th scope="rowgroup" rowSpan={items.length}>
+                        {t[id]}
+                      </th>
+                    )}
+                    <th scope="row">
+                      <a href={TOUR_PATH + trial + '&view=roadmap&idea=' + key}>
+                        {t[key][0]} <ArrowRight size={15} aria-hidden="true" />
+                      </a>
                     </th>
-                  )}
-                  <th scope="row">
-                    <a href={TOUR_PATH + trial + '&view=roadmap&idea=' + key}>
-                      {t[key][0]} <ArrowRight size={15} aria-hidden="true" />
-                    </a>
-                  </th>
-                  <td>{t[key][1]}</td>
-                </tr>
-              ))}
-            </tbody>
-          ))}
-        </table>
+                    <td>{t[key][1]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
       </section>
       <footer className="tour-end">
         <a href="#tour">Purrgress · {t.tour}</a>

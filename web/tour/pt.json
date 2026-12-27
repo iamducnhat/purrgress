@@ -4,12 +4,11 @@
   "roadmap": "Planos futuros",
   "open": "Abrir o app",
   "intro": "Linh está pedindo autorização para publicar as fotos. Enquanto as respostas não chegam, ajude Nam a escolher o papel do livro.",
-  "hint": "Mova os dois controles e marque as caixas. Cada parte vale um quarto do total.",
-  "result": "O papel já foi escolhido. Nam ainda precisa das 12 fotos finais para começar a diagramação.",
+  "hint": "Leve os dois controles até 2/2 e marque as caixas que faltam. Cada parte vale 25%.",
+  "result": "O papel está pronto. Nam precisa das 12 fotos finais para diagramar as páginas.",
   "reset": "Reiniciar",
   "board": "Testar o quadro",
-  "themes": "Experimente um tema",
-  "themeHelp": "O tema vale para a visita e o quadro de exemplo. Seus projetos mantêm as cores atuais.",
+  "themes": "Escolha um gato",
   "tryIt": "Por dentro do livro de fotos",
   "fresh": "Experimente editar o quadro de exemplo. Recarregue a página para recomeçar.",
   "list": "Conclua a tarefa de Linh sobre as autorizações. A equipe já pode escolher as 12 fotos finais.",
@@ -23,14 +22,14 @@
   "finishText": "Envie os livros às pessoas das fotos. Marque a última tarefa e observe o logo.",
   "start": "Comece seu projeto",
   "brief": "Defina datas e períodos. Adicione pessoas, objetivos e documentos. Revise o rascunho antes de salvar.",
-  "json": "Cole o plano ou solte um arquivo. O Purrgress indica tarefas ausentes e dependências circulares e ajuda a pedir uma correção.",
+  "json": "Cole um plano ou solte um arquivo. Se faltar uma tarefa anterior, clique no erro para ir até a linha.",
   "ai": "Baixar as instruções",
   "aiText": "Envie este texto à sua IA e descreva o projeto. Traga a resposta em JSON para revisar.",
   "save": "Baixar o projeto do livro",
   "saveText": "O arquivo JSON inclui o resultado dos testes de papel. Seus projetos ficam neste navegador até você exportá-los.",
   "host": "Trabalho em equipe e IA local",
   "team": "Projetos compartilhados",
-  "teamText": "Com o Supabase, quem criou o projeto pode convidar editores, colaboradores e leitores. An convida Linh para editar o livro. Ela aceita pelo sino e An recebe uma notificação quando ela conclui uma tarefa.",
+  "teamText": "Em Compartilhar, escolha as permissões e envie um link ou QR code. O convite vale por 48 horas e só pode ser usado uma vez. A pessoa vê as permissões antes de entrar.",
   "agent": "IA local e MCP",
   "agentText": "Em um Mac compatível, o servidor local pode criar um plano no próprio aparelho. Um agente MCP também pode enviar uma proposta para você revisar antes de criar o projeto.",
   "next": "Em primeiro lugar",
@@ -95,16 +94,16 @@
     "Compare as horas de trabalho e os prazos antes de aplicar a mudança."
   ],
   "batch": "Adicione o mesmo fluxo de revisão a três tarefas. Informe o número de páginas uma vez e acompanhe o progresso de cada tarefa em separado.",
-  "gantt": "Veja as sobreposições, siga as dependências e abra uma tarefa pela barra.",
-  "hub": "Escolha um modelo e preencha os campos. O cronograma acompanha a data de início.",
+  "gantt": "Escolha “Editar datas” e selecione uma barra. Tente definir um prazo após o fim do projeto. Você pode estender o cronograma ao salvar.",
+  "hub": "Escolha um modelo, preencha as variáveis e defina a data de início. Depois de usá-lo, você pode avaliar o modelo ou compartilhar o seu.",
   "bundle": "Altere o número de dispositivos. Conclua os testes e o texto do anúncio para liberar a publicação.",
-  "overview": "Clique no progresso do projeto na barra lateral. Escolha um quadrado para ver o que mudou naquele dia. Acompanhe a tarefa de pessoa em pessoa até a conclusão.",
-  "quick": "Basta dar um nome. Adicione tarefas à medida que surgirem, cole uma lista ou registre o que já terminou.",
+  "overview": "Abra o progresso do projeto na barra lateral. Escolha alguém, acompanhe uma transferência ou abra as tarefas em espera.",
+  "quick": "Dê um nome ao projeto e adicione tarefas aos poucos. Cole uma lista, inclusive com o que já fez. Se recarregar esta aba, a “Adição rápida” mantém as linhas que ainda não enviou.",
   "quickTitle": "Adicione tarefas enquanto trabalha",
   "mobile": [
-    "Apps para iOS e Android",
-    "Anote uma tarefa no celular mesmo sem internet e marque como concluída a caminho de casa.",
-    "O quadro sincroniza quando a conexão volta. Se duas pessoas editaram a mesma tarefa, você pode conferir as duas versões."
+    "Apps para iOS e Android com widgets",
+    "Veja os prazos de hoje em um widget na tela inicial. Adicione tarefas pelo celular mesmo sem internet.",
+    "Marque uma tarefa no widget. O quadro será atualizado assim que o celular voltar a se conectar. Se outra pessoa editou a tarefa, você poderá comparar as duas versões."
   ],
   "handoff": [
     "Pedidos de transferência de tarefas",
@@ -132,5 +131,10 @@
     "Compare o documento atualizado com a tarefa antes de alterar o prazo ou as instruções."
   ],
   "who": "Quem faz o quê?",
-  "changes": "Quando os planos mudam"
+  "changes": "Quando os planos mudam",
+  "historyTitle": "Que tarefa An passou para Linh?",
+  "historyText": "Abra a linha An → Linh para ver a tarefa. Na visão geral, escolha um dia para ver o que mudou.",
+  "contacts": "QR codes pessoais",
+  "contactText": "Mostre seu QR code em Conta e aceite o pedido pelo sino de notificações. Cada quadro ainda exige um convite próprio.",
+  "rolePair": "Convide Linh para assumir a edição do livro. Quando ela aceitar pelo sino, a conta será vinculada às tarefas já atribuídas a ela."
 }
