@@ -1046,6 +1046,7 @@
 /* The preview floats over the board. Moving between cells never changes
    the height of the calendar or the position of the history graph. */
 .pg-grid-scroll {
+  container-type: inline-size;
   position: relative;
   margin-block: 8px 13px;
 }
@@ -1127,7 +1128,7 @@
   letter-spacing: 0;
 }
 .pg-heat {
-  --pg-gap: clamp(2px, 0.42cqi, 6px);
+  --pg-gap: 4px;
   --pg-names: clamp(115px, 17cqi, 180px);
   display: grid;
   row-gap: var(--pg-gap);
@@ -1138,6 +1139,36 @@
   align-items: center;
   column-gap: var(--pg-gap);
   --ink: var(--pg-person, var(--person));
+}
+/* A tall name or a wrapped count used to stretch the row beyond the square,
+   creating a second (vertical-only) gap. Only day cells set the height.
+   Snap the column pitch to whole pixels and leave any remainder in the label. */
+.pg-heat .pg-grid-row [role='rowheader'] {
+  position: relative;
+  align-self: stretch;
+  min-height: 0;
+}
+.pg-heat .pg-grid-row .pg-grid-name {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding-block: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pg-heat .pg-grid-row .pg-square {
+  min-height: 0;
+  max-width: none;
+  width: 100%;
+  align-self: start;
+}
+@supports (width: round(down, 10px, 1px)) {
+  .pg-heat .pg-grid-row {
+    --pg-cell: round(down, calc((100cqi - var(--pg-names)) / var(--pg-cols) - var(--pg-gap)), 1px);
+    grid-template-columns: minmax(0, 1fr) repeat(var(--pg-cols), var(--pg-cell));
+  }
 }
 .pg-dates {
   color: var(--pt-muted);
@@ -1499,16 +1530,12 @@
 }
 @container project-overview (max-width:500px) {
   .pg-heat {
-    --pg-names: clamp(76px, 26cqi, 106px);
+    --pg-names: clamp(76px, 30cqi, 120px);
     --pg-gap: 3px;
   }
   .pg-grid-name {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 4px;
-    row-gap: 0;
-    padding-inline: 6px;
-    line-height: 1.25;
+    padding-inline: 5px;
+    gap: 4px;
   }
   .pg-grid-name i {
     width: 6px;
@@ -1518,17 +1545,9 @@
     font-size: 12px;
   }
   .pg-overview .pg-grid-name small {
-    grid-column: 2;
-    justify-self: start;
-    margin-left: 0;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
   }
-  .pg-grid-name:disabled {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .pg-grid-name:disabled i { display: none }
-  .pg-grid-name:disabled small { grid-column: 1 }
   .pg-activity-head {
     gap: 2px;
   }
@@ -1542,9 +1561,7 @@
   .pg-dates {
     font-size: 10.5px;
   }
-  .pg-grid-row button.pg-square {
-    max-width: 36px;
-  }
+
   .pg-history-tools .pg-choice {
     padding: 4px 7px;
     font-size: 12px;

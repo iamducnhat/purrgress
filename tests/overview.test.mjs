@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { indexPlan } from '../components/board/board-logic.ts'
 import {
   activityData,
+  activityColumns,
   activityLabels,
   calendarWindow,
   eventKey,
@@ -503,4 +504,16 @@ test('calendar honors the chosen period without inventing work on imported proje
       assert.equal(v.changes.length, 0)
       assert.ok(v.due.length > 0)
     }
+})
+
+
+test('report and board share whole weeks and retain enough room for a day', () => {
+  let previous = 0
+  for (let width = 236; width <= 3600; width += 1) {
+    const n = activityColumns(width)
+    assert.equal(n % 7, 0)
+    assert(n >= previous && n >= 7 && n <= 112, String(width))
+    assert.ok((width - Math.min(180, Math.max(76, width * .17))) / n > 22, String(width))
+    previous = n
+  }
 })

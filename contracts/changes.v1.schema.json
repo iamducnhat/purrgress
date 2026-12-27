@@ -338,6 +338,27 @@
                               "minItems": 1,
                               "maxItems": 100,
                               "uniqueItems": true
+                            },
+                            "when": {
+                              "type": "object",
+                              "properties": {
+                                "step": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "pattern": "^[a-z][a-z0-9_-]*$"
+                                },
+                                "answer": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 2
+                                }
+                              },
+                              "required": [
+                                "step",
+                                "answer"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -383,7 +404,8 @@
                           "type": "string",
                           "enum": [
                             "check",
-                            "slider"
+                            "slider",
+                            "choice"
                           ]
                         },
                         "steps": {
@@ -405,6 +427,27 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 32
+                        },
+                        "options": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "uniqueItems": true,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          }
+                        },
+                        "weight": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000
+                        },
+                        "minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000
                         }
                       },
                       "required": [
@@ -680,7 +723,8 @@
                           "type": "string",
                           "enum": [
                             "check",
-                            "slider"
+                            "slider",
+                            "choice"
                           ]
                         },
                         "steps": {
@@ -702,6 +746,27 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 32
+                        },
+                        "options": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "uniqueItems": true,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          }
+                        },
+                        "weight": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000
+                        },
+                        "minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000
                         }
                       },
                       "required": [
@@ -813,6 +878,27 @@
                               "minItems": 1,
                               "maxItems": 100,
                               "uniqueItems": true
+                            },
+                            "when": {
+                              "type": "object",
+                              "properties": {
+                                "step": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "pattern": "^[a-z][a-z0-9_-]*$"
+                                },
+                                "answer": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 2
+                                }
+                              },
+                              "required": [
+                                "step",
+                                "answer"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [

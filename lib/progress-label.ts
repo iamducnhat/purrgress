@@ -1,6 +1,6 @@
-import type { PlanTask, Subtask } from './types.ts'
+import type { PlanTask, Subtask, Workflow } from './types.ts'
 import type { Translator } from './i18n.ts'
-import { inspectFlow } from './workflow.ts'
+import { inspectFlow, activeItems, complete } from './workflow.ts'
 
 // Project cards receive only the counts and unit, never workflow instructions.
 export type PartCount = {
@@ -8,14 +8,15 @@ export type PartCount = {
   total: number
   slider?: { value: number; steps: number; unit?: string | null } | null
 }
-export function partCount(parts?: Subtask[]): PartCount | undefined {
-  if (!parts?.length) return
+export function partCount(all?: Subtask[], flow?: Workflow): PartCount | undefined {
+  if (!all?.length) return
+  const parts = activeItems(all, flow)
   const sliders = parts.filter((p) => p.kind === 'slider')
   const item =
     sliders.find((p) => p.value > 0 && p.value < p.steps) ??
     (sliders.length === 1 && sliders[0].value < sliders[0].steps ? sliders[0] : null)
   return {
-    done: parts.filter((p) => p.value === p.steps).length,
+    done: parts.filter(complete).length,
     total: parts.length,
     slider: item ? { value: item.value, steps: item.steps, unit: item.unit } : null,
   }
@@ -32,17 +33,17 @@ export function remaining(parts: PartCount | undefined | null, tr: Translator) {
 }
 
 export function progressLabel(task: PlanTask, tr: Translator) {
-  const parts = task.subtasks
-  if (!parts?.length) return
+  if (!task.subtasks?.length) return
+  const parts = activeItems(task.subtasks, task.workflow)
   const sliders = parts.filter((part) => part.kind === 'slider')
-  const rest = parts.filter((part) => part.value < part.steps)
+  const rest = parts.filter((part) => !complete(part))
   const count = tr('{0}/{1} việc con đã xong', parts.length - rest.length, parts.length)
   if (
     !sliders.length ||
     (sliders.length > 1 && !sliders.some((p) => p.value > 0 && p.value < p.steps))
   )
     return { text: count }
-  const flow = task.workflow && inspectFlow(task.workflow, parts)
+  const flow = task.workflow && inspectFlow(task.workflow, task.subtasks)
   const blocked = new Set(
     task.workflow?.nodes.flatMap((n) => (flow?.waiting(n.id).length ? n.partIds : [])),
   )

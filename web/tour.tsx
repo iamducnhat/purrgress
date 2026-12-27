@@ -1,7 +1,21 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Download, Moon, RotateCcw, Sun } from 'lucide-react'
-import { LanguagePicker, LanguageProvider, useAccountLanguage, useLanguage } from '@/components/Language'
+import {
+  ChevronDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Download,
+  Moon,
+  RotateCcw,
+  Sun,
+} from 'lucide-react'
+import {
+  LanguagePicker,
+  LanguageProvider,
+  useAccountLanguage,
+  useLanguage,
+} from '@/components/Language'
 import { TOUR_PATH } from '@/lib/public-links'
 import SampleStep from '@/components/SampleStep'
 import Brand from '@/components/Brand'
@@ -18,7 +32,7 @@ import { indexPlan, timeLabel } from '@/components/board/board-logic'
 import { photoActivity, permissionExample, progressExample, SAMPLE_PLAN } from '@/lib/sample-plan'
 import { examplePlan } from '@/lib/example-language'
 import { validateProjectPlan } from '@/lib/plan-validation'
-import { advance, metrics, replaceTask } from '@/lib/subtasks'
+import { advance, metrics, progressUnits, replaceTask } from '@/lib/subtasks'
 import {
   colorScheme,
   dualCoat,
@@ -35,7 +49,55 @@ import { useCloud, type Cloud } from '@/lib/cloud/use-cloud'
 import { enabled } from '@/lib/cloud/client'
 import AccountNav from '@/components/cloud/AccountNav'
 import CloudLibrary from '@/components/cloud/Library'
+import {printSizes} from '@/lib/print-trial'
+import { CheckTrial, PrintTrial } from './tour/Lessons'
 import './tour.css'
+
+function Guide({
+  id,
+  title,
+  hint,
+  children,
+}: {
+  id: string
+  title: string
+  hint?: string
+  children: ReactNode
+}) {
+  const here = () => location.hash === '#' + id
+  const [open, toggle] = useState(
+    () =>
+      here() ||
+      (id === 'features' &&
+        !['#planning', '#changes', '#people', '#everyday'].includes(location.hash)),
+  )
+  useEffect(() => {
+    const navigate = () => {
+      if (location.hash === '#' + id) toggle(true)
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [id])
+  return (
+    <section className="tour-guide" id={id} aria-labelledby={id + '-heading'}>
+      <h2 id={id + '-heading'}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id + '-topics'}
+          onClick={() => toggle((value) => !value)}
+        >
+          <span>{title}</span>
+          <ChevronDown size={20} aria-hidden />
+        </button>
+      </h2>
+      <div className="tour-group" id={id + '-topics'} hidden={!open}>
+        {hint && <p>{hint}</p>}
+        {children}
+      </div>
+    </section>
+  )
+}
 
 const query = new URLSearchParams(location.search)
 const mode = query.get('mode')
@@ -184,6 +246,16 @@ function Tour() {
   const appearance = saved && !isAppearance(mode) ? prefs.defaultTheme.mode : previewMode
   const scheme = colorScheme(cat.id, appearance, useSystemDark())
   useThemeSurface(cat.id, scheme)
+  const lessons = [
+    ['paper', tr('Chọn giấy')],
+    ['print', tr('Soát bản in')],
+    ['history', tr('Bàn giao')],
+    ['proof', tr('Minh chứng')],
+  ]
+  const [lesson, pickLesson] = useState(
+    () => lessons.find(([key]) => key === query.get('lesson'))?.[0] ?? 'paper',
+  )
+  const [printSize,choosePrintSize]=useState(()=>{const v=printSizes(query.get('samplePrint'));return v?v.pages+'x'+v.languages:'2x2'})
   const practice = query.get('view') === 'roadmap'
   const options = '?lang=' + tr.language + '&theme=' + cat.id + '&mode=' + appearance
   const entry = triedCat ? options + '&trial=1' : '?lang=' + tr.language
@@ -218,7 +290,8 @@ function Tour() {
   const trial =
     (!triedCat && previewMode === 'light' ? '?lang=' + tr.language : options) +
     (steps === defaultSteps ? '' : '&paper=' + steps) +
-    (approved ? '&permission=1' : '')
+    (approved ? '&permission=1' : '') +
+    (lesson === 'paper' ? '' : '&lesson=' + lesson)+(printSize==='2x2'?'':'&samplePrint='+printSize)
 
   // Back from a demo should restore this trial without touching any saved board.
   useLayoutEffect(() => {
@@ -289,7 +362,13 @@ function Tour() {
       rows: [
         [tr('Thông tin dự án'), t.details, 'details'],
         ['Eisenhower', t.eisenhower, 'eisenhower'],
-        [tr('Biểu đồ Gantt'), t.gantt, 'gantt'],
+        [
+          tr('Biểu đồ Gantt'),
+          tr(
+            'Dời một việc trên biểu đồ. Ghim lịch mới, thử một ngày khác rồi xem những việc nào phải dời theo trước khi lưu.',
+          ),
+          'gantt',
+        ],
         [t.sources[0], t.sources[1], 'deadline'],
         [t.replan[0], t.replan[1], 'assist'],
       ],
@@ -397,7 +476,7 @@ function Tour() {
             <output>{tr('{0}/{1} việc', done, book.tasks.length)}</output>
           </div>
           <div className="pt-rollup" aria-hidden="true">
-            <i style={{ width: (100 * done) / book.tasks.length + '%' }} />
+            <i style={{ width: (100 * progressUnits(book.tasks)) / book.tasks.length + '%' }} />
           </div>
           <SampleStep sample={book} onChange={setApproved} />
           <div className="pg-tour-actions">
@@ -422,82 +501,108 @@ function Tour() {
           <ArrowRight size={14} />
         </a>
       </nav>
-      <section className="tour-sample pg-paper">
-        <div className="tour-intro">
-          <h2>{tr('Tiến độ từng phần')}</h2>
-          <p>{t.hint}</p>
-          <a className="tour-link" href={demo('progress')}>
-            {t.board} <ArrowRight size={16} />
-          </a>
-        </div>
-        <div className="tour-test">
-          <div className="tour-task">
-            <h2>{task.title}</h2>
-            <output aria-label={tr('Tiến độ')}>{percent}%</output>
-          </div>
-          <div className="pt-rollup" aria-hidden="true">
-            <i style={{ width: percent + '%' }} />
-          </div>
-          <Tracking
-            key={resetCount}
-            parts={parts}
-            locked={false}
-            pending={false}
-            onProgress={(id, value) => setPaper((current) => advance(current, id, value))}
-          />
-          <div className="tour-hint">
-            <p role="status">
-              {percent === 100
-                ? t.result
-                : tr(
-                    '{0}/{1} việc đã xong',
-                    parts.filter((p) => p.value === p.steps).length,
-                    parts.length,
-                  )}
-            </p>
+      <div id="practice" className="pg-tour-lessons">
+        <div className="pg-lesson-choose" role="group" aria-label={tr('Thử một việc')}>
+          {lessons.map(([key, label]) => (
             <button
               type="button"
-              aria-label={t.reset + ' · ' + task.title}
-              onClick={() => {
-                setPaper(defaultPaper)
-                setResetCount((n) => n + 1)
-              }}
+              key={key}
+              onClick={() => pickLesson(key)}
+              aria-pressed={lesson === key}
+              aria-controls={'lesson-' + key}
             >
-              <RotateCcw size={14} /> {t.reset}
+              {label}
             </button>
-          </div>
+          ))}
         </div>
-      </section>
-
-      <section className="tour-sample pg-history-trial" aria-labelledby="history-title">
-        <div className="tour-intro">
-          <h2 id="history-title">{t.historyTitle}</h2>
-          <p>{t.historyText}</p>
-          <a className="tour-link" href={demo('overview')}>
-            {tr('Mở tổng quan')} <ArrowRight size={16} />
-          </a>
+        <div id="lesson-paper" hidden={lesson !== 'paper'}>
+          <section className="tour-sample pg-paper">
+            <div className="tour-intro">
+              <h2>{tr('Tiến độ từng phần')}</h2>
+              <p>{t.hint}</p>
+              <a className="tour-link" href={demo('progress')}>
+                {t.board} <ArrowRight size={16} />
+              </a>
+            </div>
+            <div className="tour-test">
+              <div className="tour-task">
+                <h2>{task.title}</h2>
+                <output aria-label={tr('Tiến độ')}>{percent}%</output>
+              </div>
+              <div className="pt-rollup" aria-hidden="true">
+                <i style={{ width: percent + '%' }} />
+              </div>
+              <Tracking
+                key={resetCount}
+                parts={parts}
+                locked={false}
+                pending={false}
+                onProgress={(id, value) => setPaper((current) => advance(current, id, value))}
+              />
+              <div className="tour-hint">
+                <p role="status">
+                  {percent === 100
+                    ? t.result
+                    : tr(
+                        '{0}/{1} việc đã xong',
+                        parts.filter((p) => p.value === p.steps).length,
+                        parts.length,
+                      )}
+                </p>
+                <button
+                  type="button"
+                  aria-label={t.reset + ' · ' + task.title}
+                  onClick={() => {
+                    setPaper(defaultPaper)
+                    setResetCount((n) => n + 1)
+                  }}
+                >
+                  <RotateCcw size={14} /> {t.reset}
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
-        <div className="tour-test">
-          <div className="tour-task">
-            <h2>{tr('Lịch sử')}</h2>
-            <output>{tr('{0} thay đổi', story.length)}</output>
-          </div>
-          <ActivityHistory
-            lookup={indexPlan(book)}
-            changes={story}
-            team={book.people.map((p) => p.id)}
-            timeZone={book.project.timeZone}
-            date={(d) => timeLabel(d, tr.language, false)}
-            linkFor={(id) => demo(id === permission.id ? 'permission' : 'selection')}
+        <div id="lesson-print" hidden={lesson !== 'print'}>
+          <PrintTrial size={printSize} onSize={choosePrintSize}
+            key={tr.language}
+            reset={t.reset}
+            href={
+              (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' ? './templates' + entry : home)
+            }
           />
         </div>
-      </section>
+        <div id="lesson-history" hidden={lesson !== 'history'}>
+          <section className="tour-sample pg-history-trial" aria-labelledby="history-title">
+            <div className="tour-intro">
+              <h2 id="history-title">{t.historyTitle}</h2>
+              <p>{t.historyText}</p>
+              <a className="tour-link" href={demo('overview')}>
+                {tr('Mở tổng quan')} <ArrowRight size={16} />
+              </a>
+            </div>
+            <div className="tour-test">
+              <div className="tour-task">
+                <h2>{tr('Lịch sử')}</h2>
+                <output>{tr('{0} thay đổi', story.length)}</output>
+              </div>
+              <ActivityHistory
+                lookup={indexPlan(book)}
+                changes={story}
+                team={book.people.map((p) => p.id)}
+                timeZone={book.project.timeZone}
+                date={(d) => timeLabel(d, tr.language, false)}
+                linkFor={(id) => demo(id === permission.id ? 'permission' : 'selection')}
+              />
+            </div>
+          </section>
+        </div>
+        <div id="lesson-proof" hidden={lesson !== 'proof'}>
+          <CheckTrial key={tr.language} reset={t.reset} />
+        </div>
+      </div>
       {sections.map(({ id, title, intro, rows }) => (
-        <section className="tour-group" id={id} key={id} aria-labelledby={id + '-heading'}>
-          <div>
-            <h2 id={id + '-heading'}>{title}</h2>
-            {intro && <p>{intro}</p>}
-          </div>
+        <Guide key={id} id={id} title={title} hint={intro}>
           <div className="tour-rows">
             {rows.map(([label, description, view]) => (
               <a key={view} href={demo(view)}>
@@ -507,10 +612,9 @@ function Tour() {
               </a>
             ))}
           </div>
-        </section>
+        </Guide>
       ))}
-      <section className="tour-group" id="planning">
-        <h2>{t.start}</h2>
+      <Guide id="planning" title={t.start}>
         <div className="tour-rows">
           <a href={start}>
             <strong>{t.quickTitle}</strong>
@@ -566,10 +670,33 @@ function Tour() {
             <Download size={17} />
           </button>
         </div>
-      </section>
-      <section className="tour-group" id="everyday">
-        <h2>{t.everyday}</h2>
+      </Guide>
+      <Guide id="everyday" title={t.everyday}>
         <div className="tour-rows tour-tips">
+          <div>
+            <strong>{tr('Từ một việc đến cả quy trình')}</strong>
+            <span>
+              {tr(
+                'Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.',
+              )}
+            </span>
+          </div>
+          <div>
+            <strong>{tr('Thay đổi mỗi ngày')}</strong>
+            <span>
+              {tr(
+                'Sau vài ngày cập nhật đều đặn, bạn có thể xem ngày dự kiến hoàn thành. Hạn đã đặt vẫn giữ nguyên.',
+              )}
+            </span>
+          </div>
+          <div>
+            <strong>{tr('Bản dịch và phiên bản')}</strong>
+            <span>
+              {tr(
+                'Cho phép người khác dịch mẫu. Bạn duyệt từng bản dịch, còn người dịch tự chọn tên ghi công. Người đã dùng mẫu có thể chọn phần muốn cập nhật.',
+              )}
+            </span>
+          </div>
           {(
             [
               ['today', [tr('Dự án'), tr('Hôm nay')]],
@@ -588,7 +715,7 @@ function Tour() {
             </div>
           ))}
         </div>
-      </section>
+      </Guide>
       <section className="tour-host" id="hosting">
         <h2>{t.host}</h2>
         <div>
@@ -597,14 +724,6 @@ function Tour() {
             <p>{t.hostedTeam}</p>
             <p>{t.teamText}</p>
             <p>{t.rolePair}</p>
-            <h3>{t.contacts}</h3>
-            <p>{t.contactText}</p>
-            <h3>{t.accounts[0]}</h3>
-            <p>{t.accounts[1]}</p>
-            <h3>{t.comments[0]}</h3>
-            <p>{t.comments[1]}</p>
-            <h3>{t.agent}</h3>
-            <p>{t.agentText}</p>
           </div>
           <TourPhoto
             caption={tr('Chia sẻ dự án')}
@@ -628,6 +747,34 @@ function Tour() {
               tr('Nhận vai trò')
             }
           />
+          <div className="tour-host-copy">
+            <h3>{tr('Minh chứng và xác nhận')}</h3>
+            <p>
+              {tr(
+                'Trên dự án chung, chủ dự án có thể yêu cầu minh chứng mỗi khi sửa việc. Mỗi người chỉ xác nhận được phần của người khác.',
+              )}
+            </p>
+            <p>
+              {tr(
+                'Gửi giảng viên một bản chỉ đọc. Họ thấy ai cập nhật, ai xác nhận và những điểm còn cần làm rõ. Bạn chọn nội dung cần ẩn, đặt hạn xem và có thể thu hồi liên kết.',
+              )}
+            </p>
+            <a className="tour-link" href="#practice" onClick={() => pickLesson('proof')}>
+              {tr('Ai đã kiểm tra?')} <ArrowRight size={16} />
+            </a>
+          </div>
+          <div className="tour-host-copy">
+            <h3>{t.contacts}</h3>
+            <p>{t.contactText}</p>
+            <h3>{t.comments[0]}</h3>
+            <p>{t.comments[1]}</p>
+          </div>
+          <div className="tour-host-copy">
+            <h3>{t.accounts[0]}</h3>
+            <p>{t.accounts[1]}</p>
+            <h3>{t.agent}</h3>
+            <p>{t.agentText}</p>
+          </div>
         </div>
       </section>
 

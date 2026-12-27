@@ -19,7 +19,8 @@ import {
   assignmentEdits,
   changeSchema,
 } from '../lib/changes.ts'
-import { parseData, parseProjectPlanJson } from '../lib/plan-validation.ts'
+import { reschedule, scheduleFloat } from '../lib/ripple.ts'
+import { parseData, parseProjectPlanJson, validDate } from '../lib/plan-validation.ts'
 import {
   parseTemplate,
   readTemplate,
@@ -34,8 +35,8 @@ import { metrics } from '../lib/subtasks.ts'
 import { scanDeadlines } from '../lib/deadlines.ts'
 import { LANGUAGES } from '../lib/languages.ts'
 import { timeline } from '../lib/timeline.ts'
-import templateSchema from '../contracts/template.v1.schema.json' with { type: 'json' }
-import workflowSchema from '../contracts/project-plan.v1.2.schema.json' with { type: 'json' }
+import templateSchema from '../contracts/template.v1.1.schema.json' with { type: 'json' }
+import workflowSchema from '../contracts/project-plan.v1.4.schema.json' with { type: 'json' }
 import example from '../contracts/examples/workflow.json' with { type: 'json' }
 
 const string = { type: 'string', minLength: 1 }
@@ -146,9 +147,12 @@ export const extraTools = [
   ),
   tool(
     'inspect_board',
-    'Read a user-shared board selection. Shows tasks, workflow instructions, blockers, dates and assignee load. Never has account access.',
+    'Read a user-shared selection, including available steps, blocked tasks and date slack. To try one date change, supply moveTaskId, moveStart and moveDue together. Use ISO dates. No account access, receipts, reports or writes.',
     {
       ...boardFields,
+      moveTaskId: id,
+      moveStart: { ...string, maxLength: 10 },
+      moveDue: { ...string, maxLength: 10 },
       offset: { type: 'integer', minimum: 0, maximum: 99 },
       limit: { type: 'integer', minimum: 1, maximum: 30 },
     },
@@ -298,8 +302,53 @@ async function staged(selection, edits, args, o) {
   }
   return result('changes', proposal, info, args, o)
 }
+// Evaluate dates in the same dependency graph as Gantt. Only return dates
+// for tasks the user selected. Milestones aren't part of selection/1.
+function movePreview(plan, scope, args) {
+  const { moveTaskId: id, moveStart: startDate, moveDue: dueDate } = args
+  if (!id && !startDate && !dueDate) return
+  if (
+    !id ||
+    !startDate ||
+    !dueDate ||
+    !validDate(startDate) ||
+    !validDate(dueDate) ||
+    startDate > dueDate
+  )
+    invalid()
+  if (!scope.has(id)) throw Error('outside_scope')
+  const task = plan.tasks.find((t) => t.id === id)
+  if (!task || task.status === 'done') throw Error('finished')
+  const choice = { ...task, startDate, dueDate }
+  const ripple = reschedule(plan, choice)
+  const outsideScopeCount = ripple.changes.filter((s) => !scope.has(s.before.id)).length
+  const inside = ripple.changes.filter((s) => scope.has(s.before.id))
+  const dates = (t) => ({ taskId: t.id, start: t.startDate ?? null, due: t.dueDate ?? null })
+  const before = dates(task),
+    after = dates(choice)
+  const byId = new Map(plan.tasks.map((t) => [t.id, t]))
+  return {
+    saved: false,
+    before,
+    after,
+    following: inside.map(({ before, after, by }) => ({
+      before: dates(before),
+      after: dates(after),
+      shiftDays: by,
+    })),
+    needsReview: ripple.pinned.filter((t) => scope.has(t.id)).map((t) => t.id),
+    outsideScopeCount: outsideScopeCount + ripple.pinned.filter((t) => !scope.has(t.id)).length,
+    dependencyConflict: task.dependsOn.some((key) => (byId.get(key)?.dueDate ?? '') > startDate),
+    outsideCalendar:
+      ripple.outside || ripple.end > plan.project.endDate || startDate < plan.project.startDate,
+    note: 'Preview only. Dates outside this selection cannot be proposed. Check milestones on the board before applying changes.',
+  }
+}
 function inspect(c, args) {
   const { snapshot: plan, scope } = c
+  const allowed = new Set(scope)
+  const move = movePreview(plan, allowed, args)
+  const slack = scheduleFloat(plan)
   const ids = new Set(scope.slice(args.offset ?? 0, (args.offset ?? 0) + (args.limit ?? 12)))
   const view = timeline(
     plan,
@@ -307,15 +356,30 @@ function inspect(c, args) {
     { ...plan.project, id: '' },
   )
   const tasks = view.rows.map(({ task, blocked, late }) => {
+    const timing = slack.get(task.id)
     const flow = task.workflow && inspectFlow(task.workflow, task.subtasks)
     return {
       ...task,
       blocked,
       overlap: late,
-      percent: task.subtasks ? metrics(task.subtasks).percent : undefined,
+      slack: timing
+        ? {
+            days: timing.days,
+            partial: timing.partial,
+            next: allowed.has(timing.next) ? timing.next : undefined,
+          }
+        : undefined,
+      skippedSteps: flow ? [...flow.skipped] : undefined,
+      percent: task.subtasks ? metrics(task.subtasks, task.workflow).percent : undefined,
       readySteps: flow
         ? task.workflow.nodes
-            .filter((n) => !flow.done.has(n.id) && !flow.waiting(n.id).length)
+            .filter(
+              (n) =>
+                !blocked &&
+                !flow.skipped.has(n.id) &&
+                !flow.done.has(n.id) &&
+                !flow.waiting(n.id).length,
+            )
             .map((n) => n.id)
         : undefined,
     }
@@ -324,6 +388,9 @@ function inspect(c, args) {
   return {
     scope,
     base: c.base,
+    timing:
+      'Calendar days to the project boundary and dependent tasks. A partial value is an upper bound only. Shared selections omit milestones.',
+    move,
     range: [plan.project.startDate, plan.project.endDate],
     periods: plan.periods,
     goals: plan.goals.map((g) => ({ id: g.id, name: g.name })),
@@ -381,7 +448,7 @@ export async function extraCall(name, args, options = {}) {
         workflowSchema,
         example: libraryOriginals(lang)['release-check'],
         rules:
-          'Only replace text with {{key}}. Reserved dates are today, start and end. Values and defaults are strings. Numeric targets bind slider step counts using partId or taskId.partId. Keep progress at zero. Each branch runs in node order. Explicit dependsOn joins branches. All partIds must have one owner. No account details, secrets or real names. Use a private review before sharing.',
+          'Only replace text with {{key}}. Reserved dates are today, start and end. Values and defaults are strings. For a derived number set formula instead of default (e.g. ceil(chapters / days), videos * platforms). Declare inputs as numbers. Use + - * /, min, max, ceil, floor, abs or round only. Use {{key-name}} for hyphenated keys. Only a project template can suggest an appearance. Applying it is optional. Use get_plan_schema.decisions for weights and conditional steps. Numeric targets bind slider step counts using partId or taskId.partId. Keep progress at zero. Each branch runs in node order. Explicit dependsOn joins branches. All partIds must have one owner. No account details, secrets or real names. Use a private review before sharing.',
       })
     if (name === 'get_change_schema')
       return answer({

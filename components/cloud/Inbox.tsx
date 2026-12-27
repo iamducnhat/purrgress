@@ -53,6 +53,7 @@ const icons = {
   restored: FolderOpen,
   milestone: Flag,
   mention: AtSign,
+  proof:NotebookPen,confirmed:CircleCheck,questioned:CircleDot,proof_on:NotebookPen,proof_off:NotebookPen,
 }
 const describe = (e: Activity, tr: Translator) => {
   const who = e.author ?? tr('Thành viên')
@@ -71,6 +72,11 @@ const describe = (e: Activity, tr: Translator) => {
     restored: tr('{0} đã khôi phục dự án', who),
     milestone: tr('Đã đạt mốc bàn giao'),
     mention: tr('{0} đã nhắc đến bạn', who),
+    proof: tr('{0} đã gửi minh chứng',who),
+    confirmed: tr('{0} đã xác nhận minh chứng của bạn',who),
+    questioned: tr('{0} muốn bạn làm rõ minh chứng',who),
+    proof_on: tr('Chủ dự án đã bật yêu cầu minh chứng'),
+    proof_off: tr('Chủ dự án đã tắt yêu cầu minh chứng'),
   }
   return actions[e.kind]
 }
@@ -87,7 +93,7 @@ function date(iso: string, tr: Translator) {
 type Props = {
   cloud: Cloud
   canEnter: boolean
-  enter: (id: string, taskId?: string) => Promise<string | null>
+  enter: (id: string, taskId?: string,proof?:boolean) => Promise<string | null>
 }
 export default function Inbox({ cloud, canEnter, enter }: Props) {
   const tr = useLanguage()
@@ -225,11 +231,11 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
     })
     setFeed(next)
   }
-  function jump(id: string, taskId?: string, event?: string) {
+  function jump(id: string, taskId?: string, event?: string,proof=false) {
     void action(async () => {
       if (event) await mark(event)
       if (!alive.current || !canEnter) return
-      const error = await enter(id, taskId)
+      const error = await enter(id, taskId,proof)
       if (error) setIssue(error)
       else {
         setOpened(false)
@@ -487,7 +493,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                         className="pt-open-event"
                         disabled={locked || !canEnter}
                         onClick={() =>
-                          jump(e.projectId, e.taskId ?? undefined, e.read ? undefined : e.id)
+                          jump(e.projectId, e.taskId ?? undefined, e.read ? undefined : e.id,['proof','questioned','confirmed','proof_on','proof_off'].includes(e.kind))
                         }
                       >
                         <span className="pt-event-icon">

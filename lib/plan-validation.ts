@@ -1,6 +1,7 @@
 import type { PlanIssue, ProjectPlan, ValidationResult } from './types'
 
-import { flowErrors, flowIssue } from './workflow.ts'
+import branching from '../contracts/project-plan.v1.4.schema.json' with { type: 'json' }
+import { flowErrors, flowIssue, invalidControl } from './workflow.ts'
 import scored from '../contracts/project-plan.v1.3.schema.json' with { type: 'json' }
 import procedures from '../contracts/project-plan.v1.2.schema.json' with { type: 'json' }
 import extended from '../contracts/project-plan.v1.1.schema.json' with { type: 'json' }
@@ -267,6 +268,8 @@ function semantics(plan: ProjectPlan, issues: PlanIssue[]) {
         const p = [...path, 'subtasks', n]
         if (ids.has(part.id)) add(issues, 'duplicate_id', [...p, 'id'], 'ID việc con bị trùng.')
         ids.add(part.id)
+        if (invalidControl(part))
+          add(issues,'workflow_choice',p,flowErrors.workflow_choice)
         if ((part.kind === 'check') !== (part.steps === 1))
           add(
             issues,
@@ -279,12 +282,12 @@ function semantics(plan: ProjectPlan, issues: PlanIssue[]) {
         if (part.value > part.steps)
           add(issues, 'invalid_value', [...p, 'value'], 'Tiến độ vượt quá số nấc.')
       })
-      if (t.status !== rollup(t.subtasks))
+      if (t.status !== rollup(t.subtasks, t.workflow))
         add(
           issues,
           'subtask_status',
           [...path, 'status'],
-          'Trạng thái phải là ' + rollup(t.subtasks) + ' theo tiến độ việc con.',
+          'Trạng thái phải là ' + rollup(t.subtasks, t.workflow) + ' theo tiến độ việc con.',
         )
     }
     if (t.workflow) {
@@ -410,6 +413,7 @@ export function validateProjectPlan(value: unknown): ValidationResult {
     const issues: PlanIssue[] = []
     checkRule(
       value,
+      record(value) && value.schemaVersion === '1.4' ? (branching as Rule) :
       record(value) && value.schemaVersion === '1.3'
         ? (scored as Rule)
         : record(value) && value.schemaVersion === '1.2'

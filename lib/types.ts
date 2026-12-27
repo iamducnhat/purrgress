@@ -30,7 +30,10 @@ export type PlanTaskIO = { title: string; details: string }
 export type Subtask = {
   id: string
   title: string
-  kind: 'check' | 'slider'
+  kind: 'check' | 'slider' | 'choice'
+  options?: [string, string]
+  weight?: number
+  minutes?: number
   steps: number
   value: number
   group?: string
@@ -50,6 +53,7 @@ export type WorkflowNode = {
   criteria?: string
   dependsOn: string[]
   partIds: string[]
+  when?: { step: string; answer: 1 | 2 }
 }
 export type Workflow = { title: string; chains: Chain[]; nodes: WorkflowNode[] }
 export type Procedure = { workflow: Workflow; subtasks: Subtask[] }
@@ -86,7 +90,7 @@ export type PlanMilestone = {
 }
 
 export type ProjectPlan = {
-  schemaVersion: '1.0' | '1.1' | '1.2' | '1.3'
+  schemaVersion: '1.0' | '1.1' | '1.2' | '1.3' | '1.4'
   project: {
     name: string
     objective: string

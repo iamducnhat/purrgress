@@ -8,7 +8,10 @@ If your projects are still on [the original GitHub Pages site](https://iamducnha
 | --- | --- | --- | --- |
 | Guest projects, eight languages, six themes, JSON import and export | Yes | Yes | Yes |
 | Starter templates, device copies, workflow bundles, Gantt and JSON review | Yes | Yes | Yes |
-| Community publishing, link sharing and ratings | — | — | Yes |
+| Community publishing, language contributions, link sharing and ratings | — | — | Yes |
+| Weighted progress, review decisions and formula fields | Yes | Yes | Yes |
+| Account-backed proof records and teammate checks | — | — | Yes |
+| Read-only reports and optional masking | — | — | Hosted Worker with report credentials |
 | Plan in an external AI chat | Yes | Yes | Yes |
 | Local MCP proposals and the optional Mac planner | — | Loopback only | Loopback only |
 | Shared boards, account pairing, invitations and activity | — | — | Yes |

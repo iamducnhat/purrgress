@@ -107,6 +107,16 @@ export function historyPage<T extends TaskEvent>(changes: T[], size: number, anc
   return changes.slice(0, Math.max(size, end))
 }
 
+// Leave enough space to hit a day even at high zoom. The first track absorbs
+// rounding, so each week always has seven equal, square units.
+export function activityColumns(width: number) {
+  const names = width <= 500 ? Math.min(120,Math.max(76, width * .3)) :
+    Math.min(180, Math.max(115, width * .17))
+  const pitch = width <= 500 ? 26 : 25
+  const available = Math.max(0,width - names)
+  return Math.min(112, Math.max(7, Math.floor(available / (pitch * 7)) * 7))
+}
+
 // Each row lists only the available columns. Column zero is the member filter,
 // the remaining columns are dates. Empty days never become extra Tab stops.
 export function moveInCalendar(
@@ -155,7 +165,7 @@ export function calendarWindow(
   today: string,
   count: number,
   period: PlanPeriod | undefined,
-  rows: Map<string, Map<string, Day>>,
+  rows: ReadonlyMap<string, ReadonlyMap<string, unknown>>,
   requested?: string,
   selected?: string,
 ) {
@@ -218,7 +228,8 @@ export type Mark = Point & { kind: TaskEvent['kind']; previous?: boolean }
 // Rows are newest first. The trunk is project state. A task's first work
 // starts a branch, a reassignment changes lane and finishing rejoins the trunk.
 // Never connect different task IDs solely because the same person owns both.
-export function historyLayout(items: Change[], members: string[], capacity = 7) {
+export type TimelineChange=Omit<Change,'task'> & {task:Pick<PlanTask,'title'>}
+export function historyLayout(items: TimelineChange[], members: string[], capacity = 7) {
   const lines: Thread[] = []
   const marks: Mark[] = []
   const lanes = new Map<string, number>()

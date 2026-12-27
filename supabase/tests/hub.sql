@@ -11,7 +11,7 @@ select jsonb_build_object('document',:'template'::jsonb,'visibility','private','
 select jsonb_build_object('document',:'bundle'::jsonb,'visibility','public','byline','Editor') other \gset
 set role anon;
 select set_config('testing.uid','',false);
-select tests.expect('originals load without an account',jsonb_array_length(public.purrgress_templates('list','{"scope":"originals"}')->'items')=6);
+select tests.expect('originals load without an account',jsonb_array_length(public.purrgress_templates('list','{"scope":"originals"}')->'items')=7);
 select tests.rejected('guest cannot publish',format('select public.purrgress_templates(''save'',%L)',:'initial'),'unauthorized');
 select tests.rejected('guest cannot enumerate drafts',$$select public.purrgress_templates('list','{"scope":"mine"}')$$,'unauthorized');
 select tests.rejected('no table access for guest','select * from tracker_internal.hub_templates','permission denied');

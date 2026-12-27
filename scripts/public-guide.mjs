@@ -14,7 +14,8 @@ const assignments = [t.historyText,t.overview, t.load, entry(t.capacity),t.io,t.
 const changes = [
   t.details,
   'Eisenhower. ' + t.eisenhower,
-  t.gantt,
+  'Try a date in Gantt. Pin that schedule, compare another and check which waiting tasks would move. Nothing moves until you save.',
+  'Start with one task. A title like “Film 6 scenes” can become a six-step slider. Add review and delivery later. Your counts stay in place.',
   entry(t.sources),
   entry(t.replan),
 ]
@@ -29,6 +30,8 @@ const planning = (hosted) => [
   ...(hosted
     ? [
         'Account settings syncs language, theme and board defaults across devices. You can override the theme and layout for one project. Local projects and their overrides stay in this browser until you move them.',
+        'In shared projects the owner can require proof for task updates. A different teammate checks the work. Share a read-only snapshot, review the visible fields and revoke access when needed. Never paste a private report link into a public prompt.',
+        'Template owners can review contributed translations. People who used a template choose which updates to accept.',
         'Choose a template author to see their other public templates. Set a pen name and bio under Account settings. My templates also includes your private work.',
       ]
     : ['This edition stores board settings and projects in this browser.']),
@@ -45,11 +48,13 @@ const displayGuide =
 const storage =
   'Local projects stay in this browser profile. Export JSON to keep a backup. Sharing the app link does not share your board. A project export can include names, dates and private notes.'
 const format =
-  'Use schemaVersion "1.0" for ordinary tasks or "1.1" for a plan with subtasks or recurring work. Use "1.2" for optional task startDate and a workflow. Use "1.3" for exact priority (an integer from 0 to 100) or urgency (urgent or later). P0, P1 and P2 still work and count as 85, 50 and 15. The Eisenhower view treats 50 or more as important. Omit urgency to count only overdue tasks and tasks due today or tomorrow as urgent. A task can mix checkboxes and stepped sliders. Give separate tasks to work with different assignees, deadlines or dependencies.'
+  'Use schemaVersion "1.0" for ordinary tasks or "1.1" for a plan with subtasks or recurring work. Use "1.2" for optional task startDate and a workflow. Use "1.4" for weights, estimated minutes on subtasks or a choice that controls later steps. Use "1.3" for exact priority (an integer from 0 to 100) or urgency (urgent or later). P0, P1 and P2 still work and count as 85, 50 and 15. The Eisenhower view treats 50 or more as important. Omit urgency to count only overdue tasks and tasks due today or tomorrow as urgent. A task can mix checkboxes and stepped sliders. Give separate tasks to work with different assignees, deadlines or dependencies.'
 const rules = [
   'Project dates use YYYY-MM-DD and an IANA time zone. Periods fit inside the project, in order, without overlap. The project needs a success criterion, a period and a goal.',
   'Use IDs in assigneeIds, dependsOn and taskIds. Dependencies point to earlier tasks or tasks in the same period and cannot form loops. New work starts at todo.',
   'For a repeating task set a dueDate and repeat to "daily" or "weekly". Include only the first occurrence. Completing it adds the next one until the project ends.',
+  'In 1.4 a choice has two options, steps 2 and a value of 0 (unanswered), 1 or 2. A conditional node has when.step pointing to a decision node and when.answer equal to 1 or 2. The decision must come first. Put no progress on a skipped or blocked node. Never invent a review, evidence or confirmation.',
+  'A template can derive a number from other numeric fields, for example pages * languages. An optional layout is a suggestion for the reader. Template authors cannot change account settings.',
   'Workflow nodes reference those same controls with partIds. In each chain, follow the node order. Use node dependsOn for joins. Every referenced control belongs to exactly one node. Template variables such as {{client}} can change text. A number variable can also set a slider target.',
   'Each subtask has an id, title, kind, steps and value. A check has one step. A slider has 2 to 10000 steps and can have a unit. Use integer values from 0 to steps. A group label is optional.',
 ]
@@ -63,6 +68,9 @@ const resources = [
   ['Project Plan 1.3 schema · priority and urgency', 'project-plan.v1.3.schema.json'],
   ['Project Plan 1.2 schema', 'project-plan.v1.2.schema.json'],
   ['Workflow example', 'workflow.json'],
+  ['Project Plan 1.4 schema · weights and decisions', 'project-plan.v1.4.schema.json'],
+  ['Conditional review with time estimates', 'decisions.json'],
+  ['Template formulas and optional layouts', 'template.v1.1.schema.json'],
   ['Template schema', 'template.v1.schema.json'],
   ['Proposed edits schema', 'changes.v1.schema.json'],
   ['Purrgress license (MITNC-1.0)', 'LICENSE.txt'],
@@ -93,6 +101,7 @@ export function guideText(example, hosted = false) {
     '## Planning prompts',
     prompts.map(mdLink).join('\n'),
     '## Public resources',
+    ...(hosted?['- [Report and proof walkthrough](tour?lang=en&lesson=proof#practice)\n- [Try a conditional review](tour?lang=en&lesson=print#practice)\n- [Terms](terms) · [Privacy](privacy) · [Security](security) · [Refunds](refunds) · [Contact support](help)']:[]),
     '- [Purrgress on GitHub](' + REPOSITORY_URL + ')',
     resources
       .map(mdLink)

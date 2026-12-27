@@ -29,16 +29,19 @@ import type { ProjectPlan } from '@/lib/types'
 import { Card, hubError, kinds, categories } from './Common'
 import { Create } from './Create'
 import { Editor, type Draft } from './Editor'
+import Translations from './Translations'
 import { Detail } from './Detail'
 import { Author } from './Author'
 import { authorKey } from '@/lib/author-links'
 import type { Boards } from './ChooseBoard'
 
 export type HubProps = Boards & {
+  requestProof:import('../evidence/Entry').AskProof
   id?: string
   select: (id?: string) => void
   seed?: ProjectPlan | Template
-  create: (plan: ProjectPlan, taskId?: string) => string | null
+  create: (plan: ProjectPlan, taskId?: string, look?: Template["appearance"]) => string | null
+  createOnAccount:(plan:ProjectPlan,workspace:string,taskId?:string,look?:Template['appearance'])=>Promise<string|null>
   signIn: () => void
   saveLocal: (entry: Entry, task: string) => string | null
   opened: (id: string) => void
@@ -153,7 +156,7 @@ function Collection({
         </div>
         <div className="hub-grid">
           {list.map((r) => (
-            <Card row={r} key={r.id} open={() => open(r.id)} visit={open} />
+            <Card row={r} language={query.language} key={r.id} open={() => open(r.id)} visit={open} />
           ))}
         </div>
       </section>
@@ -273,6 +276,7 @@ function Collection({
 }
 
 function Selected({
+  language,
   props,
   id,
   edit,
@@ -284,8 +288,10 @@ function Selected({
   edit: (draft: Draft) => void
   back: () => void
   toAuthor: boolean
+  language?:Language
 }) {
   const t = useLanguage()
+  const [desk,manage]=useState(false)
   const [listing, replace] = useState<Listing>()
   const [error, hint] = useState('')
   const [offline, failed] = useState(false)
@@ -318,6 +324,10 @@ function Selected({
       active = false
     }
   }, [id, t, retry])
+  if(listing&&desk)return <Translations row={listing}
+    reload={async()=>replace(await getListing(id,t.language))}
+    exit={()=>{manage(false);window.scrollTo(0,0)}}
+    edit={doc=>edit({doc,account:props.cloud.account?.id})}/>
   return (
     <>
       <button className="pt-quiet hub-back" onClick={back} type="button">
@@ -334,14 +344,17 @@ function Selected({
       ) : null}
       {listing ? (
         <Detail
+          key={listing.id+':'+listing.revision}
           row={listing}
+          preferred={language}
+          manage={()=>{manage(true);window.scrollTo(0,0)}}
           offline={offline}
           props={props}
           reload={async () => replace(await getListing(id, t.language))}
           back={back}
-          edit={(copy) =>
+          edit={(copy,doc) =>
             edit({
-              doc: listing.document,
+              doc:copy&&doc?doc:listing.document,
               original: copy ? undefined : listing,
               account: props.cloud.account?.id,
             })
@@ -435,6 +448,7 @@ export default function TemplateHub(props: HubProps) {
           props={{ ...props, select }}
           id={props.id}
           toAuthor={!!authorKey(parent)}
+          language={last.language}
           edit={edit}
           back={() => select(parent)}
         />

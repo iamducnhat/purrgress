@@ -71,6 +71,14 @@ Want to skip to the ending? [Tick the last task](https://purrgress.app/?lang=en&
 
 To keep a cat from the tour, open the theme picker on the board and choose **Save theme**.
 
+## Let one task grow
+
+Start with **Film 6 scenes**. Open the task and accept the six-step slider. After two scenes, add a review and a handoff. The count stays at 2/6, with the same people, due date and dependencies.
+
+[Try it on a photo book](https://purrgress.app/tour?lang=en&lesson=print#practice). Set 8 pages and 3 languages. The workflow asks you to check 24 pages. Move the slider to the end and choose whether the book needs corrections. Approving it skips that step. The progress bar counts the work left on the chosen path.
+
+You can give each part the same weight, use estimated minutes or choose weights yourself. A long check can count for more than sending the final file. The project ring reflects partial progress. The number underneath still counts finished tasks.
+
 ## Reuse a workflow
 
 Try the [release checklist](https://purrgress.app/templates?lang=en#template=release-check). Set the device count to 7 and the test slider gets seven steps. You can write the announcement while testing runs. Publishing waits for both branches. [Build a template](./docs/TEMPLATES.md) if you want to reuse the steps, swap in a different app name or share a copy.
@@ -79,7 +87,11 @@ Select an author’s name to see [what else they’ve published](https://purrgre
 
 [Try adding a workflow to three tasks](https://purrgress.app/?lang=en&show=workflow#demo). Choose the proofreading workflow, enter a page count once and review all three copies. Each task tracks its own progress.
 
+A template can calculate a target from other fields, like `pages * languages`. Authors can invite translations and approve the wording. Translators choose how to be credited. If you used an earlier version, review the changes and choose what to bring into your project. [How templates work](docs/TEMPLATES.md)
+
 ## Adjust the schedule
+
+In [Gantt](https://purrgress.app/?lang=en&show=gantt#demo), pick a task and edit its dates. Pin one schedule, try another and compare which tasks would need to move. You choose whether to shift the waiting work too. A forecast appears once there’s enough recent progress. It leaves your due dates alone.
 
 [Open the Gantt chart](https://purrgress.app/?lang=en&show=gantt#demo) to see when the photos go to print and which tasks could hold up the handoff. Dashed bars use estimated dates. Drag a bar to shift the work or drag an edge to adjust one date. On mobile, tap **Edit dates** and pick a task. If you need another week, enter the new due date and choose **Extend project and save**. The other tasks and milestones keep their dates.
 
@@ -117,6 +129,14 @@ On [purrgress.app](https://purrgress.app/?lang=en), sign in and open a project s
 
 The account menu also shows your display name, plan and usage. You can replace or turn off your personal QR there. Removing a connection leaves access to shared boards in place. To remove someone’s access, open **Share** on that project.
 
+## Show your instructor who did what
+
+[Try peer review](https://purrgress.app/tour?lang=en&lesson=proof#practice). In a shared project, open **Project progress → Proof and peer review**. The owner can require a note whenever someone changes a task. A single save counts once even if it touches a whole list. The record distinguishes the editor from the people assigned to the task.
+
+Another teammate with a linked role can confirm the work or ask a question. The report shows how many people confirmed each update. An open question takes precedence. Replacing proof calls for fresh confirmations.
+
+**Share report** creates a read-only snapshot that opens on the contribution calendar. Preview it before sharing. Anyone with the link can read it until it expires or you revoke it. A masked copy can hide names and task details. Masking and automated suggestions need a separate project unlock on the hosted service. [Report access, limitations and privacy](docs/REPORTS.md)
+
 ## Choose a language
 
 Use the globe in the top bar to change the interface. The project language sets the default period names and the language of the planning prompt. Switching the interface leaves your tasks and notes alone.
@@ -149,6 +169,8 @@ A free account holds three active projects and two people, including you. Local 
 Back up your local boards. Clearing site data or closing a private session can erase them. Use **Export JSON** to keep a backup or move a project to another device. Sample edits reset on reload.
 
 A project file contains your board, including descriptions and names. It leaves out account access, invitations and discussion threads. Treat the file as private.
+
+For the hosted service, read the [terms](https://www.purrgress.app/terms), [privacy notice](https://www.purrgress.app/privacy), [security guide](https://www.purrgress.app/security) and [refund policy](https://www.purrgress.app/refunds). [Contact support](https://www.purrgress.app/help) privately. The repository has its own [license](LICENSE).
 
 ## Run it locally
 

@@ -1,4 +1,5 @@
 'use client'
+import {PolicyLinks} from '@/components/Policy'
 import { useEffect, useState } from 'react'
 import { ChevronDown, ExternalLink, RefreshCw } from 'lucide-react'
 import { database } from '@/lib/cloud/client'
@@ -107,6 +108,7 @@ export default function Billing({
       </button>
       {open && (
         <div>
+          <PolicyLinks mode="billing"/>
           {!active && (
             <p className="pt-hint">
               {tr('Gói trả phí chưa mở. Bạn vẫn có thể dùng Free và tạo dự án trên máy.')}

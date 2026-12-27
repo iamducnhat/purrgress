@@ -35,6 +35,22 @@ class ContractTests(unittest.TestCase):
             with self.subTest(file=file):
                 self.assertEqual(validate((ROOT / f"examples/{file}.json").read_bytes()), [])
 
+    def test_review_branch(self):
+        doc = load("examples/decisions.json")
+        task = doc["tasks"][1]
+        parts = task["subtasks"]
+        self.assertFalse(validate(encoded(doc)))
+        for p, n in zip(parts, [4, 1, 0, 1]):
+            p["value"] = n
+        task["status"] = "done"
+        self.assertFalse(validate(encoded(doc)))
+        parts[1]["value"] = 2
+        self.assertIn("workflow_blocked", [x["code"] for x in validate(encoded(doc))])
+        parts[2]["value"] = 1
+        self.assertFalse(validate(encoded(doc)))
+        parts[0]["weight"] = 20
+        self.assertIn("workflow_choice", [x["code"] for x in validate(encoded(doc))])
+
     def test_numeric_priorities(self):
         plan = load("examples/workflow.json")
         task = plan["tasks"][1]

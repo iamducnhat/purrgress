@@ -1,3 +1,4 @@
+import type { Evidence,Policy } from '../evidence.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ProjectPlan, TaskStatus } from '../types'
 import { parseProjectPlanJson } from '../plan-validation.ts'
@@ -105,7 +106,7 @@ type Header = {
   archived: boolean
   updatedAt: string
 }
-export type SharedBoard = Header & { plan: ProjectPlan; history?: TaskEvent[] }
+export type SharedBoard = Header & { plan: ProjectPlan; history?: TaskEvent[];proof?:Policy }
 type CloudWorkspace = {
   id: string
   name: string
@@ -117,6 +118,7 @@ export type SharedEntry = Header & {
   name: string
   total: number
   done: number
+  progressUnits?: number
   startDate: string
   endDate: string
   next: {
@@ -188,7 +190,7 @@ export type Activity = {
     | 'archived'
     | 'restored'
     | 'milestone'
-    | 'mention'
+    | 'mention' | 'proof' | 'questioned' | 'confirmed' | 'proof_on' | 'proof_off'
 }
 export type InboxData = {
   connections?: import('./links').Contact[]
@@ -202,6 +204,7 @@ export type Invitation = { id: string; code: string; expiresAt: string }
 export type Change =
   { taskId: string; status: TaskStatus } | { taskId: string; subtaskId: string; value: number }
 type RpcName =
+  | 'work_log' | 'require_proof' | 'submit_proof' | 'check_proof'
   | 'overview'
   | 'today'
   | 'discussion'
@@ -239,6 +242,11 @@ type RpcName =
   | 'remove'
   | 'revoke'
 const errors: Record<string, string> = {
+  proof_required: 'Dự án yêu cầu minh chứng. Mở bản mới nhất rồi lưu lại kèm minh chứng.',
+  stale_proof: 'Minh chứng vừa thay đổi. Hãy xem bản mới trước khi xác nhận.',
+  invalid_proof: 'Kiểm tra phần mô tả và đường dẫn HTTPS.',
+  already_submitted: 'Minh chứng này đã được lưu.',
+  already_checked: 'Bạn đã đánh giá bản này rồi.',
   transfer_mismatch: 'Hai bản chưa khớp. Bản gốc vẫn còn. Hãy mở lại dự án để kiểm tra.',
   invalid_history: 'Chưa chuyển được lịch sử. Bản gốc vẫn còn trên trình duyệt.',
   browser_changed: 'Bản trên máy vừa thay đổi. Đóng cửa sổ này và chọn lại dự án.',
@@ -314,8 +322,9 @@ export function writeBoard(
   requestId: string,
   plan: ProjectPlan,
   change?: Change,
+  proof?: Evidence,
 ) {
-  const request = { id: board.id, revision: board.revision, requestId }
+  const request = { id: board.id, revision: board.revision, requestId, ...(proof && {proof}) }
   return change
     ? fetchBoard('subtaskId' in change ? 'advance' : 'status', { ...request, ...change })
     : fetchBoard('save', { ...request, plan })

@@ -25,7 +25,7 @@ export function timeline(plan: ProjectPlan, tasks: PlanTask[], period: Span) {
       const late = known.some((n) => n > (task.startDate ? start : end))
       const blocked = parents.some((p) => p.status !== 'done')
       const progress =
-        task.status === 'done' ? 100 : task.subtasks?.length ? metrics(task.subtasks).percent : 0
+        task.status === 'done' ? 100 : task.subtasks?.length ? metrics(task.subtasks, task.workflow).percent : 0
       return { task, start, end, blocked, late, progress, parents }
     })
     .sort((a, b) => a.start - b.start || a.end - b.end)

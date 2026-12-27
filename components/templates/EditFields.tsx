@@ -1,3 +1,5 @@
+import { expression } from '@/lib/formula'
+import { resolveFields } from '@/lib/templates'
 import { useState } from 'react'
 import { Braces, ChevronDown, Replace, SlidersHorizontal } from 'lucide-react'
 import { useLanguage } from '../Language'
@@ -107,6 +109,95 @@ export function Slots({ doc, change }: { doc: Template; change: (d: Template) =>
     </details>
   )
 }
+function Formula({
+  field,
+  doc,
+  change,
+}: {
+  field: Field
+  doc: Template
+  change: (next: Template) => void
+}) {
+  const t = useLanguage()
+  const source = field.formula
+  let missing: string[] = []
+  let error = false
+  if (source)
+    try {
+      const parsed = expression(source)
+      const names = new Map(doc.fields.map((f) => [f.key, f]))
+      const unknown = [...parsed.refs].filter((k) => !names.has(k))
+      error =
+        parsed.refs.has(field.key) ||
+        [...parsed.refs].some(
+          (k) => !validKey(k) || (names.has(k) && names.get(k)?.type !== 'number'),
+        )
+      if (!error) missing = unknown
+    } catch {
+      error = true
+    }
+  function patch(value: string | undefined, cleanup = false) {
+    const f = { ...field }
+    if (value === undefined) delete f.formula
+    else {
+      delete f.default
+      f.formula = value
+    }
+    const fields = doc.fields.map((original) => (original === field ? f : original))
+    change({ ...doc, fields: cleanup ? inferFields(templateBody(doc), fields) : fields })
+  }
+  const output = source && resolveFields(doc.fields).values[field.key]
+  return (
+    <div className="hub-formula">
+      <label className="hub-consent">
+        <input
+          type="checkbox"
+          checked={source !== undefined}
+          onChange={(e) => patch(e.target.checked ? '' : undefined, !e.target.checked)}
+        />
+        {t('Tính bằng công thức')}
+      </label>
+      {source !== undefined && (
+        <>
+          <label className="field">
+            <span>{t('Công thức')}</span>
+            <input
+              type="text"
+              maxLength={240}
+              spellCheck={false}
+              value={source}
+              placeholder="ceil(chapters / days)"
+              aria-invalid={error}
+              onChange={(e) => patch(e.target.value)}
+            />
+          </label>
+          <small>
+            {t('Ví dụ, ceil(chapters / days) chia số chương cho số ngày rồi làm tròn lên.')}
+          </small>
+          <small>
+            <code>+ − * / · ceil · floor · round · abs · min · max</code>
+          </small>
+          {error ? (
+            <small className="form-error">
+              {t('Chỉ dùng biến kiểu số. Kiểm tra phép tính và các biến tham chiếu lẫn nhau.')}
+            </small>
+          ) : missing.length ? (
+            <button type="button" className="pt-quiet" onClick={() => patch(source, true)}>
+              {t('Thêm biến số {0}', missing.join(', '))}
+            </button>
+          ) : output ? (
+            <output>
+              {t('Kết quả với giá trị mặc định')}
+              {' · '}
+              {output}
+            </output>
+          ) : null}
+        </>
+      )}
+    </div>
+  )
+}
+
 export function EditFields({ doc, change }: { doc: Template; change: (d: Template) => void }) {
   const t = useLanguage()
   const [match, find] = useState('')
@@ -139,7 +230,11 @@ export function EditFields({ doc, change }: { doc: Template; change: (d: Templat
         label: field?.label ?? key,
         type: 'number',
         targets: [...(field?.targets ?? []), slider],
-        ...(initial ? { default: initial } : {}),
+        ...(field?.formula !== undefined
+          ? { formula: field.formula }
+          : initial
+            ? { default: initial }
+            : {}),
       }
       next.fields = [...next.fields.filter((f) => f.key !== key), updated]
     }
@@ -260,20 +355,23 @@ export function EditFields({ doc, change }: { doc: Template; change: (d: Templat
               />
             </label>
           )}
-          <label className="field">
-            <span>{t('Giá trị mặc định (được chia sẻ)')}</span>
-            <input
-              type={f.type === 'choice' ? 'text' : f.type}
-              value={f.default ?? ''}
-              maxLength={300}
-              onChange={(e) => {
-                const next = { ...f }
-                if (!e.target.value) delete next.default
-                else next.default = e.target.value
-                edit(i, next)
-              }}
-            />
-          </label>
+          {f.type === 'number' && <Formula field={f} doc={doc} change={change} />}
+          {f.formula === undefined && (
+            <label className="field">
+              <span>{t('Giá trị mặc định (được chia sẻ)')}</span>
+              <input
+                type={f.type === 'choice' ? 'text' : f.type}
+                value={f.default ?? ''}
+                maxLength={300}
+                onChange={(e) => {
+                  const next = { ...f }
+                  if (!e.target.value) delete next.default
+                  else next.default = e.target.value
+                  edit(i, next)
+                }}
+              />
+            </label>
+          )}
           {f.targets?.map((k) => (
             <div key={k} className="hub-bind">
               <SlidersHorizontal size={16} aria-hidden="true" />

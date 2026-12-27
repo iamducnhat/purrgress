@@ -1,0 +1,104 @@
+import type { TaskEvent } from './task-history.ts'
+import type { PlanTask } from './types.ts'
+import { todayInZone } from './schedule.ts'
+import { dayNumber, dayStamp } from './timeline.ts'
+import { inspectFlow } from './workflow.ts'
+
+export type Pace = {
+  part?: string
+  unit?: string
+  done: number
+  total: number
+  dates: string[]
+  daily: number[]
+  remaining: number
+  days: number
+  gain: number
+  finish: string
+  target?: string
+}
+// Only use retained activity for the current tasks. Inactive dates are counted,
+// corrections subtract from the rate, and no forecast is a perfectly valid outcome.
+export function pace(
+  tasks: PlanTask[],
+  events: TaskEvent[],
+  zone: string,
+  today: string,
+  target?: string,
+  part?: string,
+): Pace | null {
+  const end = dayNumber(today)
+  if (!Number.isSafeInteger(end) || !tasks.length || !events.length) return null
+  const ids = new Set(tasks.map((task) => task.id))
+  const task = tasks[0]
+  const counter =
+    part && tasks.length === 1
+      ? task.subtasks?.find((p) => p.id === part && p.kind === 'slider')
+      : undefined
+  if (part && !counter) return null
+  if (counter && task.workflow && task.subtasks) {
+    const state = inspectFlow(task.workflow, task.subtasks)
+    const step = task.workflow.nodes.find((n) => n.partIds.includes(counter.id))
+    if (step && (state.skipped.has(step.id) || state.waiting(step.id).length)) return null
+  }
+  const done = counter ? counter.value : tasks.filter((t) => t.status === 'done').length
+  const total = counter ? counter.steps : tasks.length
+  const remaining = total - done
+  if (done <= 0 || remaining <= 0) return null
+  const gains = new Map<number, number>()
+  let previous = counter?.value
+  const now = end * 86400000
+  for (const e of events
+    .filter((e) => ids.has(e.id) && e.at >= now - 30 * 86400000)
+    .sort((a, b) => b.at - a.at)) {
+    const day = dayNumber(todayInZone(zone, new Date(e.at)))
+    if (day > end || day < end - 27) continue
+    let change = 0
+    if (counter) {
+      const range = e.range
+      if (!range || range.partId !== part) continue
+      // Stop at a slider reset or change in scale. Older values are incomparable.
+      if (range.steps !== counter.steps || range.after !== previous) break
+      previous = range.before
+      change = range.after - range.before
+    } else if (e.kind === 'done' || e.kind === 'logged') change = 1
+    else if (e.kind === 'reopened') change = -1
+    if (change) gains.set(day, (gains.get(day) ?? 0) + change)
+  }
+  const positive = [...gains.keys()].filter((d) => gains.get(d)! > 0)
+  if (positive.length < 3 || end - Math.max(...positive) > 6) return null
+  const start = Math.min(...gains.keys())
+  const days = 1 + end - start
+  const daily = Array.from({ length: days }, (_, i) => gains.get(start + i) ?? 0)
+  const gain = daily.reduce((a, b) => a + b, 0)
+  if (gain <= 0 || gain > done) return null
+  const span = Math.ceil((remaining * days) / gain)
+  if (span > 365) return null
+  const finish = dayStamp(end + span)
+  return {
+    done,
+    total,
+    dates: daily.map((_, i) => dayStamp(start + i)),
+    daily,
+    remaining,
+    days,
+    gain,
+    finish,
+    target,
+    ...(counter ? { part, unit: counter.unit } : {}),
+  }
+}
+export function taskPace(task: PlanTask, events: TaskEvent[], zone: string, today: string) {
+  if (task.status !== 'in_progress' || !task.subtasks?.length) return null
+  const ids = new Set(
+    events
+      .filter((e) => e.id === task.id && e.range)
+      .sort((a, b) => b.at - a.at)
+      .map((e) => e.range!.partId),
+  )
+  for (const id of ids) {
+    const item = pace([task], events, zone, today, task.dueDate ?? undefined, id)
+    if (item) return item
+  }
+  return null
+}

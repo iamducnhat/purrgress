@@ -13,12 +13,12 @@ Try asking your agent to turn a short plan into a board.
 | `get_plan_schema` | Rules and sample plans for versions 1.0 through 1.3 |
 | `validate_plan` | Validation issues or a summary of the proposed JSON. It saves no draft. |
 | `propose_project` | A review link for a valid plan. It expires in two hours. |
-| `list_templates` | Search the six starters or, on the hosted server, the public catalogue. |
+| `list_templates` | Search the seven starters or, on the hosted server, the public catalogue. |
 | `get_template` | Read a starter, a public template or one shared by ID. |
 | `get_template_schema` | Read the template format and a working example with parallel branches. |
 | `propose_template` | Draft from template JSON, a reset project, a selected workflow or a bundle of procedures. |
 | `instantiate_template` | Fill text and slider variables. Create a proposed project or attach a procedure to a selected task. |
-| `inspect_board` | Read a selection with timing, assignees and the steps that can start now. |
+| `inspect_board` | Read a selection with dates, slack, assignees, available steps and skipped branches. Supply `moveTaskId`, `moveStart` and `moveDue` together to preview a schedule change. |
 | `get_change_schema` | Read the exact format for edits, new tasks, workflow attachments and progress. |
 | `simulate_assignment` | Preview how a reassignment changes people’s hours, by period. |
 | `compare_deadlines` | Locate dates and quote the source lines. Ask the person to choose the right date. |
@@ -114,3 +114,19 @@ For an isolated [Polar sandbox](https://polar.sh/docs/integrate/sandbox), create
 Store `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` and a separate random `BILLING_PROOF` in Worker secrets. Authorize one test account and the proof digest in the sandbox row of `tracker_internal.billing_access`. Supply the raw secret to the Worker only. Keep sandbox and live credentials separate. Send raw subscription events to `/api/billing/webhook` on the canonical HTTPS host. The Worker verifies the delivery and reads the current subscription from Polar before writing a status. A return URL cannot change a plan.
 
 After signing in as the tester, open `/?billing=sandbox`. Check the sandbox notice and hostname before using a test card. After checkout, compare the account plan and the simulated plan. Confirm the customer portal can stop renewal and that the end date is reflected in the app. Another account must see only the price preview. Run `npm run test:hosted` and `npm run test:db` for the signed delivery, quota, replay and access checks. A live launch requires verified seller details, explicit owner approval, independent live credentials, products and a separate database authorization.
+
+## Schedule previews, proof and reports
+
+A date preview uses the exact selection you provided. Set `moveTaskId`, `moveStart` and `moveDue` together on `inspect_board`, with ISO calendar dates. The result includes changes inside the selection and the count of other tasks you might need to check. The shared format omits milestones. A partial slack value is an upper bound. Use the board to review the full schedule. MCP does not publish a report or confirm a teammate’s work.
+
+Run [all account migrations](../supabase/migrations/) in order. Apply the optional [1.4 import counter](../hosted/migrations/0006_tracking.sql) to the metrics database before serving the new bundle. The code for the browser edition runs independently.
+
+To enable reports on your own service, generate a new high-entropy secret between 32 and 128 characters. Store its UTF-8 SHA-256 digest as the single row in `tracker_internal.report_access.proof_hash` using an administrator connection. Store the raw secret only in the Worker secret `REPORTS_PROOF`. Use a separate value from the billing credential. Treat rotation as a change to issued URLs and plan to invalidate old links. Report requests need this server credential. Publishing and revoking also require the project owner’s authenticated request. Never include a report fragment in analytics, diagnostics or referrers.
+
+To offer project masking in a test store, configure a separate one-time USD 1 product in `POLAR_REDACTION`, enable signed `order.paid` and `order.refunded` events on the existing webhook and allow the server token to read orders. Put a dedicated Nace credential in `DREX_REVIEW_KEY` for optional title screening. Use synthetic titles and a sandbox account for testing. Leave live billing disabled until merchant verification, payout details, customer policies and explicit authorization are in place. Test orders cannot grant a live entitlement. Current caps are 12 titles per inference request, 120 selected titles at once, 12 requests a day and 60 over the project’s lifetime, with a separate daily service limit. [Report behavior](REPORTS.md)
+
+## Adapt the hosted policies and support route
+
+Before running your own hosted instance, replace the operator, URLs, data practices, retention windows, refund policy, vulnerability contact and effective date in `web/policies`, `scripts/policies.mjs` and `lib/policy.ts`. Update any registration version identifier and review the generated headers. The published policies describe the service at purrgress.app only.
+
+The hosted help form uses an optional private Worker service binding named `HELP`. It is unavailable without a service implementing `create({topic,language,note,actor})` and `lookup(token)`. See [the narrow interface](../hosted/help.mjs) and its [tests](../hosted/tests/help.test.mjs). Keep ticket storage and replies behind owner authentication, separate from analytics. Never put a lookup code in a URL. For a deployment without this binding, replace the form and policy links with your own working private support channel.

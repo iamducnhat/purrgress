@@ -110,6 +110,7 @@ export function toggleProblem(plan: ProjectPlan, task: PlanTask): string | null 
 }
 
 export function taskEditProblem(plan: ProjectPlan, task: PlanTask): string | null {
+  if (task.subtasks?.some(p=>[p.weight,p.minutes].some(n=>n!==undefined && (!Number.isInteger(n)||n<1||n>10000)))) return 'Nhập số nguyên từ 1 đến 10.000.'
   if (task.subtasks?.some((x) => !x.title.trim())) return 'Điền tên cho từng việc con.'
   if (
     task.subtasks?.some(

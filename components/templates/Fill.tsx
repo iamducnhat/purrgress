@@ -32,10 +32,10 @@ export function Variables({
   const [deleting, confirmDelete] = useState(false)
   const [info, notice] = useState('')
   if (!doc.fields.length) return null
-  const { invalid } = resolveFields(doc.fields, {}, values)
+  const { invalid, values: resolved } = resolveFields(doc.fields, {}, values)
   const prepared = presetValues(doc.fields, values)
   const baseline = resolveFields(doc.fields, sets.find((x) => x.name === selection)?.values).values
-  const changed = doc.fields.some((f) => (values[f.key] ?? '').trim() !== baseline[f.key])
+  const changed = doc.fields.some((f) => f.formula===undefined && (values[f.key] ?? '').trim() !== baseline[f.key])
   const duplicate = sets.some((s) => s.name === name.trim())
   const canSave = !!name.trim() && prepared !== null && !duplicate
   function setField(key: string, value: string) {
@@ -121,7 +121,7 @@ export function Variables({
           </div>
         </div>
       )}
-      {doc.fields.map((f) => (
+      {doc.fields.filter(f=>f.formula===undefined).map((f) => (
         <label className="field" key={f.key}>
           <span>
             {f.label}
@@ -153,6 +153,14 @@ export function Variables({
             <small>{t('Đổi cả số nấc của thanh tiến độ, từ 2 đến 10.000.')}</small>
           ) : null}
         </label>
+      ))}
+      {doc.fields.filter(f=>f.formula!==undefined).map(f=>(
+        <div key={f.key} className="hub-calculated">
+          <span>{f.label}<code>{f.formula}</code></span>
+          <output aria-label={f.label}>{resolved[f.key]||'—'}</output>
+          {invalid.includes(f.key) && !doc.fields.some(v=>!v.formula && invalid.includes(v.key))&&
+            <small role="alert">{f.targets?.length?t('Đổi cả số nấc của thanh tiến độ, từ 2 đến 10.000.'):t('Kiểm tra các số đã nhập và phép chia cho 0.')}</small>}
+        </div>
       ))}
       {id && changed && !saving && !deleting && (
         <div className="wf-actions hub-env-update">

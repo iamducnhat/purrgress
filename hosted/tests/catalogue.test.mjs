@@ -24,7 +24,7 @@ test('hosted MCP reaches an empty catalogue in workerd without following redirec
   )
   const page = JSON.parse(listing.content[0].text)
   assert.equal(page.community, 'online')
-  assert.equal(page.starters.length, 6)
+  assert.equal(page.starters.length, 7)
   assert.deepEqual(page.items, [])
   assert.deepEqual(seen, [env.SUPABASE_URL + '/rest/v1/rpc/purrgress_templates'])
   assert.equal(listing.unavailable, undefined)

@@ -8,6 +8,7 @@ FROM (
   UNION ALL SELECT * FROM service_totals
   UNION ALL SELECT * FROM capability_totals
   UNION ALL SELECT * FROM display_totals
+  UNION ALL SELECT * FROM tracking_totals
 )
 WHERE day >= date('now', '-6 days') AND day <= date('now')
 ORDER BY day DESC, event, label;

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   ArrowRightLeft,
   ArrowUpRight,
@@ -15,7 +15,7 @@ import { offsetDate } from '@/lib/planner-tools'
 import type { BoardIndex } from './board-logic'
 import { activityData, calendarWindow, activityLabels } from './activity-data'
 import ActivityHistory from './ActivityHistory'
-import ActivityGrid from './ActivityGrid'
+import ActivityGrid, { useActivityColumns } from './ActivityGrid'
 import OverviewSelect from './OverviewSelect'
 import { tintFor } from './overview-data'
 
@@ -50,9 +50,9 @@ export default function ProjectActivity({
   const tr = useLanguage()
   const [selection, select] = useState<Selection>()
   const [moves, showMoves] = useState(false)
-  const [count, displayCount] = useState(28)
   const [start, setStart] = useState<string>()
   const chart = useRef<HTMLDivElement>(null)
+  const count = useActivityColumns(chart)
   const describe = activityLabels(tr, lookup)
   const data = useMemo(() => activityData(tasks, events, timeZone), [tasks, events, timeZone])
   const team = useMemo(() => {
@@ -149,22 +149,6 @@ export default function ProjectActivity({
       })
     }
   }
-  useLayoutEffect(() => {
-    const el = chart.current
-    if (!el) return
-    function resize() {
-      const w = el!.clientWidth
-      if (!w) return
-      const label = w < 500 ? 90 : Math.min(174, w * 0.19)
-      const size = w < 500 ? 25 : 23
-      const num = Math.max(7, Math.min(56, Math.floor((w - label) / size / 7) * 7))
-      displayCount(num)
-    }
-    const observer = new ResizeObserver(resize)
-    observer.observe(el)
-    resize()
-    return () => observer.disconnect()
-  }, [])
   const counts = new Map<string, { total: number; done: number }>()
   for (const task of tasks)
     for (const id of task.assigneeIds.length ? task.assigneeIds : ['']) {

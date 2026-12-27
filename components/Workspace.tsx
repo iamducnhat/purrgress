@@ -7,6 +7,9 @@ import { DisplayProvider, DisplayButton } from './Display'
 import { LanguageProvider, LanguagePicker, useLanguage, useAccountLanguage } from './Language'
 import { usePreferences } from './usePreferences'
 import { AccountSettings, preferenceError } from './SettingsPanels'
+import { overrideKey } from '@/lib/library'
+import { presets,mergeDisplay } from '@/lib/display'
+import {saveLocalOverride, scopedWrite,type Preferences} from '@/lib/preferences'
 import type { Result, Scope } from '@/lib/preferences'
 import { browserLanguage, type Language } from '@/lib/languages'
 import { REPOSITORY_URL, TOUR_PATH } from '@/lib/public-links'
@@ -75,7 +78,7 @@ import type { ProjectPlan } from '@/lib/types'
 import type { Coverage } from '@/lib/planning/proposal'
 import { download } from './Files'
 import { ReviewBar, ReviewChecks } from './setup/Review'
-import { enabled, sandbox, hostedCodes, roleText, type Change } from '@/lib/cloud/client'
+import { enabled, sandbox, hostedCodes, roleText, rpc, type Change } from '@/lib/cloud/client'
 import { useCloud } from '@/lib/cloud/use-cloud'
 import CloudLibrary from './cloud/Library'
 import Sharing from './cloud/Sharing'
@@ -123,6 +126,10 @@ import {
   type Place,
 } from './Navigation'
 
+import {ReviewContext,ProofPrompt,useProofRequest} from './evidence/Entry'
+import {hasReports,paymentKey} from '@/lib/cloud/reports'
+const SharePanel=lazy(()=>import('./evidence/SharePanel'))
+const WorkPanel=lazy(()=>import('./evidence/WorkPanel'))
 const TemplateHub = lazy(() => import('./templates/TemplateHub'))
 function describeError(error: unknown) {
   if (error instanceof Error && error.message === 'stale')
@@ -170,6 +177,8 @@ function Editor({ prompts }: PromptProps) {
   }, [cue])
   const [ready, setReady] = useState(false)
   const cloud = useCloud()
+  const proof=useProofRequest(cloud.account?.id??'')
+  const [evidence,setEvidence]=useState<{id:string;account:string;task?:string;share?:boolean}>()
   const [reopen, setReopen] = useState('')
   const [hubId, setHubId] = useState<string>()
   const [hubSeed, setSeed] = useState<ProjectPlan | Template>()
@@ -201,6 +210,9 @@ function Editor({ prompts }: PromptProps) {
   const stage = route === 'cloud' && !cloud.current ? 'home' : route
   const publicHome = ready && stage === 'home' && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
   const remote = stage === 'cloud' ? cloud.current : null
+  function openLog(task?:string,share=false){
+    if(remote&&cloud.account)setEvidence({id:remote.id,account:cloud.account.id,task,share})
+  }
   const hasNewer =
     !!remote &&
     !!cloud.info?.projects.some((p) => p.id === remote.id && p.revision > remote.revision)
@@ -320,6 +332,19 @@ function Editor({ prompts }: PromptProps) {
       const billingLanding =
         process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && enabled && planReturn(landing)
       const scanned = enabled ? fragment(landing.hash) : null
+      if(hasReports&&!landing.hash&&landing.searchParams.get('reportPayment')==='return'){
+        landing.searchParams.delete('reportPayment')
+        window.history.replaceState(window.history.state,'',landing)
+        try{
+          const ticket=JSON.parse(sessionStorage.getItem(paymentKey)??'null')
+          sessionStorage.removeItem(paymentKey)
+          if(ticket&&typeof ticket.account==='string'&&typeof ticket.id==='string'&&/^[a-f0-9-]{36}$/.test(ticket.id)){
+            setEvidence({id:ticket.id,account:ticket.account,share:true})
+            setReopen(ticket.id)
+            return
+          }
+        }catch{/* If storage is unavailable the owner can reopen the project manually. */}
+      }
       if (!billingLanding && !scanned && landing.hash.startsWith('#display=')) {
         setDisplayPanel(landing.hash)
         landing.hash = ''
@@ -843,6 +868,7 @@ function Editor({ prompts }: PromptProps) {
     if (cloud.busy || !navigation.allow()) return
     setAccountPanel(null)
     if (stage === 'cloud') {
+      setEvidence(undefined)
       setSharing(false)
       cloud.leave()
     }
@@ -973,13 +999,14 @@ function Editor({ prompts }: PromptProps) {
       go(online ? 'cloud' : 'board')
     }
   }
-  async function openFromInbox(id: string, taskId?: string) {
+  async function openFromInbox(id: string, taskId?: string, showLog?:boolean) {
     if (draftMode(stage)) return tr('Hoàn tất bản nháp trước khi mở bảng khác.')
     const error = await cloud.open(id)
     if (error) return error
     if (stage === 'board') remember('')
     setInitialPeriod(undefined)
-    setInitialTask(taskId)
+    setInitialTask(showLog?undefined:taskId)
+    setEvidence(showLog&&cloud.account?{id,account:cloud.account.id,task:taskId}:undefined)
     setActive(null)
     setSharing(false)
     setGeneration((i) => i + 1)
@@ -1059,7 +1086,11 @@ function Editor({ prompts }: PromptProps) {
     }
     let error: string | null = null
     let savedAt = 0
-    if (stage === 'cloud') error = await cloud.update(result.plan, change)
+    if (stage === 'cloud'&&remote){
+      const attachment=await proof.ask(remote,result.plan)
+      if(attachment===null)return tr('Bạn đã hủy. Thay đổi chưa được lưu.')
+      error=await cloud.update(result.plan,change,attachment)
+    }
     else if (stage === 'board' && active)
       error = store({ ...active, plan: result.plan }, (at) => {
         savedAt = at
@@ -1144,11 +1175,16 @@ function Editor({ prompts }: PromptProps) {
     go('cloud')
     return null
   }
-  function onQuick(plan: ProjectPlan, taskId?: string) {
+  function onQuick(plan: ProjectPlan, taskId?: string,look?:Template['appearance']) {
     const id = crypto.randomUUID()
     if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('planning_started', 'manual')
     const issue = store({ id, plan, revision: 0, updated: 0, sample: false })
     if (issue) return tr.message(issue)
+    if(look) {
+      const {theme,mode,preset,view}=look
+      const applied=saveLocalOverride(localStorage,overrideKey(id),null,{theme,mode,layout:mergeDisplay(presets[preset],{start:view})})
+      if(applied!=='ok')setWarning('Đã lưu dự án nhưng chưa áp dụng được giao diện.')
+    }
     if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && allowed())
       onCreated(measure, plan, 'brief', document.referrer)
     setInitialPeriod(undefined)
@@ -1260,6 +1296,7 @@ function Editor({ prompts }: PromptProps) {
       prefs={prefs}
       theme={openTheme}
     >
+      {proof.request&&<ProofPrompt request={proof.request}/>}
       <TemplatesContext.Provider value={{ open: openHub, account: cloud.account?.id }}>
         <main
           className="app-shell"
@@ -1367,6 +1404,8 @@ function Editor({ prompts }: PromptProps) {
               {publicHome && (
                 <a
                   className="pt-link pg-tour-entry"
+                  aria-label={tr('Khám phá tính năng')}
+                  title={tr('Khám phá tính năng')}
                   target={input.name || input.tasks || hasDraft ? '_blank' : undefined}
                   rel="noopener noreferrer"
                   href={
@@ -1380,11 +1419,12 @@ function Editor({ prompts }: PromptProps) {
                     (example === unlockedSample ? '&permission=1' : '')
                   }
                 >
-                  {tr('Khám phá tính năng')}
+                  <span>{tr('Khám phá tính năng')}</span>
+                  <span>{tr('Khám phá')}</span>
                 </a>
               )}
               {repositoryLink}
-              {ready && !project && <DisplayButton />}
+              {ready && cloud.hydrated && !project && !cloud.account && <DisplayButton />}
               <LanguagePicker
                 disabled={!prefs.ready || prefs.saving}
                 onSelect={
@@ -1502,6 +1542,7 @@ function Editor({ prompts }: PromptProps) {
               {stage === 'templates' && (
                 <Suspense fallback={<p role="status">{tr('Đang tải…')}</p>}>
                   <TemplateHub
+                    requestProof={proof.ask}
                     id={hubId}
                     select={(id) => {
                       setSeed(undefined)
@@ -1511,6 +1552,26 @@ function Editor({ prompts }: PromptProps) {
                     entries={entries}
                     cloud={cloud}
                     create={onQuick}
+                    createOnAccount={async(plan,workspace,taskId,look)=>{
+                      const userId=cloud.account?.id
+                      if(!userId||!cloud.info?.workspaces.some(w=>w.id===workspace&&w.canCreate))
+                        return tr('Tài khoản đã thay đổi. Hãy chọn lại nơi lưu.')
+                      const warning=await cloud.create(plan,workspace,undefined,look?async id=>{
+                        try{
+                          const base=await rpc<Preferences>('preferences',{userId,projectId:id})
+                          if(base.project.revision)return
+                          const {theme,mode,preset,view}=look
+                          await rpc('save_preferences',scopedWrite(userId,id,base,'project',{
+                            theme,mode,layout:mergeDisplay(presets[preset],{start:view})
+                          }))
+                        }catch{setWarning('Đã lưu dự án nhưng chưa áp dụng được giao diện.')}
+                      }:undefined)
+                      if(warning)return tr.message(warning)
+                      setInitialTask(taskId)
+                      setInitialPeriod(undefined)
+                      go('cloud')
+                      return null
+                    }}
                     signIn={() => setAccountPanel('account')}
                     saveLocal={(entry, taskId) => {
                       const problem = store(entry)
@@ -1889,6 +1950,15 @@ function Editor({ prompts }: PromptProps) {
                 </div>
               ) : (
                 plan && (
+                  <ReviewContext.Provider value={remote?.proof?{required:remote.proof.required,manage:hasReports&&remote.role==='owner'&&!remote.archived,log:task=>openLog(task),share:()=>openLog(undefined,true)}:null}>
+                  {remote&&evidence?.id===remote.id&&evidence.account===cloud.account?.id&&(
+                    <Suspense fallback={null}>
+                      {hasReports&&evidence.share&&remote.role==='owner'&&!remote.archived
+                        ? <SharePanel key={remote.id} board={remote} account={evidence.account} close={()=>setEvidence(undefined)}/>
+                        : <WorkPanel key={remote.id} board={remote} task={evidence.task} close={()=>setEvidence(undefined)} update={cloud.updateProof} share={hasReports?()=>openLog(undefined,true):undefined}/>}
+
+                    </Suspense>
+                  )}
                   <PlanBoard
                     projectActions={
                       project
@@ -1939,6 +2009,7 @@ function Editor({ prompts }: PromptProps) {
                     isSample={isSample}
                     reviewing={stage === 'review'}
                   />
+                  </ReviewContext.Provider>
                 )
               )}
               {stage === 'review' && draft && (

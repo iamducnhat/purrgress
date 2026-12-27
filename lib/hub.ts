@@ -1,3 +1,4 @@
+import type {Edition} from './template-locales.ts'
 import { database, enabled } from './cloud/client.ts'
 import { originals, libraryOriginals, type OriginalId } from './originals.ts'
 import type { Language } from './languages.ts'
@@ -31,6 +32,11 @@ export type Summary = {
   uses: number
   used: boolean
   stars: number[]
+  languages?:Edition[]
+  accepting?:boolean
+  contributed?:boolean
+  pending?:number|null
+  followed?:number|null
 }
 export type Rating = {
   id: string
@@ -227,6 +233,7 @@ export function saveEnvironment(
   return next
 }
 export type HubAction =
+  | 'translation' | 'translation_desk' | 'translation_mode' | 'propose' | 'approve' | 'withdraw' | 'edition_source' |
   'author' | 'list' | 'reviews' | 'save' | 'get' | 'remove' | 'use' | 'rate' | 'unrate' | 'flag'
 export async function hubRpc<T>(op: HubAction, body: object): Promise<T> {
   if (!enabled) throw Error('offline')
@@ -269,9 +276,9 @@ export function matchCard(row: Summary, query: Query) {
   return (
     (!query.kind || row.kind === query.kind) &&
     (!query.category || row.category === query.category) &&
-    (!query.language || row.language === query.language) &&
+    (!query.language || row.language === query.language || row.languages?.some(l=>l.language===query.language)) &&
     (!query.query ||
-      norm([row.name, row.description, row.byline].join(' ')).includes(norm(query.query.trim())))
+      norm([row.name, row.description, row.byline,...(row.languages??[]).flatMap(l=>[l.name,l.description])].join(' ')).includes(norm(query.query.trim())))
   )
 }
 export function readTemplateFile(source: string) {

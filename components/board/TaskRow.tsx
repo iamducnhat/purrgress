@@ -86,6 +86,7 @@ export function IOList({
 }
 
 export type EditField =
+  | 'tracking'
   | 'title'
   | 'priority'
   | 'effort'
@@ -197,7 +198,7 @@ export function TaskTick({
 }) {
   const tr = useLanguage()
   const problem = restricted ?? cardAction(task, lookup, tr)
-  const info = task.subtasks ? metrics(task.subtasks) : null
+  const info = task.subtasks ? metrics(task.subtasks, task.workflow) : null
   const first = waitingFor(task, lookup)[0]
   const linear = task.subtasks?.length === 1 && task.subtasks[0].kind === 'slider'
   return info ? (
@@ -282,7 +283,7 @@ export default function TaskRow({
   const waiting = waitingFor(task, lookup)
   const first = lookup.byId.get(waiting[0])
   const contact = first?.assigneeIds.map((id) => lookup.people.get(id)?.name).filter(Boolean) ?? []
-  const info = task.subtasks ? metrics(task.subtasks) : null
+  const info = task.subtasks ? metrics(task.subtasks, task.workflow) : null
   const label = progressLabel(task, tr)
   const value = score(task.priority)
   const Flag = flags[value >= 75 ? 'P0' : value < 50 ? 'P2' : 'P1']

@@ -34,6 +34,9 @@ import './white-pearl.css'
 import './storage.css'
 import './display.css'
 import './preferences.css'
+import './precision.css'
+import './reports.css'
+import './guidance.css'
 
 export const metadata: Metadata = {
   title: 'Purrgress',

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Star, Layers, GitFork, SquareLibrary, ArrowUpRight } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { authorPath, authorEntry } from '@/lib/author-links'
+import {LANGUAGE_NAMES,type Language} from '@/lib/languages'
 import { score, type Summary } from '@/lib/hub'
 import { Cover } from './Art'
 import type { TemplateKind } from '@/lib/templates'
@@ -103,6 +104,7 @@ export function Byline({ row, visit }: { row: Summary; visit?: (id: string) => v
   )
 }
 export function Card({
+  language,
   row,
   open,
   visit,
@@ -112,16 +114,18 @@ export function Card({
   open: () => void
   visit?: (id: string) => void
   hideAuthor?: boolean
+  language?:Language
 }) {
   const t = useLanguage()
   const Icon = Icons[row.kind]
+  const display = row.languages?.find(x=>x.language===(language??t.language))??row
   return (
     <article className="hub-card">
       <button
         className="hub-card-open"
         type="button"
         onClick={open}
-        aria-label={row.name + ' · ' + t.message(kinds[row.kind])}
+        aria-label={display.name + ' · ' + t.message(kinds[row.kind])}
       />
       <Cover item={row} />
       <span className="hub-card-copy">
@@ -132,8 +136,11 @@ export function Card({
           {row.kind === 'project' ? t('{0} việc', row.steps) : t('{0} bước', row.steps)}
           <ArrowUpRight className="hub-corner" size={17} />
         </span>
-        <strong>{row.name}</strong>
-        <span className="hub-blurb">{row.description}</span>
+        <strong>{display.name}</strong>
+        <span className="hub-blurb">{display.description}</span>
+        {!!row.pending?<small className="hub-card-locale">{t('{0} bản dịch chờ duyệt',row.pending)}</small>:
+          row.followed&&row.followed<row.revision?<small className="hub-card-locale">{t('Có phiên bản mới')} · v{row.revision}</small>:
+          !!row.languages?.length&&<small className="hub-card-locale">{LANGUAGE_NAMES[display.language]} +{row.languages.length}</small>}
       </span>
       <span className="hub-base">
         {hideAuthor ? (
@@ -184,6 +191,8 @@ export function hubError(t: Translator, e: unknown) {
     case 'shape':
     case 'invalid_template':
       return t('Kiểm tra nội dung mẫu, các trường bắt buộc và giới hạn 512 KB.')
+    case 'formula':
+      return t('Chỉ dùng biến kiểu số. Kiểm tra phép tính và các biến tham chiếu lẫn nhau.')
     case 'field':
     case 'choices':
     case 'placeholder':

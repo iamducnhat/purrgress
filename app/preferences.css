@@ -414,7 +414,8 @@
   margin: 0;
   padding: 0;
   border: 0;
-  overflow: auto;
+  padding-bottom: 1px;
+  min-width: 0;
 }
 .hub .hub-author-nav > div {
   flex-wrap: wrap;

@@ -126,3 +126,11 @@ test('every hosted email flow supplies one readable code for all supported langu
       assert.ok(body.includes('"' + lang + '"'), type + ' ' + lang)
   }
 })
+
+
+test('only an intentional signup sends the accepted version with language metadata',async()=>{
+ const calls=[],auth={signInWithOtp: input=>calls.push(input)}
+ for(const purpose of ['otp','enroll'])await sendCode({auth},purpose,'example@example.com','en','2026-12-28')
+ assert.equal('data' in calls[0].options,false)
+ assert.deepEqual(calls[1].options.data,{language:'en',terms_version:'2026-12-28'})
+})

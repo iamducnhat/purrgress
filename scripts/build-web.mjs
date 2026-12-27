@@ -5,6 +5,7 @@ import { resolve, basename } from 'node:path'
 import postcss from 'postcss'
 import tailwind from '@tailwindcss/postcss'
 import { publicGuide, summary, guideText } from './public-guide.mjs'
+import {buildPolicies,policies} from './policies.mjs'
 import { LANGUAGES } from '../lib/languages.ts'
 import sharp from 'sharp'
 import { THEMES, menuPortrait } from '../lib/themes.ts'
@@ -46,7 +47,7 @@ const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0
 await rm(output, { force: true, recursive: true })
 await mkdir(output, { recursive: true })
 const result = await build({
-  entryPoints: ['web/entry.tsx', 'web/tour.tsx'],
+  entryPoints: ['web/entry.tsx', 'web/tour.tsx',...(hosted?['web/report.tsx','web/help.tsx']:[])],
   outdir: output,
   entryNames: 'purrgress-[hash]',
   chunkNames: '[name]-[hash]',
@@ -136,7 +137,7 @@ await cp('app/icon.svg', output + '/icon.svg')
 await cp('node_modules/pdfjs-dist/build/pdf.worker.min.mjs', output + '/pdf.worker.min.mjs')
 if (!hosted) await emit('.nojekyll', '')
 else {
-  await cp('hosted/headers.txt', output + '/_headers')
+  await buildPolicies(emit,output,digest,basename(entry('web/help.tsx')[0]),accounts?identity.url:'')
   await emit(
     'robots.txt',
     'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://www.purrgress.app/sitemap.xml\n',
@@ -145,7 +146,7 @@ else {
     'sitemap.xml',
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      ['', 'tour', 'templates']
+      ['', 'tour', 'templates',...policies]
         .map((page) => '<url><loc>https://www.purrgress.app/' + page + '</loc></url>')
         .join('\n') +
       '\n</urlset>\n',
@@ -207,7 +208,7 @@ for (const schema of ['project-plan.v1.schema.json', 'project-plan.v1.1.schema.j
 await cp('contracts/examples/tracking.json', output + '/tracking.json')
 await emit('llms.txt', guideText(example, hosted))
 
-function page(title, script, guide = false, templates = false) {
+function page(title, script, guide = false, templates = false, report=false) {
   return [
     '<!doctype html>',
     '<html lang="en" data-theme="' +
@@ -222,7 +223,8 @@ function page(title, script, guide = false, templates = false) {
     "  <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob:" +
       (accounts ? ' ' + identity.url : '') +
       "; base-uri 'none'; object-src 'none'; form-action 'none'\">",
-    ...(hosted
+    ...(report ? ['  <meta name="robots" content="noindex,nofollow,noarchive">'] : []),
+    ...(hosted&&!report
       ? [
           '  <link rel="canonical" href="https://www.purrgress.app/' +
             (guide ? 'tour' : templates ? 'templates' : '') +
@@ -241,7 +243,7 @@ function page(title, script, guide = false, templates = false) {
     '  <script type="module" src="./' + script + '"></script>',
     '</head>',
     '<body><div id="purrgress">',
-    templates
+    report?'<main><h1>Purrgress</h1><noscript>Enable JavaScript to load this report.</noscript></main>':templates
       ? '<main><h1>Purrgress Template Hub</h1><p>Find a project plan or attach a workflow to one task. Fill in the variables and check the preview. You can use the copy in this browser without an account.</p><p>Publish your own templates, send someone a private link, or review a template you have used.</p><a href="./">Projects</a> · <a href="./tour">Product tour</a></main>'
       : publicGuide(guide, example, hosted),
     '</div></body>',
@@ -250,9 +252,13 @@ function page(title, script, guide = false, templates = false) {
   ].join('\n')
 }
 await emit('index.html', page('Purrgress', app))
+if(hosted)await emit('report.html',page('Purrgress · Project report',basename(entry('web/report.tsx')[0]),false,false,true))
 if (hosted) await emit('templates.html', page('Purrgress · Template Hub', app, false, true))
 await cp('contracts/project-plan.v1.2.schema.json', output + '/project-plan.v1.2.schema.json')
 await cp('contracts/project-plan.v1.3.schema.json', output + '/project-plan.v1.3.schema.json')
+await cp('contracts/project-plan.v1.4.schema.json', output + '/project-plan.v1.4.schema.json')
+await cp('contracts/examples/decisions.json', output + '/decisions.json')
+await cp('contracts/template.v1.1.schema.json', output + '/template.v1.1.schema.json')
 await cp('contracts/template.v1.schema.json', output + '/template.v1.schema.json')
 await cp('contracts/changes.v1.schema.json', output + '/changes.v1.schema.json')
 await cp('contracts/examples/workflow.json', output + '/workflow.json')

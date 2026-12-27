@@ -1,4 +1,4 @@
-"""Local reference validator for Project Plan 1.0 / 1.1 / 1.2 / 1.3. No network or writes."""
+"""Local reference validator for Project Plan 1.0 / 1.1 / 1.2 / 1.3 / 1.4. No network or writes."""
 import argparse
 import json
 import re
@@ -22,6 +22,9 @@ WORKFLOW_VALIDATOR = Draft202012Validator(WORKFLOW, format_checker=FormatChecker
 SCORED = json.loads(Path(__file__).with_name("project-plan.v1.3.schema.json").read_text(encoding="utf-8"))
 Draft202012Validator.check_schema(SCORED)
 SCORED_VALIDATOR = Draft202012Validator(SCORED, format_checker=FormatChecker())
+BRANCHING = json.loads(Path(__file__).with_name("project-plan.v1.4.schema.json").read_text(encoding="utf-8"))
+Draft202012Validator.check_schema(BRANCHING)
+BRANCHING_VALIDATOR = Draft202012Validator(BRANCHING, format_checker=FormatChecker())
 ID = re.compile(r"[a-z][a-z0-9_-]{0,63}", re.ASCII)
 ZONES = frozenset(json.loads((Path(__file__).resolve().parents[1] / "lib/timezones.v1.json").read_text(encoding="utf-8")))
 
@@ -94,6 +97,28 @@ def decode(raw):
         raise InvalidJSON("invalid_json", "", "JSON UTF-8 không hợp lệ hoặc lồng quá sâu.") from exc
 
 
+def completed(part):
+    return part["value"] > 0 if part["kind"] == "choice" else part["value"] == part["steps"]
+
+
+def skipped_nodes(flow, items):
+    nodes = {n["id"]: n for n in flow.get("nodes", [])}
+    values = {p["id"]: p["value"] for p in items}
+    skipped = set()
+    for _ in nodes:
+        count = len(skipped)
+        for key, node in nodes.items():
+            condition = node.get("when")
+            if condition and condition["step"] in nodes:
+                trigger = condition["step"]
+                result = values.get(nodes[trigger]["partIds"][0], 0)
+                if trigger in skipped or (result and result != condition["answer"]):
+                    skipped.add(key)
+        if len(skipped) == count:
+            break
+    return skipped
+
+
 def workflow_issue(flow, items):
     chains = {chain["id"] for chain in flow["chains"]}
     nodes = {node["id"]: node for node in flow["nodes"]}
@@ -105,6 +130,12 @@ def workflow_issue(flow, items):
     tail, graph, owned, complete, started = {}, {}, set(), set(), set()
     for key, node in nodes.items():
         deps = set(node["dependsOn"])
+        if "when" in node:
+            decision = node["when"]["step"]
+            source = nodes.get(decision, {}).get("partIds", [])
+            if len(source) != 1 or parts.get(source[0], {}).get("kind") != "choice":
+                return "workflow_choice"
+            deps.add(decision)
         if deps - set(nodes):
             return "workflow_reference"
         if node["chainId"] in tail:
@@ -115,15 +146,21 @@ def workflow_issue(flow, items):
         if owned.intersection(group) or not all(k in parts for k in group):
             return "workflow_part"
         owned.update(group)
-        if all(parts[k]["value"] == parts[k]["steps"] for k in group):
+        if all(completed(parts[k]) for k in group):
             complete.add(key)
         if any(parts[k]["value"] for k in group):
             started.add(key)
+    skipped = skipped_nodes(flow, items)
+    if skipped & started:
+        return "workflow_blocked"
     remaining = set(graph)
     while remaining:
         ready = {key for key in remaining if not graph[key].intersection(remaining)}
         if not ready:
             return "workflow_cycle"
+        for key in ready & skipped:
+            if not graph[key] - complete:
+                complete.add(key)
         remaining -= ready
     if any(graph[key] - complete for key in started):
         return "workflow_blocked"
@@ -143,6 +180,8 @@ def validate(raw):
         validator = WORKFLOW_VALIDATOR
     if isinstance(obj, dict) and obj.get("schemaVersion") == "1.3":
         validator = SCORED_VALIDATOR
+    if isinstance(obj, dict) and obj.get("schemaVersion") == "1.4":
+        validator = BRANCHING_VALIDATOR
     for err in sorted(validator.iter_errors(obj), key=lambda e: (pointer(e.absolute_path), e.validator)):
         path = list(err.absolute_path)
         if err.validator == "required" and isinstance(err.instance, dict):
@@ -215,13 +254,23 @@ def validate(raw):
                 if part["id"] in ids:
                     issue("duplicate_id", p + ["id"], "ID việc con bị trùng.")
                 ids.add(part["id"])
+                options = [s.strip() for s in part.get("options", [])]
+                if (("minutes" in part and "weight" in part) or
+                    (part["kind"] == "choice" and (len(set(options)) != 2 or "" in options or
+                     part["steps"] != 2 or "unit" in part)) or
+                    (part["kind"] != "choice" and options)):
+                    issue("workflow_choice", p, "Chọn một bước có hai câu trả lời khác nhau.")
                 if (part["kind"] == "check") != (part["steps"] == 1):
                     issue("invalid_steps", p + ["steps"], "Số nấc không hợp lệ.")
                 if part["kind"] == "check" and "unit" in part:
                     issue("invalid_unit", p + ["unit"], "Chỉ thanh trượt mới có đơn vị.")
                 if part["value"] > part["steps"]:
                     issue("invalid_value", p + ["value"], "Tiến độ vượt quá số nấc.")
-            expected = "done" if all(p["value"] == p["steps"] for p in items) else (
+            flow = task.get("workflow", {})
+            skipped = skipped_nodes(flow, items)
+            excluded = {i for n in flow.get("nodes", []) if n["id"] in skipped for i in n["partIds"]}
+            items = [p for p in items if p["id"] not in excluded]
+            expected = "done" if items and all(completed(p) for p in items) else (
                 "in_progress" if any(p["value"] > 0 for p in items) else "todo")
             if task["status"] != expected:
                 issue("subtask_status", path + ["status"], "Trạng thái phải là " + expected + " theo tiến độ việc con.")
@@ -300,7 +349,7 @@ def validate(raw):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Kiểm tra hợp đồng Project Plan 1.0 / 1.1 / 1.2 / 1.3")
+    parser = argparse.ArgumentParser(description="Kiểm tra hợp đồng Project Plan 1.0 / 1.1 / 1.2 / 1.3 / 1.4")
     parser.add_argument("file", type=Path)
     args = parser.parse_args()
     with args.file.open("rb") as stream:

@@ -61,3 +61,21 @@ Review the entire template, including IDs, notes, instructions, file references 
 After using a shared template while signed in, open **Used** to leave one to five stars and an optional comment. You can edit or remove your rating. Authors cannot rate their own templates. The distribution counts each account once. Report a template or comment if it exposes personal information, is unsafe or looks like spam.
 
 For an agent-assisted version, see the [MCP examples](./REMOTE.md). For import limits and step references, see the [file guide](./engineering/IMPORT.md).
+
+## Scale the work without editing each task
+
+Open [Approve a photo book for print](https://purrgress.app/templates?lang=en#template=print-run). Fill in the page count and the number of languages. A number field named `quantity` calculates `pages * languages` and sets the slider target. Set pages to 8 and languages to 3. Each task you apply it to starts with its own 24 unchecked pages.
+
+Number fields can use arithmetic, parentheses, `ceil`, `floor`, `round`, `abs`, `min` and `max`. Write a hyphenated field name inside double braces. A slider target must be a whole number from 2 to 10,000. Cycles, unknown inputs and division by zero stop the preview. A formula never runs JavaScript.
+
+The example gives the photo check six points, the review one, corrections two and delivery one. When the reviewer approves the first version, the correction step leaves the calculation. Seven of the eight remaining points are complete. Sending the files finishes the task. Choose **Needs changes** instead and correction stays between review and delivery. A decision that already has work downstream stays locked until you undo that work.
+
+Attach a workflow to several tasks at once to give each task an independent copy. If a project template suggests a theme or layout, you choose whether to use it. Existing account defaults stay in place.
+
+## Translate a template
+
+A template owner can write the translation or allow contributions. Open **Translations and versions**, choose a language, translate the text and check the preview. Keep the placeholders in each field. Variables, formulas, connections, progress controls and dates belong to the source. Changing them invalidates the submission.
+
+Choose a credit or submit without a name. The owner reviews the proposal and can publish it or take it down. A source update retires the old edition from the public picker until a matching version is approved. Translators can carry unchanged text forward and review updated passages. Projects created from an earlier edition keep their own text and progress.
+
+If you have already used a template, check for updates in the library. Compare changes and bring in only the parts you need. Check dates, assignments and local edits before confirming. Updating a template never rewrites the projects of everyone who previously used it.

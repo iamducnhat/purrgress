@@ -1,0 +1,192 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { applyDates, reschedule, scheduleFloat } from '../lib/ripple.ts'
+import { taskPace, pace } from '../lib/pace.ts'
+import { quickPlan } from '../lib/quick-plan.ts'
+import { validateProjectPlan } from '../lib/plan-validation.ts'
+const d = (n) => '2028-02-' + String(n).padStart(2, '0')
+function example() {
+  const plan = quickPlan('en', 'Museum visit', 'Print\nDeliver\nInvite\nOpen').plan
+  plan.project.startDate = plan.periods[0].startDate = d(1)
+  plan.project.endDate = plan.periods[0].endDate = d(25)
+  const [a, b, c, f] = plan.tasks
+  Object.assign(a, { startDate: d(2), dueDate: d(8) })
+  Object.assign(b, { startDate: d(9), dueDate: d(11), dependsOn: [a.id] })
+  Object.assign(c, { startDate: d(10), dueDate: d(15), dependsOn: [a.id] })
+  Object.assign(f, { startDate: d(15), dueDate: d(17), dependsOn: [b.id, c.id] })
+  plan.schemaVersion = '1.2'
+  plan.tasks.reverse()
+  plan.milestones = [
+    {
+      id: 'first',
+      name: 'Delivery',
+      criteria: 'Venue opens',
+      periodId: f.periodId,
+      dueDate: d(18),
+      taskIds: [f.id],
+    },
+  ]
+  return { plan, a, b, c, f }
+}
+test('a diamond moves once at a join, consuming slack first and retaining the original snapshot', () => {
+  const { plan, a, b, c, f } = example(),
+    next = { ...a, dueDate: d(15) }
+  const before = structuredClone(plan)
+  const slack = scheduleFloat(plan)
+  assert.equal(slack.get(a.id).days, 3)
+  assert.equal(slack.get(a.id).next, c.id)
+  assert.equal(slack.get(b.id).days, 5)
+  assert.equal(slack.get(c.id).days, 1)
+  const trial = reschedule(plan, next)
+  assert.deepEqual(
+    trial.changes.map((s) => [s.before.title, s.by, s.after.dueDate]),
+    [
+      ['Invite', 5, d(20)],
+      ['Deliver', 6, d(17)],
+      ['Open', 5, d(22)],
+    ],
+  )
+  assert.deepEqual(trial.milestones, plan.milestones)
+  const no = applyDates(plan, next, false)
+  assert.equal(no.tasks.find((t) => t.id === f.id).dueDate, d(17))
+  const accepted = applyDates(plan, next, true)
+  assert.ok(
+    validateProjectPlan(accepted).plan,
+    JSON.stringify(validateProjectPlan(accepted).issues),
+  )
+  assert.equal(accepted.tasks.find((t) => t.id === f.id).startDate, d(20))
+  assert.equal(scheduleFloat(accepted).get(f.id).days, -4)
+  assert.deepEqual(plan, before)
+})
+test('shorter or unchanged edits never shift unrelated tasks and missing intervals are marked', () => {
+  const { plan, a, b, c, f } = example()
+  delete b.startDate
+  assert.equal(scheduleFloat(plan).get(a.id).partial, true)
+  assert.equal(reschedule(plan, { ...a, dueDate: d(7) }).changes.length, 0)
+  assert.equal(reschedule(plan, { ...a, dueDate: d(9) }).changes.length, 0)
+  delete f.startDate
+  delete f.dueDate
+  c.status = 'in_progress'
+  const next = { ...a, dueDate: d(21) }
+  const trial = reschedule(plan, next)
+  assert.deepEqual(
+    trial.changes.map((s) => s.after.id),
+    [b.id],
+  )
+  assert.equal(trial.changes[0].after.startDate, undefined)
+  assert.deepEqual(
+    trial.pinned.map((t) => t.id),
+    [c.id, f.id],
+  )
+  assert.equal(
+    applyDates(plan, next, true).tasks.find((t) => t.id === c.id),
+    c,
+  )
+})
+test('an approved cascade can extend a project across leap day, without moving its milestone', () => {
+  const { plan, a, b } = example()
+  const result = applyDates(plan, { ...a, dueDate: d(29) }, true)
+  assert.equal(result.project.endDate, '2028-03-07')
+  assert.equal(result.periods.at(-1).endDate, result.project.endDate)
+  assert.deepEqual(result.milestones, plan.milestones)
+  assert.equal(result.tasks.find((t) => t.id === b.id).dueDate, '2028-03-02')
+  assert.throws(() => applyDates(plan, { ...a, dueDate: d(30) }, true), /invalid_date/)
+  a.dependsOn = [b.id]
+  assert.throws(() => scheduleFloat(plan), /invalid_dependencies/)
+})
+const time = (n) => Date.parse(d(n) + 'T20:00:00Z')
+const event = (n, id, kind = 'done', range) => ({ at: time(n), id, people: [], kind, range })
+test('forecasts use calendar days in the project zone, including rest and rework, and stop for stale or short history', () => {
+  const { plan, a, b, c, f } = example()
+  a.status = b.status = c.status = 'done'
+  const log = [
+    event(1, a.id),
+    event(2, b.id),
+    event(4, c.id),
+    event(5, f.id),
+    event(6, f.id, 'reopened'),
+  ]
+  assert.equal(pace(plan.tasks, log.slice(0, 2), 'UTC', d(6)), null)
+  const result = pace(plan.tasks, log, 'Asia/Ho_Chi_Minh', d(7))
+  assert.equal(result.finish, d(9))
+  assert.deepEqual(result.daily, [1, 1, 0, 1, 1, -1])
+  assert.equal(pace(plan.tasks, log, 'UTC', d(17)), null)
+  assert.equal(pace([a, b, c], log, 'UTC', d(6)), null)
+})
+test('slider forecasts ignore unrelated tasks, require continuous values, and never reuse an old scale', () => {
+  const { a } = example()
+  const task = {
+    ...a,
+    status: 'in_progress',
+    subtasks: [{ id: 's', unit: 'pages', steps: 36, value: 9, kind: 'slider', title: 'Pages' }],
+  }
+  const step = (day, before, after, steps = 36) =>
+    event(day, a.id, 'progress', { partId: 's', before, after, steps })
+  const log = [step(3, 6, 9), step(2, 3, 6), step(1, 0, 3)]
+  const p = taskPace(task, log, 'UTC', d(3))
+  assert.equal(p.unit, 'pages')
+  assert.equal(p.finish, d(12))
+  assert.equal(p.remaining, 27)
+  assert.equal(taskPace(task, [log[0], step(2, 3, 5), log[2]], 'UTC', d(3)), null)
+  assert.equal(taskPace(task, [log[0], log[1], step(1, 0, 3, 40)], 'UTC', d(3)), null)
+  assert.equal(
+    taskPace(
+      task,
+      log.map((e) => ({ ...e, id: 'unknown' })),
+      'UTC',
+      d(3),
+    ),
+    null,
+  )
+})
+
+import { extraCall } from '../scripts/mcp-tools.mjs'
+import { selection } from '../lib/changes.ts'
+import source from '../contracts/examples/decisions.json' with { type: 'json' }
+import { advance, replaceTask } from '../lib/subtasks.ts'
+
+async function inspect(plan, scope, extra = {}) {
+  const selected = selection(plan, 'd'.repeat(64), scope)
+  const answer = await extraCall('inspect_board', {
+    selectionJSON: JSON.stringify(selected),
+    ...extra,
+  })
+  return JSON.parse(answer.content[0].text)
+}
+test('MCP uses the same next step as the board, excluding a skipped correction and a locked task', async () => {
+  const initial = source.tasks[1]
+  const reviewed = advance(advance(initial, 'draw', 4), 'review', 1)
+  const chosen = replaceTask(source, reviewed)
+  const result = await inspect(chosen, [reviewed.id])
+  assert.deepEqual(result.tasks[0].readySteps, ['sign'])
+  assert.deepEqual(result.tasks[0].skippedSteps, ['revise'])
+  const first = source.tasks[0]
+  const blocked = replaceTask(source, {
+    ...first,
+    status: 'todo',
+    subtasks: undefined,
+    workflow: undefined,
+  })
+  assert.deepEqual((await inspect(blocked, [initial.id])).tasks[0].readySteps, [])
+})
+test('MCP previews a shift without revealing out-of-scope dates or suggesting any hidden edits', async () => {
+  const { plan, a, b, c, f } = example()
+  c.title = 'Client A, private project'
+  const input = { moveTaskId: a.id, moveStart: d(2), moveDue: d(15) }
+  const reading = await inspect(plan, [a.id, b.id], input)
+  assert.equal(reading.move.saved, false)
+  assert.equal(reading.move.outsideScopeCount, 2)
+  assert.deepEqual(
+    reading.move.following.map((s) => s.after.taskId),
+    [b.id],
+  )
+  assert.equal(reading.move.following[0].after.due, d(17))
+  assert.ok(!JSON.stringify(reading.move).includes(c.title))
+  assert.ok(!JSON.stringify(reading.move).includes(f.id))
+  assert.equal((await inspect(plan, [b.id], input)).error, 'outside_scope')
+  assert.equal(
+    (await inspect(plan, [a.id], { ...input, moveDue: '2028-02-31' })).error,
+    'invalid_arguments',
+  )
+  assert.equal((await inspect(plan, [a.id], { moveStart: d(2) })).error, 'invalid_arguments')
+})

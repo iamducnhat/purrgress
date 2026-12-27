@@ -81,7 +81,7 @@ test('public package excludes private configuration, API calls, service client a
     assert.ok(!statSync(join('out', f)).isSymbolicLink())
   }
   for (const f of entries) {
-    assert.doesNotMatch(read(f), /purrgress:usage|\/api\/(?:events|review|selection|billing|plan|proposals|platform-plan)|TRACKER_PLATFORM_|process\.env\b|sb_publishable_|@supabase\/|\.supabase\.co\b|\/Users\/[^/]+\//)
+    assert.doesNotMatch(read(f), /purrgress:usage|\/api\/(?:events|review|selection|billing|plan|proposals|platform-plan|reports|help)|TRACKER_PLATFORM_|process\.env\b|sb_publishable_|@supabase\/|\.supabase\.co\b|\/Users\/[^/]+\//)
   }
   assert.match(html, /Content-Security-Policy/)
   assert.match(html, /no-referrer/)

@@ -1,4 +1,7 @@
-import schema from '../contracts/template.v1.schema.json' with { type: 'json' }
+import { calculate, expression, formulaGraph } from './formula.ts'
+import type { View, Preset } from './display.ts'
+import type { ThemeId, Appearance } from './themes.ts'
+import schema from '../contracts/template.v1.1.schema.json' with { type: 'json' }
 import type { Language } from './languages.ts'
 import { conforms, parseData, validDate, validateProjectPlan } from './plan-validation.ts'
 import { fromTemplate, offsetDate } from './planner-tools.ts'
@@ -14,6 +17,7 @@ export type Field = {
   default?: string
   options?: string[]
   targets?: string[]
+  formula?: string
 }
 export type TemplateKind = 'project' | 'workflow' | 'bundle'
 export type TemplateInfo = {
@@ -24,6 +28,7 @@ export type TemplateInfo = {
   category: Category
   language: Language
   fields: Field[]
+  appearance?: { theme: ThemeId; mode: Appearance; preset: Preset; view: 'auto' | View }
 }
 export type Template = TemplateInfo &
   (
@@ -54,6 +59,7 @@ const labels = new Set([
   'input',
   'output',
   'group',
+  'options',
   'unit',
 ])
 // Walk only human-written fields. A token in a field can never change a
@@ -110,8 +116,33 @@ export function inferFields(body: TemplateBody, fields: Field[] = []): Field[] {
   const existing = new Map(fields.map((f) => [f.key, f]))
   for (const field of fields)
     if (field.targets?.length && !keys.includes(field.key)) keys.push(field.key)
+  // Traverse from slots and bound sliders only. Removing the last use
+  // drops its private inputs as well. Keep a partially typed formula editable.
+  const derived = new Set<string>()
+  for (const key of keys) {
+    const formula = existing.get(key)?.formula
+    if (formula === undefined) continue
+    try {
+      for (const ref of expression(formula).refs) {
+        if (!keys.includes(ref)) keys.push(ref)
+        derived.add(ref)
+      }
+    } catch {
+      return [
+        ...fields,
+        ...keys
+          .filter((id) => !existing.has(id))
+          .map((id) => ({ key: id, label: id, type: 'number' as const })),
+      ]
+    }
+  }
   return keys.map(
-    (key) => existing.get(key) ?? { key, label: key.replaceAll(/[._-]/g, ' '), type: 'text' },
+    (key) =>
+      existing.get(key) ?? {
+        key,
+        label: key.replaceAll(/[._-]/g, ' '),
+        type: derived.has(key) ? 'number' : 'text',
+      },
   )
 }
 
@@ -169,6 +200,7 @@ export function templateIssue(raw: unknown) {
     (doc.kind === 'workflow') !== (doc.procedure.workflow.chains.length === 1)
   )
     return 'procedure'
+  if (doc.appearance && doc.kind !== 'project') return 'shape'
   const body = templateBody(doc)
   if (textSlots(body).some(({ text }) => /\{\{|\}\}/.test(text.replace(token, ''))))
     return 'placeholder'
@@ -176,6 +208,13 @@ export function templateIssue(raw: unknown) {
   const used = new Set<string>()
   const keys = new Set(keysIn(body))
   const fields = new Set<string>()
+  try {
+    const graph = formulaGraph(doc.fields)
+    for (const f of doc.fields) if (f.targets?.length) keys.add(f.key)
+    for (const key of keys) for (const ref of graph.get(key)?.refs ?? []) keys.add(ref)
+  } catch {
+    return 'formula'
+  }
   for (const f of doc.fields) {
     if (!validKey(f.key) || fields.has(f.key) || (!keys.has(f.key) && !f.targets?.length))
       return 'field'
@@ -204,7 +243,10 @@ export function parseTemplate(source: string) {
 }
 export function projectTemplate(source: ProjectPlan, description: string): Template {
   const plan = fromTemplate(
-    { ...source, schemaVersion: source.schemaVersion === '1.3' ? '1.3' : '1.2' },
+    {
+      ...source,
+      schemaVersion: ['1.3', '1.4'].includes(source.schemaVersion) ? source.schemaVersion : '1.2',
+    },
     source.project.name,
     source.project.startDate,
   )
@@ -243,7 +285,9 @@ export function procedureTemplate(
 export function resolveFields(fields: Field[], env: Values = {}, run: Values = {}) {
   const values: Values = Object.create(null)
   const invalid: string[] = []
+  const inputs: Values = Object.create(null)
   for (const f of fields) {
+    if (f.formula !== undefined) continue
     const v = Object.hasOwn(run, f.key)
       ? run[f.key]
       : Object.hasOwn(env, f.key)
@@ -251,6 +295,32 @@ export function resolveFields(fields: Field[], env: Values = {}, run: Values = {
         : (f.default ?? '')
     values[f.key] = typeof v === 'string' ? v.trim() : ''
     if (!validValue(f, values[f.key])) invalid.push(f.key)
+    else inputs[f.key] = values[f.key]
+  }
+  try {
+    for (const [key, item] of formulaGraph(fields)) {
+      const field = fields.find((f) => f.key === key)!
+      let output = ''
+      try {
+        const result = calculate(item.tree, inputs)
+        output = String(Number(result.toFixed(8)))
+      } catch {
+        /* An input is missing or the arithmetic is undefined. */
+      }
+      if (!validValue(field, output)) {
+        invalid.push(key)
+        values[key] = ''
+      } else {
+        values[key] = output
+        inputs[key] = output
+      }
+    }
+  } catch {
+    for (const f of fields)
+      if (f.formula !== undefined) {
+        invalid.push(f.key)
+        values[f.key] = ''
+      }
   }
   return { values, invalid }
 }
@@ -268,7 +338,8 @@ export type FillOptions = {
 export function presetValues(fields: Field[], run: Values): Values | null {
   const { values, invalid } = resolveFields(fields, {}, run)
   if (invalid.some((key) => !!values[key])) return null
-  const assigned = Object.entries(values).filter(([, value]) => value !== '')
+  const saved = new Set(fields.filter((f) => f.formula === undefined).map((f) => f.key))
+  const assigned = Object.entries(values).filter(([key, value]) => saved.has(key) && value !== '')
   return assigned.length ? Object.fromEntries(assigned) : null
 }
 

@@ -40,7 +40,7 @@ export const labels = {
   product_open: referrals,
   docs_open: ['tour'],
   project_created: ['manual', 'json', 'mcp'],
-  plan_imported: ['1.0', '1.1', '1.2', '1.3'],
+  plan_imported: ['1.0', '1.1', '1.2', '1.3', '1.4'],
   task_completed: ['simple', 'check', 'slider', 'mixed'],
 } as const
 

@@ -70,7 +70,7 @@ export default function ProjectShelf({
     return (
       <article key={p.id} className="pt-entry">
         <div className="pt-entry-main pt-account-project">
-          <ProgressDial done={p.done} total={p.total} label={p.name} />
+          <ProgressDial units={p.progressUnits} done={p.done} total={p.total} label={p.name} />
           <div className="pt-entry-title">
             <h3>
               <button

@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { Summary } from '@/lib/hub'
 
-// The six originals have their own small, screen-printed scenes. Derive a
+// The originals have their own small, screen-printed scenes. Derive a
 // stable cover for a community item without asking its author for an image.
 const covers = [
   'photo-book',
@@ -10,6 +10,7 @@ const covers = [
   'proof-pages',
   'field-notes',
   'release-check',
+  'print-run',
 ]
 const palettes = [
   ['#c7d2fa', '#26386b', '#ff9564', '#fff2d6'],
@@ -18,6 +19,7 @@ const palettes = [
   ['#fff0bd', '#653934', '#f78a53', '#fffbe6'],
   ['#e8d4f7', '#3e3162', '#b084cb', '#fff4db'],
   ['#b4dedf', '#133e4c', '#429aa0', '#fff3c9'],
+  ['#ecb5ab', '#3e2544', '#e56c49', '#fff2d7'],
 ]
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 export function Cover({ item }: { item: Pick<Summary, 'id' | 'kind' | 'category'> }) {
@@ -311,6 +313,32 @@ export function Cover({ item }: { item: Pick<Summary, 'id' | 'kind' | 'category'
               )}
             </g>
           ))}
+        </>
+      )}
+      {variant === 6 && (
+        <>
+          <g transform="translate(216,91) rotate(-8)" {...stroke}>
+            <path
+              d="M-115 -53 Q-68 -66 0 -48 Q67 -68 115 -54 V67 Q68 52 0 71 Q-64 53 -115 67Z"
+              fill={ink}
+            />
+            <path
+              d="M-110 -65 Q-68 -80 0 -56 Q59 -78 110 -64 V56 Q53 45 0 63 Q-62 46 -110 57Z"
+              fill={paper}
+            />
+            <path d="M0 -56V61" />
+            <rect x="-93" y="-47" width="76" height="65" fill={sky} />
+            <circle cx="-72" cy="-25" r="12" fill={spot} />
+            <path d="M-93 7L-63 -9L-53 -3L-36 -28L-17 -8V18H-93Z" fill={ink} />
+            <path d="M-93 31H-38M17 -37H88M17 -25H78M17 -13H89M17 -1H66M17 11H89M17 23H55" />
+            <path d="M-91 42H-17" stroke={spot} />
+          </g>
+          <g {...stroke} transform="translate(319 99) rotate(9)">
+            <path d="M24 24L67 67L55 78L12 34Z" fill={ink} />
+            <circle r="44" fill={spot} />
+            <circle r="36" fill={paper} />
+            <path d="M-18 -2L-5 13L20 -15" strokeWidth="8" fill="none" />
+          </g>
         </>
       )}
       {[

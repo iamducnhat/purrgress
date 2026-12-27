@@ -1,5 +1,6 @@
 'use client'
 
+import {PolicyLinks} from '@/components/Policy'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Cable, Check, Copy, ShieldCheck, X } from 'lucide-react'
 import { useLanguage } from './Language'
@@ -53,6 +54,7 @@ export function Privacy({ page }: { page: 'home' | 'tour' | 'board' }) {
         <ShieldCheck size={15} aria-hidden="true" />
         {t.privacy} · {optedIn ? t.on : t.off}
       </button>
+      {page!=='board'&&<PolicyLinks/>}
       <dialog className="pg-privacy" ref={dialog} aria-labelledby={title}>
         <div className="pg-privacy-head">
           <h2 id={title}>{t.heading}</h2>
@@ -67,6 +69,7 @@ export function Privacy({ page }: { page: 'home' | 'tour' | 'board' }) {
         </div>
         <p>{t.counts}</p>
         <p>{t.explain}</p>
+        <PolicyLinks mode="privacy"/>
         {failure && <p role="alert">{t.failed}</p>}
         {blocked ? (
           <p>{t.blocked}</p>

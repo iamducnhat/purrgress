@@ -40,7 +40,7 @@ export default function Dependencies({ tasks, lookup, open }: Props) {
               </time>
             </>
           )}
-          {t.subtasks && <> · {metrics(t.subtasks).percent}%</>}
+          {t.subtasks && <> · {metrics(t.subtasks, t.workflow).percent}%</>}
         </p>
         <div className="pt-node-foot">
           <Owners task={t} lookup={lookup} />

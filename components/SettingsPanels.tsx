@@ -1,4 +1,6 @@
 'use client'
+import {useReview} from './evidence/Entry'
+import {ClipboardCheck, Share2} from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import {
@@ -453,6 +455,7 @@ export function ProjectSettings({
 }) {
   const t = useLanguage()
   const { prefs, open, theme } = useDisplay()
+  const evidence=useReview()
   const [confirm, ask] = useState(false)
   const [error, fail] = useState('')
   const [original, review] = useState('')
@@ -577,6 +580,8 @@ export function ProjectSettings({
         ) : (
           <Row icon={BookOpen} label={t('Tổng quan dự án')} action={launch(overview)} />
         )}
+        {evidence&&<Row icon={ClipboardCheck} label={t('Minh chứng và xác nhận')} action={launch(()=>evidence.log())}/>}
+        {evidence?.manage&&<Row icon={Share2} label={t('Chia sẻ báo cáo')} action={launch(evidence.share)} disabled={actions.blocked}/>}
         {actions.share && (
           <Row
             icon={UserRoundPlus}

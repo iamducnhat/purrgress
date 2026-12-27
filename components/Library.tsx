@@ -1,5 +1,6 @@
 'use client'
 
+import {progressUnits} from '@/lib/subtasks'
 import { remaining, partCount } from '@/lib/progress-label'
 import { useLanguage } from '@/components/Language'
 import { BookOpen } from 'lucide-react'
@@ -270,7 +271,7 @@ export default function Library({
               return (
                 <article key={entry.id} className="pt-entry">
                   <div className="pt-entry-main">
-                    <ProgressDial done={count} total={total} label={p.project.name} />
+                    <ProgressDial units={progressUnits(p.tasks)} done={count} total={total} label={p.project.name} />
                     <div className="pt-entry-title">
                       <h3>
                         <button type="button" onClick={() => resume(entry)}>
@@ -297,7 +298,7 @@ export default function Library({
                               ? tr('Đang làm')
                               : tr('Có thể bắt đầu')) +
                             ' · ' +
-                            (remaining(partCount(next.subtasks), tr) ?? period?.label ?? '')
+                            (remaining(partCount(next.subtasks, next.workflow), tr) ?? period?.label ?? '')
                           : total
                             ? tr('Tất cả công việc đã xong')
                             : tr('Bảng đang trống')}

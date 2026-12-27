@@ -1,4 +1,5 @@
 'use client'
+import {PolicyLinks} from '@/components/Policy'
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 import {
@@ -338,7 +339,8 @@ export default function CloudLibrary({
                       </div>
                     </form>
                   )}
-                  {issue && (
+                  <PolicyLinks mode="account"/>
+                {issue && (
                     <p role="alert" className="form-error">
                       {tr.message(issue)}
                     </p>

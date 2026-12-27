@@ -1,4 +1,4 @@
-.topbar .pg-language,
+:is(.topbar, .pg-reader-head) .pg-language,
 .topbar .pg-repo {
   position: relative;
   display: inline-flex;
@@ -22,7 +22,7 @@
   font-size: 13px;
   text-decoration: none;
 }
-.topbar .pg-language select {
+:is(.topbar, .pg-reader-head) .pg-language select {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -34,27 +34,27 @@
   opacity: 0;
   cursor: pointer;
 }
-.topbar .pg-language:focus-within,
+:is(.topbar, .pg-reader-head) .pg-language:focus-within,
 .topbar .pg-repo:focus-visible {
   outline: 2px solid var(--pt-ink);
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .topbar .pg-language:hover,
+  :is(.topbar, .pg-reader-head) .pg-language:hover,
   .topbar .pg-repo:hover {
     background: var(--pt-hover);
     color: var(--text-primary);
   }
 }
 @media (max-width: 860px) {
-  .topbar .pg-language {
+  :is(.topbar, .pg-reader-head) .pg-language {
     padding: 0;
     height: 40px;
   }
-  .topbar .pg-language span {
+  :is(.topbar, .pg-reader-head) .pg-language span {
     display: none;
   }
-  .topbar .pg-language svg {
+  :is(.topbar, .pg-reader-head) .pg-language svg {
     width: 18px;
     height: 18px;
   }

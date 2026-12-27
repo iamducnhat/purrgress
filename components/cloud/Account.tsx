@@ -1,4 +1,6 @@
 'use client'
+import {RegistrationTerms} from '@/components/Policy'
+import {termsVersion} from '@/lib/policy'
 import { useLanguage } from '@/components/Language'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
@@ -142,7 +144,7 @@ export default function Account({
     setNotice('')
     setWaiting('form')
     try {
-      const { error } = await sendCode(await database(), purpose, address, tr.language)
+      const { error } = await sendCode(await database(), purpose, address, tr.language, hostedCodes ? termsVersion : undefined)
       if (error) {
         if (error.status === 429) setUntil(Date.now() + 60000)
         setNotice(
@@ -168,6 +170,7 @@ export default function Account({
     e.preventDefault()
     if (pending) return
     const data = new FormData(e.currentTarget)
+    if (registering && hostedCodes && !data.has('terms')) return
     const address = String(data.get('email') ?? email).trim()
     const credentials = { email: address, password: String(data.get('password') ?? '') }
     const token = cleanCode(String(data.get('code') ?? ''))
@@ -203,7 +206,7 @@ export default function Account({
         return
       }
       const response = signup
-        ? await db.auth.signUp({ ...credentials, options: { data: { language: tr.language } } })
+        ? await db.auth.signUp({ ...credentials, options: { data: { language: tr.language, ...(hostedCodes && {terms_version:termsVersion}) } } })
         : await db.auth.signInWithPassword(credentials)
       if (response.error) {
         if (hostedCodes && response.error.code === 'email_not_confirmed') {
@@ -385,6 +388,7 @@ export default function Account({
               {tr('Quên mật khẩu?')}
             </button>
           )}
+          {registering && hostedCodes && <RegistrationTerms/>}
           {notice && (
             <p role="status" className="pg-login-notice">
               {tr(notice)}

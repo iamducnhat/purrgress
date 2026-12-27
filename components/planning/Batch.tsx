@@ -71,8 +71,8 @@ export function BatchImpact({ procedure, preview }: { procedure: Procedure; prev
       <Steps {...procedure} compact />
       <ul className="pa-targets">
         {preview.changes.map(({ before, after }) => {
-          const current = metrics(before?.subtasks ?? [])
-          const next = metrics(after.subtasks ?? [])
+          const current = metrics(before?.subtasks ?? [], before?.workflow)
+          const next = metrics(after.subtasks ?? [], after.workflow)
           return (
             <li key={after.id}>
               <div>

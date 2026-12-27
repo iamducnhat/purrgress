@@ -1,3 +1,4 @@
+import { Weights } from '../workflow/Weights'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { EditField } from './TaskRow'
 import { Steps } from '../workflow/Steps'
@@ -7,6 +8,7 @@ import { procedureTemplate } from '@/lib/templates'
 import { progressLabel } from '@/lib/progress-label'
 import { useLanguage } from '@/components/Language'
 import Tracking from './Tracking'
+import {ReviewEntry} from '../evidence/Entry'
 import Discussion from '../cloud/Discussion'
 import { metrics } from '@/lib/subtasks'
 import { duration } from '@/lib/duration'
@@ -33,6 +35,10 @@ import {
 import type { PlanTask, TaskStatus } from '@/lib/types'
 import type { BoardIndex } from './board-logic'
 import { cardAction, timeLabel } from './board-logic'
+import { SlidersHorizontal,ChevronRight } from 'lucide-react'
+import {PaceNote} from './Pace'
+import type {Pace} from '@/lib/pace'
+import { countHint } from '@/lib/task-presets'
 import { score } from '@/lib/priority'
 import { waitingFor } from './view'
 import BoardDialog from './BoardDialog'
@@ -67,6 +73,7 @@ export function TaskReference({
 }
 
 type Props = {
+  forecast?:Pace|null
   follow: () => void
   assist?: () => void
   sharedProject?: string
@@ -90,6 +97,7 @@ type Props = {
 
 export default function Inspector({
   item: t,
+  forecast,
   assist,
   follow,
   sharedProject,
@@ -135,15 +143,16 @@ export default function Inspector({
         onClick={() => edit(key)}
       >
         <span>
-          <span className="sr-only">{name} · </span>
+          {key!=='priority'&&<span className="sr-only">{name} · </span>}
           {content}
         </span>
         <Pencil size={12} />
       </button>
     )
   }
+  const hint = !t.subtasks&&!t.workflow?countHint(t.title):undefined
   const done = t.status === 'done'
-  const progress = t.subtasks ? metrics(t.subtasks).percent : null
+  const progress = t.subtasks ? metrics(t.subtasks, t.workflow).percent : null
   return (
     <BoardDialog title={tr('Chi tiết {0}', t.title)} onClose={close} sheet>
       <div className="pt-sheet-head">
@@ -210,8 +219,16 @@ export default function Inspector({
           <h2>{t.title}</h2>
           {t.description !== t.title && <p>{field('description', tr('Mô tả'), t.description)}</p>}
         </div>
+        {editable&&!done&&!t.subtasks&&<button type="button" className="pg-track-shortcut" data-count={!!hint}
+          ref={resume==='tracking'?returnField:undefined} data-start-focus={resume==='tracking'||undefined}
+          onClick={()=>edit('tracking')} disabled={pending}>
+          <SlidersHorizontal size={16} aria-hidden="true"/>
+          <span>{hint?tr('Theo dõi {0} {1}',hint.steps,hint.unit):tr('Chia nhỏ công việc')}</span>
+          {hint?<strong>0/{hint.steps}</strong>:<ChevronRight size={16}/>}
+        </button>}
         {t.workflow && t.subtasks ? (
           <Steps
+            parentTitle={t.title}
             workflow={t.workflow}
             subtasks={t.subtasks}
             locked={!!obstacle && !pending}
@@ -221,6 +238,7 @@ export default function Inspector({
         ) : (
           t.subtasks && (
             <Tracking
+              heading={t.title}
               parts={t.subtasks}
               locked={!!obstacle && !pending}
               pending={pending}
@@ -228,7 +246,9 @@ export default function Inspector({
             />
           )
         )}
-        {t.workflow && t.subtasks && t.subtasks.length !== t.workflow.nodes.length && (
+        {forecast&&<PaceNote pace={forecast} part={t.subtasks&&t.subtasks.length>1?t.subtasks.find(s=>s.id===forecast.part)?.title:undefined}/>}
+        {t.subtasks && <Weights parts={t.subtasks} workflow={t.workflow} />}
+        {t.workflow && t.subtasks && !t.subtasks.some(s=>s.weight || s.minutes) && !t.workflow.nodes.some(n=>n.when) && t.subtasks.length !== t.workflow.nodes.length && (
           <p className="wf-weight-hint">
             {tr('Mỗi việc con chiếm 1/{0} tổng tiến độ.', t.subtasks.length)}
           </p>
@@ -369,6 +389,7 @@ export default function Inspector({
             ))}
           </section>
         )}
+        <ReviewEntry task={t.id}/>
         {sharedProject && (
           <Discussion key={sharedProject + ':' + t.id} project={sharedProject} task={t.id} />
         )}

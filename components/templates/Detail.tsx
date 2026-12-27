@@ -1,10 +1,14 @@
+import Updates from './Updates'
+import { SuggestedLook } from './Appearance'
 import { measure } from '@/lib/hosted/usage'
 import { TemplateAgent } from '../planning/Assistant'
 import { useState, useMemo, useRef } from 'react'
 import { ArrowRight, ArrowDown, ArrowUp, Copy, Download, Link2, Pencil, Trash2 } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { useBeforeLeave } from '../Navigation'
-import { previewTemplate } from '@/lib/templates'
+import { previewTemplate, type Template } from '@/lib/templates'
+import type { Language } from '@/lib/languages'
+import { useEdition } from './Edition'
 import { type Listing, hubRpc, shareUrl, deleteDevice } from '@/lib/hub'
 import { todayInZone } from '@/lib/schedule'
 import { quickPlan } from '@/lib/quick-plan'
@@ -12,8 +16,9 @@ import { replaceTask } from '@/lib/subtasks'
 import { validateProjectPlan } from '@/lib/plan-validation'
 import { attachProcedure } from '@/lib/workflow'
 import { cloudMessage, writeBoard } from '@/lib/cloud/client'
-import { Variables, defaults } from './Fill'
+import { Variables } from './Fill'
 import { ChooseBoard, type Destination } from './ChooseBoard'
+import StorageHint from '../cloud/StorageHint'
 import { Cover } from './Art'
 import {
   HubActions,
@@ -30,6 +35,8 @@ import Reviews from './Reviews'
 import type { HubProps } from './TemplateHub'
 
 export function Detail({
+  manage,
+  preferred,
   row,
   props,
   reload,
@@ -38,9 +45,11 @@ export function Detail({
   offline,
 }: {
   row: Listing
+  manage: () => void
+  preferred?: Language
   props: HubProps
   reload: () => Promise<void>
-  edit: (copy: boolean) => void
+  edit: (copy: boolean, doc?: Template) => void
   back: () => void
   offline: boolean
 }) {
@@ -53,8 +62,8 @@ export function Detail({
   }
   const [today] = useState(() => todayInZone(Intl.DateTimeFormat().resolvedOptions().timeZone))
   const [start, setStart] = useState(today)
-  const doc = row.document
-  const [values, change] = useState(() => defaults(doc))
+  const { values, change, doc, picker, choosing, localized } = useEdition(row, preferred)
+  const [follow, setFollow] = useState(false)
   const [name, rename] = useState('')
   const [info, hint] = useState('')
   const [share, show] = useState('')
@@ -62,11 +71,19 @@ export function Detail({
   const [destination, choose] = useState<Destination>()
   const [task, pick] = useState('')
   const [busy, setBusy] = useState(false)
+  const [workspace, store] = useState('')
   const [waiting, wait] = useState(false)
   const [deleting, remove] = useState(false)
   const Icon = Icons[row.kind]
   const signed = !!props.cloud.account
   const shareable = !row.held && (row.visibility === 'public' || row.visibility === 'link')
+  const targets = props.cloud.info?.workspaces.filter((w) => w.canCreate) ?? []
+  const placeIssue =
+    workspace && !targets.some((w) => w.id === workspace)
+      ? t('Tài khoản đã thay đổi. Hãy chọn lại nơi lưu.')
+      : workspace && workspace === props.cloud.info?.personal && props.cloud.projectSlots === 0
+        ? t('Đã đủ số dự án trên tài khoản. Hãy lưu trữ bớt dự án hoặc chọn “Trình duyệt này”.')
+        : ''
   const tasks = destination?.plan.tasks.filter((i) => i.status !== 'done') ?? []
   useBeforeLeave(() => !busy, busy)
   const { result, issue, body } = useMemo(
@@ -76,20 +93,27 @@ export function Detail({
   function used() {
     if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('template_action', doc.kind)
     if (!row.mine && signed && shareable && !offline)
-      void hubRpc('use', { id: row.id }).catch(() => {})
+      void hubRpc('use', { id: row.id, revision: row.revision }).catch(() => {})
+  }
+  async function create(plan: import('@/lib/types').ProjectPlan, id?: string) {
+    if (placeIssue) return placeIssue
+    const look = follow ? doc.appearance : undefined
+    return workspace
+      ? props.createOnAccount(plan, workspace, id, look)
+      : props.create(plan, id, look)
   }
   async function apply() {
-    if (busy || waiting || !result) return
+    if (busy || waiting || choosing || !result) return
     setBusy(true)
     warn('')
     try {
       if ('project' in result) {
-        const problem = props.create(result)
+        const problem = await create(result)
         if (problem) warn(problem)
         else used()
         return
       }
-      const q = quickPlan(t.language, name.trim() || row.name, result.workflow.title)
+      const q = quickPlan(t.language, name.trim() || doc.name, result.workflow.title)
       const plan = destination?.plan ?? ('plan' in q ? q.plan : null)
       if (!plan) {
         warn('message' in q ? q.message : t('Không thể lưu kế hoạch.'))
@@ -101,7 +125,9 @@ export function Detail({
       const next = validation.plan
       if (!next) throw Error('workflow_invalid')
       if (destination && 'role' in destination) {
-        await writeBoard(destination, crypto.randomUUID(), next)
+        const evidence = await props.requestProof(destination, next)
+        if (evidence === null) return
+        await writeBoard(destination, crypto.randomUUID(), next, undefined, evidence)
         used()
         const problem = await props.cloud.open(destination.id)
         if (problem) {
@@ -114,7 +140,7 @@ export function Detail({
       }
       const problem = destination
         ? props.saveLocal({ ...destination, plan: next }, task)
-        : props.create(next, target.id)
+        : await create(next, target.id)
       if (problem) warn(problem)
       else used()
     } catch (e) {
@@ -141,7 +167,9 @@ export function Detail({
     }
   }
   async function copy() {
-    const url = shareUrl(row.id, t.language)
+    const route = new URL(shareUrl(row.id, t.language))
+    if (localized) route.searchParams.set('edition', doc.language)
+    const url = route.href
     try {
       await navigator.clipboard.writeText(url)
       hint(t('Đã sao chép liên kết.'))
@@ -165,8 +193,12 @@ export function Detail({
             {t('Xem trước')} <ArrowDown size={15} />
           </button>
         </div>
-        <h1>{row.name}</h1>
-        <p>{row.description}</p>
+        <h1 lang={doc.language}>{doc.name}</h1>
+        <p lang={doc.language}>{doc.description}</p>
+        {picker(signed ? manage : props.signIn, busy || waiting, offline, () => {
+          show('')
+          hint('')
+        })}
         <div className="hub-meta hub-byline">
           <Byline row={row} visit={props.select} />
           <Stars row={row} />
@@ -191,7 +223,12 @@ export function Detail({
               {t('Sửa mẫu')}
             </button>
           )}
-          <button type="button" className="pt-quiet" disabled={busy} onClick={() => edit(true)}>
+          <button
+            type="button"
+            className="pt-quiet"
+            disabled={busy}
+            onClick={() => edit(true, doc)}
+          >
             <Copy size={15} />
             {t('Sửa bản sao')}
           </button>
@@ -221,6 +258,17 @@ export function Detail({
         )}
         {row.held && <p>{t('Mẫu đang chờ kiểm tra. Chỉ bạn xem được.')}</p>}
         {info && <p role="status">{info}</p>}
+        {!row.builtIn && !row.held && (row.used || row.revision > 1) && (
+          <Updates
+            props={props}
+            row={row}
+            source={result ?? undefined}
+            used={used}
+            busy={busy || waiting || choosing}
+            lock={setBusy}
+          />
+        )}
+
         {deleting && (
           <section className="wf-warning">
             <p>{t('Xóa mẫu và các đánh giá? Các dự án đã tạo từ mẫu vẫn còn.')}</p>
@@ -239,7 +287,7 @@ export function Detail({
         <section className="hub-use" tabIndex={-1} ref={formRef} aria-label={t('Điền vào mẫu')}>
           <Cover item={row} />
           <div className="hub-use-content">
-            <Variables doc={doc} id={row.id} values={values} change={change} />
+            <Variables key={doc.language} doc={doc} id={row.id} values={values} change={change} />
             {doc.kind === 'project' ? (
               <label className="field">
                 <span>{t('Ngày bắt đầu')}</span>
@@ -294,11 +342,36 @@ export function Detail({
                 <input
                   maxLength={120}
                   value={name}
-                  placeholder={'project' in body ? body.project.name : row.name}
+                  placeholder={'project' in body ? body.project.name : doc.name}
                   onChange={(e) => rename(e.target.value)}
                 />
               </label>
             )}
+            {!destination && signed && (
+              <>
+                <label className="field">
+                  <span>{t('Nơi lưu')}</span>
+                  <select
+                    value={workspace}
+                    onChange={(e) => {
+                      store(e.target.value)
+                      warn('')
+                    }}
+                    disabled={busy || waiting}
+                  >
+                    <option value="">{t('Trình duyệt này')}</option>
+                    {targets.map((w) => (
+                      <option value={w.id} key={w.id}>
+                        {w.id === props.cloud.info?.personal ? t('Tài khoản của tôi') : w.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {placeIssue && <small role="alert">{placeIssue}</small>}
+                <StorageHint compact />
+              </>
+            )}
+            <SuggestedLook look={doc.appearance} checked={follow} change={setFollow} />
             {!!issue && (
               <small role="status">
                 {issue === 'missing'
@@ -311,9 +384,20 @@ export function Detail({
               className="primary-action"
               type="button"
               onClick={() => void apply()}
-              disabled={!result || busy || waiting || (!!destination && !task)}
+              disabled={
+                !result ||
+                busy ||
+                choosing ||
+                waiting ||
+                (!destination && !!placeIssue) ||
+                (!!destination && !task)
+              }
             >
-              {destination ? t('Gắn quy trình') : t('Tạo dự án trên máy')}
+              {destination
+                ? t('Gắn quy trình')
+                : workspace
+                  ? t('Tạo dự án')
+                  : t('Tạo dự án trên máy')}
               <ArrowRight size={17} />
             </button>
           </div>

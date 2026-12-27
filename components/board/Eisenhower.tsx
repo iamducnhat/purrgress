@@ -200,7 +200,7 @@ export default function Eisenhower({
         {items.slice(0, count).map((task) => {
           const blocked = waitingFor(task, lookup).length > 0
           const person = task.assigneeIds.map((id) => lookup.people.get(id)?.name).filter(Boolean)
-          const percent = task.subtasks ? metrics(task.subtasks).percent : null
+          const percent = task.subtasks ? metrics(task.subtasks, task.workflow).percent : null
           const Score = important(task) ? SignalHigh : SignalLow
           const draggable = !!commit && key !== 'done' && !pending
           return (

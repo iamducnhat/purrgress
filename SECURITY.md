@@ -1,6 +1,6 @@
 # Reporting a security issue
 
-For a security or privacy problem, please contact Nhat using the email link on [my GitHub profile](https://github.com/iamducnhat). Use “Purrgress security” in the subject. Keep the report private until there is a fix.
+Please [report vulnerabilities privately on GitHub](https://github.com/iamducnhat/purrgress/security/advisories/new). For privacy requests or if you cannot use GitHub, [open a private support request](https://www.purrgress.app/help?topic=data) and keep its 30-day lookup code. Do not include access tokens, report links, real student data or screenshots of other people's work. Only use synthetic data from accounts you control. See the [security guide](https://www.purrgress.app/security).
 
 A version or commit, browser, deployment type, expected behavior and a small example using invented data are enough. Do not send credentials, real project files, invitation codes or MCP review links.
 
@@ -17,3 +17,11 @@ A **Link / QR** invitation is a one-use project credential. The first verified a
 A personal connection code lets someone see your display name and send a request. You can replace or disable it in **Account → Connections**. Existing project memberships are independent of your contacts. Screenshots of a QR code can be scanned, so leave them out of public issue reports.
 
 Operators can read the [hosting guide](docs/HOSTING.md) for account setup and the separation between browser and server keys.
+
+## Proof and report links
+
+A report URL grants read access to a snapshot. Keep the fragment private, and revoke the link if it leaks. Before including proof, check who can open the linked document. Hiding names leaves any names written into the text of a full report intact. [How masking, questions and revocation work](docs/REPORTS.md)
+
+For a deployment, keep the Worker credentials, payment proofs, support binding and database administrator access outside client bundles. [Hosted setup](docs/REMOTE.md) explains the separate gates. A local or GitHub Pages installation has no report publisher. The demo uses invented contributors.
+
+The hosted vulnerability contact is also published at [security.txt](https://www.purrgress.app/.well-known/security.txt). If you discover private data that you did not expect to see, stop there and send the smallest description needed to locate the problem.

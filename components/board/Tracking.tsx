@@ -5,6 +5,7 @@ import type { Subtask } from '@/lib/types'
 import { metrics, sections } from '@/lib/subtasks'
 
 type Props = {
+  heading?:string
   parts: Subtask[]
   locked: boolean
   pending: boolean
@@ -12,7 +13,7 @@ type Props = {
 }
 type Control = Omit<Props, 'parts'> & { part: Subtask }
 
-function Scale({ part, locked, pending, onProgress }: Control) {
+function Scale({ part, locked, pending, onProgress,heading }: Control) {
   const tr = useLanguage()
   const [preview, setPreview] = useState<number | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
@@ -60,7 +61,7 @@ function Scale({ part, locked, pending, onProgress }: Control) {
   return (
     <div className="pt-scale" data-complete={value === part.steps} data-sliding={preview !== null}>
       <div className="pt-scale-label">
-        <span>{part.title}</span>
+        <span>{heading||part.title}</span>
         <label className="pt-reading">
           <input
             type="number"
@@ -219,7 +220,16 @@ function Scale({ part, locked, pending, onProgress }: Control) {
 
 function Part(control: Control) {
   const { part, pending, locked, onProgress } = control
+  const tr = useLanguage()
   if (part.kind === 'slider') return <Scale {...control} />
+  if (part.kind === 'choice') return <div className="pt-decision">
+    <strong>{part.title}</strong>
+    <div className="pt-choices" role="group" aria-label={part.title}>
+      {part.options?.map((option,i)=><button key={i} type="button" disabled={pending||locked}
+        aria-pressed={part.value===i+1} onClick={()=>{if(part.value!==i+1)onProgress(part.id,i+1)}}>{option}</button>)}
+    </div>
+    {part.value>0&&!locked&&<button type="button" className="pt-link" disabled={pending} onClick={()=>onProgress(part.id,0)}>{tr('Bỏ lựa chọn')}</button>}
+  </div>
   return (
     <label className="pt-part-check">
       <input
@@ -238,13 +248,14 @@ function Part(control: Control) {
 }
 export default function Tracking({ parts, ...control }: Props) {
   const tr = useLanguage()
+  const compact=parts.length===1&&parts[0].kind==='slider'&&parts[0].title===control.heading&&!parts[0].group
   const info = metrics(parts)
   return (
     <section className="pt-parts" aria-label={tr('Tiến độ từng phần')} aria-busy={control.pending}>
-      <h3>
+      {!compact&&<h3>
         {parts.length === 1 ? tr('Tiến độ') : tr('Việc con')}
         {parts.length > 1 && <small> {tr('Đã xong {0}/{1}', info.done, info.total)} </small>}
-      </h3>
+      </h3>}
       {sections(parts).map((group) => (
         <div className="pt-parts-group" key={group.label}>
           {group.label && (
@@ -258,7 +269,7 @@ export default function Tracking({ parts, ...control }: Props) {
             </h4>
           )}
           {group.parts.map((part) => (
-            <Part key={part.id} part={part} {...control} />
+            <Part key={part.id} part={part} {...control} heading={compact?tr('Tiến độ'):undefined} />
           ))}
         </div>
       ))}

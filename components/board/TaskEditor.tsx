@@ -8,9 +8,11 @@ import { hubRpc, publicId } from '@/lib/hub'
 import { useTemplateAccount } from '../templates/LibraryLink'
 import DurationField from '../DurationField'
 
-import { CalendarDays, Check, ChevronDown, GitFork, Plus, X } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, Flag, GitFork, Plus, X } from 'lucide-react'
 import type { EditField } from './TaskRow'
-import { PriorityControls } from './PriorityControls'
+import { PriorityControls,quadrantLabels } from './PriorityControls'
+import {countHint,counter} from '@/lib/task-presets'
+import {quadrant,score} from '@/lib/priority'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { PlanTask, PlanTaskIO, ProjectPlan, TaskStatus } from '@/lib/types'
 import BoardDialog from './BoardDialog'
@@ -92,11 +94,15 @@ export default function TaskEditor({
   onSave: (task: PlanTask, milestones: string[]) => Promise<string | null>
 }) {
   const tr = useLanguage()
-  const [draft, setDraft] = useState<PlanTask>(() => ({
+  const [draft, setDraft] = useState<PlanTask>(() => {
+    const hint=focus==='tracking'&&task.status!=='done'&&!task.subtasks&&!task.workflow?countHint(task.title):undefined
+    return {
     ...structuredClone(task),
+    ...(hint&&{subtasks:[counter(task.title,hint)],status:'todo' as const}),
     description: task.description === task.title ? '' : task.description,
     definitionOfDone: task.definitionOfDone === task.title ? '' : task.definitionOfDone,
-  }))
+    }
+  })
   const range = taskWindow(plan, draft)
   const [links, setLinks] = useState(() =>
     plan.milestones.filter((m) => m.taskIds.includes(task.id)).map((m) => m.id),
@@ -123,6 +129,7 @@ export default function TaskEditor({
   useLayoutEffect(() => {
     if (focus === 'title') return
     const selectors = {
+      tracking: '.pt-mode-buttons button[aria-pressed=true], .wf-builder',
       priority: '[data-task-priority]',
       due: '[data-task-due]',
       start: '[data-task-start]',
@@ -350,8 +357,14 @@ export default function TaskEditor({
               onChange={(e) => update('title', e.target.value)}
             />
           </label>
-          <PriorityControls task={draft} today={today} change={setDraft} />
           <div className="pg-task-basics">
+            <details className="pt-edit-group pg-early-links pg-edit-priority" open={focus==='priority'||undefined}>
+              <summary>
+                <Flag size={16}/><span>{tr('Ưu tiên')}</span>
+                <small>{tr(quadrantLabels[quadrant(draft,today)])} · {score(draft.priority)}/100</small><ChevronDown size={15}/>
+              </summary>
+              <PriorityControls task={draft} today={today} change={setDraft}/>
+            </details>
             <details className="pt-edit-group pg-early-links" open={scheduleFocus || undefined}>
               <summary>
                 <CalendarDays size={16} />

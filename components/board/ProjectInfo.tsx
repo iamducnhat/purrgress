@@ -1,8 +1,12 @@
+import {PaceNote} from './Pace'
+import {pace} from '@/lib/pace'
+import {progressUnits} from '@/lib/subtasks'
 import { useMemo } from 'react'
 import type { TaskEvent } from '@/lib/task-history'
 import type { EditProject } from '../setup/ProjectEditor'
 import { branches, nextActions, type Branch } from './overview-data'
 import { filterNames, matches, initials, type StatusFilter } from './view'
+import {ReviewEntry} from '../evidence/Entry'
 import ProjectActivity from './ProjectActivity'
 import OverviewSelect from './OverviewSelect'
 import { useLanguage } from '@/components/Language'
@@ -143,6 +147,7 @@ export default function ProjectInfo({
   )
   const rows = useMemo(() => branches(plan, tasks, lookup, today), [plan, tasks, lookup, today])
   const late = tasks.filter((t) => matches(t, lookup, 'late', today)).length
+  const forecast=useMemo(()=>pace(tasks,events,project.timeZone,today,selected?.endDate??project.endDate),[tasks,events,project,today,selected])
   const next = nextActions(tasks, lookup, today, person)
   const outside = next && selected && next.periodId !== selected.id
   const filter = (row: Branch, period?: string, status?: StatusFilter) =>
@@ -236,6 +241,19 @@ export default function ProjectInfo({
                 {tr('{0} việc quá hạn', late)} <ChevronRight size={14} />
               </button>
             )}
+            {next && (
+              <section className="pg-up-next">
+                <h3>
+                  {outside
+                    ? tr('Việc cần xong trước')
+                    : person && next.assigneeIds.includes(person)
+                      ? tr('Việc tiếp theo của bạn')
+                      : tr('Việc tiếp theo')}
+                </h3>
+                <TaskReference item={next} lookup={lookup} open={open} />
+              </section>
+            )}
+            <PaceNote pace={forecast}/>
             <ProjectActivity
               key={periodId}
               events={events}
@@ -250,18 +268,8 @@ export default function ProjectInfo({
               timeZone={project.timeZone}
               period={selected}
             />
-            {next && (
-              <section className="pg-up-next">
-                <h3>
-                  {outside
-                    ? tr('Việc cần xong trước')
-                    : person && next.assigneeIds.includes(person)
-                      ? tr('Việc tiếp theo của bạn')
-                      : tr('Việc tiếp theo')}
-                </h3>
-                <TaskReference item={next} lookup={lookup} open={open} />
-              </section>
-            )}
+            <ReviewEntry/>
+
           </div>
         )}
         {current === 'details' && (
@@ -320,7 +328,7 @@ export default function ProjectInfo({
                         <small>{group.length ? n + '/' + group.length : tr('Chưa có việc')}</small>
                       </span>
                       {!!group.length && (
-                        <ProgressLine done={n} total={group.length} label={g.name} />
+                        <ProgressLine done={progressUnits(group)} total={group.length} label={g.name} />
                       )}
                       {g.successCriteria &&
                         !project.successCriteria.includes(g.successCriteria) && (
@@ -479,7 +487,7 @@ export function MilestoneInfo({
         <div className="pt-description">
           <div className="pt-detail-title">
             <h2>{item.name}</h2>
-            {!!work.length && <ProgressDial done={done} total={work.length} />}
+            {!!work.length && <ProgressDial units={progressUnits(work)} done={done} total={work.length} />}
           </div>
           <div className="pt-project-dates">
             <span>

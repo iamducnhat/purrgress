@@ -1,5 +1,22 @@
 import type { PlanTask, Procedure, Subtask, Workflow, WorkflowNode } from './types.ts'
 
+// Choice values are answers, never fractions. Zero always means unanswered.
+export function complete(p: Subtask) {
+  return p.kind === 'choice' ? p.value > 0 : p.value === p.steps
+}
+export function invalidControl(p: Subtask) {
+  if (p.minutes !== undefined && p.weight !== undefined) return true
+  if (p.kind !== 'choice') return p.options !== undefined
+  return (
+    p.steps !== 2 ||
+    !p.options ||
+    p.options.length !== 2 ||
+    !p.options.every((s) => s.trim()) ||
+    p.options[0].trim() === p.options[1].trim() ||
+    !!p.unit
+  )
+}
+
 // The order within each chain supplies the ordinary "next step" edges.
 // Explicit prerequisites can join any number of chains. Never infer edges
 // between adjacent rows that happen to belong to different chains.
@@ -8,7 +25,9 @@ export function nodeParents(flow: Workflow) {
   const parents = new Map<string, string[]>()
   for (const node of flow.nodes) {
     const last = tail.get(node.chainId)
-    parents.set(node.id, Array.from(new Set(last ? [last, ...node.dependsOn] : node.dependsOn)))
+    const edges = new Set(last ? [last, ...node.dependsOn] : node.dependsOn)
+    if (node.when) edges.add(node.when.step)
+    parents.set(node.id, [...edges])
     tail.set(node.chainId, node.id)
   }
   return parents
@@ -23,24 +42,58 @@ export function inspectFlow(flow: Workflow, items: Subtask[]) {
   const started = new Set<string>()
   for (const node of flow.nodes) {
     if (node.partIds.some((id) => (parts.get(id)?.value ?? 0) > 0)) started.add(node.id)
-    if (node.partIds.every((id) => parts.has(id) && parts.get(id)!.value === parts.get(id)!.steps))
-      done.add(node.id)
+    if (node.partIds.every((id) => parts.has(id) && complete(parts.get(id)!))) done.add(node.id)
+  }
+  // A skipped step contributes no progress. A common step after two
+  // branches still waits for all work on the chosen path, through skips.
+  const skipped = new Set<string>()
+  const conditional = flow.nodes.filter((n) => n.when)
+  for (let i = 0; i < conditional.length; i++) {
+    const count = skipped.size
+    for (const n of conditional) {
+      const { step, answer } = n.when!
+      const input = nodes.get(step)
+      const choice = input && parts.get(input.partIds[0])
+      if (skipped.has(step) || (choice?.value && choice.value !== answer)) skipped.add(n.id)
+    }
+    if (skipped.size === count) break
+  }
+  const needed = new Map<string, Set<string>>()
+  function required(id: string) {
+    const cached = needed.get(id)
+    if (cached) return cached
+    const visit = new Set(parents.get(id))
+    const result = new Set<string>()
+    for (const parent of visit) {
+      if (skipped.has(parent)) {
+        for (const ancestor of parents.get(parent) ?? []) visit.add(ancestor)
+      } else result.add(parent)
+    }
+    needed.set(id, result)
+    return result
   }
   return {
     done,
+    skipped,
     started,
     parents,
     nodes,
     independent: items.filter((p) => !owners.has(p.id)),
     parts: (node: WorkflowNode) => node.partIds.map((id) => parts.get(id)!).filter(Boolean),
     waiting: (id: string) =>
-      (parents.get(id) ?? [])
+      [...required(id)]
         .filter((key) => !done.has(key))
         .map((key) => nodes.get(key)!)
         .filter(Boolean),
-    holding: (id: string) =>
-      flow.nodes.filter((n) => started.has(n.id) && parents.get(n.id)?.includes(id)),
+    holding: (id: string) => flow.nodes.filter((n) => started.has(n.id) && required(n.id).has(id)),
   }
+}
+
+export function activeItems(items: Subtask[], flow?: Workflow) {
+  if (!flow?.nodes.some((n) => n.when)) return items
+  const { skipped } = inspectFlow(flow, items)
+  const excluded = new Set(flow.nodes.flatMap((n) => (skipped.has(n.id) ? n.partIds : [])))
+  return items.filter((p) => !excluded.has(p.id))
 }
 
 // Called after structural validation, and by the editor before it commits a change.
@@ -63,7 +116,18 @@ export function flowIssue(flow: Workflow, items: Subtask[]) {
     [...used].some((key) => !chains.has(key))
   )
     return 'workflow_chain'
+  if (items.some(invalidControl)) return 'workflow_choice'
   for (const node of flow.nodes) {
+    if (node.when) {
+      const trigger = state.nodes.get(node.when.step)
+      if (
+        !trigger ||
+        trigger.partIds.length !== 1 ||
+        state.parts(trigger)[0]?.kind !== 'choice' ||
+        ![1, 2].includes(node.when.answer)
+      )
+        return 'workflow_choice'
+    }
     if (!node.partIds.length) return 'workflow_part'
     for (const id of node.partIds) {
       if (!parts.has(id) || owned.has(id)) return 'workflow_part'
@@ -87,10 +151,12 @@ export function flowIssue(flow: Workflow, items: Subtask[]) {
     return false
   }
   if (flow.nodes.some((n) => cycles(n.id))) return 'workflow_cycle'
-  if ([...state.started].some((id) => state.waiting(id).length)) return 'workflow_blocked'
+  if ([...state.started].some((id) => state.skipped.has(id) || state.waiting(id).length))
+    return 'workflow_blocked'
   return null
 }
 export const flowErrors = {
+  workflow_choice: 'Chọn một bước có hai câu trả lời khác nhau.',
   workflow_duplicate: 'Hai bước, nhánh hoặc mục kiểm tra trùng mã.',
   workflow_chain: 'Mỗi nhánh cần có ít nhất một bước.',
   workflow_part: 'Mỗi bước cần ít nhất một mục kiểm tra riêng.',
@@ -117,6 +183,7 @@ export function copyProcedure(
         chainId: chains.get(node.chainId)!,
         partIds: node.partIds.map((p) => parts.get(p)!),
         dependsOn: node.dependsOn.map((p) => nodes.get(p)!),
+        ...(node.when && { when: { ...node.when, step: nodes.get(node.when.step)! } }),
       })),
     },
     subtasks: subtasks.map((p) => ({ ...p, id: parts.get(p.id)!, value: 0 })),

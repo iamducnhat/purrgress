@@ -47,6 +47,7 @@ for (const item of fixture.cases) {
   )
 }
 
+console.log(`create function tests.decisions() returns jsonb language sql as $$ select ${literal(read('examples/decisions.json'))} $$;`)
 console.log(
   `create function tests.workflow() returns jsonb language sql as $$ select ${literal(read('examples/workflow.json'))} $$;`,
 )

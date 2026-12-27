@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react'
+import { counter, type CountHint } from '@/lib/task-presets'
 import type { Subtask } from '@/lib/types'
 
 type Mode = 'simple' | 'linear' | 'list' | 'mixed'
@@ -65,11 +66,13 @@ function ModeIcon({ mode }: { mode: Mode }) {
 function PartSummary({ part, grouping }: { part: Subtask; grouping: boolean }) {
   const tr = useLanguage()
   const bits = [
-    part.kind === 'slider'
-      ? part.value + '/' + (part.steps || '…') + ' ' + (part.unit?.trim() || tr('nấc'))
-      : part.value
-        ? tr('Đã xong')
-        : '',
+    part.kind === 'choice'
+      ? (part.options?.[part.value - 1] ?? tr('Quyết định'))
+      : part.kind === 'slider'
+        ? part.value + '/' + (part.steps || '…') + ' ' + (part.unit?.trim() || tr('nấc'))
+        : part.value
+          ? tr('Đã xong')
+          : '',
     grouping ? part.group?.trim() || tr('Chọn nhóm') : '',
   ]
   return <span>{bits.filter(Boolean).join(' · ')}</span>
@@ -87,10 +90,16 @@ function newPart(kind: Subtask['kind'], group?: string): Subtask {
 function modeFor(parts: Subtask[]): Mode {
   if (!parts.length) return 'simple'
   if (parts.every((p) => p.kind === 'check')) return 'list'
-  return parts.length === 1 ? 'linear' : 'mixed'
+  return parts.length === 1 && parts[0].kind === 'slider' ? 'linear' : 'mixed'
 }
-type Props = { items: Subtask[]; update: (parts: Subtask[]) => void; onWarning: (on: boolean) => void }
-export default function TrackingEditor({ items, update, onWarning }: Props) {
+type Props = {
+  hint?: CountHint
+  title?: string
+  items: Subtask[]
+  update: (parts: Subtask[]) => void
+  onWarning: (on: boolean) => void
+}
+export default function TrackingEditor({ items, update, onWarning, hint, title }: Props) {
   const tr = useLanguage()
   const [mode, setMode] = useState(() => modeFor(items))
   const [grouping, setGrouping] = useState(() => items.some((x) => !!x.group))
@@ -116,6 +125,7 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
       changeWarning({ mode: choice, next })
     else apply(next, choice)
   }
+  const suggest = () => (hint && title ? counter(title, hint) : newPart('slider'))
   function choose(choice: Mode) {
     if (mode === choice) {
       changeWarning(null)
@@ -127,11 +137,11 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
       case 'simple':
         return requestChange([], choice)
       case 'linear':
-        return requestChange([slider ?? newPart('slider')], choice)
+        return requestChange([slider ?? suggest()], choice)
       case 'list':
         return requestChange(checks.length ? checks : [newPart('check')], choice)
       case 'mixed':
-        return apply(items.length ? items : [newPart('check'), newPart('slider')], choice)
+        return apply(items.length ? items : [newPart('check'), suggest()], choice)
     }
   }
   function patch(i: number, change: Partial<Subtask>) {
@@ -142,7 +152,9 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
     next.splice(i + offset, 0, ...next.splice(i, 1))
     apply(next)
   }
-  const groups = Array.from(new Set(items.map((x) => x.group?.trim()).filter((s): s is string => !!s)))
+  const groups = Array.from(
+    new Set(items.map((x) => x.group?.trim()).filter((s): s is string => !!s)),
+  )
   function add(kind: Subtask['kind'], group = items.at(-1)?.group) {
     apply([...items, newPart(kind, group)])
   }
@@ -182,13 +194,22 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
           </button>
         ))}
       </div>
+      {!items.length && hint && (
+        <button className="pg-auto-count" type="button" onClick={() => choose('linear')}>
+          <SlidersHorizontal size={16} />
+          <span>{tr('Theo dõi {0} {1}', hint.steps, hint.unit)}</span>
+          <strong>0/{hint.steps}</strong>
+        </button>
+      )}
       {!!items.length && (
         <p className="pt-build-guide">
           {mode === 'linear'
-            ? tr('Đọc một cuốn sách 12 chương? Đặt 12 nấc, mỗi nấc một chương.')
+            ? hint
+              ? tr('Bạn có thể sửa số nấc và đơn vị bên dưới.')
+              : tr('Đọc một cuốn sách 12 chương? Đặt 12 nấc, mỗi nấc một chương.')
             : mode === 'list'
               ? tr('Đánh dấu từng việc con khi làm xong. Xong hết thì việc chính cũng hoàn thành.')
-              : tr('Mỗi việc con góp một phần bằng nhau, dù bạn dùng ô tích hay thanh trượt.')}
+              : tr('Theo dõi từng phần bằng ô tích hoặc thanh trượt.')}
         </p>
       )}
       {warning && (

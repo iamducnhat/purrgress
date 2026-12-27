@@ -140,7 +140,15 @@ if (process.argv.includes('--check')) {
 
 function generate(name, parts) {
   const target='supabase/migrations/'+name+'.sql'
-  const title = name.endsWith('_preferences')
+  const title = name.endsWith('_translations')
+    ? '-- 0.21 • Template translations, contributor review and owner revision history.'
+    : name.endsWith('_reports')
+    ? '-- 0.20 • Owner-published read-only reports, visibility controls and per-project orders.'
+    : name.endsWith('_evidence')
+    ? '-- 0.19 • Server-recorded changes, versioned proof and independent peer checks.'
+    : name.endsWith('_decisions')
+    ? '-- 0.18 • Weighted parts, workflow decisions, template formulas and optional layouts.'
+    : name.endsWith('_preferences')
     ? '-- 0.17 • Account defaults, personal project views and public template authors.'
     : name.endsWith('_priority')
     ? '-- 0.16 • Project Plan 1.3 with numeric priority and independent urgency.'
@@ -342,3 +350,78 @@ generate('20261227000600_preferences', [
   byAuthor,
   withSettings,
 ])
+
+// 0.18 uses the same effective controls for status, shelf counts and
+// contributor updates. The source plan retains all choices and instructions.
+const branching = JSON.parse(read('contracts/project-plan.v1.4.schema.json'))
+const extendedHub = JSON.parse(read('contracts/template.v1.1.schema.json'))
+check(branching)
+check(extendedHub)
+if (JSON.stringify(extendedHub.properties.plan.anyOf[2].properties)!==JSON.stringify(branching.properties))
+  throw Error('Update the template plan schema')
+const decisionValidator = scoredValidator
+  .replace("case when doc->>'schemaVersion'='1.3'",()=> "case when doc->>'schemaVersion'='1.4' then $branch$"+JSON.stringify(branching)+"$branch$::jsonb when doc->>'schemaVersion'='1.3'")
+  .replace("if task ? 'workflow' then perform tracker_internal.assert_flow(task->'workflow',task->'subtasks'); end if;",
+           "if task ? 'workflow' and not task ? 'subtasks' then raise exception 'workflow_part'; end if;")
+  .replace("tracker_internal.rollup(task->'subtasks')","tracker_internal.rollup(tracker_internal.effective_parts(task->'subtasks',task->'workflow'))")
+const decisionTemplates = scoredTemplates
+  .replace(JSON.stringify(scoredHub),()=>JSON.stringify(extendedHub))
+  .replace("if doc ? 'plan' or not doc ? 'procedure'", "if doc ? 'appearance' or doc ? 'plan' or not doc ? 'procedure'")
+  .replace(" for f in select value from jsonb_array_elements(doc->'fields') loop",
+      " used:=tracker_internal.formula_keys(doc->'fields',used);\n for f in select value from jsonb_array_elements(doc->'fields') loop")
+const decisionShelf = ranked.replace("jsonb_array_elements(t->'subtasks')", "jsonb_array_elements(tracker_internal.effective_parts(t->'subtasks',t->'workflow'))")
+const decisionWrite = 'create or replace function tracker_internal.write_project('+
+  sql('03-projects.sql').split('create function tracker_internal.write_project(')[1]
+    .replace('tracker_internal.rollup(pieces)',"tracker_internal.rollup(tracker_internal.effective_parts(pieces,current_task->'workflow'))")
+if (![decisionWrite,decisionShelf,decisionValidator].every(s=>s.includes('tracker_internal.effective_parts(')) ||
+    !decisionTemplates.includes('tracker_internal.formula_keys') || !decisionTemplates.includes('"formula":'))
+  throw Error('Check 0.18 definition anchors')
+const unitOverview=tracking.match(/create or replace function tracker_internal\.overview\([\s\S]+?\$\$;/)[0]
+  .replace("     'total',jsonb_array_length(p.plan->'tasks'),","     'progressUnits',tracker_internal.progress_units(p.plan->'tasks'),\n     'total',jsonb_array_length(p.plan->'tasks'),")
+if (!unitOverview.includes('progress_units(')) throw Error('Overview source moved')
+generate('20261228000100_decisions', [
+  sql('18-decisions.sql'), sql('18-formulas.sql'), decisionValidator,
+  'create or replace function tracker_internal.assert_template'+decisionTemplates,
+  decisionWrite,decisionShelf,unitOverview,
+])
+
+const withEvidence = withSettings.replace("  elsif op='today'", `  elsif op in ('work_log','require_proof','submit_proof','check_proof') then
+    return tracker_internal.work_evidence(op,body);
+  elsif op='today'`)
+const receiptWrite = decisionWrite.replace('    update tracker_internal.projects set revision=',`    if op in ('save','status','advance') then
+      perform tracker_internal.record_work(pid,target.revision+1,target.plan,payload,member,body->'proof');
+    end if;
+    update tracker_internal.projects set revision=`)
+const receiptRead = 'create or replace function tracker_internal.get_project('+
+  sql('13-task-history.sql').split('create or replace function tracker_internal.get_project(')[1]
+    .replace("    'history',coalesce", "    'proof',tracker_internal.review_state(p.id),\n    'history',coalesce")
+if(!receiptRead.includes("'proof',tracker_internal.review_state") || !receiptWrite.includes("record_work(") ||
+   !withEvidence.includes("work_evidence(op,body)"))throw Error('Missing evidence operation')
+generate('20261228000200_evidence',[sql('19-evidence.sql'),receiptRead,receiptWrite,withEvidence])
+
+generate('20261228000300_reports',[sql('20-reports.sql'),sql('20-payment.sql')])
+
+
+const translationRead = "'translation','translation_desk','edition_source'"
+const translationWrite = "'translation_mode','propose','approve','withdraw'"
+const listingLanguages = attributed.replace(
+  ' select jsonb_build_object(\'id\',t.id',
+  ' select tracker_internal.hub_language_info(t,who)||jsonb_build_object(\'id\',t.id',
+)
+const translated = byAuthor
+  .replace("op not in ('author','list'", "op not in ("+translationRead+","+translationWrite+",'author','list'")
+  .replaceAll("op not in ('get','reviews')", "op not in ("+translationRead+",'get','reviews')")
+  .replace("op in ('get','reviews')", "op in ("+translationRead+",'get','reviews')")
+  .replace(" if op='save' then", " if op in ("+translationRead+","+translationWrite+") then return tracker_internal.hub_language_action(op,body,item,actor_id); end if;\n if op='save' then")
+  .replace("     update tracker_internal.hub_templates set document", "     perform tracker_internal.hub_archive(item,access_level);\n     update tracker_internal.hub_templates set document")
+  .replace("or t.document->>'language'=body->>'language')",
+    "or t.document->>'language'=body->>'language' or exists(select from tracker_internal.hub_editions l where l.template_id=t.id and l.published and l.source_revision=t.revision and l.language=body->>'language'))")
+  .replace("query_text)>0)","query_text)>0 or exists(select from tracker_internal.hub_editions l where l.template_id=t.id and l.published and l.source_revision=t.revision and strpos(lower((l.document->>'name')||' '||(l.document->>'description')),query_text)>0))")
+  .replace("values(item_id,actor_id) on conflict do nothing;",`values(item_id,actor_id) on conflict do nothing;
+     if body?'revision' and body->>'revision' is distinct from item.revision::text then raise exception 'stale'; end if;
+     insert into tracker_internal.hub_follow(template_id,actor,revision) values(item_id,actor_id,item.revision)
+       on conflict(template_id,actor) do update set revision=excluded.revision;`)
+if (!listingLanguages.includes('hub_language_info(') || !translated.includes('hub_archive(item,') ||
+    !translated.includes("return tracker_internal.hub_language_action") ||
+    !translated.includes("insert into tracker_internal.hub_follow")) throw Error('Translation routing missing')
+generate('20261228000400_translations',[sql('21-translations.sql'),listingLanguages,translated])

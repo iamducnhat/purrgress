@@ -69,6 +69,14 @@ Muốn xem đoạn kết luôn? [Tích vào việc cuối](https://purrgress.app
 
 [Thử cả sáu giao diện mèo](https://purrgress.app/tour?lang=vi#cats) hoặc [xem tệp JSON của dự án](./contracts/examples/tracking.json). [Tabby](https://purrgress.app/?lang=vi&theme=tabby-cat&mode=system#demo) dùng phông chữ hệ thống. Tabby và Calico có thể tự đổi sáng tối theo thiết bị. [White Pearl](https://purrgress.app/?lang=vi&theme=white-pearl#demo) đặt các nút trên nền kính mờ. Muốn giữ giao diện vừa thử, bấm vào hình mèo ở đầu bảng rồi chọn **Lưu giao diện**.
 
+## Khi một việc cần thêm vài bước
+
+Thử thêm việc **Quay 6 cảnh**. Mở việc đó và chọn thanh 6 nấc mà Purrgress gợi ý. Quay được hai cảnh thì thêm bước duyệt và bàn giao. Bạn vẫn ở mốc 2/6. Người phụ trách, hạn nộp và các việc liên quan đều giữ nguyên.
+
+[Thử ngay với một cuốn sách ảnh](https://purrgress.app/tour?lang=vi&lesson=print#practice). Chọn 8 trang và 3 ngôn ngữ, bạn sẽ có 24 trang cần soát. Kéo thanh đến cuối. Nếu chọn **Cần sửa**, bạn sẽ thấy việc cần làm trước khi gửi nhà in. Nếu chọn **Dùng bản này**, Purrgress bỏ qua bước sửa và tính lại tiến độ.
+
+Bạn có thể chia đều, tính theo số phút dự kiến hoặc tự chia điểm. Soát cả cuốn sách có thể chiếm nhiều điểm hơn gửi tệp. Vòng tiến độ tính cả phần đang làm dở. Con số bên dưới cho biết bao nhiêu việc đã xong hẳn.
+
 ## Dùng lại một quy trình
 
 Thử [bộ quy trình ra mắt ứng dụng](https://purrgress.app/templates?lang=vi#template=release-check). Đổi số thiết bị thành 7, thanh tiến độ sẽ có 7 nấc. Bạn có thể viết thông báo trong lúc kiểm thử. Khi cả hai nhánh xong, bước đăng bài mới mở.
@@ -79,7 +87,11 @@ Bấm tên tác giả để xem [các mẫu họ đã đăng](https://purrgress.
 
 [Thử gắn một quy trình vào ba việc](https://purrgress.app/?lang=vi&show=workflow#demo). Chọn **Soát bản in**, nhập số trang một lần và xem trước. Mỗi việc có thanh tiến độ riêng.
 
+Mẫu có thể tự tính chỉ tiêu bằng công thức như `pages * languages`. Chủ mẫu chọn có nhận bản dịch hay không và duyệt từng bản. Người dịch tự chọn tên ghi công. Khi mẫu đổi phiên bản, bạn xem trước rồi chọn phần muốn cập nhật vào dự án đang làm. [Hướng dẫn về mẫu](docs/TEMPLATES.md)
+
 ## Điều chỉnh lịch
+
+Mở [biểu đồ Gantt](https://purrgress.app/?lang=vi&show=gantt#demo), chọn một việc rồi chỉnh ngày. Ghim lịch vừa thử để so với phương án khác. Bạn sẽ thấy những việc nào phải dời theo và có thể chọn dời chúng khi lưu. Khi có đủ lịch sử gần đây, Purrgress ước tính ngày làm xong. Hạn nộp vẫn giữ nguyên.
 
 Mở [biểu đồ Gantt](https://purrgress.app/?lang=vi&show=gantt#demo) để xem ngày in có vướng việc nào chưa xong. Thanh nét đứt biểu thị ngày ước tính. Kéo cả thanh để dời lịch, hoặc kéo mép thanh để đổi một ngày. Trên điện thoại, bấm **Chỉnh ngày** rồi chọn việc. Nếu cần thêm một tuần, nhập hạn mới rồi chọn **Mở rộng lịch và lưu**. Những việc khác và các mốc bàn giao vẫn giữ nguyên ngày.
 
@@ -117,6 +129,14 @@ Gửi [hướng dẫn lập kế hoạch](https://purrgress.app/plan.vi.txt) cho
 
 Trong tài khoản, bạn có thể sửa tên hiển thị, xem hạn mức, đổi hoặc tắt QR cá nhân. Ngắt kết nối vẫn giữ nguyên quyền trên những bảng đã tham gia. Muốn gỡ quyền của một người, hãy mở **Chia sẻ** ở dự án đó.
 
+## Để giảng viên xem ai đã làm gì
+
+[Thử xác nhận minh chứng](https://purrgress.app/tour?lang=vi&lesson=proof#practice). Trong dự án chung, chọn **Tiến độ dự án → Minh chứng và xác nhận**. Chủ dự án có thể yêu cầu ghi lại phần đã làm mỗi khi sửa việc. Sửa mười việc trong một lần lưu vẫn tính là một lần cập nhật. Báo cáo phân biệt người sửa với người được giao việc.
+
+Đồng đội đã nhận vai trò có thể xác nhận hoặc yêu cầu làm rõ. Báo cáo hiện số người xác nhận từng lần cập nhật. Nếu vẫn còn thắc mắc, mục đó sẽ được đánh dấu **Cần làm rõ**. Khi thay minh chứng, cả nhóm cần xem lại bản mới.
+
+Chọn **Chia sẻ báo cáo** để tạo bản chỉ đọc, mở thẳng vào lịch đóng góp. Xem trước khi gửi. Ai có đường dẫn đều đọc được cho đến khi hết hạn hoặc bạn thu hồi. Bản ẩn chi tiết có thể giấu tên và nội dung công việc. Tính năng này và gợi ý của AI được mở riêng cho từng dự án trên bản web. [Phạm vi chia sẻ và giới hạn của báo cáo](docs/REPORTS.md)
+
 ## Chọn ngôn ngữ
 
 Bấm biểu tượng quả địa cầu ở đầu trang để đổi ngôn ngữ. Khi tạo dự án, bạn chọn riêng ngôn ngữ cho tên kỳ mặc định và hướng dẫn gửi cho AI. Đổi tiếng hiển thị vẫn giữ nguyên những việc và ghi chú bạn đã viết.
@@ -149,6 +169,8 @@ Gói Free cho phép ba dự án đang hoạt động và hai người, tính c�
 Nhớ sao lưu bảng trên máy. Xóa dữ liệu trang hoặc đóng cửa sổ riêng tư có thể làm mất dự án. Bấm **Tải JSON** để sao lưu hoặc mang sang máy khác. Bảng mẫu trở về ban đầu khi tải lại trang.
 
 Tệp chứa cả tên và mô tả công việc. Hãy cất ở nơi riêng tư. Tệp không chứa quyền truy cập, lời mời hay bình luận của nhóm.
+
+Khi dùng dịch vụ trên purrgress.app, bạn có thể xem [điều khoản](https://www.purrgress.app/terms-vi), [quyền riêng tư](https://www.purrgress.app/privacy-vi), [bảo mật](https://www.purrgress.app/security-vi), [hoàn tiền](https://www.purrgress.app/refunds-vi) hoặc [gửi yêu cầu hỗ trợ riêng](https://www.purrgress.app/help-vi). Mã nguồn có [giấy phép riêng](LICENSE).
 
 ## Chạy trên máy
 

@@ -90,10 +90,10 @@ test('a standalone recipe omits history and always starts at zero',()=>{
 
 import {libraryOriginals} from '../lib/originals.ts'
 import {LANGUAGES} from '../lib/languages.ts'
-test('all six originals start with a complete working example in every interface language',()=>{
+test('all seven originals start with a complete working example in every interface language',()=>{
  for(const language of LANGUAGES){
  const docs=Object.values(libraryOriginals(language))
- assert.equal(docs.length,6)
+ assert.equal(docs.length,7)
  for(const doc of docs){
  assert.equal(doc.language,language)
  assert.equal(templateIssue(doc),null,language+' '+doc.name)

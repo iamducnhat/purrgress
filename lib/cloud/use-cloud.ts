@@ -1,4 +1,5 @@
 'use client'
+import type { Evidence,Policy } from '../evidence.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   database,
@@ -158,16 +159,16 @@ export function useCloud() {
     opened.current = { ...opened.current, role, person }
     setCurrent((b) => (b?.id === boardId ? { ...b, role, person } : b))
   }, [])
-  async function update(plan: ProjectPlan, change?: Change) {
-    if (!current || !active.current) return 'Hãy mở lại dự án.'
+  async function update(plan: ProjectPlan, change?: Change,proof?:Evidence) {
+    if (!current || !active.current || current.id!==opened.current?.id || account?.id!==active.current) return 'Hãy mở lại dự án.'
     if (saving.current) return 'Hãy chờ thao tác đang lưu.'
     // A lost response can follow a committed transaction. Repeat only the same
     // intent on the same revision, with the original server idempotency key.
-    const signature = JSON.stringify([active.current, current.id, current.revision, change ?? plan])
+    const signature = JSON.stringify([active.current, current.id, current.revision, change ?? plan,proof])
     if (lastSave.current?.signature !== signature)
       lastSave.current = { signature, key: crypto.randomUUID() }
     const attempt = lastSave.current
-    const result = await perform(() => writeBoard(current, attempt.key, plan, change))
+    const result = await perform(() => writeBoard(current, attempt.key, plan, change,proof))
     if (!result && attempt === lastSave.current) lastSave.current = null
     return result
   }
@@ -188,6 +189,7 @@ export function useCloud() {
     plan: ProjectPlan,
     target = destination,
     copy?: { userId: string; localId: string },
+    afterCreate?:(id:string)=>Promise<void>,
   ) {
     if (copy && (copy.userId !== active.current || target !== info?.personal))
       return 'Tài khoản vừa thay đổi. Hãy mở lại dự án.'
@@ -201,7 +203,9 @@ export function useCloud() {
         if (copy.userId !== active.current || copy.userId !== data.session?.user.id)
           throw new Error('stale')
       }
-      return fetchBoard('create', body)
+      const board=await fetchBoard('create',body)
+      if(afterCreate&&!copy&&active.current===account?.id)await afterCreate(board.id)
+      return board
     }, !copy)
     if (!result) {
       previous.current = null
@@ -243,6 +247,9 @@ export function useCloud() {
       return false
     }
   }
+  const updateProof=useCallback((id:string,proof:Policy)=>{
+    setCurrent(board=>board?.id===id && (board.proof?.revision??-1)<proof.revision ? {...board,proof:{required:proof.required,revision:proof.revision}} :board)
+  },[])
   const usage = info?.usage
   const projectSlots =
     usage?.projectLimit == null ? null : Math.max(0, usage.projectLimit - usage.projects)
@@ -263,6 +270,7 @@ export function useCloud() {
     transfer,
     changeArchive,
     updateLink,
+    updateProof,
     leave,
     logout,
     open: (id: string) => perform(() => fetchBoard('get', { id })),

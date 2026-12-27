@@ -2,6 +2,7 @@ import { translator } from './i18n.ts'
 import { examplePlan } from './example-language.ts'
 import type { Language } from './languages.ts'
 import { SAMPLE_PLAN } from './sample-plan.ts'
+import { withReview } from './task-presets.ts'
 import { attachProcedure } from './workflow.ts'
 import {
   projectTemplate,
@@ -22,6 +23,7 @@ export const originals = [
   'proof-pages',
   'field-notes',
   'release-check',
+  'print-run',
 ] as const
 export type OriginalId = (typeof originals)[number]
 const cache = new Map<Language, Record<OriginalId, Template>>()
@@ -227,6 +229,22 @@ export function libraryOriginals(language: Language) {
   let serial = 0
   launch.tasks[2] = attachProcedure(launch.tasks[2], release, () => 'launch-' + ++serial)
   const target = launch.tasks[2].subtasks![0].id
+  const print = withReview(
+    {
+      ...notes.tasks[0],
+      title: t('Duyệt sách ảnh trước khi in'),
+      description: t('Đối chiếu tên người và địa điểm trong chú thích với ảnh gốc.'),
+      definitionOfDone: '',
+      status: 'todo',
+      subtasks: [{ ...check('sheets', t('Soát {{quantity}} trang'), 4, t('trang')), weight: 6 }],
+    },
+    t,
+    () => 'print-' + ++serial,
+  )
+  print.workflow.nodes[0].title = t('Soát ảnh và chú thích')
+  print.workflow.nodes[3].instructions = t(
+    'Gửi bản đã duyệt cho nhà in. Kiểm tra lại đường dẫn trước khi gửi.',
+  )
   const result = {
     'photo-book': finish(
       projectTemplate(
@@ -280,6 +298,26 @@ export function libraryOriginals(language: Language) {
       release.workflow.title,
       'engineering',
       [app, devices('devices')],
+    ),
+    'print-run': finish(
+      procedureTemplate(
+        print,
+        language,
+        t('Soát từng trang của mỗi bản dịch. Nếu phát hiện lỗi, sửa xong rồi mới gửi nhà in.'),
+      ),
+      print.workflow.title,
+      'creative',
+      [
+        { key: 'pages', label: t('Trang mỗi bản'), type: 'number', default: '2' },
+        { key: 'languages', label: t('Số ngôn ngữ'), type: 'number', default: '2' },
+        {
+          key: 'quantity',
+          label: t('Tổng số trang cần soát'),
+          type: 'number',
+          formula: 'pages * languages',
+          targets: ['sheets'],
+        },
+      ],
     ),
   }
   cache.set(language, result)

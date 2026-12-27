@@ -26,7 +26,7 @@ const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://127.0.0.1').pathname
   if (path === '/purrgress') return res.writeHead(308, { Location: '/purrgress/' }).end()
   const relative = path.replace(/^\/(?:purrgress\/)?/, '') || 'index.html'
-  const file = relative === 'tour' || relative==='templates' ? relative+'.html' : relative
+  const file = /^(?:tour|templates|report|(?:help|terms|privacy|refunds|security)(?:-vi)?)$/.test(relative) ? relative+'.html' : relative
   const type = types[extname(file)]
   if (!type || !/^(?:[a-z-]+\/)*[a-z0-9-][a-z0-9~_.-]*$/i.test(file)) return res.writeHead(404).end()
   try {

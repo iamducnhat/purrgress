@@ -1,3 +1,4 @@
+import { Weights } from './Weights'
 import { useImperativeHandle, useState, type Ref } from 'react'
 import { useFieldIssue } from '../FieldIssue'
 import {
@@ -48,7 +49,8 @@ export function tidyProcedure({ workflow, subtasks }: Procedure): Procedure {
     workflow: {
       title: workflow.title.trim(),
       chains: workflow.chains.map((c) => ({ ...c, title: c.title.trim() })),
-      nodes: workflow.nodes.map(({ input, output, criteria, ...node }) => ({
+      nodes: workflow.nodes.map(({ input, output, criteria, when, ...node }) => ({
+        ...(when && { when }),
         ...node,
         title: node.title.trim(),
         instructions: node.instructions.trim(),
@@ -57,7 +59,11 @@ export function tidyProcedure({ workflow, subtasks }: Procedure): Procedure {
         ...(criteria?.trim() ? { criteria: criteria.trim() } : {}),
       })),
     },
-    subtasks: subtasks.map(({ unit, group, ...p }) => ({
+    subtasks: subtasks.map(({ unit, group, options, ...p }) => ({
+      ...(options &&
+        p.kind === 'choice' && {
+          options: [options[0].trim(), options[1].trim()] as [string, string],
+        }),
       ...p,
       title: p.title.trim(),
       ...(group?.trim() ? { group: group.trim() } : {}),
@@ -153,7 +159,11 @@ export function ProcedureEditor({
   function drop(node: WorkflowNode) {
     const nodes = flow.nodes
       .filter((n) => n.id !== node.id)
-      .map((n) => ({ ...n, dependsOn: n.dependsOn.filter((id) => id !== node.id) }))
+      .map(({ when, ...n }) => ({
+        ...n,
+        ...(when && when.step !== node.id && { when }),
+        dependsOn: n.dependsOn.filter((id) => id !== node.id),
+      }))
     patch(
       { nodes, chains: flow.chains.filter((c) => nodes.some((n) => n.chainId === c.id)) },
       parts.filter((p) => !node.partIds.includes(p.id)),
@@ -171,7 +181,13 @@ export function ProcedureEditor({
   function patchPart(part: Subtask, data: Partial<Subtask>) {
     patch(
       {},
-      parts.map((p) => (p === part ? { ...p, ...data } : p)),
+      parts.map((p) => {
+        if (p !== part) return p
+        const item = { ...p, ...data }
+        if (item.kind !== 'choice') delete item.options
+        if (item.kind !== 'slider') delete item.unit
+        return item
+      }),
     )
   }
   function appendPart(node: WorkflowNode, slider = false) {
@@ -217,6 +233,14 @@ export function ProcedureEditor({
             {lane.map((node, i) => {
               const show = open === node.id
               const locked = state.started.has(node.id)
+              const usedAsRule = flow.nodes.some((n) => n.when?.step === node.id)
+              const choices = flow.nodes.filter(
+                (n) =>
+                  n.id !== node.id &&
+                  n.partIds.length === 1 &&
+                  state.parts(n)[0]?.kind === 'choice' &&
+                  (n.chainId !== node.chainId || lane.indexOf(n) < i || n.id === node.when?.step),
+              )
               const peers = flow.nodes.filter(
                 (x) => x.chainId !== node.chainId || node.dependsOn.includes(x.id),
               )
@@ -293,6 +317,30 @@ export function ProcedureEditor({
                           </label>
                         ))}
                       </details>
+                      {(choices.length > 0 || node.when) && (
+                        <label className="pt-condition">
+                          <span>{t('Khi nào cần làm bước này?')}</span>
+                          <select
+                            value={node.when ? node.when.step + ':' + node.when.answer : ''}
+                            disabled={locked}
+                            onChange={(e) => {
+                              const [step, value] = e.target.value.split(':')
+                              update(node, {
+                                when: step ? { step, answer: value === '2' ? 2 : 1 } : undefined,
+                              })
+                            }}
+                          >
+                            <option value="">{t('Luôn thực hiện')}</option>
+                            {choices.map((n) =>
+                              state.parts(n)[0].options?.map((option, index) => (
+                                <option key={n.id + index} value={n.id + ':' + (index + 1)}>
+                                  {t('Nếu {0} → {1}', n.title, option)}
+                                </option>
+                              )),
+                            )}
+                          </select>
+                        </label>
+                      )}
                       {peers.length > 0 && (
                         <details className="wf-extra" open={node.dependsOn.length > 0 || undefined}>
                           <summary>
@@ -331,17 +379,28 @@ export function ProcedureEditor({
                               <select
                                 aria-label={t('Cách theo dõi') + ' ' + (index + 1)}
                                 value={p.kind}
-                                disabled={p.value > 0}
+                                disabled={p.value > 0 || usedAsRule}
                                 onChange={(e) =>
                                   patchPart(p, {
                                     kind: e.target.value as Subtask['kind'],
-                                    steps: e.target.value === 'check' ? 1 : 5,
+                                    steps:
+                                      e.target.value === 'check'
+                                        ? 1
+                                        : e.target.value === 'choice'
+                                          ? 2
+                                          : 5,
+                                    ...(e.target.value === 'choice' && {
+                                      options: [t('Đã duyệt'), t('Cần sửa')],
+                                    }),
                                     unit: undefined,
                                   })
                                 }
                               >
                                 <option value="check">{t('Ô tích')}</option>
                                 <option value="slider">{t('Theo nấc')}</option>
+                                {(node.partIds.length === 1 || p.kind === 'choice') && (
+                                  <option value="choice">{t('Quyết định')}</option>
+                                )}
                               </select>
                               <input
                                 aria-label={t('Nội dung mục {0}', index + 1)}
@@ -401,29 +460,56 @@ export function ProcedureEditor({
                                 onChange={(e) => patchPart(p, { group: field(e.target.value) })}
                               />
                             </div>
+                            {p.kind === 'choice' && p.options && (
+                              <div className="pt-decision">
+                                {p.options.map((option, j) => (
+                                  <label key={j}>
+                                    {t('Lựa chọn {0}', j + 1)}
+                                    <input
+                                      value={option}
+                                      maxLength={80}
+                                      required
+                                      disabled={p.value > 0}
+                                      onChange={(e) =>
+                                        patchPart(p, {
+                                          options:
+                                            j === 0
+                                              ? [e.target.value, p.options![1]]
+                                              : [p.options![0], e.target.value],
+                                        })
+                                      }
+                                    />
+                                  </label>
+                                ))}
+                                <small className="pt-hint">
+                                  {t('Ở bước tiếp theo, chọn câu trả lời nào sẽ mở bước đó.')}
+                                </small>
+                              </div>
+                            )}
                             {errors.hint('scale-' + p.id)}
                           </div>
                         ))}
-                        {parts.length < 100 && (
-                          <div className="wf-actions">
-                            <button
-                              type="button"
-                              className="pt-quiet"
-                              onClick={() => appendPart(node)}
-                            >
-                              <Plus size={14} />
-                              {t('Ô tích')}
-                            </button>
-                            <button
-                              type="button"
-                              className="pt-quiet"
-                              onClick={() => appendPart(node, true)}
-                            >
-                              <Plus size={14} />
-                              {t('Thanh trượt')}
-                            </button>
-                          </div>
-                        )}
+                        {parts.length < 100 &&
+                          !state.parts(node).some((p) => p.kind === 'choice') && (
+                            <div className="wf-actions">
+                              <button
+                                type="button"
+                                className="pt-quiet"
+                                onClick={() => appendPart(node)}
+                              >
+                                <Plus size={14} />
+                                {t('Ô tích')}
+                              </button>
+                              <button
+                                type="button"
+                                className="pt-quiet"
+                                onClick={() => appendPart(node, true)}
+                              >
+                                <Plus size={14} />
+                                {t('Thanh trượt')}
+                              </button>
+                            </div>
+                          )}
                       </div>
                       <div className="wf-actions">
                         <button
@@ -494,6 +580,7 @@ export function ProcedureEditor({
       <small className="pt-hint">
         {t('Trong một nhánh, các bước chạy theo thứ tự. Các nhánh khác có thể bắt đầu cùng lúc.')}
       </small>
+      {forTemplate && <Weights parts={parts} workflow={flow} onChange={(all) => patch({}, all)} />}
       {reason && (
         <p className="form-error" role="alert">
           {t.message(flowErrors[reason])}

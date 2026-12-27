@@ -1,3 +1,5 @@
+import { PolicyLinks } from '@/components/Policy'
+import { EditLook } from './Appearance'
 import { measure } from '@/lib/hosted/usage'
 import { TemplateAgent } from '../planning/Assistant'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
@@ -26,6 +28,8 @@ import { enabled } from '@/lib/cloud/client'
 import { LANGUAGE_NAMES, LANGUAGES, type Language } from '@/lib/languages'
 import {
   CATEGORIES,
+  inferFields,
+  templateBody,
   previewTemplate,
   templateIssue,
   type Template,
@@ -178,7 +182,7 @@ export function Editor({
       ...doc,
       name: doc.name.trim(),
       description: doc.description.trim(),
-      fields: doc.fields.map((f) => ({
+      fields: inferFields(templateBody(doc), doc.fields).map((f) => ({
         ...f,
         label: f.label.trim(),
         ...(f.options ? { options: f.options.map((v) => v.trim()).filter(Boolean) } : {}),
@@ -402,6 +406,7 @@ export function Editor({
               <div className="hub-paper">
                 <EditFields doc={doc} change={set} />
               </div>
+              <EditLook doc={doc} change={set} />
             </>
           )}
         </div>
@@ -475,6 +480,13 @@ export function Editor({
                 />
               </label>
             )}
+            {prior && !!(prior.languages?.length || prior.pending || prior.accepting) && (
+              <small role="status">
+                {prior.visibility !== access
+                  ? t('Đổi phạm vi chia sẻ sẽ gỡ các bản dịch của cộng đồng và ngừng nhận bản mới.')
+                  : t('Khi lưu phiên bản mới, bản dịch cũ sẽ tạm ẩn đến khi được cập nhật.')}
+              </small>
+            )}
             {original && !prior && (
               <small>
                 {original.visibility === 'public' || original.visibility === 'link'
@@ -515,6 +527,7 @@ export function Editor({
                 </span>
               </label>
             )}
+            {access !== 'private' && <PolicyLinks mode="terms" />}
             {error && <div role="alert">{error}</div>}
             {!preview ? (
               <button type="button" className="primary-action" onClick={check}>

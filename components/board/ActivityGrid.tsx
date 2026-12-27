@@ -5,11 +5,29 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type RefObject,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
 import { useLanguage } from '../Language'
-import { moveInCalendar } from './activity-data'
+import { activityColumns, moveInCalendar } from './activity-data'
+
+// Board and read-only report share a single sizing rule.
+export function useActivityColumns(target: RefObject<HTMLElement | null>) {
+  const [count, setCount] = useState(28)
+  useLayoutEffect(() => {
+    const el = target.current
+    if (!el) return
+    const measure = () => {
+      if (el.clientWidth) setCount(activityColumns(el.clientWidth))
+    }
+    const resize = new ResizeObserver(measure)
+    resize.observe(el)
+    measure()
+    return () => resize.disconnect()
+  }, [target])
+  return count
+}
 
 type Preview = {
   date?: string

@@ -1,4 +1,6 @@
 import { accepts, featureLabels, followupLabels } from '../lib/hosted/events.ts'
+import { help } from './help.mjs'
+import { reports } from './reports.mjs'
 import { billing } from './billing.mjs'
 import { handleMcp } from './mcp.mjs'
 import { saveItem, selectionFor, catalogue } from './selection.mjs'
@@ -57,7 +59,9 @@ async function aggregate(db, data) {
   const display =
     (data.event === 'plan_imported' && data.label === '1.3') ||
     (data.event === 'view_changed' && data.label === 'eisenhower')
-  const table = display
+  const table = data.event === 'plan_imported' && data.label === '1.4'
+    ? 'tracking_totals'
+    : display
     ? 'display_totals'
     : extension
       ? 'capability_totals'
@@ -83,15 +87,17 @@ export function createWorker(materials) {
     async fetch(request, env, context) {
       const url = new URL(request.url)
       const path = url.pathname
+      if (path.startsWith('/api/reports/')) return reports(request,env)
       if (path.startsWith('/api/billing/')) return billing(request, env)
       if (path === '/favicon.ico' && (request.method === 'GET' || request.method === 'HEAD')) {
         return Response.redirect(new URL('/icon.svg', url), 308)
       }
       const mcp = path === '/mcp' || path === '/mcp/'
+      const support = path === '/api/help'
       const events = path === '/api/events'
       const review = path === '/api/review'
       const selection = path === '/api/selection'
-      if (!mcp && !events && !review && !selection) return env.ASSETS.fetch(request)
+      if (!support && !mcp && !events && !review && !selection) return env.ASSETS.fetch(request)
       const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
       if (!local && url.origin !== 'https://www.purrgress.app') return reply(404)
       if (request.method !== 'POST') return reply(405, { Allow: 'POST' })
@@ -130,9 +136,10 @@ export function createWorker(materials) {
         // Only the native edge limiter gets this transient key. It is never
         // sent to the metrics database, draft store or application logs.
         const client = request.headers.get('CF-Connecting-IP') || 'local'
-        const bucket = (mcp ? 'mcp:' : events ? 'count:' : 'review:') + client
+        const bucket = (support ? 'help:' : mcp ? 'mcp:' : events ? 'count:' : 'review:') + client
         if (!(await env.REQUESTS.limit({ key: bucket })).success)
           return reply(429, { 'Retry-After': '60' })
+        if (support) return await help(request,env,await body(request,8192),headers)
         const data = await body(request, mcp ? 3 * 1024 * 1024 : selection ? 2 * 1024 * 1024 : 128)
         if (selection) {
           if (!(await env.PROPOSALS.limit({ key: client })).success)

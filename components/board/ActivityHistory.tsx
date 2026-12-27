@@ -4,7 +4,7 @@ import { useLanguage } from '../Language'
 import type { BoardIndex } from './board-logic'
 import { tintFor } from './overview-data'
 import {
-  type Change,
+  type TimelineChange,
   historyLayout,
   type Thread,
   activityLabels,
@@ -13,7 +13,7 @@ import {
 } from './activity-data'
 
 type Props = {
-  changes: Change[]
+  changes: (TimelineChange & {receipt?:{label:string;version:number;expanded:boolean;toggle:()=>void;detail?:import('react').ReactNode}})[]
   team: string[]
   lookup: BoardIndex
   timeZone: string
@@ -78,7 +78,7 @@ export default function ActivityHistory({
     const children = Array.from(el.children) as HTMLElement[]
     function update() {
       if (!el!.clientWidth) return
-      const coords = children.map((node) => node.offsetTop + node.offsetHeight / 2)
+      const coords = children.map((node) => node.offsetTop + ((node.firstElementChild as HTMLElement|null)?.offsetHeight??node.offsetHeight) / 2)
       const phone = el!.clientWidth < 520
       measure((value) =>
         value.narrow === phone &&
@@ -153,12 +153,13 @@ export default function ActivityHistory({
         </svg>
         <ol ref={ref}>
           {list.map((item) => (
-            <li key={eventKey(item)}>
+            <li key={eventKey(item)+(item.receipt?.version??"")}>
               <Entry
                 type={linkFor ? undefined : 'button'}
                 className="pg-event"
                 href={linkFor?.(item.id)}
-                aria-haspopup={linkFor ? undefined : 'dialog'}
+                aria-haspopup={linkFor||item.receipt ? undefined : 'dialog'}
+                aria-expanded={item.receipt?.expanded}
                 data-person-tone={color(item.people[0])}
                 onPointerEnter={(event) => {
                   if (event.pointerType !== 'touch') point(item.id)
@@ -172,14 +173,15 @@ export default function ActivityHistory({
                   show({ size: count, anchor: eventKey(item) })
                   point(undefined)
                   focus(undefined)
-                  open?.(item.id)
+                  if(item.receipt)item.receipt.toggle()
+                  else open?.(item.id)
                 }}
               >
                 <span className="pg-event-copy">
                   <strong>{item.task.title}</strong>
                   <small>
                     {(item.kind === 'done' || item.kind === 'logged') && <CheckCheck size={14} />}
-                    {describe(item)}
+                    {item.receipt?.label??describe(item)}
                   </small>
                 </span>
                 <time dateTime={new Date(item.at).toISOString()}>
@@ -187,6 +189,7 @@ export default function ActivityHistory({
                 </time>
                 <ArrowUpRight size={15} />
               </Entry>
+              {item.receipt?.detail}
             </li>
           ))}
         </ol>

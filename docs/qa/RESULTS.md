@@ -1,3 +1,16 @@
+# 28 December 2026 · Workflow and project review
+
+## Chrome, local services and invented projects
+
+- The print lesson carried 8 pages and 3 languages into a new project. Its first slider began at 0/24. Asking for corrections unlocked the revision step. First-pass approval skipped it.
+- Changing a task date on the photo book moved four dependent tasks in the preview. Restoring the pinned dates brought back the earlier schedule. A new board showed no finish forecast.
+- The tour exercises were checked in all eight interface languages at five widths between 320 and 1,472 CSS pixels. The home navigation was checked at 20 widths in each language, including 320 and 390 pixels.
+- A signed-in owner and a second account used the same local PostgreSQL and authentication stack. The owner enabled proof. A teammate reviewed the update. Replacing its proof suspended old links. Refreshing a report kept its URL. Revoking one report left the other available. Test entitlements and the screening service in this run were simulated.
+- A contributor submitted an English translation of a Vietnamese template. Its owner approved it. A visitor could read the credit and both editions. A project created from the English edition kept its language and progress after reload.
+- Calendar measurements checked square cells and equal horizontal and vertical gaps, including 320 and 1,920 pixels. The shared report calendar and project calendar use the same grid.
+
+These checks cover browser behavior and authorization rules. They do not measure how quickly a new user can learn the product. No classroom records were used.
+
 # Account settings, personal project views and authors
 
 ## Local checks on 27 December 2026

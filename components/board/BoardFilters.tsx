@@ -1,3 +1,4 @@
+import {progressUnits} from '@/lib/subtasks'
 import { useDisplay } from '../Display'
 import { preferenceError } from '../SettingsPanels'
 import { useLanguage } from '@/components/Language'
@@ -135,7 +136,7 @@ export default function BoardFilters({
     >
       <div className="pt-rail-body">
         <section className="pt-totals" aria-label={tr('Tổng quan')}>
-          <ProgressDial done={done} total={plan.tasks.length} />
+          <ProgressDial units={progressUnits(plan.tasks)} done={done} total={plan.tasks.length} />
           <div>
             <h2>{tr('Tiến độ dự án')}</h2>
             <p

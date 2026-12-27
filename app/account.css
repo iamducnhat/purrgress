@@ -199,11 +199,15 @@
 }
 .pg-segments {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 0;
   align-items: stretch;
   border-bottom: 1px solid var(--pt-line);
-  gap: clamp(12px, 3.5vw, 26px);
+  column-gap: clamp(12px, 3.5vw, 26px);
 }
 .pg-segments button {
+  flex: none;
+  white-space: nowrap;
   color: var(--pt-muted);
   font-size: 13px;
   font-weight: var(--pt-weight);
@@ -480,7 +484,7 @@
   }
   .pg-segments {
     justify-content: space-between;
-    gap: 9px;
+    column-gap: 9px;
   }
 }
 @container (max-width: 430px) {

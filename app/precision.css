@@ -1,0 +1,216 @@
+/* Tracking controls follow the active coat, including selected and glass controls. */
+.pt-weights,
+.pt-decision {
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pt-weights summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  cursor: pointer;
+  min-height: 42px;
+  padding: 8px 10px;
+  list-style: none;
+  border-radius: var(--control-radius);
+  background: var(--pt-soft);
+  font-weight: var(--pt-weight);
+}
+.pt-weights summary::-webkit-details-marker {
+  display: none;
+}
+.pt-weights summary:after {
+  content: '';
+  height: 7px;
+  width: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  margin-inline-end: 4px;
+  transform: rotate(45deg) translateY(-2px);
+}
+.pt-weights[open] summary:after {
+  transform: rotate(225deg) translateY(-2px);
+}
+.pt-weights small,
+.pt-condition small {
+  font-size: 13px;
+  color: var(--pt-muted);
+}
+.pt-weights summary small {
+  margin-inline-start: auto;
+  font-weight: 500;
+}
+.pt-weights-body,
+.pt-weight-list,
+.pt-decision,
+.pt-condition {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.pt-weights-body {
+  padding: 12px 2px 4px;
+}
+.pt-choices {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.pt-choices button {
+  flex: 1 1 auto;
+  font-weight: var(--pt-weight);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  min-height: 36px;
+  color: var(--text-primary);
+  background: var(--pt-paper);
+  border: 1px solid var(--pt-line);
+  padding: 7px 10px;
+  line-height: 1.35;
+  border-radius: var(--control-radius);
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+@media (hover: hover) {
+  .pt-choices button:enabled:hover,
+  .pt-weights summary:hover {
+    border-color: var(--pt-muted);
+    background: color-mix(in srgb, var(--pt-ink) 8%, var(--pt-paper));
+  }
+}
+.pt-choices button[aria-pressed='true'],
+.pt-choices button[aria-pressed='true']:enabled:hover {
+  background: var(--pt-sel);
+  color: var(--pt-on);
+  border-color: transparent;
+}
+.pt-choices button:disabled {
+  cursor: default;
+}
+.pt-weight-list .pt-weight-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 3.6em;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.pt-weight-row > :last-child {
+  text-align: end;
+  color: var(--pt-muted);
+}
+.pt-weight-row input[type='number'] {
+  padding: 6px;
+  width: 5em;
+  min-width: 0;
+  text-align: end;
+}
+.pt-weight-rail {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--pt-line);
+  margin-top: 4px;
+}
+.pt-weight-rail i {
+  display: block;
+  background: var(--pt-sel);
+  height: 100%;
+  border-radius: inherit;
+}
+.pt-condition {
+  margin-block: 4px;
+}
+.pt-condition select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.pt-decision label,
+.pt-condition label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.pt-decision strong {
+  font-weight: var(--pt-weight);
+  font-size: 14px;
+}
+.wf-node[data-state='skipped'] .wf-caption {
+  color: var(--pt-muted);
+}
+.wf-node[data-state='skipped'] .wf-index {
+  border-style: dashed;
+}
+.hub-formula,
+.hub-calculated span {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hub-formula > button {
+  justify-self: start;
+}
+.hub-formula code,
+.hub-calculated code {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--pt-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hub-calculated {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-radius: var(--control-radius);
+  padding: 12px 14px;
+  background: var(--pt-soft);
+}
+.hub-calculated small {
+  grid-column: 1/-1;
+}
+.hub-calculated output {
+  font-size: 18px;
+  font-weight: var(--pt-weight);
+  font-variant-numeric: tabular-nums;
+}
+.hub-look {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.hub-look input {
+  margin: 4px 0 0;
+}
+.hub-look small {
+  display: block;
+  color: var(--pt-muted);
+  font-weight: 400;
+  margin-top: 4px;
+}
+.hub-look i {
+  display: inline-flex;
+  margin-inline: 4px 7px;
+}
+.hub-look i b {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--pt-line);
+  border-radius: 50%;
+  margin-inline-start: -3px;
+}

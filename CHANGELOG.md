@@ -1,5 +1,15 @@
 # Purrgress on the web
 
+## 28 December 2026 · From a task to a reviewed handoff
+
+- A counted task can become a slider and then a workflow. Keep progress, choose relative weights and skip corrections when the reviewer approves the first draft.
+- Pin a proposed schedule in Gantt, compare another date and review affected dependencies. Recent activity can support a finish estimate without changing the deadline.
+- A new photo book workflow in the [tour](https://purrgress.app/tour?lang=en&lesson=print#practice) and library combines formula fields with conditional steps. Authors can approve translations. People using an earlier version choose which updates to bring in.
+- Shared boards can require proof with each task change. [Read-only reports](docs/REPORTS.md) separate assignments, updates and teammate confirmations. The hosted service can also offer masking where checkout is available.
+- Contribution calendars now use square cells and the same gap in both directions. Short filter labels stay together. Signed-in users reach their settings from the account menu.
+- The [terms](https://www.purrgress.app/terms), [privacy notice](https://www.purrgress.app/privacy), [security guide](https://www.purrgress.app/security) and [refund policy](https://www.purrgress.app/refunds) are available in English and Vietnamese.
+- Operators using accounts should apply the four [Supabase migrations](supabase/migrations) for December 28 in order after preferences. See [hosted configuration](docs/REMOTE.md) for the optional reporting, support and billing services. The stand-alone build needs none of these services.
+
 ## 27 December 2026 · Personal settings and template authors
 
 - **Account settings** syncs your language, theme and board defaults when you sign in. Local projects stay in the browser until you choose to move or copy them.

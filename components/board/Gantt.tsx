@@ -6,6 +6,7 @@ import {
   useMemo,
   type PointerEvent as DragEvent,
 } from 'react'
+import {scheduleFloat} from '@/lib/ripple'
 import GanttDates, { type SaveSpan, type EditSpan } from './GanttDates'
 import {
   CalendarDays,
@@ -66,6 +67,13 @@ export default function Gantt({
     hasScheduleHeader &&
     dayStamp(lo) === plan.project.startDate &&
     dayStamp(hi) === plan.project.endDate
+  const [showFloat,analyze]=useState(false)
+  const slack=useMemo(()=>showFloat?scheduleFloat(plan):new Map<string,{days:number;partial:boolean}>(),[plan,showFloat])
+  const float=(task:PlanTask)=>{
+    const data=slack.get(task.id)
+    return !showFloat||task.status==='done'?'':!data?t('Thiếu ngày'):data.days===0?t('Không thể trễ'):data.days<0?t('Muộn {0} ngày',-data.days):data.partial?t('Tối đa {0} ngày',data.days):t('Có thể dời {0} ngày',data.days)
+  }
+  const critical=(task:PlanTask)=>{const r=slack.get(task.id);return r&&r.days<=0||undefined}
   const [scale, setScale] = useState(0)
   const [active, pick] = useState('')
   const [editing, chooseDates] = useState(false)
@@ -194,6 +202,9 @@ export default function Gantt({
           </strong>
         )}
         <div className="gt-actions">
+          {plan.tasks.some(r=>r.dueDate&&r.status!=='done')&&<button type="button" aria-pressed={showFloat} className="pt-quiet gt-edit" onClick={()=>analyze(!showFloat)}>
+            {t('Đường găng')}
+          </button>}
           {commit && rows.some((r) => r.task.status !== 'done') && (
             <button
               type="button"
@@ -234,6 +245,7 @@ export default function Gantt({
           </div>
         </div>
       </div>
+      {showFloat&&<p role="status" className="gt-help pg-float-note">{t('Việc được đánh dấu sẽ làm trễ dự án hoặc mốc bàn giao nếu lùi thêm. Tính trên toàn bảng, giữ thời lượng và cho phép bàn giao cùng ngày.')} {[...slack.values()].some(item=>item.partial)&&t('Chưa đủ ngày bắt đầu và hạn nên một số việc chỉ có giới hạn tối đa.')}</p>}
       {commit && editing && (
         <p role="status" className="gt-help">
           {t(
@@ -280,6 +292,7 @@ export default function Gantt({
               <button
                 type="button"
                 className="gt-name"
+                data-critical={critical(task)}
                 key={task.id}
                 data-active={highlight(task.id)}
                 onPointerEnter={() => pick(task.id)}
@@ -288,12 +301,12 @@ export default function Gantt({
                 onBlur={() => focus('')}
                 onClick={() => choose({ task, start, end })}
                 aria-haspopup="dialog"
-                title={task.title}
+                title={[task.title,float(task)].filter(Boolean).join(' · ')}
               >
                 <span>
                   <span>{task.title}</span>
                   <small>
-                    {task.startDate && task.dueDate
+                    {float(task)|| (task.startDate && task.dueDate
                       ? periodLabel(
                           task.startDate,
                           task.dueDate,
@@ -304,7 +317,7 @@ export default function Gantt({
                         ? t('Bắt đầu {0}', label(start))
                         : task.dueDate
                           ? t('Hạn {0}', label(end))
-                          : t('Chưa đặt ngày')}
+                          : t('Chưa đặt ngày'))}
                   </small>
                 </span>
                 {late ? (
@@ -419,8 +432,9 @@ export default function Gantt({
                   <button
                     type="button"
                     className="gt-bar"
-                    title={info}
-                    aria-label={info}
+                    data-critical={critical(task)}
+                    title={[info,float(task)].filter(Boolean).join(' · ')}
+                    aria-label={[info,float(task)].filter(Boolean).join(' · ')}
                     aria-haspopup="dialog"
                     data-moving={!!moving}
                     onPointerDown={(e) => down(e, span)}

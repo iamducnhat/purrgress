@@ -1,3 +1,5 @@
+import { expression } from './formula.ts'
+import { needsV14 } from './subtasks.ts'
 import type { Subtask } from './types.ts'
 import { attachProcedure, copyProcedure, distinctBranches } from './workflow.ts'
 import {
@@ -15,6 +17,7 @@ import {
 function compatible(a: Field, b: Field) {
   return (
     a.type === b.type &&
+    a.formula===undefined && b.formula===undefined &&
     a.label === b.label &&
     a.default === b.default &&
     JSON.stringify(a.options ?? []) === JSON.stringify(b.options ?? []) &&
@@ -32,6 +35,7 @@ function parameters(draft: Template, incoming: Template) {
   const renamed = new Map<string, string>()
   const keys = new Set([...fields, ...incoming.fields].map((f) => f.key))
   const sliders = new Map<string, Field>()
+  const added:Field[]=[]
   for (const field of incoming.fields) {
     const prior = fields.find((f) => f.key === field.key)
     let destination: Field
@@ -52,10 +56,12 @@ function parameters(draft: Template, incoming: Template) {
       destination.key = key
       if (destination.targets) destination.targets = []
       fields.push(destination)
+      added.push(destination)
     }
     for (const old of field.targets ?? []) sliders.set(old, destination)
   }
   if (fields.length > 40) throw Error('size_limit')
+  for(const f of added)if(f.formula)f.formula=expression(f.formula).rename(renamed)
   const procedure = mapWords(incoming.procedure, (text) =>
     text.replace(/\{\{\s*([A-Za-z][\w.-]{0,47})\s*\}\}/g, (token, key: string) =>
       renamed.has(key) ? '{{' + renamed.get(key) + '}}' : token,
@@ -127,6 +133,7 @@ export function appendToProject(draft: Template, incoming: Template, taskIds: st
       return result
     }),
   }
+  if(plan.tasks.some(needsV14)) plan.schemaVersion='1.4'
   const template = { ...draft, plan, fields: inferFields(plan, fields) }
   if (encoder.encode(JSON.stringify(template)).length > templateLimit) throw Error('size_limit')
   return { template, shared, renamed }

@@ -1,3 +1,5 @@
+import { canAddReview, withReview, countHint } from '@/lib/task-presets'
+import { Weights } from './Weights'
 import { useEffect, useLayoutEffect, useRef, useState, type Ref, type RefObject } from 'react'
 import {
   GitFork,
@@ -389,7 +391,7 @@ export default function TaskProcedure({
     else delete task.workflow
     if (all.length) {
       task.subtasks = all
-      task.status = rollup(all)
+      task.status = rollup(all, task.workflow)
     } else {
       delete task.subtasks
       task.status = 'todo'
@@ -414,6 +416,8 @@ export default function TaskProcedure({
     <div className="wf-task">
       {(!flow || !!independent.length) && (
         <TrackingEditor
+          hint={!flow && value.status !== 'done' ? countHint(value.title) : undefined}
+          title={value.title}
           items={independent}
           update={(p) => merge(recipe, p)}
           onWarning={onWarning}
@@ -460,33 +464,62 @@ export default function TaskProcedure({
           )}
         </>
       )}
+      <Weights
+        parts={parts}
+        workflow={flow}
+        onChange={(next) => change({ ...value, subtasks: next })}
+      />
       {settings.workflows && (
-        <div className="wf-actions wf-pick-actions">
-          {!flow && (
+        <details className="pg-flow-add" open={flow ? true : undefined}>
+          <summary>
+            <GitFork size={16} />
+            <span>{t('Quy trình và bàn giao')}</span>
+            <ChevronDown size={16} />
+          </summary>
+          {canAddReview(value) && (
+            <button
+              type="button"
+              className="pg-use-review"
+              onClick={() => merge(withReview(value, t), [])}
+            >
+              <span>
+                <strong>{t('Làm, duyệt và bàn giao')}</strong>
+                <small>
+                  {t(
+                    'Khi duyệt, chọn “Cần sửa” để thêm việc sửa. Nếu bản đã ổn, chuyển thẳng sang bàn giao.',
+                  )}
+                </small>
+              </span>
+              <Plus size={17} />
+            </button>
+          )}
+          <div className="wf-actions wf-pick-actions">
+            {!flow && (
+              <button
+                type="button"
+                className="pt-quiet"
+                disabled={value.status === 'done'}
+                onClick={() => merge(newProcedure(t, value), independent)}
+              >
+                <GitFork size={15} />
+                {t('Tạo quy trình')}
+              </button>
+            )}
             <button
               type="button"
               className="pt-quiet"
               disabled={value.status === 'done'}
-              onClick={() => merge(newProcedure(t, value), independent)}
+              data-pick-flow
+              onClick={() => {
+                setInfo('')
+                openPicker()
+              }}
             >
-              <GitFork size={15} />
-              {t('Tạo quy trình')}
+              <BookOpen size={16} />
+              {t('Chọn quy trình')}
             </button>
-          )}
-          <button
-            type="button"
-            className="pt-quiet"
-            disabled={value.status === 'done'}
-            data-pick-flow
-            onClick={() => {
-              setInfo('')
-              openPicker()
-            }}
-          >
-            <BookOpen size={16} />
-            {t('Chọn quy trình')}
-          </button>
-        </div>
+          </div>
+        </details>
       )}
       {settings.workflows && value.status === 'done' && (
         <small className="pt-hint">{t('Mở lại công việc trước khi thêm quy trình.')}</small>

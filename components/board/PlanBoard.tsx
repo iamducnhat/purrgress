@@ -1,5 +1,6 @@
 'use client'
 
+import {progressUnits} from '@/lib/subtasks'
 import { useLanguage } from '@/components/Language'
 import { useDisplay } from '../Display'
 import { Settings2 } from 'lucide-react'
@@ -27,6 +28,8 @@ import ProjectEditor, { type EditProject, type ProjectTarget } from '../setup/Pr
 import { useBeforeLeave } from '../Navigation'
 import { photoActivity } from '@/lib/sample-plan'
 import { recordTasks, type TaskEvent } from '@/lib/task-history'
+import { applyDates } from '@/lib/ripple'
+import { taskPace } from '@/lib/pace'
 import { extendSchedule } from '@/lib/task-dates'
 import { appendTasks, newTask, readTasks } from '@/lib/quick-plan'
 import { draftKey, readCapture, writeCapture, type CaptureNote } from '@/lib/capture-draft'
@@ -260,7 +263,7 @@ export default function PlanBoard({
       ? 'details'
       : initialView === 'workload'
         ? 'workload'
-        : initialView === 'overview'
+        : initialView === 'overview'||(sharedProject && settings.start==='auto' && !firstTask && !initialPeriodId && !recovered && !!plan.tasks.length)
           ? 'summary'
           : null,
   )
@@ -1044,7 +1047,7 @@ export default function PlanBoard({
                     )}
                     {compact && (
                       <div className="pg-compact-total">
-                        <ProgressDial done={periodDone} total={periodTasks.length} />
+                        <ProgressDial units={progressUnits(periodTasks)} done={periodDone} total={periodTasks.length} />
                         <div>
                           <h2 aria-live="polite">
                             {blank
@@ -1116,7 +1119,7 @@ export default function PlanBoard({
                             {tr('{0}/{1} việc đã xong', periodDone, periodTasks.length)}{' '}
                           </span>
                           <ProgressLine
-                            done={periodDone}
+                            done={progressUnits(periodTasks)}
                             total={periodTasks.length}
                             label={entire ? tr('Tiến độ mọi kỳ') : tr('Tiến độ kỳ')}
                           />
@@ -1275,11 +1278,11 @@ export default function PlanBoard({
                       pending={pending}
                       commit={
                         editable
-                          ? async (task) => {
-                              const problem = await save(
-                                replaceTask(extendSchedule(plan, task), task),
-                              )
-                              if (!problem) setNotice(taskNotice('Đã lưu “{0}”.', task))
+                          ? async (task,cascade) => {
+                              const changed=applyDates(plan,task,cascade)
+                              const total=changed.tasks.filter((v,i)=>v!==plan.tasks[i]).length
+                              const problem = await save(changed)
+                              if (!problem) setNotice(total>1?tr('Đã đổi lịch {0} việc.',total):taskNotice('Đã lưu “{0}”.', task))
                               return problem
                             }
                           : undefined
@@ -1532,6 +1535,7 @@ export default function PlanBoard({
         )}
         {selected && dialog?.kind === 'detail' && (
           <Inspector
+            forecast={taskPace(selected,history??sessionLog,plan.project.timeZone,today)}
             follow={() => {
               setTrail([])
               setDialog({ kind: 'create', task: newTask(placement, selected) })

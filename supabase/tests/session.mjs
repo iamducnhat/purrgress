@@ -168,7 +168,7 @@ await check(
   async () => {
     const anonymous = newClient()
     const all = libraryOriginals('en')
-    assert.equal((await library(anonymous, 'list', { scope: 'originals' })).items.length, 6)
+    assert.equal((await library(anonymous, 'list', { scope: 'originals' })).items.length, 7)
     for (const [name, document] of Object.entries(all)) {
       const initial = { document, visibility: 'private', byline: 'Sample author' }
       const entry = await library(owner, 'save', initial)

@@ -11,6 +11,7 @@ export async function sendCode(
   purpose: EmailPurpose,
   email: string,
   language: Language,
+  acceptance?: string,
 ) {
   if (purpose === 'reset') return client.auth.resetPasswordForEmail(email)
   if (purpose === 'verify') return client.auth.resend({ type: 'signup', email })
@@ -18,7 +19,7 @@ export async function sendCode(
     email,
     options:
       purpose === 'enroll'
-        ? { shouldCreateUser: true, data: { language } }
+        ? { shouldCreateUser: true, data: { language, ...(acceptance && {terms_version:acceptance}) } }
         : { shouldCreateUser: false },
   })
 }

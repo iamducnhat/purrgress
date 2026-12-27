@@ -28,7 +28,9 @@
       "/api/review",
       "/api/selection",
       "/api/events",
-      "/api/billing/*"
+      "/api/help",
+      "/api/billing/*",
+      "/api/reports/*"
     ]
   },
   "kv_namespaces": [

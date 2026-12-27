@@ -1,3 +1,4 @@
+import {progressUnits} from '@/lib/subtasks'
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 import type { ProjectPlan, PlanPeriod } from '@/lib/types'
@@ -126,7 +127,7 @@ export default function PeriodStrip({
                 {periodLabel(p.startDate, p.endDate, tr.language, false)}
                 {p.id === todayId ? ' ' + tr('· Hiện tại') : ''}
               </span>
-              <ProgressLine done={done} total={count} />
+              <ProgressLine done={progressUnits(plan.tasks.filter(task=>task.periodId===p.id))} total={count} />
             </button>
           )
         })}

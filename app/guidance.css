@@ -1,0 +1,280 @@
+/* Common task actions stay in the reading order in the compact and full boards. */
+.pt-sheet .pt-description-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.pt-sheet .pt-description .pt-description-state > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  overflow-wrap: normal;
+}
+.pt-sheet .pt-description .pt-description-state .pg-fact-edit {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.pt-sheet .pt-description .pt-description-state .pg-fact-edit > span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.pt-sheet .pg-edit-priority summary small {
+  color: var(--pt-muted);
+  text-align: end;
+  font-weight: 500;
+}
+.pg-edit-priority .pg-priority {
+  padding: 4px 8px 15px;
+}
+.pg-flow-add {
+  min-width: 0;
+}
+.pg-flow-add > summary,
+.pg-use-review,
+.pg-track-shortcut,
+.pg-auto-count {
+  color: var(--pt-ink);
+  font: inherit;
+  font-size: var(--pt-body, 0.94rem);
+  border: 0;
+  background: transparent;
+  border-radius: min(9px, var(--control-radius));
+  text-align: start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 41px;
+  max-width: 100%;
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: background-color 0.14s;
+}
+.pg-flow-add > summary {
+  padding: 8px;
+  font-size: var(--pt-small);
+  font-weight: 600;
+  list-style: none;
+}
+.pg-flow-add > summary::-webkit-details-marker {
+  display: none;
+}
+.pg-flow-add[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.pg-flow-add[open] > .wf-pick-actions {
+  margin: 10px 0 3px;
+}
+:is(.pg-flow-add > summary, .pg-use-review, .pg-track-shortcut, .pg-auto-count) svg {
+  flex: none;
+}
+:is(.pg-flow-add > summary, .pg-use-review, .pg-track-shortcut, .pg-auto-count) > span {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.5;
+}
+.pg-use-review,
+.pg-auto-count,
+.pg-track-shortcut {
+  background: color-mix(in srgb, var(--pt-ink) 4%, transparent);
+}
+.pg-use-review span {
+  display: grid;
+  gap: 2px;
+}
+.pg-use-review small {
+  font-size: var(--pt-small);
+  color: var(--pt-muted);
+}
+.pg-track-shortcut,
+.pg-auto-count {
+  font-size: var(--pt-small);
+  font-weight: 600;
+}
+.pg-track-shortcut {
+  margin: 17px 0 0;
+}
+.pg-track-shortcut strong,
+.pg-auto-count strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--pt-muted);
+}
+@media (hover: hover) {
+  :is(.pg-flow-add > summary, .pg-use-review, .pg-track-shortcut, .pg-auto-count):hover {
+    background-color: color-mix(in srgb, var(--pt-ink) 8%, transparent);
+  }
+}
+
+.pg-pace {
+  font-size: var(--pt-small);
+  margin-block: 12px 18px;
+  min-width: 0;
+  color: var(--pt-muted);
+}
+.pg-pace > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  padding: 9px 11px;
+  line-height: 1.45;
+  border-radius: min(9px, var(--control-radius));
+  background: color-mix(in srgb, var(--pt-ink) 4%, transparent);
+  list-style: none;
+}
+.pg-pace > summary::-webkit-details-marker {
+  display: none;
+}
+.pg-pace > summary svg {
+  flex: none;
+}
+.pg-pace > summary > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pg-pace > summary strong {
+  display: block;
+  font-weight: 600;
+}
+.pg-pace[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.pg-pace-more {
+  padding: 10px;
+  line-height: 1.55;
+}
+.pg-pace-more p {
+  color: var(--pt-ink);
+  margin: 0;
+}
+.pg-pace-days {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  max-width: 444px;
+  margin-block: 10px 4px;
+  height: 46px;
+}
+.pg-pace-days > span {
+  position: relative;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--pt-ink) 6%, transparent);
+}
+.pg-pace-days i {
+  position: absolute;
+  inset-inline: 0;
+  display: block;
+  background: var(--pt-accent, var(--pt-ink));
+  border-radius: 3px;
+}
+.pg-pace-days [data-negative='true'] {
+  background: var(--pt-warn, #aa5025);
+}
+.pg-pace-dates {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  max-width: 444px;
+  margin-bottom: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.gt-board .gt-name[data-critical] {
+  box-shadow: inset 3px 0 var(--pt-warn, #bb572a);
+}
+.gt-board .gt-bar[data-critical] {
+  outline: 2px solid var(--pt-warn, #bb572a);
+  outline-offset: 2px;
+}
+.gt-board .gt-bar[data-critical]:focus-visible {
+  outline: 3px solid var(--pt-ink);
+}
+.pg-float-note {
+  line-height: 1.55;
+}
+.pg-ripple,
+.pg-no-shift,
+.pg-compare-days {
+  grid-column: 1/-1;
+  font-size: var(--pt-small);
+  line-height: 1.5;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pg-ripple > label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 11px 12px;
+  border-radius: var(--control-radius);
+  background: color-mix(in srgb, var(--pt-ink) 4%, transparent);
+  cursor: pointer;
+}
+.pg-ripple input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0;
+  accent-color: var(--pt-accent, var(--pt-ink));
+}
+.pg-ripple small,
+.pg-compare-days small {
+  display: block;
+  color: var(--pt-muted);
+  font-size: inherit;
+}
+.pg-ripple ul {
+  max-height: 160px;
+  overflow-y: auto;
+  margin: 10px 0 0;
+  padding: 0 6px;
+  list-style: none;
+}
+.pg-ripple li,
+.pg-compare-days > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 6px 0;
+}
+.pg-ripple li + li {
+  border-top: 1px solid var(--pt-line);
+}
+.pg-compare-days small {
+  flex-basis: 100%;
+}
+.pg-compare-days > div:first-child:last-child {
+  padding: 0;
+}
+.pg-compare-days .pt-link {
+  display: inline;
+  white-space: normal;
+  text-align: left;
+  font-size: inherit;
+  min-height: 27px;
+}
+@media (hover: hover) {
+  .pg-ripple > label:hover,
+  .pg-pace > summary:hover {
+    background: color-mix(in srgb, var(--pt-ink) 8%, transparent);
+  }
+}
+
+@media (max-width: 580px) {
+  .pg-ripple ul {
+    max-height: none;
+    overflow: visible;
+  }
+  .pg-ripple li {
+    display: grid;
+  }
+  .pg-compare-days .pt-link {
+    min-height: 36px;
+  }
+}

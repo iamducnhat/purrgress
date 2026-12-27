@@ -1,9 +1,10 @@
 import { useLanguage } from '@/components/Language'
 import { pct } from './board/view'
 
-export function ProgressDial({ done, total, label }: { done: number; total: number; label?: string }) {
+export function ProgressDial({ done, total, label,units=done }: { done: number; total: number; label?: string;units?:number }) {
   const tr = useLanguage()
-  const progress = pct(done, total)
+  const progress = pct(units, total)
+  const explanation=units!==done ? tr('Tính cả phần đã làm trong từng việc. Mỗi việc có trọng số như nhau.') : undefined
   return (
     <span
       className="pt-dial"
@@ -12,7 +13,8 @@ export function ProgressDial({ done, total, label }: { done: number; total: numb
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={progress}
-      aria-valuetext={total ? tr('{0} / {1} việc', done, total) : tr('Chưa có việc')}
+      title={explanation}
+      aria-valuetext={total ? (units!==done?progress+'% · ':'') + tr('{0} / {1} việc', done, total) : tr('Chưa có việc')}
     >
       <svg viewBox="0 0 80 80" aria-hidden="true">
         <circle

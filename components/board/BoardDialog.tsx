@@ -7,6 +7,12 @@ import { useBeforeLeave } from '../Navigation'
 const focusable =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), details > summary, a[href], [tabindex]:not([tabindex="-1"])'
 
+// A proof request may be opened from another sheet. Keep focus and Escape
+// with the top layer, including when a lower layer unmounts during a save.
+const layers:HTMLElement[]=[]
+let priorOverflow=''
+let underlying:HTMLElement|null=null
+let inertBefore=false
 export default function BoardDialog({
   title,
   onClose,
@@ -30,14 +36,22 @@ export default function BoardDialog({
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const oldOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const app = document.querySelector<HTMLElement>('main.app-shell')
-    const previouslyInert = app?.inert
-    if (app) app.inert = true
+    const current=panel.current
+    if(!current)return
+    if(!layers.length){
+      priorOverflow=document.body.style.overflow
+      underlying=document.querySelector<HTMLElement>('main.app-shell')
+      inertBefore=!!underlying?.inert
+      if(underlying)underlying.inert=true
+      document.body.style.overflow='hidden'
+    }
+    const parent=layers.at(-1)
+    if(parent)parent.inert=true
+    layers.push(current)
     const initial = panel.current?.querySelector<HTMLElement>('[data-start-focus]') ?? panel.current
     initial?.focus({ preventScroll: true })
     const handleKey = (event: KeyboardEvent) => {
+      if(layers.at(-1)!==current || event.defaultPrevented)return
       if (event.key === 'Escape') {
         event.preventDefault()
         close.current()
@@ -70,14 +84,24 @@ export default function BoardDialog({
     document.addEventListener('keydown', handleKey)
     return () => {
       document.removeEventListener('keydown', handleKey)
-      document.body.style.overflow = oldOverflow
-      if (app) app.inert = !!previouslyInert
+      const top=layers.at(-1)===current
+      const index=layers.indexOf(current)
+      if(index!==-1)layers.splice(index,1)
+      if (!top)return
+      const app=underlying
+      const older=layers.at(-1)
+      if(older)older.inert=false
+      else {
+        document.body.style.overflow=priorOverflow
+        if(app)app.inert=inertBefore
+        underlying=null
+      }
       if (previous?.isConnected && previous !== document.body) {
         previous.focus({ preventScroll: true })
       }
       // A tour link can open a sheet before there was a trigger on the board.
       if (document.activeElement === document.body) {
-        const heading = app?.querySelector<HTMLElement>('h1')
+        const heading = older ?? app?.querySelector<HTMLElement>('h1')
         if (heading) {
           heading.tabIndex = -1
           heading.focus({ preventScroll: true })
