@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, type DragEvent } from 'react'
 import {
   ArrowRightLeft,
   CalendarDays,
@@ -185,6 +185,14 @@ export default function Eisenhower({
     setDrag('')
     highlight(null)
   }
+  function acceptDrop(e: DragEvent<HTMLElement>, key: Quadrant) {
+    if (!drag || !commit || pending) return
+    // A fast pointer may enter the last element just before release, without
+    // a second dragover. Accept both events and keep each cell a single target.
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    highlight(key)
+  }
   function cards(key: Quadrant | 'done', items: PlanTask[]) {
     const count = limit[key] ?? 30
     return (
@@ -294,7 +302,7 @@ export default function Eisenhower({
               {commit && tr('Chỉ đổi ưu tiên và độ gấp. Hạn và người phụ trách vẫn giữ nguyên.')}
             </p>
           </details>
-          <div className="pg-quadrants">
+          <div className="pg-quadrants" data-dragging={!!drag}>
             {quadrants.map((key) => {
               const Icon = icons[key]
               return (
@@ -304,18 +312,14 @@ export default function Eisenhower({
                   data-q={key}
                   data-drop={over === key}
                   aria-label={tr(quadrantLabels[key])}
-                  onDragOver={(e) => {
-                    if (!drag || !commit || pending) return
-                    e.preventDefault()
-                    e.dataTransfer.dropEffect = 'move'
-                    highlight(key)
-                  }}
+                  onDragEnter={(e) => acceptDrop(e, key)}
+                  onDragOver={(e) => acceptDrop(e, key)}
                   onDragLeave={(e) => {
                     if (
                       !(e.relatedTarget instanceof Node) ||
                       !e.currentTarget.contains(e.relatedTarget)
                     )
-                      highlight(null)
+                      highlight((current) => (current === key ? null : current))
                   }}
                   onDrop={(e) => {
                     if (!drag || !commit || pending) return

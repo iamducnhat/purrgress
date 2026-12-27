@@ -924,6 +924,10 @@
   border: 1px dashed var(--pt-hair);
   border-radius: var(--control-radius);
 }
+/* Text, icons and card edges must not split a cell into separate drop targets. */
+.pg-quadrants[data-dragging='true'] .pg-quadrant > * {
+  pointer-events: none;
+}
 .pg-quadrant[data-drop='true'] {
   border-color: var(--pt-ink);
   background: var(--pt-hover);

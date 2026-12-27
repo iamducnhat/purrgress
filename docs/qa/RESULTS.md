@@ -7,6 +7,7 @@
 - Checked the list and matrix at 20 widths each, from 320 to 1,600 CSS pixels. The view control and search stayed above the first task in a single-period project. At 320 px, eight language and appearance combinations covered all six themes, the move dialog, view picker, board settings and AI form.
 - A local mail sink, Supabase Auth, PostgREST and PostgreSQL exercised both email paths. Signing in with a new address did not enroll it. Sign-up, code verification, sign-out and sign-in left the local board available. After copying the board into the test account, its priority edit to 43 survived a reload. The browser copy still had 25.
 - A display suggestion containing a storage change was refused. Canceling a preview left preferences alone. Applying, reloading and restoring worked. The older of two settings windows could not overwrite a change made in the other.
+- In desktop Chrome, dropping a card quickly over a title or divider could miss the confirmation dialog. After the fix, all 12 directed moves between quadrants opened the right task and destination. Canceling left the board unchanged. A drop over the source cell, in the gutter or outside the matrix opened no dialog. Keep these cases in the manual checks, especially when changing the row markup or hover styles.
 - Regression tests cover read-only access, non-drag controls, old plans, numeric sorting, all quadrant transitions, the due-date rule across calendar boundaries, template import, MCP suggestions and patch review.
 
 # Changing where a project is saved
