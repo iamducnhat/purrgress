@@ -1,3 +1,5 @@
+import { useDisplay } from '../Display'
+import { preferenceError } from '../SettingsPanels'
 import { useLanguage } from '@/components/Language'
 import {
   AlertCircle,
@@ -30,7 +32,6 @@ import { tintFor } from './overview-data'
 import { groupSummary, initials } from './view'
 import { ProgressDial } from '../Progress'
 
-const railKey = 'progress-tracker:compact-sidebar'
 const glyphs = [Compass, Flag, Layers, Box, Aperture, Star, Lightbulb, Palette]
 function glyphFor(label: string, i: number) {
   if (/^ảnh$|hình ảnh|photo|foto|写真|사진|照片/i.test(label)) return Camera
@@ -41,6 +42,7 @@ function glyphFor(label: string, i: number) {
 }
 
 type Props = {
+  report: (message: string) => void
   plan: ProjectPlan
   tasks: PlanTask[]
   goal: string
@@ -59,6 +61,7 @@ type Props = {
 }
 
 export default function BoardFilters({
+  report,
   plan,
   tasks,
   goal,
@@ -95,14 +98,10 @@ export default function BoardFilters({
     measure()
     return () => observer.disconnect()
   }, [])
-  const [folded, setFolded] = useState(() => {
-    try {
-      return localStorage.getItem(railKey) === '1'
-    } catch {
-      return false
-    }
-  })
-  function toggleRail(event: React.MouseEvent<HTMLButtonElement>) {
+  const { prefs, settings } = useDisplay()
+  const [tentative, preview] = useState<boolean>()
+  const folded = tentative ?? settings.compactSidebar
+  async function toggleRail(event: React.MouseEvent<HTMLButtonElement>) {
     // Preserve multi-line labels' vertical space when only their icon is visible.
     const sidebar = event.currentTarget.closest('aside')
     const heights = [
@@ -112,12 +111,18 @@ export default function BoardFilters({
       if (folded) el.style.removeProperty('--expanded-height')
       else el.style.setProperty('--expanded-height', height + 'px')
     }
-    setFolded(!folded)
-    try {
-      localStorage.setItem(railKey, folded ? '0' : '1')
-    } catch {
-      /* The toggle still works for this session. */
-    }
+    preview(!folded)
+    // Tours and previews must not change the user's normal boards.
+    if (!prefs?.project) return
+    const result = await prefs
+      .save(
+        'project',
+        { kind: 'layout', value: { ...settings, compactSidebar: !folded } },
+        prefs.revision('project'),
+      )
+      .catch(() => 'failed' as const)
+    preview(undefined)
+    if (result !== 'ok') report(preferenceError(tr, result))
   }
   const { goals, people } = groupSummary(tasks)
   const done = plan.tasks.filter((t) => t.status === 'done').length
@@ -329,6 +334,7 @@ export default function BoardFilters({
           aria-expanded={!folded}
           aria-label={folded ? tr('Mở rộng thanh bên') : tr('Thu gọn thanh bên')}
           title={folded ? tr('Mở rộng thanh bên') : tr('Thu gọn thanh bên')}
+          disabled={!!prefs?.project && (!prefs.ready || prefs.saving || tentative !== undefined)}
           onClick={toggleRail}
         >
           {folded ? (

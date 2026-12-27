@@ -17,10 +17,10 @@ import { ChooseBoard, type Destination } from './ChooseBoard'
 import { Cover } from './Art'
 import {
   HubActions,
+  Byline,
   Icons,
   kinds,
   categories,
-  visibility,
   Stars,
   hubError,
   downloadDoc,
@@ -168,7 +168,7 @@ export function Detail({
         <h1>{row.name}</h1>
         <p>{row.description}</p>
         <div className="hub-meta hub-byline">
-          {row.byline || t.message(row.mine ? visibility[row.visibility] : 'Cộng đồng')}
+          <Byline row={row} visit={props.select} />
           <Stars row={row} />
           {row.uses > 0 && <span>{t('{0} người đã dùng', row.uses)}</span>}
         </div>

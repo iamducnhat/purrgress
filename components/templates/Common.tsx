@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Star, Layers, GitFork, SquareLibrary, ArrowUpRight } from 'lucide-react'
 import { useLanguage } from '../Language'
+import { authorPath, authorEntry } from '@/lib/author-links'
 import { score, type Summary } from '@/lib/hub'
 import { Cover } from './Art'
 import type { TemplateKind } from '@/lib/templates'
@@ -72,16 +73,56 @@ export function Stars({ row }: { row: Summary }) {
     <span className="hub-empty-stars">{t('Chưa có đánh giá')}</span>
   )
 }
-export function Card({ row, open }: { row: Summary; open: () => void }) {
+export function penLabel(t: Translator, name: string, id: string) {
+  return id === 'purrgress'
+    ? 'Purrgress'
+    : name.trim() || t('Tác giả {0}', id.slice(0, 6).toUpperCase())
+}
+export function Byline({ row, visit }: { row: Summary; visit?: (id: string) => void }) {
+  const t = useLanguage()
+  const id =
+    row.visibility === 'public' && !row.held ? (row.builtIn ? 'purrgress' : row.author) : null
+  const page = id && authorEntry(id)
+  if (!page || !id)
+    return <>{row.byline || t.message(row.mine ? visibility[row.visibility] : 'Cộng đồng')}</>
+  const label = penLabel(t, row.byline, id)
+  return (
+    <a
+      className="hub-author-link"
+      href={authorPath(id, t.language)}
+      aria-label={t('Xem các mẫu của {0}', label)}
+      onClick={(e) => {
+        if (!visit || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button !== 0) return
+        e.preventDefault()
+        visit(page)
+      }}
+    >
+      <span>{label}</span>
+      <ArrowUpRight size={13} aria-hidden="true" />
+    </a>
+  )
+}
+export function Card({
+  row,
+  open,
+  visit,
+  hideAuthor = false,
+}: {
+  row: Summary
+  open: () => void
+  visit?: (id: string) => void
+  hideAuthor?: boolean
+}) {
   const t = useLanguage()
   const Icon = Icons[row.kind]
   return (
-    <button
-      className="hub-card"
-      type="button"
-      onClick={open}
-      aria-label={row.name + ' · ' + t.message(kinds[row.kind])}
-    >
+    <article className="hub-card">
+      <button
+        className="hub-card-open"
+        type="button"
+        onClick={open}
+        aria-label={row.name + ' · ' + t.message(kinds[row.kind])}
+      />
       <Cover item={row} />
       <span className="hub-card-copy">
         <span className="hub-meta">
@@ -95,12 +136,19 @@ export function Card({ row, open }: { row: Summary; open: () => void }) {
         <span className="hub-blurb">{row.description}</span>
       </span>
       <span className="hub-base">
-        <span>
-          {row.mine ? t.message(visibility[row.visibility]) : row.byline || t('Cộng đồng')}
-        </span>
+        {hideAuthor ? (
+          <span>
+            {row.uses ? t('{0} người đã dùng', row.uses) : t.message(categories[row.category])}
+          </span>
+        ) : (
+          <>
+            {row.mine && <span>{t.message(visibility[row.visibility])}</span>}
+            {(!row.mine || row.author) && <Byline row={row} visit={visit} />}
+          </>
+        )}
         <Stars row={row} />
       </span>
-    </button>
+    </article>
   )
 }
 
@@ -127,6 +175,10 @@ export function hubError(t: Translator, e: unknown) {
       return t('Tài khoản đã có 100 mẫu. Hãy xóa một mẫu hoặc lưu trên máy.')
     case 'use_first':
       return t('Dùng mẫu này trước khi đánh giá.')
+    case 'stale_preferences':
+      return t('Hồ sơ vừa thay đổi. Xem lại tên tác giả trước khi đăng.')
+    case 'invalid_author':
+      return t('Chọn bút danh khác. Tên Purrgress và ký tự @ không dùng được.')
     case 'invalid_byline':
       return t('Dùng bút danh thay cho địa chỉ email.')
     case 'shape':

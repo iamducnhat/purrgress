@@ -32,7 +32,7 @@ Choose **Board settings → Ask AI for ideas**. Write a request such as “Open 
 
 An agent can call `get_display_options` and then `suggest_display_settings` with `{"start":"eisenhower","estimate":"hide","target":"web"}`. Set `target` to `pages` or `local` for those editions. Leave fields out to keep their current values. A preset supplies every field.
 
-Open the full `reviewUrl`, including its `#display=` fragment, in the browser where you use Purrgress. You can also paste the returned `settingsJSON` into **Ask AI for ideas**. Compare each change and choose **Apply**, **Keep editing** or **Cancel**. The link carries the suggestion itself. It grants no access to your data. Board settings apply to all projects in this browser on this site.
+Open the full `reviewUrl`, including its `#display=` fragment, in the browser where you use Purrgress. You can also paste the returned `settingsJSON` into **Ask AI for ideas**. Compare each change and choose **Apply**, **Keep editing** or **Cancel**. The link carries the suggestion itself. It grants no access to your data. A review link edits your defaults, which sync if you are signed in. For one project, open **Project settings → Board settings → Ask AI for ideas** there and paste `settingsJSON`. The project prompt asks for just that JSON. It leaves out project identifiers, tasks and account details.
 
 Project Plan 1.3 accepts a whole-number `priority` from 0 to 100. The earlier P0, P1 and P2 labels remain valid and correspond to 85, 50 and 15. A score of 50 or more counts as important. Set `urgency` to `urgent` or `later` to override the due date. Omit it to use the project’s local calendar. In a change proposal, `"urgency": null` restores the automatic rule.
 

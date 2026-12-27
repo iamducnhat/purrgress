@@ -30,6 +30,8 @@ import { Card, hubError, kinds, categories } from './Common'
 import { Create } from './Create'
 import { Editor, type Draft } from './Editor'
 import { Detail } from './Detail'
+import { Author } from './Author'
+import { authorKey } from '@/lib/author-links'
 import type { Boards } from './ChooseBoard'
 
 export type HubProps = Boards & {
@@ -151,7 +153,7 @@ function Collection({
         </div>
         <div className="hub-grid">
           {list.map((r) => (
-            <Card row={r} key={r.id} open={() => open(r.id)} />
+            <Card row={r} key={r.id} open={() => open(r.id)} visit={open} />
           ))}
         </div>
       </section>
@@ -275,11 +277,13 @@ function Selected({
   id,
   edit,
   back,
+  toAuthor,
 }: {
   props: HubProps
   id: string
   edit: (draft: Draft) => void
   back: () => void
+  toAuthor: boolean
 }) {
   const t = useLanguage()
   const [listing, replace] = useState<Listing>()
@@ -318,7 +322,7 @@ function Selected({
     <>
       <button className="pt-quiet hub-back" onClick={back} type="button">
         <ArrowLeft size={16} />
-        {t('Thư viện mẫu')}
+        {toAuthor ? t('Trang tác giả') : t('Thư viện mẫu')}
       </button>
       {error || offline ? (
         <div role="status" className="hub-meta">
@@ -365,7 +369,15 @@ export default function TemplateHub(props: HubProps) {
       : undefined,
   )
   const [mode, change] = useState<'choose' | 'import'>()
-  const [query, filter] = useState<Query>({ scope: 'public', sort: 'recent' })
+  const listScope =
+    props.id === 'my-templates' ? 'mine' : props.id === 'used-templates' ? 'used' : 'public'
+  const [last, filter] = useState<Query>({ scope: listScope, sort: 'recent' })
+  const query = useMemo<Query>(
+    () => (last.scope === listScope ? last : { scope: listScope, sort: last.sort }),
+    [last, listScope],
+  )
+  const author = authorKey(props.id)
+  const [parent, returnTo] = useState<string>()
   const [epoch, fresh] = useState(0)
   const [filters, toggle] = useState(false)
   const types = ['project', 'workflow', 'bundle'] as const
@@ -375,6 +387,9 @@ export default function TemplateHub(props: HubProps) {
     window.scrollTo(0, 0)
   }
   function select(id?: string) {
+    if (id && listScope !== 'public') returnTo(props.id)
+    else if (author && id) returnTo(props.id)
+    else if (!id || authorKey(id)) returnTo(undefined)
     compose(undefined)
     change(undefined)
     props.select(id)
@@ -407,13 +422,21 @@ export default function TemplateHub(props: HubProps) {
           </button>
           <Create boards={props} initial={mode} start={(doc) => edit({ doc, account })} />
         </>
-      ) : props.id ? (
+      ) : author ? (
+        <Author
+          key={[author, account, t.language].join()}
+          id={author}
+          back={() => select(authorKey(parent) ? undefined : parent)}
+          open={select}
+        />
+      ) : props.id && listScope === 'public' ? (
         <Selected
           key={[props.id, account, t.language, epoch].join()}
-          props={props}
+          props={{ ...props, select }}
           id={props.id}
+          toAuthor={!!authorKey(parent)}
           edit={edit}
-          back={() => select()}
+          back={() => select(parent)}
         />
       ) : (
         <>
@@ -440,7 +463,13 @@ export default function TemplateHub(props: HubProps) {
                   type="button"
                   key={s}
                   aria-pressed={s === query.scope}
-                  onClick={() => filter({ scope: s, sort: query.sort })}
+                  onClick={() => {
+                    filter({ scope: s, sort: query.sort })
+                    props.select(
+                      s === 'mine' ? 'my-templates' : s === 'used' ? 'used-templates' : undefined,
+                    )
+                    returnTo(undefined)
+                  }}
                 >
                   {t.message(tabs[s])}
                 </button>

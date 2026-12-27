@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, Moon, RotateCcw, Sun } from 'lucide-react'
-import { LanguagePicker, LanguageProvider, useLanguage } from '@/components/Language'
+import { LanguagePicker, LanguageProvider, useAccountLanguage, useLanguage } from '@/components/Language'
 import { TOUR_PATH } from '@/lib/public-links'
 import SampleStep from '@/components/SampleStep'
 import Brand from '@/components/Brand'
@@ -30,7 +30,8 @@ import {
 import { copy, priorities, roadmapPlan } from './tour/data'
 import { Privacy } from '@/components/HostedTools'
 import { hostedCopy } from '@/lib/hosted/copy'
-import { useCloud } from '@/lib/cloud/use-cloud'
+import { usePreferences } from '@/components/usePreferences'
+import { useCloud, type Cloud } from '@/lib/cloud/use-cloud'
 import { enabled } from '@/lib/cloud/client'
 import AccountNav from '@/components/cloud/AccountNav'
 import CloudLibrary from '@/components/cloud/Library'
@@ -44,12 +45,15 @@ const defaultPaper = example.plan.tasks.find((task) => task.id === example.taskI
 const defaultSteps = defaultPaper.subtasks!.map((part) => part.value).join(',')
 
 // Open a real board from an inbox without putting its name or tasks in a URL.
-function TourAccount() {
+function TourAccount({ cloud }: { cloud: Cloud }) {
   const tr = useLanguage()
-  const cloud = useCloud()
   const [opened, show] = useState(false)
   const [move, leave] = useState<{ id?: string; task?: string }>()
   const id = move?.id ?? cloud.current?.id
+  function settings(target: 'account' | 'author') {
+    history.pushState({}, '', './?lang=' + tr.language + '&settings=' + target + '#account')
+    location.reload()
+  }
   useEffect(() => {
     if (!move || !id) return
     history.pushState(
@@ -74,6 +78,8 @@ function TourAccount() {
           key={cloud.account?.id ?? 'auth'}
           cloud={cloud}
           join={false}
+          onSettings={() => settings('account')}
+          onAuthor={() => settings('author')}
           close={() => show(false)}
           enter={() => leave({})}
         />
@@ -82,10 +88,12 @@ function TourAccount() {
   )
 }
 function PracticeBoard({
+  cloud,
   theme,
   logo,
   options,
 }: {
+  cloud: Cloud
   theme: ThemeId
   logo: ReactNode
   options: string
@@ -110,7 +118,7 @@ function PracticeBoard({
           <Download size={16} />
           <span>{tr('Tải JSON')}</span>
         </button>
-        {enabled && <TourAccount />}
+        {enabled && <TourAccount cloud={cloud} />}
       </header>
       <p className="tour-sandbox-note">{t.sandbox}</p>
       <PlanBoard
@@ -159,16 +167,25 @@ function TourPhoto({
 
 function Tour() {
   const tr = useLanguage()
+  const cloud = useCloud()
+  const prefs = usePreferences(cloud.hydrated, cloud.account?.id)
+  useAccountLanguage(prefs.personal.language)
+  const [failed, issue] = useState(false)
   const t = copy[tr.language]
-  const [cat, setCat] = useState(
+  const [previewCat, setCat] = useState(
     () => THEMES.find((c) => c.id === query.get('theme')) ?? defaultCat,
   )
-  const [appearance, setAppearance] = useState<Appearance>(isAppearance(mode) ? mode : 'light')
+  const [previewMode, setAppearance] = useState<Appearance>(isAppearance(mode) ? mode : 'light')
+  const [triedCat, setTriedCat] = useState(() => THEMES.some((c) => c.id === query.get('theme')))
+  // Follow account defaults until someone actually tries a theme. A preview
+  // belongs to the tour URL and never becomes an account preference.
+  const saved = !triedCat && prefs.personal.theme
+  const cat = (saved && THEMES.find((c) => c.id === saved)) || previewCat
+  const appearance = saved && !isAppearance(mode) ? prefs.defaultTheme.mode : previewMode
   const scheme = colorScheme(cat.id, appearance, useSystemDark())
   useThemeSurface(cat.id, scheme)
   const practice = query.get('view') === 'roadmap'
   const options = '?lang=' + tr.language + '&theme=' + cat.id + '&mode=' + appearance
-  const [triedCat, setTriedCat] = useState(() => THEMES.some((c) => c.id === query.get('theme')))
   const entry = triedCat ? options + '&trial=1' : '?lang=' + tr.language
   const home = './' + entry
   const start = home + '&start=1#home'
@@ -199,7 +216,7 @@ function Tour() {
   const { percent } = metrics(parts)
   const steps = parts.map((item) => item.value).join(',')
   const trial =
-    (!triedCat && cat === defaultCat && appearance === 'light' ? '?lang=' + tr.language : options) +
+    (!triedCat && previewMode === 'light' ? '?lang=' + tr.language : options) +
     (steps === defaultSteps ? '' : '&paper=' + steps) +
     (approved ? '&permission=1' : '')
 
@@ -227,7 +244,7 @@ function Tour() {
     </a>
   )
 
-  if (practice) return <PracticeBoard theme={cat.id} logo={logo} options={trial} />
+  if (practice) return <PracticeBoard cloud={cloud} theme={cat.id} logo={logo} options={trial} />
 
   const demo = (show = '') =>
     './' +
@@ -287,12 +304,44 @@ function Tour() {
           <a href="#features">{t.features}</a>
           <a href="#roadmap">{t.roadmap}</a>
         </nav>
-        <LanguagePicker />
+        <LanguagePicker
+          disabled={!prefs.ready || prefs.saving}
+          onSelect={
+            cloud.account
+              ? (language) => {
+                  void prefs
+                    .save(
+                      'account',
+                      { kind: 'language', value: language },
+                      prefs.revision('account'),
+                    )
+                    .then((status) => issue(status !== 'ok'))
+                }
+              : undefined
+          }
+        />
         <a className="tour-primary" href={start}>
           {tr('Tạo dự án')} <ArrowUpRight size={16} />
         </a>
-        {enabled && <TourAccount />}
+        {enabled && <TourAccount cloud={cloud} />}
       </header>
+      {(failed || prefs.offline) && (
+        <div className="pg-pref-retry" role="status">
+          {failed
+            ? tr('Chưa lưu được lên tài khoản. Kiểm tra kết nối rồi thử lại.')
+            : tr('Chưa tải được cài đặt từ tài khoản.')}
+          <button
+            type="button"
+            className="pt-link"
+            onClick={() => {
+              issue(false)
+              void prefs.refresh()
+            }}
+          >
+            {tr('Thử lại')}
+          </button>
+        </div>
+      )}
       <section className="tour-themes" aria-labelledby="cats">
         <div className="tour-theme-settings">
           <h2 id="cats">{t.themes}</h2>
@@ -300,6 +349,7 @@ function Tour() {
             <AppearanceSwitcher
               mode={appearance}
               onChange={(mode) => {
+                setCat(cat)
                 setAppearance(mode)
                 setTriedCat(true)
               }}
@@ -321,6 +371,7 @@ function Tour() {
               aria-label={item.name}
               aria-pressed={item.id === cat.id}
               onClick={() => {
+                setAppearance(appearance)
                 setCat(item)
                 setTriedCat(true)
               }}

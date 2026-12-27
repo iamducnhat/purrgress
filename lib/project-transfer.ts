@@ -1,11 +1,18 @@
 import type { SharedBoard } from './cloud/client.ts'
 import type { ProjectPlan } from './types.ts'
-import { removeTransferred, snapshotMatches, storeTransfer, type Entry } from './library.ts'
+import { readLocalOverride, saveLocalOverride, type Personal } from './preferences.ts'
+import {
+  overrideKey,
+  removeTransferred,
+  snapshotMatches,
+  storeTransfer,
+  type Entry,
+} from './library.ts'
 import { keepHistory } from './task-history.ts'
 
 export type TransferMode = 'move' | 'copy'
 export type Blocker = 'shared' | 'comments' | 'not_owner' | 'archived'
-export type MoveCheck = { id: string; revision: number; blocker: Blocker | null }
+export type MoveCheck = { id: string; revision: number; blocker: Blocker | null; view?: Personal }
 export type Receipt = { id: string; revision: number; moved: boolean; requestId: string }
 
 // Postgres jsonb can return keys in a different order from the browser.
@@ -38,7 +45,10 @@ export async function toAccount(
   source: Entry,
   intent: Intent & {
     workspace: string
-    create: (history: Entry['history']) => Promise<SharedBoard>
+    create: (
+      history: Entry['history'],
+      view?: Personal,
+    ) => Promise<SharedBoard & { view?: Personal }>
   },
 ) {
   if (!matchesSource(source.plan, intent.plan)) throw new Error('transfer_mismatch')
@@ -46,7 +56,17 @@ export async function toAccount(
     throw new Error('browser_changed')
   const moving = intent.mode === 'move'
   const history = moving ? keepHistory(source.history, source.plan) : undefined
-  const board = await intent.create(history)
+  const key = overrideKey(source.id)
+  const before = moving ? storage.getItem(key) : null
+  const view = readLocalOverride(before)
+  if (before !== null) {
+    try {
+      if (!sameData(JSON.parse(before), view)) throw Error('invalid')
+    } catch {
+      throw Error('transfer_mismatch')
+    }
+  }
+  const board = await intent.create(history, Object.keys(view).length ? view : undefined)
   if (!intent.current()) throw new Error('stale')
   if (
     !board.id ||
@@ -55,11 +75,12 @@ export async function toAccount(
     board.archived ||
     board.revision !== 1 ||
     !sameData(board.plan, intent.plan) ||
-    (moving && !sameData(board.history, history))
+    (moving && (!sameData(board.history, history) || !sameData(board.view ?? {}, view)))
   )
     throw new Error('transfer_mismatch')
   if (moving) {
     try {
+      if (storage.getItem(key) !== before) return { board, retained: true }
       removeTransferred(storage, source)
     } catch {
       // A different tab may just have saved fresh work. Never remove that edit.
@@ -75,6 +96,7 @@ export async function toBrowser(
   intent: Intent & {
     requestId: string
     localId: string
+    view?: Personal
     saved?: Entry
     latest: () => Promise<SharedBoard>
     recorded: (entry: Entry) => void
@@ -86,6 +108,9 @@ export async function toBrowser(
   if (!matchesSource(source.plan, intent.plan)) throw new Error('transfer_mismatch')
   if (moving && (source.role !== 'owner' || source.archived || !Array.isArray(source.history)))
     throw new Error('move_blocked')
+  const key = overrideKey(intent.localId)
+  const view = moving ? (intent.view ?? {}) : {}
+  if (!sameData(readLocalOverride(JSON.stringify(view)), view)) throw Error('transfer_mismatch')
   let saved = intent.saved
   // An interrupted request may already have committed. Reuse the exact
   // verified local entry and receipt key, even if the old URL is now gone.
@@ -103,6 +128,11 @@ export async function toBrowser(
     )
       throw new Error('stale')
     try {
+      const existing = storage.getItem(key)
+      // Retry a quota failure after the small settings write succeeded.
+      if (existing !== null && !sameData(JSON.parse(existing), view)) throw Error('browser_write')
+      if (Object.keys(view).length && saveLocalOverride(storage, key, existing, view) !== 'ok')
+        throw Error('browser_write')
       saved = storeTransfer(storage, {
         id: intent.localId,
         updated: 0,
@@ -122,6 +152,7 @@ export async function toBrowser(
     saved.sample ||
     !sameData(saved.plan, intent.plan) ||
     !snapshotMatches(storage, saved) ||
+    (moving && !sameData(readLocalOverride(storage.getItem(key)), view)) ||
     (moving && !sameData(saved.history, source.history))
   )
     throw new Error('browser_changed')

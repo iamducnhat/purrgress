@@ -1,5 +1,6 @@
 'use client'
 
+import { authorEntry, authorKey } from '@/lib/author-links'
 import { createContext, useContext, useEffect, useEffectEvent, useRef, type RefObject } from 'react'
 
 export type Stage =
@@ -28,6 +29,9 @@ export function useBeforeLeave(check: Check, active = true) {
 }
 
 export function hubEntry(hash: string) {
+  if (hash === '#my-templates') return 'my-templates'
+  if (hash === '#used-templates') return 'used-templates'
+  if (hash.startsWith('#author=')) return authorEntry(hash.slice(8))
   return /^#template=([a-z0-9-]{1,64})$/.exec(hash)?.[1]
 }
 export function directScreen(hash: string, pathname = ''): Screen | null {
@@ -46,7 +50,16 @@ function url(screen: Screen, entry?: string) {
   const path = window.location.pathname.replace(/\/templates(?:\.html)?$/, '/')
   const prefix = path + window.location.search
   if (screen === 'templates') {
-    const marker = entry ? '#template=' + entry : hosted ? '' : '#templates'
+    const author = authorKey(entry)
+    const marker = author
+      ? '#author=' + author
+      : entry === 'my-templates' || entry === 'used-templates'
+        ? '#' + entry
+        : entry
+          ? '#template=' + entry
+          : hosted
+            ? ''
+            : '#templates'
     return (hosted ? path + 'templates' + window.location.search : prefix) + marker
   }
   if (screen === 'home') return prefix

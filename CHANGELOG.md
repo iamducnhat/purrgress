@@ -1,10 +1,17 @@
 # Purrgress on the web
 
+## 27 December 2026 · Personal settings and template authors
+
+- **Account settings** syncs your language, theme and board defaults when you sign in. Local projects stay in the browser until you choose to move or copy them.
+- **Project settings** brings together your own view, the shared plan and storage. You can give a project its own theme or layout and restore your defaults at any time. Teammates keep their own settings.
+- Select a template author to see their public projects, workflows and bundles. Set your pen name and bio in **Author profile**. Private and link-only templates stay off your public page.
+- For self-hosted accounts, apply the [preferences migration](supabase/migrations/20261227000600_preferences.sql) after 0.16.
+
 ## 27 December 2026 · Choose a view and set priorities
 
 - Use **View → Eisenhower** to sort unfinished work by urgency and importance. Move tasks by dragging or using the arrows. Each move previews the priority and urgency before saving.
 - Edit a priority with a slider or type a value from 0 to 100. Older projects open with their original priorities.
-- **Board settings** controls the opening view, density, columns and shortcuts on this browser. **Ask AI for ideas** supports MCP and pasted suggestions. Review each change before applying it.
+- **Board settings** controls the opening view, density, columns and shortcuts. **Ask AI for ideas** supports MCP and pasted suggestions. Review each change before applying it.
 - **Sign in** and **Sign up** are separate. Returning users can request an email code without creating an account by mistake.
 - For self-hosted accounts, apply the [priority migration](supabase/migrations/20261227000500_priority.sql). The optional metrics Worker uses [aggregate display counters](hosted/migrations/0005_display.sql).
 

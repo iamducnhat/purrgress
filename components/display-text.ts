@@ -4,6 +4,7 @@ import type { Message, Translator } from '@/lib/i18n'
 const fields = {
   start: 'Mở dự án bằng',
   density: 'Hàng gọn',
+  compactSidebar: 'Thu gọn thanh bên',
   priority: 'Ưu tiên',
   due: 'Hạn',
   owner: 'Phụ trách',
@@ -31,6 +32,7 @@ export const viewName = (id: 'auto' | View, tr: Translator) =>
   id === 'auto' ? tr('Tự động') : id === 'list' ? tr('Danh sách') : displayName(id, tr)
 export function choice(config: Display, key: keyof Display, tr: Translator) {
   if (key === 'start') return viewName(config.start, tr)
+  if (key === 'compactSidebar') return config.compactSidebar ? tr('Có') : tr('Không')
   if (key === 'density') return config.density === 'compact' ? tr('Có') : tr('Không')
   const value = config[key]
   return typeof value === 'boolean' ? (value ? tr('Hiện') : tr('Ẩn')) : tr(levelsText[value])

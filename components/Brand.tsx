@@ -33,6 +33,10 @@ function Part({ theme, scheme, perfect, cue, format }: BrandProps & { format: 's
   )
 }
 
+export function BrandMark({ theme, scheme }: Pick<BrandProps, 'theme' | 'scheme'>) {
+  return <Part theme={theme} scheme={scheme} perfect={false} cue={null} format="symbol" />
+}
+
 export default function Brand(props: BrandProps) {
   return (
     <>

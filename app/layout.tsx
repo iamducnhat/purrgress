@@ -33,6 +33,7 @@ import './tabby.css'
 import './white-pearl.css'
 import './storage.css'
 import './display.css'
+import './preferences.css'
 
 export const metadata: Metadata = {
   title: 'Purrgress',

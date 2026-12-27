@@ -1,3 +1,14 @@
+# Account settings, personal project views and authors
+
+## Local checks on 27 December 2026
+
+- Two Chrome sessions on different local origins signed in to the same disposable account. The second picked up the language, Calico theme and full layout. A shared project kept its own Tabby theme and simple layout across sessions. Resetting that view left the three tasks intact.
+- A project with two tasks went from the browser to the account and back. The Ginger theme and both tasks survived a reload. A sample-board change disappeared on reload.
+- The author saved four templates. A signed-out visitor saw only the two public ones. A private template and a link-only template stayed out of the author page. A second session could not overwrite a newer pen name. The same public link showed the new name.
+- Changing the account theme to Black Cat carried it over to the tour. Trying White Pearl there left the account default intact. Signing out on the other device restored that browser’s Tabby theme and English labels.
+- An MCP proposal pasted into a project changed only that project after review. Opening the same suggestion by link showed the account defaults and allowed cancellation. Automated tests compared 20,736 combinations of account, project and preview choices across two optional views.
+- The project settings panel fit all six themes at 320 CSS pixels. At 390 pixels the author page, board settings and project settings fit without horizontal scrolling.
+
 # Choosing a view, signing in and setting priorities
 
 ## Local checks on 27 December 2026

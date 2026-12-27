@@ -47,7 +47,11 @@ Start with a short list. When it fills up, open **View → [Eisenhower](https://
 
 Drag a task or use the arrows beside it, check the new priority and urgency, then choose **Apply**. Moving a task into **Ask for help** leaves its assignee and deadline alone.
 
-In **Board settings**, choose the opening view, row spacing and which columns and tools to show. Try **Ask AI for ideas** if you’d like a suggestion. You see each change before it takes effect. These settings belong to this browser.
+Under **Account → Account settings**, pick a language, theme and default board layout. The first time you sign in, Purrgress starts with the display choices in that browser. After that, your defaults follow you across devices. Your local projects stay where they are.
+
+Want a short list for school and a Gantt chart for a team project? Open **Project settings → Board settings** on the team project and choose Gantt. Your teammates keep their own views. On a synced project, your choices follow you. On a local project, they stay with that browser. Choose **Restore my defaults** to remove the project’s overrides.
+
+**Ask AI for ideas** lets you review suggested changes to the layout before you apply them.
 
 ## Try the photo book
 
@@ -70,6 +74,8 @@ To keep a cat from the tour, open the theme picker on the board and choose **Sav
 ## Reuse a workflow
 
 Try the [release checklist](https://purrgress.app/templates?lang=en#template=release-check). Set the device count to 7 and the test slider gets seven steps. You can write the announcement while testing runs. Publishing waits for both branches. [Build a template](./docs/TEMPLATES.md) if you want to reuse the steps, swap in a different app name or share a copy.
+
+Select an author’s name to see [what else they’ve published](https://purrgress.app/templates?lang=en#author=purrgress). Set a pen name and short bio under **Account settings → Author profile**. Only public templates appear there. [My templates](https://purrgress.app/templates?lang=en#my-templates) also shows your private drafts, link-only templates and copies saved in this browser.
 
 [Try adding a workflow to three tasks](https://purrgress.app/?lang=en&show=workflow#demo). Choose the proofreading workflow, enter a page count once and review all three copies. Each task tracks its own progress.
 

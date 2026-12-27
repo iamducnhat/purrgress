@@ -17,6 +17,7 @@ export type Summary = {
   mine: boolean
   visibility: Visibility
   byline: string
+  author?: string | null
   revision: number
   updated: string
   held: boolean
@@ -117,6 +118,7 @@ export function brief(id: string, doc: Template): Summary {
     visibility: builtIn ? 'public' : 'device',
     revision: 1,
     byline: builtIn ? 'Purrgress' : '',
+    author: builtIn ? 'purrgress' : null,
     updated: '',
     held: false,
     name: doc.name,
@@ -225,7 +227,7 @@ export function saveEnvironment(
   return next
 }
 export type HubAction =
-  'list' | 'reviews' | 'save' | 'get' | 'remove' | 'use' | 'rate' | 'unrate' | 'flag'
+  'author' | 'list' | 'reviews' | 'save' | 'get' | 'remove' | 'use' | 'rate' | 'unrate' | 'flag'
 export async function hubRpc<T>(op: HubAction, body: object): Promise<T> {
   if (!enabled) throw Error('offline')
   const db = await database()

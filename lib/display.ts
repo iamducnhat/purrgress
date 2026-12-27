@@ -1,6 +1,7 @@
 import { parseData } from './plan-validation.ts'
 import type { PlanTask } from './types'
 
+export const oldSidebarKey = 'progress-tracker:compact-sidebar'
 export const displayKey = 'purrgress:display:1'
 export const format = 'purrgress.display/1'
 export const views = ['list', 'eisenhower', 'gantt', 'map', 'io'] as const
@@ -16,6 +17,7 @@ export type Preset = (typeof presetNames)[number]
 export type Display = Record<Column, Level> &
   Record<Switch, boolean> & {
     start: 'auto' | View
+    compactSidebar: boolean
     density: 'regular' | 'compact'
   }
 export type DisplayPatch = Partial<Display>
@@ -30,6 +32,7 @@ const allViews = {
 export const presets: Record<Preset, Display> = {
   simple: {
     start: 'auto',
+    compactSidebar: false,
     density: 'compact',
     priority: 'auto',
     due: 'auto',
@@ -44,6 +47,7 @@ export const presets: Record<Preset, Display> = {
   },
   balanced: {
     start: 'auto',
+    compactSidebar: false,
     density: 'regular',
     priority: 'auto',
     due: 'auto',
@@ -53,6 +57,7 @@ export const presets: Record<Preset, Display> = {
   },
   full: {
     start: 'list',
+    compactSidebar: false,
     density: 'regular',
     priority: 'show',
     due: 'show',
@@ -62,7 +67,13 @@ export const presets: Record<Preset, Display> = {
   },
 }
 export const defaults = presets.balanced
-export const displayFields = ['start', 'density', ...columns, ...switches] as const
+export const displayFields = [
+  'start',
+  'density',
+  'compactSidebar',
+  ...columns,
+  ...switches,
+] as const
 export const available = (config: Display, view: View) => view === 'list' || config[view]
 
 export function mergeDisplay(base: Display, patch: DisplayPatch): Display {
@@ -102,7 +113,8 @@ export function checkedPatch(value: unknown): DisplayPatch {
           ? v === 'regular' || v === 'compact'
           : (columns as readonly string[]).includes(key)
             ? levels.includes(v as Level)
-            : (switches as readonly string[]).includes(key) && typeof v === 'boolean'
+            : (key === 'compactSidebar' || (switches as readonly string[]).includes(key)) &&
+              typeof v === 'boolean'
     if (!valid) throw Error('invalid_settings')
   }
   const p = value as DisplayPatch
@@ -141,15 +153,16 @@ export function readDisplay(input: string): DisplayPatch {
     throw Error('invalid_settings')
   return checkedPatch(doc.settings)
 }
-export function savedDisplay(text: string | null): Display {
+export function savedDisplay(text: string | null, legacySidebar?: string | null): Display {
+  const fallback = legacySidebar === '1' ? { ...defaults, compactSidebar: true } : defaults
   if (text) {
     try {
-      return mergeDisplay(defaults, readDisplay(text))
+      return mergeDisplay(fallback, readDisplay(text))
     } catch {
       /* Ignore invalid preferences only. */
     }
   }
-  return defaults
+  return fallback
 }
 
 export type VisibleColumns = Record<Column, boolean>

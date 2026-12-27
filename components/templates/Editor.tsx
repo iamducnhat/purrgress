@@ -18,6 +18,8 @@ import {
   Monitor,
 } from 'lucide-react'
 import { useBeforeLeave } from '../Navigation'
+import { useDisplay } from '../Display'
+import { authorSettingsPath } from '@/lib/author-links'
 import { useLanguage } from '../Language'
 import { ProcedureEditor, tidyProcedure, type WorkflowCheck } from '../workflow/Builder'
 import { enabled } from '@/lib/cloud/client'
@@ -75,7 +77,11 @@ export function Editor({
   const t = useLanguage()
   const original = draft.original
   const [doc, set] = useState(draft.doc)
-  const [byline, type] = useState(original?.byline ?? '')
+  const { prefs } = useDisplay()
+  const author = prefs?.author
+  const [pen, sign] = useState('')
+  const linkName = original?.visibility === 'link' ? original.byline : ''
+  const [byline, type] = useState(linkName)
   const [access, change] = useState<Visibility>(original?.visibility ?? 'device')
   const [preview, show] = useState<Template>()
   const [picking, pick] = useState(false)
@@ -128,13 +134,26 @@ export function Editor({
     window.scrollTo(0, 0)
   }, [preview])
   const [busy, wait] = useState(false)
-  const [confirmed, confirm] = useState(false)
+  const [approved, accept] = useState('')
+  const publishing = access === 'public'
+  const locked = publishing && !!owner && (!prefs?.ready || prefs.userId !== owner || prefs.saving)
+  const signature = publishing
+    ? author?.revision
+      ? author.name
+      : pen
+    : access === 'link'
+      ? byline
+      : ''
+  const consent = JSON.stringify([access, owner, publishing ? author?.revision : null, signature])
+  const confirmed = approved === consent
+  const confirm = (yes: boolean) => accept(yes ? consent : '')
   const external = access === 'link' || access === 'public'
   const prior =
     original && (original.visibility === 'device') === (access === 'device') ? original : undefined
   const dirty =
     doc !== draft.doc ||
-    byline !== (original?.byline ?? '') ||
+    byline !== linkName ||
+    !!pen ||
     access !== (original?.visibility ?? 'device')
   function leave() {
     return !busy && (!dirty || window.confirm(t('Bỏ những thay đổi chưa lưu?')))
@@ -178,7 +197,7 @@ export function Editor({
     confirm(false)
   }
   async function save() {
-    if (busy || !preview || (external && !confirmed)) return
+    if (busy || locked || !preview || (external && !confirmed)) return
     wait(true)
     alert('')
     try {
@@ -188,13 +207,20 @@ export function Editor({
           : await hubRpc<Summary>('save', {
               document: preview,
               visibility: access,
-              byline: byline.trim(),
+              byline: signature.trim(),
+              userId: owner,
+              ...(publishing ? { authorRevision: author?.revision } : {}),
               ...(prior ? { id: prior.id, revision: prior.revision } : {}),
             })
       if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && access === 'public')
         measure('template_action', 'published')
+      if (publishing || prior?.visibility === 'public') void prefs?.refresh()
       done(item.id)
     } catch (e) {
+      if (e instanceof Error && e.message === 'stale_preferences') {
+        confirm(false)
+        void prefs?.refresh()
+      }
       alert(
         access === 'device' && e instanceof DOMException
           ? t(
@@ -405,14 +431,45 @@ export function Editor({
                 )
               )
             })}
-            {external && (
+            {publishing && owner && locked && (
+              <div role="status" className="hub-pen">
+                {prefs?.offline ? (
+                  <>
+                    <span>{t('Chưa tải được cài đặt từ tài khoản.')}</span>
+                    <button type="button" className="pt-link" onClick={prefs.refresh}>
+                      {t('Thử lại')}
+                    </button>
+                  </>
+                ) : (
+                  t('Đang tải…')
+                )}
+              </div>
+            )}
+            {publishing && owner && !locked && author?.revision ? (
+              <div className="hub-pen">
+                <span>{t('Tên tác giả')}</span>
+                <strong>{author.name || t('Dùng mã tác giả')}</strong>
+                <a
+                  className="pt-link"
+                  href={authorSettingsPath(t.language)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t('Sửa hồ sơ')} ↗
+                </a>
+              </div>
+            ) : null}
+            {(access === 'link' || (publishing && !!owner && !locked && !author?.revision)) && (
               <label className="field">
                 <span>{t('Bút danh (không bắt buộc)')}</span>
                 <input
                   maxLength={48}
-                  value={byline}
+                  value={publishing ? pen : byline}
+                  placeholder={t('Mực Tím')}
+                  autoComplete="off"
                   onChange={(e) => {
-                    type(e.target.value)
+                    if (publishing) sign(e.target.value)
+                    else type(e.target.value)
                     confirm(false)
                   }}
                 />
@@ -429,7 +486,15 @@ export function Editor({
               </small>
             )}
             {access === 'public' && (
-              <small>{t('Mọi người có thể tìm, tải và đánh giá mẫu trong thư viện.')}</small>
+              <>
+                <small>{t('Mọi người có thể tìm, tải và đánh giá mẫu trong thư viện.')}</small>
+                <small>
+                  {t('Mẫu này sẽ xuất hiện cùng các mẫu công khai khác trên trang tác giả.')}
+                </small>
+                {owner && !locked && !author?.revision && (
+                  <small>{t('Mọi mẫu công khai sẽ dùng bút danh này. Bạn có thể đổi sau.')}</small>
+                )}
+              </>
             )}
             {access === 'link' && (
               <small>{t('Ai có liên kết đều có thể mở, sao chép và gửi lại mẫu.')}</small>
@@ -440,6 +505,7 @@ export function Editor({
                 <input
                   type="checkbox"
                   checked={confirmed}
+                  disabled={busy || locked || !owner}
                   onChange={(e) => confirm(e.target.checked)}
                 />
                 <span>
@@ -463,7 +529,7 @@ export function Editor({
               <button
                 type="button"
                 className="primary-action"
-                disabled={busy || (external && !confirmed)}
+                disabled={busy || locked || (external && !confirmed)}
                 onClick={save}
               >
                 {access === 'public' ? t('Đăng lên thư viện') : t('Lưu mẫu')}

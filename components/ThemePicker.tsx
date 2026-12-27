@@ -23,7 +23,19 @@ export default function ThemePicker({
   onChange,
   onSave,
   onClose,
+  location,
+  sample,
+  synced,
+  reset,
+  error,
+  saving = false,
 }: {
+  location?: string
+  sample?: boolean
+  synced?: boolean
+  reset?: () => void
+  error?: string
+  saving?: boolean
   theme: ThemeId
   mode: Appearance
   onModeChange: (mode: Appearance) => void
@@ -35,7 +47,15 @@ export default function ThemePicker({
   const prefersDark = useSystemDark()
   const panel = useRef<HTMLElement>(null)
   const [first] = useState(theme)
-  const [dismiss] = useState(() => onClose)
+  const close = useRef(onClose)
+  const waiting = useRef(saving)
+  useEffect(() => {
+    close.current = onClose
+    waiting.current = saving
+  }, [onClose, saving])
+  const [dismiss] = useState(() => () => {
+    if (!waiting.current) close.current()
+  })
   useBeforeLeave(() => {
     dismiss()
     return false
@@ -114,7 +134,23 @@ export default function ThemePicker({
           <h2>{tr('Chọn giao diện')}</h2>
           {dualCoat(theme) && <AppearanceSwitcher mode={mode} onChange={onModeChange} />}
         </div>
-        <div className="theme-onboarding-grid">
+        {(location || synced) && (
+          <div className="pg-coat-scope">
+            <span>
+              {sample
+                ? tr('Tải lại để khôi phục bảng mẫu')
+                : location
+                  ? tr('Dự án · {0}', location)
+                  : tr('Mặc định của tài khoản')}
+            </span>
+            {reset && (
+              <button type="button" disabled={saving} className="pt-link" onClick={reset}>
+                {tr('Dùng mặc định')}
+              </button>
+            )}
+          </div>
+        )}
+        <div className="theme-onboarding-grid" inert={saving}>
           {THEMES.map((item) => {
             const scheme = colorScheme(item.id, mode, prefersDark)
             const swatches =
@@ -152,12 +188,22 @@ export default function ThemePicker({
             )
           })}
         </div>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="theme-actions">
-          <button className="pt-quiet" type="button" onClick={dismiss}>
+          <button className="pt-quiet" disabled={saving} type="button" onClick={dismiss}>
             {tr('Hủy')}
           </button>
-          <button className="primary-action theme-onboarding-confirm" type="button" onClick={onSave}>
-            {tr('Lưu giao diện')}
+          <button
+            className="primary-action theme-onboarding-confirm"
+            type="button"
+            disabled={saving}
+            onClick={onSave}
+          >
+            {saving ? tr('Đang lưu…') : sample ? tr('Áp dụng') : tr('Lưu giao diện')}
           </button>
           <span className="visually-hidden" role="status">
             {theme === first ? '' : THEMES.find((t) => t.id === theme)?.name}

@@ -233,6 +233,8 @@ type RpcName =
   | 'unpair'
   | 'decline'
   | 'profile'
+  | 'preferences'
+  | 'save_preferences'
   | 'members'
   | 'remove'
   | 'revoke'

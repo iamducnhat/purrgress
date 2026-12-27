@@ -44,6 +44,14 @@ You can save a set before you know every answer. Leave a date blank and enter it
 - When you combine workflows, matching definitions share an input. If the types, defaults, labels, choices or slider bindings differ, the editor gives the incoming variable a distinct name.
 - Test values on the preview screen. Only defaults in the editor are part of the saved template.
 
+## Find an author
+
+Select the byline on a public template to see the author’s other projects, workflows and bundles. [Purrgress](https://purrgress.app/templates?lang=en#author=purrgress) is the author of the starter set. You can filter by type and share a link to the page.
+
+Open **Account settings → Author profile** to choose a pen name and write a short bio. Your public templates share this byline. A name change keeps your page link intact. Leave the name blank to use a short author code. Your email and team display name stay separate.
+
+Only public templates that are visible in the Hub appear on an author page. If you make your last public template private, the page goes offline. Use [My templates](https://purrgress.app/templates?lang=en#my-templates) for the complete collection, including your private and link-only templates. Local copies appear only in the browser where you saved them.
+
 ## Share and review
 
 **This device** saves a local copy. **Only me** saves to your account. **Anyone with the link** lets anyone who receives that link open it. **Public** also lists it in the Hub. The last three require a confirmed account. The standalone build supports the starter library, device copies and JSON exchange.

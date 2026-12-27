@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quickPlan } from '../lib/quick-plan.ts'
-import { readLibrary, saveEntry, removeEntry, planAccountCopies } from '../lib/library.ts'
+import {
+  overrideKey,
+  readLibrary,
+  saveEntry,
+  removeEntry,
+  planAccountCopies,
+} from '../lib/library.ts'
 import { toAccount, toBrowser } from '../lib/project-transfer.ts'
 
 function setup() {
@@ -294,4 +300,79 @@ test('retries after an uncertain result reuse the verified browser entry and the
     toBrowser(storage, remote, { ...down, saved, release: assert.fail }),
     /browser_changed/,
   )
+})
+
+test('moving carries only my project view, copying starts independently', async () => {
+  const { storage, source, up, down } = setup()
+  const view = { theme: 'ginger-cat', mode: 'system', layout: { compactSidebar: true } }
+  const raw = JSON.stringify(view)
+  storage.setItem(overrideKey(source.id), raw)
+  const create = async (history, settings) => ({ ...(await up.create(history)), view: settings })
+  const copy = await toAccount(storage, source, { ...up, mode: 'copy', create })
+  assert.equal(copy.board.view, undefined)
+  assert.equal(storage.getItem(overrideKey(source.id)), raw)
+  const moved = await toAccount(storage, source, { ...up, create })
+  assert.deepEqual(moved.board.view, view)
+  assert.equal(storage.getItem(overrideKey(source.id)), null)
+  const saved = await toBrowser(storage, moved.board, {
+    ...down,
+    view,
+    release: async () => {
+      assert.equal(storage.getItem(overrideKey(down.localId)), raw)
+      return down.release()
+    },
+  })
+  assert.equal(storage.getItem(overrideKey(saved.id)), raw)
+  assert.equal(Object.hasOwn(saved.plan, 'view'), false)
+  removeEntry(storage, saved)
+  assert.equal(storage.getItem(overrideKey(saved.id)), null)
+})
+
+test('the original survives if its view changes before the destination is confirmed', async () => {
+  const { storage, source, up } = setup()
+  const key = overrideKey(source.id)
+  const old = { layout: { owner: 'hide' } }
+  const updated = JSON.stringify({ layout: { owner: 'show' } })
+  storage.setItem(key, JSON.stringify(old))
+  await assert.rejects(toAccount(storage, source, up), /transfer_mismatch/)
+  const result = await toAccount(storage, source, {
+    ...up,
+    create: async (events, view) => {
+      storage.setItem(key, updated)
+      return { ...(await up.create(events)), view }
+    },
+  })
+  assert.equal(result.retained, true)
+  assert.equal(storage.getItem(key), updated)
+  assert.equal(readLibrary(storage).entries.length, 1)
+})
+
+test('unverified project overrides never authorize removing the server original', async () => {
+  const { storage, remote, down } = setup()
+  let released = false
+  const release = async () => {
+    released = true
+    return down.release()
+  }
+  await assert.rejects(
+    toBrowser(storage, remote, { ...down, release, view: { language: 'vi' } }),
+    /transfer_mismatch/,
+  )
+  const view = { layout: { priority: 'show' } }
+  await assert.rejects(
+    toBrowser({ ...storage, setItem() {} }, remote, { ...down, view, release }),
+    /browser_write/,
+  )
+  await assert.rejects(
+    toBrowser(storage, remote, {
+      ...down,
+      view,
+      release,
+      recorded: (entry) => {
+        storage.setItem(overrideKey(entry.id), '{}')
+      },
+    }),
+    /browser_changed/,
+  )
+  assert.equal(released, false)
 })

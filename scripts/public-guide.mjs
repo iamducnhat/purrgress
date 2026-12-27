@@ -22,10 +22,16 @@ const everyday = [t.today, t.undo, t.templates, t.calendar, t.repeat].map(
   ([name, tip]) => name + ' — ' + tip,
 )
 const coats = THEMES.map((cat) => cat.name).join(', ')
-const planning = [
+const planning = (hosted) => [
   t.quick,
   'Choose Create project to open your board. Press Enter to add a task or paste one task per line. Start a line with [x] to mark it done. Choose Add details for an owner, a deadline or a dependency.',
-  'Use View to switch between a list, Eisenhower, Gantt, dependencies, and inputs and outputs. Board settings controls the starting view, the columns and the tools on this browser. Ask AI for ideas lets you preview a suggestion before applying it.',
+  'Use View to switch between a list, Eisenhower, Gantt, dependencies, and inputs and outputs. Open Project settings to change your view of one board. Ask AI for ideas lets you preview a suggestion before applying it.',
+  ...(hosted
+    ? [
+        'Account settings syncs language, theme and board defaults across devices. You can override the theme and layout for one project. Local projects and their overrides stay in this browser until you move them.',
+        'Choose a template author to see their other public templates. Set a pen name and bio under Account settings. My templates also includes your private work.',
+      ]
+    : ['This edition stores board settings and projects in this browser.']),
   t.overview,
   t.details,
   t.load,
@@ -81,7 +87,7 @@ export function guideText(example, hosted = false) {
     '## ' + t.everyday,
     ...everyday.map((item) => '- ' + item),
     '## Plan a project',
-    ...planning,
+    ...planning(hosted),
     ...(hosted ? ['## Remote MCP', remote, privacy, displayGuide] : []),
     format,
     '## Planning prompts',
@@ -174,7 +180,7 @@ export function publicGuide(tour, example, hosted = false) {
     '<noscript><p>Enable JavaScript to edit a board. You can read this guide and download files without it.</p></noscript>',
     details,
     '<section id="planning"><h2>Start a project</h2>',
-    list(planning),
+    list(planning(hosted)),
     ...(hosted
       ? [
           '<h3>Remote MCP</h3><p>' +

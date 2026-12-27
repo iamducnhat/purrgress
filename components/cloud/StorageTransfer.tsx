@@ -38,7 +38,7 @@ export type StorageChoice = {
 export type TransferResult =
   | { place: 'account'; removed?: string; retained: boolean }
   | { place: 'browser'; saved: Entry; removed?: string }
-type Preview = { source: Entry | SharedBoard; blocker: Blocker | null }
+type Preview = { source: Entry | SharedBoard; blocker: Blocker | null; view?: MoveCheck['view'] }
 
 async function preview(source: SharedBoard | SharedEntry, userId: string): Promise<Preview> {
   const { id, revision } = source
@@ -56,7 +56,7 @@ async function preview(source: SharedBoard | SharedEntry, userId: string): Promi
     ![null, 'shared', 'comments', 'not_owner', 'archived'].includes(check.blocker)
   )
     throw new Error('stale')
-  return { source: board, blocker: check.blocker }
+  return { source: board, blocker: check.blocker, view: check.view }
 }
 
 export default function StorageTransfer({
@@ -158,12 +158,12 @@ export default function StorageTransfer({
             plan: proposed,
             current,
             workspace: personal,
-            create: (history) =>
+            create: (history, view) =>
               fetchBoard(move ? 'move_from_browser' : 'create', {
                 requestId,
                 workspaceId: personal,
                 plan: proposed,
-                ...(move && { userId, history }),
+                ...(move && { userId, history, view }),
               }),
           })
           outcome.result = {
@@ -180,6 +180,7 @@ export default function StorageTransfer({
           current,
           requestId,
           localId: ids.local,
+          view: ready.view,
           saved,
           latest: () => fetchBoard('get', { id }),
           recorded: (entry) => {
@@ -187,7 +188,15 @@ export default function StorageTransfer({
             record(entry)
           },
           release: () =>
-            rpc<Receipt>('move_to_browser', { id, revision, plan, history, requestId, userId }),
+            rpc<Receipt>('move_to_browser', {
+              id,
+              revision,
+              plan,
+              history,
+              requestId,
+              userId,
+              view: ready.view,
+            }),
         })
         outcome.result = { place: 'browser', saved: entry, removed: move ? id : undefined }
         return original
@@ -218,8 +227,12 @@ export default function StorageTransfer({
             ? tr('Khôi phục dự án để di chuyển. Bạn vẫn có thể sao chép ngay.')
             : ''
   const moveText = uploading
-    ? tr('Giữ tiến độ và lịch sử. Bản trên trình duyệt sẽ được xóa sau khi lưu thành công.')
-    : tr('Giữ tiến độ và lịch sử. Bản trên tài khoản sẽ bị xóa và bạn chỉ mở được dự án ở đây.')
+    ? tr(
+        'Giữ tiến độ, lịch sử và cách bạn xem bảng. Khi lưu xong, Purrgress sẽ xóa bản trên trình duyệt.',
+      )
+    : tr(
+        'Giữ tiến độ, lịch sử và cách bạn xem bảng. Bản trên tài khoản sẽ bị xóa. Bạn chỉ mở được dự án ở đây.',
+      )
   const confirm = move
     ? uploading
       ? tr('Chuyển lên tài khoản')
@@ -290,7 +303,7 @@ export default function StorageTransfer({
                         {value === 'move'
                           ? moveText
                           : tr(
-                              'Tạo bản riêng với tiến độ hiện tại. Lịch sử ở lại bản gốc. Hai bản không tự đồng bộ.',
+                              'Bản sao giữ tiến độ, dùng bố cục và giao diện mặc định. Lịch sử ở lại bản gốc. Hai bản không đồng bộ.',
                             )}
                       </small>
                     </span>

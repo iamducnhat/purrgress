@@ -24,6 +24,8 @@ select tests.as_actor(6);
 select tests.rejected('identity changed before upload',format('select public.tracker_v1(''move_from_browser'',%L)',:'upload'),'forbidden');
 select tests.rejected('no upload into another workspace',format($q$select public.tracker_v1('move_from_browser',%L::jsonb||jsonb_build_object('userId',tests.uid(6)))$q$,:'upload'),'forbidden');
 select tests.as_actor(5);
+select tests.rejected('account settings cannot hitch a ride with a project',format($q$select public.tracker_v1('move_from_browser',%L::jsonb||'{"view":{"language":"vi"}}')$q$,:'upload'),'invalid_preferences');
+select :'upload'::jsonb||'{"view":{"layout":{"due":"hide","compactSidebar":true},"theme":"black-cat","mode":"dark"}}'::jsonb upload \gset
 select public.tracker_v1('move_from_browser',:'upload') uploaded \gset
 select :'uploaded'::jsonb->>'id' pid \gset
 select tests.expect('transfer creates an owned project with plan and history',
@@ -32,6 +34,11 @@ select tests.expect('replay never creates a duplicate',public.tracker_v1('move_f
 select tests.rejected('key cannot carry new content',format($q$select public.tracker_v1('move_from_browser',jsonb_set(%L,'{history}','[]'))$q$,:'upload'),'idempotency_conflict');
 select jsonb_build_object('id',:'pid','userId',tests.uid(5),'requestId',gen_random_uuid(),
   'revision',1,'plan',:'upload'::jsonb->'plan','history',:'upload'::jsonb->'history') back \gset
+select tests.expect('moving into account imports and acknowledges the private overrides',
+  :'uploaded'::jsonb->'view'=:'upload'::jsonb->'view' and
+  public.tracker_v1('move_check',:'back')->'view'=:'upload'::jsonb->'view');
+select tests.rejected('cannot discard a view that was not copied',format($q$select public.tracker_v1('move_to_browser',%L)$q$,:'back'),'stale');
+select :'back'::jsonb||jsonb_build_object('view',:'upload'::jsonb->'view') back \gset
 select tests.expect('eligible owner preview',public.tracker_v1('move_check',:'back')->'blocker'='null');
 select tests.rejected('matching history required',format($q$select public.tracker_v1('move_to_browser',jsonb_set(%L,'{history}','[]'))$q$,:'back'),'stale');
 select tests.rejected('matching plan required',format($q$select public.tracker_v1('move_to_browser',jsonb_set(%L,'{plan,project,name}','"different"'))$q$,:'back'),'stale');
@@ -69,8 +76,10 @@ select tests.expect('second preview accepts revision one',public.tracker_v1('mov
 select public.tracker_v1('advance',jsonb_build_object('id',:'newer','taskId','sketch','revision',1,
  'requestId',gen_random_uuid(),'subtaskId','frames','value',2)) modified \gset
 select tests.rejected('newer work prevents release',format('select public.tracker_v1(''move_to_browser'',%L)',:'reviewed'),'stale');
+select public.tracker_v1('save_preferences',jsonb_build_object('projectId',:'newer','userId',tests.uid(5),
+ 'scope','project','revision',1,'accountRevision',0,'values','{"layout":{"due":"show"}}'::jsonb)) changed_view \gset
 select tests.expect('upload retry preserves changes made after the first response',
-  public.tracker_v1('move_from_browser',:'next_upload')=:'modified'::jsonb and
+  public.tracker_v1('move_from_browser',:'next_upload')=(:'modified'::jsonb||jsonb_build_object('view',:'changed_view'::jsonb#>'{project,values}')) and
   :'modified'::jsonb#>>'{history,0,range,after}'='2');
 select public.tracker_v1('archive',jsonb_build_object('id',:'newer','revision',2,'requestId',gen_random_uuid())) archived \gset
 select (:'reviewed'::jsonb||jsonb_build_object('revision',3,'plan',:'archived'::jsonb->'plan','history',:'archived'::jsonb->'history')) locked \gset
@@ -82,6 +91,9 @@ select tests.expect('no archive, plan, invitation, history or roles left',
   not exists(select 1 from tracker_internal.project_memberships where project_id=:'pid') and
   not exists(select 1 from tracker_internal.task_history where project_id=:'pid') and
   not exists(select 1 from tracker_internal.project_invitations where project_id=:'pid'));
+select tests.expect('move only removes the view of the transferred project',
+  not exists(select 1 from tracker_internal.project_preferences where project_id=:'pid') and
+  exists(select 1 from tracker_internal.project_preferences where project_id=:'newer'));
 select tests.expect('audit metadata and idempotency retained',
   exists(select 1 from tracker_internal.audit_events where moved_id=:'pid' and project_id is null) and
   exists(select 1 from tracker_internal.mutation_requests where moved_id=:'pid' and project_id is null));

@@ -127,24 +127,39 @@ function readSuggestion(text: string) {
   }
 }
 type Step = 'main' | 'ai' | 'review'
-type Result = 'ok' | 'failed' | 'stale'
+import type { Result } from '@/lib/preferences'
 export function DisplayDialog({
   initial,
   suggestion,
   revision,
+  location,
+  sample,
+  synced,
+  inherited,
+  hasOverride,
   previous,
   dismiss,
   save,
 }: {
   initial: Display
   suggestion: string
-  revision: string | null
+  revision: string
+  location?: string
+  sample?: boolean
+  synced: boolean
+  inherited?: Display
+  hasOverride: boolean
   previous?: Display
   dismiss: () => void
-  save: (settings: Display, revision: string | null) => Result
+  save: (settings: Display | null, revision: string) => Promise<Result>
 }) {
   const tr = useLanguage()
   const [before] = useState(initial)
+  const [busy, wait] = useState(false)
+  const [reset, follow] = useState(false)
+  const exit = () => {
+    if (!busy) dismiss()
+  }
   const [base] = useState(revision)
   const [incoming] = useState(() => readSuggestion(suggestion))
   const [draft, update] = useState(() => (incoming ? mergeDisplay(initial, incoming) : initial))
@@ -183,27 +198,35 @@ export function DisplayDialog({
     page(next)
   }
   function patch(p: DisplayPatch) {
+    follow(false)
     update((current) => mergeDisplay(current, p))
     showError('')
   }
-  function apply() {
-    if (!diff.length) {
+  async function apply() {
+    if (busy) return
+    if (!diff.length && !(reset && hasOverride)) {
       dismiss()
       return
     }
-    const status = save(draft, base)
-    if (status !== 'ok')
+    wait(true)
+    const status = await save(reset ? null : draft, base).catch(() => 'failed')
+    if (status !== 'ok') {
+      wait(false)
       showError(
         status === 'stale'
-          ? 'Một thẻ khác vừa đổi cài đặt. Mở lại để xem bản mới.'
-          : 'Không lưu được cài đặt. Kiểm tra quyền lưu trữ của trình duyệt.',
+          ? 'Cài đặt vừa thay đổi. Mở lại để xem bản mới.'
+          : status === 'offline' || synced
+            ? 'Chưa lưu được lên tài khoản. Kiểm tra kết nối rồi thử lại.'
+            : 'Không lưu được cài đặt. Kiểm tra quyền lưu trữ của trình duyệt.',
       )
+    }
   }
   function review() {
     const suggestion = readSuggestion(text)
     if (!suggestion)
       return showError('Không đọc được đề xuất. Hãy dán trọn liên kết hoặc đoạn JSON do AI gửi.')
     remember(draft)
+    follow(false)
     update(mergeDisplay(draft, suggestion))
     go('review')
   }
@@ -227,6 +250,7 @@ export function DisplayDialog({
       wish.trim() || tr('Ưu tiên việc cần làm trước, ẩn những cột ít dùng.'),
       tr.language,
       target,
+      !!location,
     )
     try {
       await navigator.clipboard.writeText(prompt)
@@ -237,7 +261,7 @@ export function DisplayDialog({
     }
   }
   return (
-    <BoardDialog title={title} onClose={dismiss}>
+    <BoardDialog title={title} onClose={exit}>
       <div className="pg-display-panel">
         <header>
           {step === 'ai' ? (
@@ -255,11 +279,26 @@ export function DisplayDialog({
           <h2 ref={heading} tabIndex={-1}>
             {title}
           </h2>
-          <button type="button" className="pt-ghost" aria-label={tr('Đóng')} onClick={dismiss}>
+          <button
+            type="button"
+            className="pt-ghost"
+            aria-label={tr('Đóng')}
+            disabled={busy}
+            onClick={exit}
+          >
             <X size={18} />
           </button>
         </header>
-        <div className="pg-display-body">
+        <div className="pg-display-body" inert={busy}>
+          {step !== 'ai' && (
+            <p className="pg-pref-caption">
+              {location
+                ? tr('Dự án · {0}', location)
+                : synced
+                  ? tr('Mặc định của tài khoản')
+                  : tr('Mặc định trên trình duyệt này')}
+            </p>
+          )}
           {step === 'main' ? (
             <>
               <div className="pg-preset-title">
@@ -309,6 +348,11 @@ export function DisplayDialog({
                 label={tr('Hàng gọn')}
                 checked={draft.density === 'compact'}
                 toggle={(on) => patch({ density: on ? 'compact' : 'regular' })}
+              />
+              <Switch
+                label={tr('Thu gọn thanh bên')}
+                checked={draft.compactSidebar}
+                toggle={(compactSidebar) => patch({ compactSidebar })}
               />
               <details className="pg-settings-section" open>
                 <summary>
@@ -433,15 +477,29 @@ export function DisplayDialog({
                 />
               </label>
               <p>
-                {tr('Mở liên kết AI trả về để xem trước. Nếu AI gửi JSON, bạn có thể dán vào đây.')}
+                {location
+                  ? tr('Dán kết quả vào đây để áp dụng riêng cho dự án này.')
+                  : tr(
+                      'Mở liên kết AI trả về để xem trước. Nếu AI gửi JSON, bạn có thể dán vào đây.',
+                    )}
               </p>
             </div>
           )}
           {step !== 'ai' && (
             <p className="pg-display-hint pg-display-scope">
-              {tr(
-                'Chỉ đổi cách hiển thị trên trình duyệt này. Dữ liệu và bảng của người khác vẫn giữ nguyên.',
-              )}
+              {sample
+                ? tr('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')
+                : location
+                  ? reset
+                    ? tr('Bảng sẽ dùng lại bố cục mặc định của bạn.')
+                    : synced
+                      ? tr('Chỉ bạn thấy thay đổi này, kể cả khi mở dự án trên máy khác.')
+                      : tr('Dự án và cách bạn xem bảng chỉ lưu trong trình duyệt này.')
+                  : synced
+                    ? tr(
+                        'Các thiết bị đã đăng nhập dùng chung mặc định này. Dự án nào đã chỉnh riêng vẫn giữ lựa chọn đó.',
+                      )
+                    : tr('Áp dụng cho các dự án trên trình duyệt này.')}
             </p>
           )}
         </div>
@@ -456,30 +514,44 @@ export function DisplayDialog({
               <button
                 className="pt-link"
                 type="button"
-                title={tr('Khôi phục mặc định')}
-                aria-label={tr('Khôi phục mặc định')}
-                onClick={() => patch(presets.balanced)}
+                title={inherited ? tr('Dùng bố cục mặc định của tôi') : tr('Khôi phục mặc định')}
+                aria-label={
+                  inherited ? tr('Dùng bố cục mặc định của tôi') : tr('Khôi phục mặc định')
+                }
+                disabled={busy}
+                onClick={() => {
+                  if (inherited) {
+                    update(inherited)
+                    follow(true)
+                    showError('')
+                  } else patch(presets.balanced)
+                }}
               >
                 <RotateCcw size={14} />
-                <span>{tr('Khôi phục mặc định')}</span>
+                <span>{inherited ? tr('Dùng mặc định') : tr('Khôi phục mặc định')}</span>
               </button>
               {previous && (
-                <button className="pt-link" type="button" onClick={() => patch(previous)}>
+                <button
+                  className="pt-link"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => patch(previous)}
+                >
                   {tr('Hoàn tác')}
                 </button>
               )}
             </div>
           ) : null}
-          <button className="pt-quiet" type="button" onClick={back}>
+          <button className="pt-quiet" type="button" onClick={back} disabled={busy}>
             {step === 'ai' || (step === 'review' && priorDraft) ? tr('Quay lại') : tr('Hủy')}
           </button>
           <button
             className="primary-action"
             type="button"
             onClick={step === 'ai' ? review : apply}
-            disabled={step === 'ai' ? !text.trim() : step === 'review' && !diff.length}
+            disabled={busy || (step === 'ai' ? !text.trim() : step === 'review' && !diff.length)}
           >
-            {step === 'ai' ? tr('Xem trước') : tr('Áp dụng')}
+            {busy ? tr('Đang lưu…') : step === 'ai' ? tr('Xem trước') : tr('Áp dụng')}
           </button>
         </footer>
       </div>

@@ -2,6 +2,8 @@
 
 import { useLanguage } from '@/components/Language'
 import { useDisplay } from '../Display'
+import { Settings2 } from 'lucide-react'
+import { ProjectSettings, type BoardActions } from '../SettingsPanels'
 import { available, visibleColumns, type View } from '@/lib/display'
 import Eisenhower from './Eisenhower'
 import ViewChooser, { type BoardLayout } from './ViewChooser'
@@ -112,12 +114,14 @@ export default function PlanBoard({
   dismissPatch,
   tools,
   sharedProject,
+  projectActions,
   draftAccount,
   undatedSample = false,
   sampleTimeline = false,
 }: {
   tools?: { id: string; create: import('../PlannerTools').NewCopy }
   sharedProject?: string
+  projectActions?: BoardActions
   draftAccount?: string
   undatedSample?: boolean
   sampleTimeline?: boolean
@@ -184,6 +188,7 @@ export default function PlanBoard({
   )
   const [filtersOpen, setFiltersOpen] = useState(false)
   const { settings } = useDisplay()
+  const [settingsOpen, showSettings] = useState(false)
   const columns = useMemo(() => visibleColumns(settings, plan.tasks), [settings, plan.tasks])
   const [order, setOrder] = useState<TaskOrder>(null)
   if (order && !visibleFields(columns).includes(order.field)) setOrder(null)
@@ -837,6 +842,15 @@ export default function PlanBoard({
         data-view={mode}
         data-board-theme={activeTheme}
       >
+        {settingsOpen && projectActions && (
+          <ProjectSettings
+            plan={plan}
+            edit={edit}
+            actions={projectActions}
+            close={() => showSettings(false)}
+            overview={() => visit('summary')}
+          />
+        )}
         <header className="pt-project-head">
           <div className="pg-name">
             <h1 title={plan.project.name}>
@@ -852,6 +866,19 @@ export default function PlanBoard({
                 onClick={() => edit('overview')}
               >
                 <Pencil size={15} />
+              </button>
+            )}
+            {projectActions && (
+              <button
+                className="pg-settings-trigger"
+                type="button"
+                aria-haspopup="dialog"
+                title={tr('Cài đặt dự án')}
+                aria-label={tr('Cài đặt dự án')}
+                onClick={() => showSettings(true)}
+              >
+                <Settings2 size={16} />
+                <span>{tr('Cài đặt')}</span>
               </button>
             )}
           </div>
@@ -911,6 +938,7 @@ export default function PlanBoard({
         <div className="pt-desk control-panel">
           {!compact && (
             <BoardFilters
+              report={setNotice}
               plan={plan}
               tasks={overview ? overviewTasks : periodTasks}
               goal={overview ? '' : goalId}

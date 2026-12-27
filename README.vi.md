@@ -47,7 +47,11 @@ Khi danh sách dài dần, mở **Cách xem → [Eisenhower](https://purrgress.a
 
 Kéo việc sang ô khác hoặc bấm mũi tên cạnh tên việc. Kiểm tra điểm và độ gấp rồi bấm **Áp dụng**. Chuyển một việc sang ô **Nhờ giúp** vẫn giữ nguyên người phụ trách và hạn giao.
 
-Trong **Tùy chỉnh bảng**, bạn có thể chọn cách mở dự án, thu gọn các hàng, ẩn bớt cột và công cụ. Bấm **Nhờ AI gợi ý** nếu bạn muốn thử một cách sắp xếp khác. Bạn được xem từng thay đổi trước khi lưu. Cài đặt chỉ áp dụng trên trình duyệt này.
+Vào **Tài khoản → Cài đặt tài khoản** để chọn ngôn ngữ, giao diện và bố cục mặc định. Lần đầu đăng nhập, Purrgress lấy các lựa chọn sẵn có trên trình duyệt. Sau đó, bạn đăng nhập ở máy nào cũng có cùng bộ mặc định. Các dự án trên máy vẫn ở nguyên chỗ cũ.
+
+Ví dụ, bạn muốn xem bài tập dưới dạng danh sách, còn bài nhóm thì cần biểu đồ Gantt. Mở bài nhóm, vào **Cài đặt dự án → Tùy chỉnh bảng** rồi chọn Gantt. Mỗi thành viên vẫn xem bảng theo cách riêng. Nếu dự án ở trên tài khoản, bạn có thể mở máy khác và thấy đúng bố cục đã chọn. Với dự án trên máy, lựa chọn riêng cũng lưu trong trình duyệt đó. Bấm **Dùng lại mặc định của tôi** để bỏ các tùy chỉnh của dự án.
+
+Bấm **Nhờ AI gợi ý** để thử bố cục khác. Bạn được xem từng thay đổi trước khi áp dụng.
 
 ## Thử làm một cuốn sách ảnh
 
@@ -70,6 +74,8 @@ Muốn xem đoạn kết luôn? [Tích vào việc cuối](https://purrgress.app
 Thử [bộ quy trình ra mắt ứng dụng](https://purrgress.app/templates?lang=vi#template=release-check). Đổi số thiết bị thành 7, thanh tiến độ sẽ có 7 nấc. Bạn có thể viết thông báo trong lúc kiểm thử. Khi cả hai nhánh xong, bước đăng bài mới mở.
 
 Bạn có thể [tải mẫu ra mắt bản cập nhật](./docs/examples/ra-mat-ban-cap-nhat.vi.json) rồi chọn **Nhập JSON** trong [Thư viện mẫu](https://purrgress.app/templates?lang=vi), hoặc tạo mẫu từ dự án và quy trình có sẵn. Dùng `{{client}}` cho những chỗ lặp lại tên khách hàng. Mỗi lần bắt đầu, bạn chỉ cần điền tên một lần. Muốn dành riêng một bộ giá trị cho mỗi khách hàng, bấm **Lưu bộ giá trị trên máy**. Khi chia sẻ, nhớ xem lại giá trị mặc định và nội dung từng bước.
+
+Bấm tên tác giả để xem [các mẫu họ đã đăng](https://purrgress.app/templates?lang=vi#author=purrgress). Bạn có thể đặt bút danh và viết vài dòng giới thiệu trong **Cài đặt tài khoản → Hồ sơ tác giả**. Trang tác giả chỉ hiện mẫu công khai. Trong [Mẫu của tôi](https://purrgress.app/templates?lang=vi#my-templates), bạn còn thấy mẫu riêng tư, mẫu chia sẻ qua liên kết và bản lưu ở trình duyệt này.
 
 [Thử gắn một quy trình vào ba việc](https://purrgress.app/?lang=vi&show=workflow#demo). Chọn **Soát bản in**, nhập số trang một lần và xem trước. Mỗi việc có thanh tiến độ riêng.
 

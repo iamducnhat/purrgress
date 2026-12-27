@@ -14,6 +14,7 @@ export interface Entry {
 
 const KEY = 'progress-tracker:boards:1:'
 export const libraryChanged = (key: string | null) => key === null || key.startsWith(KEY)
+export const overrideKey = (id: string) => 'purrgress:project-view:1:' + id
 export const THEME_KEY = 'progress-tracker:theme'
 export const ACTIVE_KEY = 'progress-tracker:active'
 export const STORAGE_ERROR =
@@ -105,7 +106,8 @@ export function snapshotMatches(storage: Storage, entry: Entry): boolean {
       !!plan &&
       !!reviewed &&
       JSON.stringify(plan) === JSON.stringify(reviewed) &&
-      JSON.stringify(keepHistory(stored.history, plan)) === JSON.stringify(keepHistory(entry.history, reviewed))
+      JSON.stringify(keepHistory(stored.history, plan)) ===
+        JSON.stringify(keepHistory(entry.history, reviewed))
     )
   } catch {
     return false
@@ -116,7 +118,8 @@ export function snapshotMatches(storage: Storage, entry: Entry): boolean {
 // through the normal parser too, before the server can retire the source.
 export function storeTransfer(storage: Storage, entry: Entry): Entry {
   const key = KEY + entry.id
-  if (entry.revision !== 0 || entry.sample || storage.getItem(key) !== null) throw new Error('stale')
+  if (entry.revision !== 0 || entry.sample || storage.getItem(key) !== null)
+    throw new Error('stale')
   const saved = { ...entry, revision: 1, updated: Date.now() }
   const encoded = JSON.stringify(saved)
   storage.setItem(key, encoded)
@@ -166,4 +169,9 @@ export function removeEntry(storage: Storage, entry: Entry) {
   const saved = storage.getItem(key)
   if (!saved || JSON.parse(saved)?.revision !== entry.revision) throw new Error('stale')
   storage.removeItem(key)
+  try {
+    storage.removeItem(overrideKey(entry.id))
+  } catch {
+    // The project has already been removed. A display override alone cannot restore it.
+  }
 }

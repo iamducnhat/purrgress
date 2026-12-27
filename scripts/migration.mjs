@@ -140,7 +140,9 @@ if (process.argv.includes('--check')) {
 
 function generate(name, parts) {
   const target='supabase/migrations/'+name+'.sql'
-  const title = name.endsWith('_priority')
+  const title = name.endsWith('_preferences')
+    ? '-- 0.17 • Account defaults, personal project views and public template authors.'
+    : name.endsWith('_priority')
     ? '-- 0.16 • Project Plan 1.3 with numeric priority and independent urgency.'
     : name.endsWith('_storage')
       ? '-- 0.15 • Move a personal project between a browser and an account.'
@@ -223,3 +225,120 @@ const ranked=sql('14-progress.sql').split('-- Store numeric')[0].trim()
     else (t->>'priority')::numeric end) desc,pos`)
 generate('20261227000500_priority',[scoredValidator,
   'create or replace function tracker_internal.assert_template'+scoredTemplates,ranked])
+
+// Keep the existing account and catalogue entry points. No new public RPC
+// or grants. Generate their next versions from the historical definitions.
+const withSettings = transfers.replace(
+  "  elsif op='today'",
+  `  elsif op in ('preferences','save_preferences') then
+    return tracker_internal.preferences(op,body);
+  elsif op='today'`,
+)
+const [summary, catalogue] = [
+  ['tracker_internal.hub_summary', '-- Anonymous users'],
+  ['purrgress_catalog.request', 'create function public.purrgress_templates'],
+].map(([fn, end]) => {
+  const start = 'create function ' + fn + '('
+  const body = sql('11-hub.sql').split(start)[1].split(end)[0].trimEnd()
+  return 'create or replace function ' + fn + '(' + body
+})
+const attributed = summary.replace(
+  "'byline',t.byline,",
+  `'byline',case when t.creator is not null and t.access='public' and not t.held
+     then coalesce((select a.name from tracker_internal.hub_authors a where a.creator=t.creator),'') else t.byline end,
+   'author',case when t.access='public' and not t.held then case when t.creator is null then 'purrgress'
+     else (select a.public_id::text from tracker_internal.hub_authors a where a.creator=t.creator) end end,`,
+)
+const byAuthor = catalogue
+  .replace("op not in ('list','get'", "op not in ('author','list','get'")
+  .replace(
+    " if op='list' then",
+    ` if op='author' then return tracker_internal.author_page(body,actor_id); end if;
+ if op='list' then`,
+  )
+  .replace(
+    "||' '||t.byline)",
+    `||' '||case when t.access='public' and not t.held
+           then coalesce((select a.name from tracker_internal.hub_authors a where a.creator=t.creator),'')
+           else t.byline end)`,
+  )
+  .replace(
+    "'document','byline','visibility']",
+    "'document','byline','visibility','userId','authorRevision']",
+  )
+  .replace(
+    '   author_name:=btrim',
+    `   if body ? 'userId' and body->>'userId' is distinct from actor_id::text then raise exception 'unauthorized'; end if;
+   author_name:=btrim`,
+  )
+  .replace(
+    "   perform tracker_internal.assert_template(body->'document');",
+    `   perform tracker_internal.assert_template(body->'document');
+   if access_level='public' then
+     perform pg_advisory_xact_lock(hashtextextended(actor_id::text,217));
+     if body ? 'authorRevision' and body->'authorRevision' is distinct from
+        to_jsonb(coalesce((select a.revision from tracker_internal.hub_authors a where a.creator=actor_id),0))
+       then raise exception 'stale_preferences'; end if;
+     insert into tracker_internal.hub_authors(creator,name) values(actor_id,author_name)
+       on conflict (creator) do nothing;
+     -- No stale credit or contact name remains in the publication after a rename.
+     author_name:='';
+   end if;`,
+  )
+if (
+  !byAuthor.includes('return tracker_internal.author_page') ||
+  !byAuthor.includes('insert into tracker_internal.hub_authors') ||
+  !withSettings.includes('return tracker_internal.preferences(')
+)
+  throw Error('Check preference routes')
+// Keep moves atomic with the user's project-specific view. A copy starts with
+// account defaults. A transfer retry must not reset a newer board preference.
+const moveView =
+  'create or replace function tracker_internal.transfer_project(' +
+  sql('15-storage.sql')
+    .split('create function tracker_internal.transfer_project(')[1]
+    .split('revoke all on function')[0]
+    .trim()
+    .replace('role_name text;', 'role_name text; personal_view jsonb;')
+    .replaceAll("'plan','history']", "'plan','history','view']")
+    .replace(
+      '    if replay then return snapshot; end if;',
+      `    if replay then
+      personal_view:=coalesce((select settings from tracker_internal.project_preferences
+        where project_id=(snapshot->>'id')::uuid and user_id=actor),'{}');
+      return snapshot||jsonb_build_object('view',personal_view);
+    end if;`,
+    )
+    .replace(
+      '    return tracker_internal.get_project(pid);',
+      `    personal_view:=coalesce(body->'view','{}');
+    perform tracker_internal.assert_preferences(personal_view,false);
+    if personal_view<>'{}' then
+      insert into tracker_internal.project_preferences(project_id,user_id,settings) values(pid,actor,personal_view);
+    end if;
+    return tracker_internal.get_project(pid)||jsonb_build_object('view',personal_view);`,
+    )
+    .replace(
+      "  if op='move_check' then return jsonb_build_object('id',pid,'revision',rev,'blocker',blocker); end if;",
+      `  personal_view:=coalesce((select settings from tracker_internal.project_preferences
+    where project_id=pid and user_id=actor),'{}');
+  if op='move_check' then return jsonb_build_object('id',pid,'revision',rev,'blocker',blocker,'view',personal_view); end if;`,
+    )
+    .replace(
+      "  if snapshot->'plan' is distinct from body->'plan'",
+      `  if coalesce(body->'view','{}') is distinct from personal_view then raise exception 'stale'; end if;
+  if snapshot->'plan' is distinct from body->'plan'`,
+    )
+if (
+  !moveView.includes('is distinct from personal_view') ||
+  !moveView.includes('insert into tracker_internal.project_preferences')
+)
+  throw Error('Check project view transfers')
+generate('20261227000600_preferences', [
+  sql('17-preferences.sql'),
+  moveView,
+  attributed,
+  sql('17-authors.sql'),
+  byAuthor,
+  withSettings,
+])

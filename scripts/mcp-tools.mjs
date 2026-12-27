@@ -192,6 +192,10 @@ export const extraTools = [
       },
       start: { type: 'string', enum: ['auto', ...views] },
       density: { type: 'string', enum: ['regular', 'compact'] },
+      compactSidebar: {
+        type: 'boolean',
+        description: 'Collapse the desktop sidebar to icons and a small progress ring.',
+      },
       ...Object.fromEntries(columns.map((k) => [k, { type: 'string', enum: levels }])),
       ...Object.fromEntries(switches.map((k) => [k, { type: 'boolean' }])),
       target: {
@@ -345,6 +349,7 @@ export async function extraCall(name, args, options = {}) {
         fields: {
           start: ['auto', ...views],
           density: ['regular', 'compact'],
+          compactSidebar: [true, false],
           columns,
           visibility: levels,
           switches,
@@ -367,7 +372,7 @@ export async function extraCall(name, args, options = {}) {
         saved: false,
         settingsJSON: displayText(settings),
         reviewUrl: base + displayLink(settings),
-        help: 'Show the entire review link, including its fragment, or return the exact settingsJSON. Nothing has been applied. The settings affect this browser only.',
+        help: 'Show the entire review link, including its fragment, or return the exact settingsJSON. Nothing has been applied. A signed-in user’s defaults sync across devices. For one project, paste settingsJSON into its board settings. A browser-only project keeps its overrides locally.',
       })
     }
     if (name === 'get_template_schema')

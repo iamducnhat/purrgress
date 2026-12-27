@@ -4,7 +4,10 @@ import type { ComponentProps, ContextType } from 'react'
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { draftKey, writeCapture } from '@/lib/capture-draft'
 import { DisplayProvider, DisplayButton } from './Display'
-import { LanguageProvider, LanguagePicker, useLanguage } from './Language'
+import { LanguageProvider, LanguagePicker, useLanguage, useAccountLanguage } from './Language'
+import { usePreferences } from './usePreferences'
+import { AccountSettings, preferenceError } from './SettingsPanels'
+import type { Result, Scope } from '@/lib/preferences'
 import { browserLanguage, type Language } from '@/lib/languages'
 import { REPOSITORY_URL, TOUR_PATH } from '@/lib/public-links'
 import { examplePlan } from '@/lib/example-language'
@@ -38,7 +41,7 @@ import {
   dualCoat,
   type Appearance,
 } from '@/lib/themes'
-import { carriesTourTheme, saveThemeChoice, type ThemeChoice } from '@/lib/theme-settings'
+import { carriesTourTheme, type ThemeChoice } from '@/lib/theme-settings'
 import { useSystemDark } from './AppearanceSwitcher'
 import {
   DRAFT_KEY,
@@ -72,7 +75,7 @@ import type { ProjectPlan } from '@/lib/types'
 import type { Coverage } from '@/lib/planning/proposal'
 import { download } from './Files'
 import { ReviewBar, ReviewChecks } from './setup/Review'
-import { enabled, sandbox, roleText, type Change } from '@/lib/cloud/client'
+import { enabled, sandbox, hostedCodes, roleText, type Change } from '@/lib/cloud/client'
 import { useCloud } from '@/lib/cloud/use-cloud'
 import CloudLibrary from './cloud/Library'
 import Sharing from './cloud/Sharing'
@@ -171,9 +174,17 @@ function Editor({ prompts }: PromptProps) {
   const [hubId, setHubId] = useState<string>()
   const [hubSeed, setSeed] = useState<ProjectPlan | Template>()
   const [route, setStage] = useState<Stage>('home')
-  const [accountPanel, setAccountPanel] = useState<'link' | 'account' | 'join' | 'billing' | null>(
-    null,
-  )
+  const [accountPanel, setAccountPanel] = useState<
+    | 'link'
+    | 'account'
+    | 'join'
+    | 'settings'
+    | 'display-name'
+    | 'passkeys'
+    | 'author'
+    | 'billing'
+    | null
+  >(null)
   const [arrival, setArrival] = useState<Ticket | null>(null)
   const [loginHere, setLoginHere] = useState(false)
   const [creatingLogin, setCreatingLogin] = useState(false)
@@ -193,14 +204,32 @@ function Editor({ prompts }: PromptProps) {
   const hasNewer =
     !!remote &&
     !!cloud.info?.projects.some((p) => p.id === remote.id && p.revision > remote.revision)
-  const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
+  const [browserTheme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
   const [demoTheme, setDemoTheme] = useState<ThemeId | null>(null)
-  const [mode, setMode] = useState<Appearance>(DEFAULT_APPEARANCE)
+  const [browserMode, setMode] = useState<Appearance>(DEFAULT_APPEARANCE)
   const [demoMode, setDemoMode] = useState<Appearance | null>(null)
-  const [preview, setPreview] = useState<ThemeChoice | null>(null)
+  const [preview, setPreview] = useState<(ThemeChoice & { scope: Scope; revision: string }) | null>(
+    null,
+  )
+  const [themeIssue, setThemeIssue] = useState<Result>('ok')
   const prefersDark = useSystemDark()
   const [entries, setEntries] = useState<Entry[]>([])
   const [active, setActive] = useState<Entry | null>(null)
+  const [example, setDemo] = useState(SAMPLE_PLAN)
+  const demo = useMemo(() => examplePlan(SAMPLE_PLAN, tr.language, example), [example, tr.language])
+  const project = remote
+    ? { id: remote.id, name: remote.plan.project.name, cloud: true }
+    : stage === 'board' && active && !active.sample
+      ? { id: active.id, name: active.plan.project.name, cloud: false }
+      : stage === 'demo'
+        ? { id: 'demo', name: demo.project.name, cloud: false, sample: true }
+        : undefined
+  const prefs = usePreferences(ready && cloud.hydrated, cloud.account?.id, project, {
+    theme: browserTheme,
+    mode: browserMode,
+  })
+  useAccountLanguage(prefs.personal.language)
+  const { theme, mode } = prefs.currentTheme
   const showSave = active && (localNotice === active.id || (cloud.offerCopy && !active.sample))
   const latest = active && entries.find((e) => e.id === active.id)
   const changed = stage === 'board' && active && active.revision !== latest?.revision
@@ -212,8 +241,6 @@ function Editor({ prompts }: PromptProps) {
     null,
   )
   const [incomingFile, setIncomingFile] = useState<string>()
-  const [example, setDemo] = useState(SAMPLE_PLAN)
-  const demo = useMemo(() => examplePlan(SAMPLE_PLAN, tr.language, example), [example, tr.language])
   const [draft, setDraft] = useState<ProjectPlan | null>(null)
   const [incoming, setIncoming] = useState('')
   const [received, receive] = useState<Proposal>()
@@ -246,8 +273,41 @@ function Editor({ prompts }: PromptProps) {
   const displayTheme = preview?.theme ?? activeTheme
   const scheme = colorScheme(displayTheme, preview?.mode ?? activeMode, prefersDark)
   useThemeSurface(displayTheme, scheme, ready)
+  function openTheme(scope: Scope) {
+    const initial =
+      scope === 'account' && project ? prefs.defaultTheme : { theme: activeTheme, mode: activeMode }
+    setThemeIssue('ok')
+    setPreview({ ...initial, scope, revision: prefs.revision(scope) })
+  }
   function chooseTheme() {
-    setPreview({ theme: activeTheme, mode: activeMode })
+    openTheme(project ? 'project' : 'account')
+  }
+  async function saveTheme(reset = false) {
+    if (!preview || prefs.saving) return
+    const { scope, revision } = preview
+    const value = { theme: preview.theme, mode: preview.mode }
+    const result = await prefs.save(scope, { kind: 'theme', value: reset ? null : value }, revision)
+    if (result !== 'ok') {
+      setThemeIssue(result)
+      return
+    }
+    if (
+      process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+      stage !== 'demo' &&
+      !reset &&
+      preview.theme !== theme
+    )
+      measure('theme_saved', preview.theme)
+    if (!prefs.userId && scope === 'account') {
+      setTheme(preview.theme)
+      if (dualCoat(preview.theme)) setMode(preview.mode)
+    }
+    setDemoTheme(null)
+    setDemoMode(null)
+    setPreview(null)
+  }
+  async function saveLanguage(language: Language) {
+    return prefs.save('account', { kind: 'language', value: language }, prefs.revision('account'))
   }
   const current = THEMES.find((t) => t.id === displayTheme) ?? THEMES[1]
 
@@ -425,7 +485,15 @@ function Editor({ prompts }: PromptProps) {
         setHubId(hubEntry(landing.hash))
         setStage('templates')
       }
-      if (screen === 'account' && enabled) setAccountPanel('link')
+      if (screen === 'account' && enabled) {
+        const focus = landing.searchParams.get('settings')
+        setAccountPanel(focus === 'account' ? 'settings' : focus === 'author' ? 'author' : 'link')
+        if (focus) {
+          const cleaned = new URL(location.href)
+          cleaned.searchParams.delete('settings')
+          window.history.replaceState(window.history.state, '', cleaned)
+        }
+      }
       if (
         screen === 'board' &&
         requested?.screen === 'cloud' &&
@@ -922,7 +990,8 @@ function Editor({ prompts }: PromptProps) {
   function chooseCopies() {
     if (!cloud.account || !cloud.info || cloud.busy) return
     const projects = entries.filter((e) => !e.sample)
-    if (projects.length) setTransfer({ user: cloud.account, personal: cloud.info.personal, projects })
+    if (projects.length)
+      setTransfer({ user: cloud.account, personal: cloud.info.personal, projects })
   }
   function chooseStorage(source: StorageChoice['source']) {
     if (cloud.busy || changed || ('sample' in source && source.sample)) return
@@ -950,7 +1019,9 @@ function Editor({ prompts }: PromptProps) {
         setEntries((items) => items.filter((i) => i.id !== result.removed))
       }
       if (result.retained) {
-        setStorageWarning('Đã lưu trên tài khoản. Bản trên trình duyệt vẫn còn. Hãy kiểm tra cả hai bản trước khi xóa.')
+        setStorageWarning(
+          'Đã lưu trên tài khoản. Bản trên trình duyệt vẫn còn. Hãy kiểm tra cả hai bản trước khi xóa.',
+        )
       }
       remember('')
       setActive(null)
@@ -964,7 +1035,9 @@ function Editor({ prompts }: PromptProps) {
     if (result.place !== 'account' || !result.retained) {
       setTransferNotice(
         result.removed
-          ? result.place === 'account' ? 'Đã chuyển lên tài khoản.' : 'Đã chuyển về trình duyệt này.'
+          ? result.place === 'account'
+            ? 'Đã chuyển lên tài khoản.'
+            : 'Đã chuyển về trình duyệt này.'
           : 'Đang mở bản sao. Bản gốc vẫn ở nơi cũ.',
       )
     }
@@ -1130,6 +1203,16 @@ function Editor({ prompts }: PromptProps) {
     stage !== 'review' && !!plan?.tasks.length && plan.tasks.every((t) => t.status === 'done')
   const celebrate = cue?.board === boardKey && (cue.kind === 'project') === complete ? cue : null
   const isSample = stage === 'demo' || (stage === 'board' && !!active?.sample)
+  function exportPlan(content: ProjectPlan) {
+    download(content, 'project-plan.json')
+    if (
+      process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+      stage === 'board' &&
+      !isSample &&
+      !sampleBoard(content)
+    )
+      measure('board_action', 'export')
+  }
   const openDraft = () => {
     if (lastDraftMode === 'brief' && brief) go('brief')
     else if (lastDraftMode === 'import') go('import')
@@ -1174,6 +1257,8 @@ function Editor({ prompts }: PromptProps) {
       guards={navigation.guards}
       panel={ready ? displayPanel : null}
       setPanel={setDisplayPanel}
+      prefs={prefs}
+      theme={openTheme}
     >
       <TemplatesContext.Provider value={{ open: openHub, account: cloud.account?.id }}>
         <main
@@ -1183,14 +1268,8 @@ function Editor({ prompts }: PromptProps) {
             // WebKit can leave focus on the document after a pointer click. Give
             // dialogs a real return target before the portal moves focus inside.
             if (!(event.target instanceof Element)) return
-            const button = event.target.closest<HTMLButtonElement>(
-              'button[aria-haspopup="dialog"]',
-            )
-            if (
-              button &&
-              button !== document.activeElement &&
-              event.currentTarget.contains(button)
-            )
+            const button = event.target.closest<HTMLButtonElement>('button[aria-haspopup="dialog"]')
+            if (button && button !== document.activeElement && event.currentTarget.contains(button))
               button.focus({ preventScroll: true })
           }}
         >
@@ -1279,16 +1358,7 @@ function Editor({ prompts }: PromptProps) {
                   className="pt-quiet export-action"
                   aria-label={tr('Tải JSON')}
                   title={tr('Tải JSON')}
-                  onClick={() => {
-                    download(plan, 'project-plan.json')
-                    if (
-                      process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
-                      stage === 'board' &&
-                      !isSample &&
-                      !sampleBoard(plan)
-                    )
-                      measure('board_action', 'export')
-                  }}
+                  onClick={() => exportPlan(plan)}
                 >
                   <Download size={16} />
                   <span>{tr('Tải JSON')}</span>
@@ -1314,12 +1384,23 @@ function Editor({ prompts }: PromptProps) {
                 </a>
               )}
               {repositoryLink}
-              {ready && <DisplayButton />}
-              <LanguagePicker />
+              {ready && !project && <DisplayButton />}
+              <LanguagePicker
+                disabled={!prefs.ready || prefs.saving}
+                onSelect={
+                  cloud.account
+                    ? (language) => {
+                        void saveLanguage(language).then((status) => {
+                          if (status !== 'ok') setWarning(preferenceError(tr, status))
+                        })
+                      }
+                    : undefined
+                }
+              />
               <button
                 type="button"
                 className="choose-theme"
-                disabled={!ready}
+                disabled={!prefs.ready || prefs.saving}
                 aria-haspopup="dialog"
                 aria-label={tr('{0} · Chọn giao diện', current.name)}
                 title={tr('Chọn giao diện')}
@@ -1454,30 +1535,55 @@ function Editor({ prompts }: PromptProps) {
                   open={(file) => start('import', false, '', file)}
                 />
               )}
-              {enabled && accountPanel && cloud.hydrated && (
-                <CloudLibrary
-                  key={(cloud.account?.id ?? 'auth') + '-' + (arrival?.code ?? '')}
-                  cloud={cloud}
-                  initial={arrival}
-                  canEnter={!draftMode(stage)}
-                  enter={() => {
-                    if (stage === 'board') remember('')
-                    setActive(null)
-                    setInitialPeriod(undefined)
-                    setInitialTask(undefined)
-                    setSharing(false)
-                    setGeneration((i) => i + 1)
-                    go('cloud')
-                  }}
-                  join={accountPanel === 'join'}
-                  billing={accountPanel === 'billing'}
-                  close={() => {
-                    if (accountPanel === 'link') navigation.replaceNext()
-                    setArrival(null)
-                    setAccountPanel(null)
-                  }}
-                />
-              )}
+              {enabled &&
+                cloud.hydrated &&
+                cloud.account &&
+                (accountPanel === 'settings' || accountPanel === 'author') &&
+                displayPanel === null &&
+                !preview && (
+                  <AccountSettings
+                    key={cloud.account.id}
+                    openAuthor={accountPanel === 'author'}
+                    name={cloud.info?.displayName}
+                    editName={cloud.info ? () => setAccountPanel('display-name') : undefined}
+                    close={() => setAccountPanel(null)}
+                    back={() => setAccountPanel('account')}
+                    onLanguage={saveLanguage}
+                    passkeys={hostedCodes ? () => setAccountPanel('passkeys') : undefined}
+                  />
+                )}
+              {enabled &&
+                accountPanel &&
+                cloud.hydrated &&
+                (!cloud.account || (accountPanel !== 'settings' && accountPanel !== 'author')) && (
+                  <CloudLibrary
+                    initialPasskeys={accountPanel === 'passkeys'}
+                    editDisplayName={accountPanel === 'display-name'}
+                    afterSignIn={accountPanel === 'settings' || accountPanel === 'author'}
+                    onSettings={() => setAccountPanel('settings')}
+                    onAuthor={() => setAccountPanel('author')}
+                    key={(cloud.account?.id ?? 'auth') + '-' + (arrival?.code ?? '')}
+                    cloud={cloud}
+                    initial={arrival}
+                    canEnter={!draftMode(stage)}
+                    enter={() => {
+                      if (stage === 'board') remember('')
+                      setActive(null)
+                      setInitialPeriod(undefined)
+                      setInitialTask(undefined)
+                      setSharing(false)
+                      setGeneration((i) => i + 1)
+                      go('cloud')
+                    }}
+                    join={accountPanel === 'join'}
+                    billing={accountPanel === 'billing'}
+                    close={() => {
+                      if (accountPanel === 'link') navigation.replaceNext()
+                      setArrival(null)
+                      setAccountPanel(null)
+                    }}
+                  />
+                )}
               {stage === 'home' &&
                 (entries.length || hasDraft || cloud.account ? (
                   <Library
@@ -1577,8 +1683,7 @@ function Editor({ prompts }: PromptProps) {
                               launch.onCreate(name, seed)
                               // The new draft clears any previous destination. Carry over
                               // only the choice made for this particular project.
-                              if (onAccount && cloud.info)
-                                cloud.setDestination(cloud.info.personal)
+                              if (onAccount && cloud.info) cloud.setDestination(cloud.info.personal)
                             }
                       }
                       onImport={
@@ -1778,39 +1883,63 @@ function Editor({ prompts }: PromptProps) {
               {remote && sharing && remote.role === 'owner' && (
                 <Sharing board={remote} cloud={cloud} close={() => setSharing(false)} />
               )}
-              {plan && (
-                <PlanBoard
-                  patch={stage === 'board' || stage === 'cloud' ? received : undefined}
-                  dismissPatch={() => receive(undefined)}
-                  tools={
-                    stage === 'board' && active
-                      ? { id: active.id, create: onQuick }
-                      : remote
-                        ? { id: remote.id, create: onQuick }
+              {plan && remote && !prefs.ready && !prefs.offline ? (
+                <div className="loading-state" role="status">
+                  {tr('Đang mở dự án…')}
+                </div>
+              ) : (
+                plan && (
+                  <PlanBoard
+                    projectActions={
+                      project
+                        ? {
+                            storage:
+                              enabled && !project.sample && (remote || active)
+                                ? () => chooseStorage((remote ?? active)!)
+                                : undefined,
+                            share: remote?.role === 'owner' ? () => setSharing(true) : undefined,
+                            blocked:
+                              cloud.busy ||
+                              !!changed ||
+                              (!!cloud.account && !cloud.info) ||
+                              hasNewer,
+                            account: cloud.account ? () => setAccountPanel('settings') : undefined,
+                            download: () => exportPlan(plan),
+                          }
                         : undefined
-                  }
-                  history={stage === 'board' ? active?.history : remote?.history}
-                  draftAccount={remote ? cloud.account?.id : undefined}
-                  sharedProject={remote?.id}
-                  ref={stage === 'review' ? reviewBoard : undefined}
-                  key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
-                  sampleTimeline={stage === 'demo'}
-                  initialView={stage === 'demo' ? demoView : undefined}
-                  initialPeriodId={
-                    stage === 'board' || stage === 'demo' ? initialPeriod : undefined
-                  }
-                  initialTaskId={
-                    stage === 'board' || stage === 'demo' || remote ? initialTask : undefined
-                  }
-                  role={remote?.archived ? 'viewer' : (remote?.role ?? 'owner')}
-                  person={remote?.person ?? null}
-                  pending={cloud.busy}
-                  plan={plan}
-                  onUpdate={update}
-                  activeTheme={displayTheme}
-                  isSample={isSample}
-                  reviewing={stage === 'review'}
-                />
+                    }
+                    patch={stage === 'board' || stage === 'cloud' ? received : undefined}
+                    dismissPatch={() => receive(undefined)}
+                    tools={
+                      stage === 'board' && active
+                        ? { id: active.id, create: onQuick }
+                        : remote
+                          ? { id: remote.id, create: onQuick }
+                          : undefined
+                    }
+                    history={stage === 'board' ? active?.history : remote?.history}
+                    draftAccount={remote ? cloud.account?.id : undefined}
+                    sharedProject={remote?.id}
+                    ref={stage === 'review' ? reviewBoard : undefined}
+                    key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
+                    sampleTimeline={stage === 'demo'}
+                    initialView={stage === 'demo' ? demoView : undefined}
+                    initialPeriodId={
+                      stage === 'board' || stage === 'demo' ? initialPeriod : undefined
+                    }
+                    initialTaskId={
+                      stage === 'board' || stage === 'demo' || remote ? initialTask : undefined
+                    }
+                    role={remote?.archived ? 'viewer' : (remote?.role ?? 'owner')}
+                    person={remote?.person ?? null}
+                    pending={cloud.busy}
+                    plan={plan}
+                    onUpdate={update}
+                    activeTheme={displayTheme}
+                    isSample={isSample}
+                    reviewing={stage === 'review'}
+                  />
+                )
               )}
               {stage === 'review' && draft && (
                 <ReviewBar
@@ -1832,25 +1961,17 @@ function Editor({ prompts }: PromptProps) {
               onModeChange={(next) => setPreview({ ...preview, mode: next })}
               onChange={(next) => setPreview({ ...preview, theme: next })}
               onClose={() => setPreview(null)}
-              onSave={() => {
-                try {
-                  saveThemeChoice(localStorage, preview)
-                  if (
-                    process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
-                    stage !== 'demo' &&
-                    preview.theme !== theme
-                  )
-                    measure('theme_saved', preview.theme)
-                  setTheme(preview.theme)
-                  if (dualCoat(preview.theme)) setMode(preview.mode)
-                  setDemoTheme(null)
-                  setDemoMode(null)
-                  setPreview(null)
-                } catch {
-                  setWarning('Không lưu được giao diện. Kiểm tra quyền lưu trữ rồi thử lại.')
-                  setPreview(null)
-                }
-              }}
+              synced={preview.scope === 'project' ? project?.cloud : !!prefs.userId}
+              location={preview.scope === 'project' ? project?.name : undefined}
+              sample={preview.scope === 'project' && project?.sample}
+              reset={
+                preview.scope === 'project' && prefs.custom.theme
+                  ? () => void saveTheme(true)
+                  : undefined
+              }
+              saving={prefs.saving}
+              error={preferenceError(tr, themeIssue)}
+              onSave={() => void saveTheme()}
             />
           )}
           {stage !== 'templates' && (!canKeepDraft || publicHome) && (
@@ -1863,9 +1984,7 @@ function Editor({ prompts }: PromptProps) {
                     'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.',
                   )
                 )
-              ) : stage === 'board' && showSave ? null : stage === 'board' &&
-                active &&
-                enabled ? (
+              ) : stage === 'board' && showSave ? null : stage === 'board' && active && enabled ? (
                 <button
                   className="pt-link"
                   type="button"

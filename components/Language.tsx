@@ -21,14 +21,19 @@ import {
 } from '@/lib/languages'
 import { translator, type Translator } from '@/lib/i18n'
 
-const Context = createContext<{ tr: Translator; select: (language: Language) => void } | null>(null)
+const Context = createContext<{
+  tr: Translator
+  select: (language: Language) => void
+  follow: (value?: Language) => void
+} | null>(null)
 const subscribe = () => () => {}
 const serverLanguage = () => 'en' as const
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const initial = useSyncExternalStore(subscribe, browserLanguage, serverLanguage)
   const [selected, setSelected] = useState<Language>()
-  const language = selected ?? initial
+  const [synced, follow] = useState<Language>()
+  const language = synced ?? selected ?? initial
   const tr = useMemo(() => translator(language), [language])
   const select = useCallback((next: Language) => {
     setSelected(next)
@@ -43,7 +48,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       window.history.replaceState(window.history.state, '', url)
     }
   }, [])
-  const value = useMemo(() => ({ tr, select }), [tr, select])
+  const value = useMemo(() => ({ tr, select, follow }), [tr, select])
   useLayoutEffect(() => {
     document.documentElement.lang = language
     const description = document.querySelector('meta[name="description"]')
@@ -61,7 +66,18 @@ export function useLanguage() {
   return value.tr
 }
 
-export function LanguagePicker() {
+// Restoring a signed-in language must not replace the guest's language on a shared device.
+export function useAccountLanguage(language?: Language) {
+  const follow = useContext(Context)?.follow
+  useLayoutEffect(() => {
+    follow?.(language)
+  }, [language, follow])
+}
+
+export function LanguagePicker({
+  onSelect,
+  disabled = false,
+}: { onSelect?: (language: Language) => void; disabled?: boolean } = {}) {
   const tr = useLanguage()
   const context = useContext(Context)
   const label = tr('Ngôn ngữ giao diện')
@@ -71,10 +87,14 @@ export function LanguagePicker() {
       <span aria-hidden="true">{tr.language.slice(0, 2).toUpperCase()}</span>
       <select
         value={tr.language}
+        disabled={disabled}
         aria-label={label}
         onChange={(event) => {
           const next = event.currentTarget.value
-          if (isLanguage(next)) context?.select(next)
+          if (isLanguage(next)) {
+            if (onSelect) onSelect(next)
+            else context?.select(next)
+          }
         }}
       >
         {LANGUAGES.map((tag) => (

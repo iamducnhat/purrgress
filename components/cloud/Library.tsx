@@ -3,6 +3,8 @@ import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
 import {
   Fingerprint,
+  Settings2,
+  BookOpen,
   CircleUserRound,
   Cloud as CloudIcon,
   LogOut,
@@ -56,11 +58,21 @@ export default function CloudLibrary({
   initial,
   canEnter = true,
   billing = false,
+  initialPasskeys = false,
+  editDisplayName = false,
+  afterSignIn = false,
+  onSettings,
+  onAuthor,
   close,
 }: {
   cloud: Cloud
   enter: () => void
   billing?: boolean
+  initialPasskeys?: boolean
+  editDisplayName?: boolean
+  afterSignIn?: boolean
+  onSettings?: () => void
+  onAuthor?: () => void
   join: boolean
   initial?: Ticket | null
   canEnter?: boolean
@@ -68,20 +80,34 @@ export default function CloudLibrary({
 }) {
   const tr = useLanguage()
   const [section, setSection] = useState<Section>(
-    billing ? 'plan' : join || initial ? 'scan' : 'profile',
+    billing
+      ? 'plan'
+      : join || initial
+        ? 'scan'
+        : initialPasskeys && hostedCodes
+          ? 'passkeys'
+          : 'profile',
   )
   const [ticket, setTicket] = useState<Ticket | null>(initial ?? null)
   const [changing, setChanging] = useState(false)
   const [logout, setLogout] = useState(false)
   const [returnToPeople, setReturnToPeople] = useState(false)
-  const [display, setDisplay] = useState<string | null>(null)
+  const [display, setDisplay] = useState<string | null>(
+    editDisplayName ? cloud.info?.displayName || '' : null,
+  )
   const [issue, setIssue] = useState('')
   const personal = cloud.info?.workspaces.find((w) => w.id === cloud.info?.personal)
   const usage = cloud.info?.usage
   // Supabase broadcasts SIGNED_OUT before signOut() resolves. Keep the panel
   // modal until close() so a rapid login click cannot be lost to that promise.
   if (!cloud.account && !logout)
-    return <Account close={close} keepOpen={billing || join || !!ticket} reason={ticket?.kind} />
+    return (
+      <Account
+        close={close}
+        keepOpen={afterSignIn || billing || join || !!ticket}
+        reason={ticket?.kind}
+      />
+    )
   const disabled = cloud.busy || logout || changing
   function dismiss() {
     if (!disabled) close()
@@ -272,6 +298,7 @@ export default function CloudLibrary({
                           type="text"
                           autoFocus
                           autoComplete="nickname"
+                          placeholder={tr('Minh')}
                           value={display}
                           maxLength={60}
                           onChange={(e) => setDisplay(e.target.value)}
@@ -318,6 +345,34 @@ export default function CloudLibrary({
                   )}
                 </section>
                 <div className="pg-account-list">
+                  {onSettings && (
+                    <button
+                      type="button"
+                      disabled={disabled || display !== null}
+                      onClick={onSettings}
+                    >
+                      <Settings2 size={19} />
+                      <span>
+                        <b>{tr('Cài đặt tài khoản')}</b>
+                        <small>{tr('Bố cục, giao diện và ngôn ngữ')}</small>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  )}
+                  {onAuthor && (
+                    <button
+                      type="button"
+                      disabled={disabled || display !== null}
+                      onClick={onAuthor}
+                    >
+                      <BookOpen size={19} />
+                      <span>
+                        <b>{tr('Hồ sơ tác giả')}</b>
+                        <small>{tr('Tên, giới thiệu và mẫu đã đăng')}</small>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  )}
                   {hostedCodes && (
                     <button type="button" disabled={disabled} onClick={() => move('passkeys')}>
                       <Fingerprint size={19} />
