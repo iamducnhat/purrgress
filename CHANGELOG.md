@@ -1,3 +1,19 @@
+# Purrgress on the web
+
+## 27 December 2026
+
+- Share a board by link or QR code. Pick a permission level, preview the invitation and accept once within 48 hours. You can still address an invite to one account.
+- Exchange personal QR codes to connect. Accept requests, board roles and invitations from the bell, including on the product tour. The account panel keeps your profile, contacts and plan usage together.
+- Tabby now uses quieter surfaces and a compact navigation bar. Gantt charts keep the date axis and dependency arrows aligned when the sidebar or viewport changes size.
+
+## 26 December 2026
+
+- Build a project from the [Template Hub](https://purrgress.app/templates?lang=en). Share a copy by link, publish it or keep it on one device. Rate a template after you use it.
+- Turn task instructions into steps with checkboxes and sliders. Combine workflows, connect their branches and reuse named sets of values.
+- See task dates and dependencies on a Gantt chart. Compare the dates in two briefs or try another assignment before committing it.
+- Work with an AI client on a scoped set of tasks. Review proposed changes on the original board.
+- Project Plan 1.2 adds task start dates and workflows. Projects using 1.0 and 1.1 still open.
+
 # Purrgress 1.0.0
 
 A plan can start on a blank page, in an AI chat or in a JSON file. Once the board is open, try the photo book. One last task is waiting for you.

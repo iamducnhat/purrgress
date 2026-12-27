@@ -1,5 +1,7 @@
 import type { PlanIssue, ProjectPlan, ValidationResult } from './types'
 
+import { flowErrors, flowIssue } from './workflow.ts'
+import procedures from '../contracts/project-plan.v1.2.schema.json' with { type: 'json' }
 import extended from '../contracts/project-plan.v1.1.schema.json' with { type: 'json' }
 import { rollup } from './subtasks.ts'
 import schema from '../contracts/project-plan.v1.schema.json' with { type: 'json' }
@@ -96,7 +98,8 @@ function inspectValue(
     fail('invalid_json', path, 'Giá trị không thuộc JSON.')
   ancestors.add(value)
   if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i++) inspectValue(value[i], [...path, i], depth + 1, ancestors)
+    for (let i = 0; i < value.length; i++)
+      inspectValue(value[i], [...path, i], depth + 1, ancestors)
   } else {
     for (const key of Object.keys(value)) {
       checkText(key, path, true)
@@ -106,7 +109,7 @@ function inspectValue(
   ancestors.delete(value)
 }
 
-function validDate(s: string): boolean {
+export function validDate(s: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
   const [y, m, d] = s.split('-').map(Number)
   if (y < 1 || m < 1 || m > 12 || d < 1) return false
@@ -225,7 +228,12 @@ function semantics(plan: ProjectPlan, issues: PlanIssue[]) {
   let previousEnd: string | undefined
   plan.periods.forEach((p, i) => {
     if (p.startDate > p.endDate)
-      add(issues, 'date_order', ['periods', i, 'endDate'], 'Ngày kết thúc phải từ ngày bắt đầu trở đi.')
+      add(
+        issues,
+        'date_order',
+        ['periods', i, 'endDate'],
+        'Ngày kết thúc phải từ ngày bắt đầu trở đi.',
+      )
     if (p.startDate < project.startDate || p.endDate > project.endDate)
       add(issues, 'outside_project', ['periods', i], 'Khoảng thời gian phải nằm trong dự án.')
     if (previousEnd) {
@@ -278,14 +286,37 @@ function semantics(plan: ProjectPlan, issues: PlanIssue[]) {
           'Trạng thái phải là ' + rollup(t.subtasks) + ' theo tiến độ việc con.',
         )
     }
+    if (t.workflow) {
+      const reason = flowIssue(t.workflow, t.subtasks ?? [])
+      if (reason) add(issues, reason, [...path, 'workflow'], flowErrors[reason])
+    }
+    if (
+      t.startDate &&
+      (t.startDate < project.startDate ||
+        t.startDate > (t.dueDate ?? project.endDate) ||
+        t.startDate > project.endDate)
+    )
+      add(
+        issues,
+        'invalid_task_start',
+        [...path, 'startDate'],
+        'Ngày bắt đầu phải nằm trong dự án và không muộn hơn hạn giao.',
+      )
     if (!periods.has(t.periodId))
       add(issues, 'unknown_period', [...path, 'periodId'], 'Không tìm thấy kỳ.')
     if (!goals.has(t.goalId))
       add(issues, 'unknown_goal', [...path, 'goalId'], 'Không tìm thấy mục tiêu.')
     t.assigneeIds.forEach((id, n) => {
       if (!people.has(id))
-        add(issues, 'unknown_person', [...path, 'assigneeIds', n], 'Không tìm thấy người phụ trách.')
+        add(
+          issues,
+          'unknown_person',
+          [...path, 'assigneeIds', n],
+          'Không tìm thấy người phụ trách.',
+        )
     })
+    if (t.repeat && !t.dueDate)
+      add(issues, 'repeat_date', [...path, 'dueDate'], 'Đặt hạn cho việc lặp lại.')
     if (t.dueDate !== null && (t.dueDate < project.startDate || t.dueDate > project.endDate))
       add(issues, 'outside_project', [...path, 'dueDate'], 'Hạn phải nằm trong dự án.')
     const edges: { id: string; path: (string | number)[] }[] = []
@@ -378,7 +409,11 @@ export function validateProjectPlan(value: unknown): ValidationResult {
     const issues: PlanIssue[] = []
     checkRule(
       value,
-      record(value) && value.schemaVersion === '1.1' ? (extended as Rule) : rules,
+      record(value) && value.schemaVersion === '1.2'
+        ? (procedures as Rule)
+        : record(value) && value.schemaVersion === '1.1'
+          ? (extended as Rule)
+          : rules,
       [],
       issues,
     )
@@ -469,6 +504,31 @@ function inspectSource(source: string, mark?: Mark) {
   walk([])
 }
 
+// Shared by the project, template and change-set readers. A proposal must
+// pass the same depth, character, UTF-8 and duplicate-key checks as an import.
+export function parseData(source: string, limit = maxBytes): unknown {
+  if (
+    typeof source !== 'string' ||
+    source.length > limit ||
+    new TextEncoder().encode(source).length > limit
+  )
+    throw Error('size_limit')
+  inspectSource(source)
+  const data: unknown = JSON.parse(source)
+  inspectValue(data, [], 0, new Set())
+  return data
+}
+export function conforms(value: unknown, contract: unknown) {
+  try {
+    inspectValue(value, [], 0, new Set())
+    const issues: PlanIssue[] = []
+    checkRule(value, contract as Rule, [], issues)
+    return issues.length === 0
+  } catch {
+    return false
+  }
+}
+
 export function parseProjectPlanJson(source: string): ValidationResult {
   try {
     if (typeof source !== 'string') fail('invalid_json', [], 'Nội dung không phải JSON hợp lệ.')
@@ -518,7 +578,8 @@ export function sourceRange(source: string, issue: PlanIssue) {
       else if (/end of|eof/iu.test(error.message)) from = source.length
       else {
         const token = /unexpected token '(.)'/iu.exec(error.message)?.[1]
-        if (token && source.indexOf(token) === source.lastIndexOf(token)) from = source.indexOf(token)
+        if (token && source.indexOf(token) === source.lastIndexOf(token))
+          from = source.indexOf(token)
       }
       to = from + 1
     }

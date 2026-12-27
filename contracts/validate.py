@@ -1,4 +1,4 @@
-"""Local reference validator for Project Plan 1.0 / 1.1. No network or writes."""
+"""Local reference validator for Project Plan 1.0 / 1.1 / 1.2. No network or writes."""
 import argparse
 import json
 import re
@@ -16,6 +16,9 @@ VALIDATOR = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
 EXTENDED = json.loads(Path(__file__).with_name("project-plan.v1.1.schema.json").read_text(encoding="utf-8"))
 Draft202012Validator.check_schema(EXTENDED)
 EXTENDED_VALIDATOR = Draft202012Validator(EXTENDED, format_checker=FormatChecker())
+WORKFLOW = json.loads(Path(__file__).with_name("project-plan.v1.2.schema.json").read_text(encoding="utf-8"))
+Draft202012Validator.check_schema(WORKFLOW)
+WORKFLOW_VALIDATOR = Draft202012Validator(WORKFLOW, format_checker=FormatChecker())
 ID = re.compile(r"[a-z][a-z0-9_-]{0,63}", re.ASCII)
 ZONES = frozenset(json.loads((Path(__file__).resolve().parents[1] / "lib/timezones.v1.json").read_text(encoding="utf-8")))
 
@@ -88,6 +91,42 @@ def decode(raw):
         raise InvalidJSON("invalid_json", "", "JSON UTF-8 không hợp lệ hoặc lồng quá sâu.") from exc
 
 
+def workflow_issue(flow, items):
+    chains = {chain["id"] for chain in flow["chains"]}
+    nodes = {node["id"]: node for node in flow["nodes"]}
+    parts = {part["id"]: part for part in items}
+    if len(chains) != len(flow["chains"]) or len(nodes) != len(flow["nodes"]) or len(parts) != len(items):
+        return "workflow_duplicate"
+    if {n["chainId"] for n in nodes.values()} != chains:
+        return "workflow_chain"
+    tail, graph, owned, complete, started = {}, {}, set(), set(), set()
+    for key, node in nodes.items():
+        deps = set(node["dependsOn"])
+        if deps - set(nodes):
+            return "workflow_reference"
+        if node["chainId"] in tail:
+            deps.add(tail[node["chainId"]])
+        tail[node["chainId"]] = key
+        graph[key] = deps
+        group = node["partIds"]
+        if owned.intersection(group) or not all(k in parts for k in group):
+            return "workflow_part"
+        owned.update(group)
+        if all(parts[k]["value"] == parts[k]["steps"] for k in group):
+            complete.add(key)
+        if any(parts[k]["value"] for k in group):
+            started.add(key)
+    remaining = set(graph)
+    while remaining:
+        ready = {key for key in remaining if not graph[key].intersection(remaining)}
+        if not ready:
+            return "workflow_cycle"
+        remaining -= ready
+    if any(graph[key] - complete for key in started):
+        return "workflow_blocked"
+    return None
+
+
 def validate(raw):
     issues = []
     def issue(code, path, message, severity="error"):
@@ -97,6 +136,8 @@ def validate(raw):
     except InvalidJSON as exc:
         return [exc.issue]
     validator = EXTENDED_VALIDATOR if isinstance(obj, dict) and obj.get("schemaVersion") == "1.1" else VALIDATOR
+    if isinstance(obj, dict) and obj.get("schemaVersion") == "1.2":
+        validator = WORKFLOW_VALIDATOR
     for err in sorted(validator.iter_errors(obj), key=lambda e: (pointer(e.absolute_path), e.validator)):
         path = list(err.absolute_path)
         if err.validator == "required" and isinstance(err.instance, dict):
@@ -179,6 +220,14 @@ def validate(raw):
                 "in_progress" if any(p["value"] > 0 for p in items) else "todo")
             if task["status"] != expected:
                 issue("subtask_status", path + ["status"], "Trạng thái phải là " + expected + " theo tiến độ việc con.")
+        if "workflow" in task:
+            why = workflow_issue(task["workflow"], task.get("subtasks", []))
+            if why:
+                issue(why, path + ["workflow"], "Kiểm tra các bước, điều kiện và tiến độ của quy trình.")
+        if "startDate" in task:
+            onset = day(task["startDate"], path + ["startDate"])
+            if onset and start and end and (not start <= onset <= end or (task["dueDate"] and task["startDate"] > task["dueDate"])):
+                issue("invalid_task_start", path + ["startDate"], "Ngày bắt đầu nằm ngoài khoảng hợp lệ.")
         period_id = task["periodId"]
         if period_id not in periods:
             issue("unknown_period", path + ["periodId"], "Không tìm thấy kỳ.")
@@ -187,6 +236,8 @@ def validate(raw):
         for n, person in enumerate(task["assigneeIds"]):
             if person not in people:
                 issue("unknown_person", path + ["assigneeIds", n], "Không tìm thấy người phụ trách.")
+        if task.get("repeat") and task["dueDate"] is None:
+            issue("repeat_date", path + ["dueDate"], "Đặt hạn cho việc lặp lại.")
         if task["dueDate"] is not None:
             due = day(task["dueDate"], path + ["dueDate"])
             if due and start and end and not start <= due <= end:
@@ -244,7 +295,7 @@ def validate(raw):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Kiểm tra hợp đồng Project Plan 1.0 / 1.1")
+    parser = argparse.ArgumentParser(description="Kiểm tra hợp đồng Project Plan 1.0 / 1.1 / 1.2")
     parser.add_argument("file", type=Path)
     args = parser.parse_args()
     with args.file.open("rb") as stream:

@@ -1,5 +1,10 @@
+import { Steps } from '../workflow/Steps'
+import { LibraryLink } from '../templates/LibraryLink'
+import { extractProcedure } from '@/lib/workflow'
+import { procedureTemplate } from '@/lib/templates'
 import { useLanguage } from '@/components/Language'
 import Tracking from './Tracking'
+import Discussion from '../cloud/Discussion'
 import { metrics } from '@/lib/subtasks'
 import { duration } from '@/lib/duration'
 import {
@@ -18,6 +23,7 @@ import {
   Target,
   Trash2,
   Users,
+  WandSparkles,
   X,
 } from 'lucide-react'
 import type { PlanTask, TaskStatus } from '@/lib/types'
@@ -54,6 +60,8 @@ export function TaskReference({
 }
 
 type Props = {
+  assist: () => void
+  sharedProject?: string
   item: PlanTask
   lookup: BoardIndex
   editable: boolean
@@ -73,6 +81,8 @@ type Props = {
 
 export default function Inspector({
   item: t,
+  assist,
+  sharedProject,
   lookup,
   editable,
   pending,
@@ -155,15 +165,41 @@ export default function Inspector({
             </span>
           </div>
           <h2>{t.title}</h2>
-          <p>{t.description}</p>
+          {t.description !== t.title && <p>{t.description}</p>}
         </div>
-        {t.subtasks && (
-          <Tracking
-            parts={t.subtasks}
+        {t.workflow && t.subtasks ? (
+          <Steps
+            workflow={t.workflow}
+            subtasks={t.subtasks}
             locked={!!obstacle && !pending}
             pending={pending}
             onProgress={onProgress}
           />
+        ) : (
+          t.subtasks && (
+            <Tracking
+              parts={t.subtasks}
+              locked={!!obstacle && !pending}
+              pending={pending}
+              onProgress={onProgress}
+            />
+          )
+        )}
+        {t.workflow && t.subtasks && t.subtasks.length !== t.workflow.nodes.length && (
+          <p className="wf-weight-hint">
+            {tr('Mỗi việc con chiếm 1/{0} tổng tiến độ.', t.subtasks.length)}
+          </p>
+        )}
+        {editable && !pending && t.workflow && (
+          <div className="wf-actions wf-save-recipe">
+            <LibraryLink
+              source={procedureTemplate(
+                extractProcedure(t),
+                tr.language,
+                t.workflow.nodes[0].instructions.slice(0, 460),
+              )}
+            />
+          </div>
         )}
         <dl className="pt-facts">
           <div>
@@ -173,6 +209,20 @@ export default function Inspector({
             </dt>
             <dd>{people.join(', ') || (lookup.people.size ? tr('Chưa phân công') : tr('Bạn'))}</dd>
           </div>
+          {t.startDate && (
+            <div>
+              <dt>
+                <CalendarDays size={15} />
+                {tr('Ngày bắt đầu')}
+              </dt>
+              <dd>
+                {new Intl.DateTimeFormat(tr.language, {
+                  dateStyle: 'medium',
+                  timeZone: 'UTC',
+                }).format(new Date(t.startDate))}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>
               <CalendarDays size={15} />
@@ -180,6 +230,7 @@ export default function Inspector({
             </dt>
             <dd>
               {t.dueDate ? timeLabel(t.dueDate, tr.language) : tr('Chưa đặt hạn')}
+              {t.repeat && ' · ' + (t.repeat === 'weekly' ? tr('Hằng tuần') : tr('Hằng ngày'))}
               {previous && period ? ' · ' + period.label : ''}
             </dd>
           </div>
@@ -189,7 +240,9 @@ export default function Inspector({
               {tr('Ước lượng')}
             </dt>
             <dd>
-              {t.effortMinutes === null ? tr('Chưa ước lượng') : duration(t.effortMinutes, tr.language)}
+              {t.effortMinutes === null
+                ? tr('Chưa ước lượng')
+                : duration(t.effortMinutes, tr.language)}
             </dd>
           </div>
           <div>
@@ -200,13 +253,19 @@ export default function Inspector({
             <dd>{goal?.name}</dd>
           </div>
         </dl>
-        <div className="pt-condition">
-          <h3>
-            <CheckCheck size={17} />
-            {tr('Tiêu chí hoàn thành')}
-          </h3>
-          <p>{t.definitionOfDone}</p>
-        </div>
+        <button type="button" className="pt-quiet pa-task" disabled={pending} onClick={assist}>
+          <WandSparkles size={15} />
+          {tr('Điều chỉnh việc này với AI')}
+        </button>
+        {t.definitionOfDone !== t.title && (
+          <div className="pt-condition">
+            <h3>
+              <CheckCheck size={17} />
+              {tr('Tiêu chí hoàn thành')}
+            </h3>
+            <p>{t.definitionOfDone}</p>
+          </div>
+        )}
         {before.length > 0 && (
           <section>
             <h3>
@@ -236,6 +295,9 @@ export default function Inspector({
             ))}
           </section>
         )}
+        {sharedProject && (
+          <Discussion key={sharedProject + ':' + t.id} project={sharedProject} task={t.id} />
+        )}
       </div>
       <footer className="pt-sheet-foot">
         {message && (
@@ -259,7 +321,9 @@ export default function Inspector({
                 ? tr('Đang lưu…')
                 : done
                   ? tr('Đã xong mọi phần')
-                  : tr('{0}% hoàn thành', progress)}
+                  : t.workflow
+                    ? tr('Tiến độ chung · {0}%', progress)
+                    : tr('{0}% hoàn thành', progress)}
               <span className="pt-rollup" aria-hidden="true">
                 <i style={{ width: progress + '%' }} />
               </span>

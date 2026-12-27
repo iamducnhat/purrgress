@@ -1,7 +1,7 @@
 'use client'
 
 import { useLanguage } from '@/components/Language'
-import { Copy, Download } from 'lucide-react'
+import { ChevronDown, Copy, Download } from 'lucide-react'
 import { measure } from '@/lib/hosted/usage'
 import { useState } from 'react'
 import type { PlanIssue } from '@/lib/types'
@@ -9,7 +9,7 @@ import type { PlanIssue } from '@/lib/types'
 export function download(data: unknown, filename: string) {
   const isText = typeof data === 'string'
   const blob = new Blob([isText ? data : JSON.stringify(data, null, 2)], {
-    type: isText ? 'text/plain;charset=utf-8' : 'application/json',
+    type: filename.endsWith('.ics') ? 'text/calendar;charset=utf-8' : isText ? 'text/plain;charset=utf-8' : 'application/json',
   })
   const link = document.createElement('a')
   link.download = filename
@@ -63,7 +63,9 @@ export function CopyPrompt({
         </p>
       )}
       <details className="prompt-view">
-        <summary>{tr('Xem nội dung trước khi chia sẻ')}</summary>
+        <summary>
+          {tr('Xem nội dung trước khi chia sẻ')} <ChevronDown size={16} />
+        </summary>
         <textarea
           aria-label={tr('Nội dung gửi cho AI')}
           readOnly

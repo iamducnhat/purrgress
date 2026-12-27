@@ -1,0 +1,246 @@
+import { useState } from 'react'
+import { Bookmark, Check, Trash2 } from 'lucide-react'
+import { useLanguage } from '../Language'
+import { presetValues, resolveFields, type Template, type Values } from '@/lib/templates'
+import { environmentLimit, readEnvironments, saveEnvironment, type Environment } from '@/lib/hub'
+
+export function defaults(doc: Template) {
+  return Object.fromEntries(doc.fields.map((f) => [f.key, f.default ?? ''])) as Values
+}
+export function Variables({
+  doc,
+  id,
+  values,
+  change,
+}: {
+  doc: Template
+  id?: string
+  values: Values
+  change: (v: Values) => void
+}) {
+  const t = useLanguage()
+  const [sets, setSets] = useState<Environment[]>(() => {
+    try {
+      return id ? readEnvironments(localStorage, id) : []
+    } catch {
+      return []
+    }
+  })
+  const [selection, select] = useState('')
+  const [saving, show] = useState(false)
+  const [name, setName] = useState('')
+  const [deleting, confirmDelete] = useState(false)
+  const [info, notice] = useState('')
+  if (!doc.fields.length) return null
+  const { invalid } = resolveFields(doc.fields, {}, values)
+  const prepared = presetValues(doc.fields, values)
+  const baseline = resolveFields(doc.fields, sets.find((x) => x.name === selection)?.values).values
+  const changed = doc.fields.some((f) => (values[f.key] ?? '').trim() !== baseline[f.key])
+  const duplicate = sets.some((s) => s.name === name.trim())
+  const canSave = !!name.trim() && prepared !== null && !duplicate
+  function setField(key: string, value: string) {
+    change({ ...values, [key]: value })
+    notice('')
+    confirmDelete(false)
+  }
+  function save(key: string, next?: Values) {
+    if (!id) return
+    try {
+      const previous = sets.find((s) => s.name === key)?.values ?? null
+      setSets(saveEnvironment(localStorage, id, key, next, previous))
+      select(next ? key : '')
+      if (!next) change(defaults(doc))
+      confirmDelete(false)
+      show(false)
+      setName('')
+      notice(next ? t('Đã lưu bộ giá trị trên máy này.') : t('Đã xóa bộ giá trị.'))
+    } catch (error) {
+      if (error instanceof Error && error.message === 'stale') {
+        setSets(readEnvironments(localStorage, id))
+        select('')
+        show(false)
+        confirmDelete(false)
+        notice(t('Bộ này vừa thay đổi ở tab khác. Dữ liệu bạn nhập vẫn còn. Hãy lưu thành bộ mới.'))
+        return
+      }
+      notice(t('Không lưu được bộ giá trị. Hãy kiểm tra dung lượng trình duyệt.'))
+    }
+  }
+  return (
+    <fieldset className="hub-vars">
+      <legend>{t('Điền vào mẫu')}</legend>
+      {sets.length > 0 && (
+        <div className="hub-env">
+          <select
+            aria-label={t('Bộ giá trị')}
+            value={selection}
+            onChange={(e) => {
+              const value = e.target.value
+              select(value)
+              show(false)
+              setName('')
+              confirmDelete(false)
+              notice('')
+              change(resolveFields(doc.fields, sets.find((x) => x.name === value)?.values).values)
+            }}
+          >
+            <option value="">{t('Mặc định của mẫu')}</option>
+            {sets.map((s) => (
+              <option key={s.name} value={s.name}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          {selection && (
+            <button
+              type="button"
+              className="wf-icon"
+              aria-expanded={deleting}
+              onClick={() => {
+                confirmDelete(!deleting)
+                show(false)
+                notice('')
+              }}
+              aria-label={deleting ? t('Hủy') : t('Xóa bộ giá trị')}
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
+        </div>
+      )}
+      {deleting && selection && (
+        <div className="wf-warning">
+          <strong>{selection}</strong>
+          <div className="wf-actions">
+            <button type="button" className="pt-ghost" onClick={() => save(selection)}>
+              {t('Xóa bộ giá trị')}
+            </button>
+            <button type="button" className="pt-quiet" onClick={() => confirmDelete(false)}>
+              {t('Hủy')}
+            </button>
+          </div>
+        </div>
+      )}
+      {doc.fields.map((f) => (
+        <label className="field" key={f.key}>
+          <span>
+            {f.label}
+            <code>{'{{' + f.key + '}}'}</code>
+          </span>
+          {f.type === 'choice' ? (
+            <select value={values[f.key] ?? ''} onChange={(e) => setField(f.key, e.target.value)}>
+              <option value="">{t('Chọn giá trị')}</option>
+              {f.options?.map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              value={values[f.key] ?? ''}
+              type={f.type}
+              min={f.targets?.length ? 2 : undefined}
+              max={f.targets?.length ? 10000 : undefined}
+              step={f.type === 'number' ? (f.targets?.length ? 1 : 'any') : undefined}
+              maxLength={300}
+              placeholder={f.default ?? f.label}
+              aria-invalid={invalid.includes(f.key) && !!values[f.key]}
+              onChange={(e) => setField(f.key, e.target.value)}
+            />
+          )}
+          {f.targets?.length ? (
+            <small>{t('Đổi cả số nấc của thanh tiến độ, từ 2 đến 10.000.')}</small>
+          ) : null}
+        </label>
+      ))}
+      {id && changed && !saving && !deleting && (
+        <div className="wf-actions hub-env-update">
+          {selection && (
+            <button
+              type="button"
+              disabled={!prepared}
+              className="pt-ghost"
+              onClick={() => {
+                if (prepared) save(selection, prepared)
+              }}
+            >
+              {t('Cập nhật bộ giá trị')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="pt-quiet"
+            onClick={() => {
+              change(baseline)
+              notice('')
+            }}
+          >
+            {selection ? t('Khôi phục') : t('Mặc định của mẫu')}
+          </button>
+        </div>
+      )}
+      {id &&
+        !deleting &&
+        (saving ? (
+          <div className="hub-env-form">
+            <small>{t('Chỉ lưu trong trình duyệt này. Đừng nhập mật khẩu hoặc khóa API.')}</small>
+            <small>{t('Ô để trống sẽ dùng mặc định của mẫu khi mở lại.')}</small>
+            <div className="hub-env">
+              <input
+                aria-label={t('Tên bộ giá trị')}
+                placeholder={t('Tên bộ giá trị')}
+                maxLength={60}
+                aria-invalid={duplicate}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                  e.preventDefault()
+                  if (canSave && prepared) save(name.trim(), prepared)
+                }}
+              />
+              <button
+                type="button"
+                disabled={!canSave}
+                className="pt-ghost"
+                onClick={() => {
+                  if (canSave && prepared) save(name.trim(), prepared)
+                }}
+              >
+                <Check size={15} />
+                {t('Lưu')}
+              </button>
+              <button type="button" className="pt-quiet" onClick={() => show(false)}>
+                {t('Hủy')}
+              </button>
+            </div>
+            {duplicate ? (
+              <small role="status">{t('Tên này đã có. Chọn tên khác để lưu thành bộ mới.')}</small>
+            ) : !prepared ? (
+              <small role="status">
+                {t('Nhập ít nhất một giá trị và kiểm tra các ô đã điền.')}
+              </small>
+            ) : null}
+          </div>
+        ) : sets.length >= environmentLimit ? (
+          <small>
+            {t('Mẫu này đã có 20 bộ giá trị trên máy. Bạn có thể cập nhật hoặc xóa một bộ.')}
+          </small>
+        ) : (
+          <button
+            type="button"
+            className="pt-quiet hub-env-save"
+            onClick={() => {
+              show(true)
+              notice('')
+            }}
+          >
+            <Bookmark size={14} />
+            {selection ? t('Lưu thành bộ mới') : t('Lưu bộ giá trị trên máy')}
+          </button>
+        ))}
+      {!!info && <small role="status">{info}</small>}
+    </fieldset>
+  )
+}

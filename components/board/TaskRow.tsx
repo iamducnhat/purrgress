@@ -84,7 +84,9 @@ export function Owners({ task, lookup }: { task: PlanTask; lookup: BoardIndex })
     .map((id) => lookup.people.get(id)?.name)
     .filter((name): name is string => !!name)
   if (!names.length)
-    return <span className="pt-owners no-owner">{lookup.people.size ? tr('Chưa giao') : tr('Bạn')}</span>
+    return (
+      <span className="pt-owners no-owner">{lookup.people.size ? tr('Chưa giao') : tr('Bạn')}</span>
+    )
   return (
     <span className="pt-owners" title={names.join(', ')}>
       <span className="pt-owner-stack" aria-hidden="true">
@@ -285,7 +287,9 @@ export default function TaskRow({
       >
         {priority}
       </span>
-      <span className="pt-wide">{effort ?? <Minus size={14} aria-label={tr('Chưa ước lượng')} />}</span>
+      <span className="pt-wide">
+        {effort ?? <Minus size={14} aria-label={tr('Chưa ước lượng')} />}
+      </span>
       <Owners task={task} lookup={lookup} />
       <span
         className="pt-task-due"
@@ -311,7 +315,7 @@ export default function TaskRow({
               <IOList label={tr('Đầu ra')} items={task.outputs} preview />
             </>
           ) : (
-            <p>{task.description}</p>
+            task.description !== task.title && <p>{task.description}</p>
           )}
           <p className="pt-done-when">
             <Check size={14} />

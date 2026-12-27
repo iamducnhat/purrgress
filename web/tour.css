@@ -220,6 +220,9 @@ main.app-shell.tour-practice .pt-project-head p {
 }
 .tour-rows svg { position: relative; top: 3px; color: var(--pt-ink) }
 .tour-rows span, .tour-roadmap td { color: var(--pt-muted) }
+.tour-tips > div { grid-template-columns: minmax(0,34fr) minmax(0,66fr) }
+.tour-tips small { display: block; margin-top: 6px; font-size: 13px; color: var(--pt-ink); font-weight: var(--pt-weight) }
+.tour-host-copy p + p { margin-top: 8px }
 .tour-host {
   border-top: 1px solid var(--pt-line);
   padding-block: var(--space);
@@ -275,6 +278,28 @@ main.app-shell.tour-practice .pt-project-head p {
 .tour-roadmap tr { border-top: 1px solid var(--pt-hair) }
 .tour-roadmap tbody { border-top: 1px solid var(--pt-line) }
 .tour-roadmap th[scope=rowgroup] { color: var(--pt-ink) }
+.tour-roadmap th[scope=row] a {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: 32px;
+  padding-block: 5px;
+  margin-block: -5px;
+  text-decoration: none;
+  border-radius: 3px;
+}
+.tour-roadmap th[scope=row] a svg {
+  position: relative;
+  top: 2px;
+  flex: none;
+  color: var(--pt-ink);
+  transition: transform .16s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tour-roadmap th[scope=row] a:hover { color: var(--pt-ink); text-decoration: underline; text-underline-offset: 4px }
+  .tour-roadmap th[scope=row] a:hover svg { transform: translateX(3px) }
+}
 .tour-end {
   justify-content: space-between;
   padding-block: 16px;
@@ -309,6 +334,9 @@ main.app-shell.tour-practice .pt-project-head p {
   .tour-rows > * { grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px }
   .tour-rows svg { grid-row: 1; grid-column: 2 }
   .tour-rows span { grid-column: 1 / -1 }
+  .tour-tips > div { grid-template-columns: minmax(0,1fr) }
+  .tour-roadmap th[scope=row] a { min-height: 40px; padding-block: 10px; margin-block: -8px -3px }
+  .tour-roadmap th[scope=rowgroup] { font-size: 13px }
   .tour-roadmap table, .tour-roadmap tbody, .tour-roadmap :is(td,th) { display: block }
   .tour-roadmap thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
   .tour-roadmap tbody, .tour-roadmap tr { display: block }
@@ -352,4 +380,82 @@ main.app-shell.tour-practice .pt-project-head p {
 }
 @media (prefers-reduced-motion: reduce) {
   .tour-page *, .tour-page *::before, .tour-page *::after { transition: none !important; animation: none !important }
+}
+
+.pg-lesson {
+  padding-bottom: var(--pad);
+}
+.pg-lesson .tour-task output {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.pg-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--pt-line);
+  padding-top: 16px;
+  gap: 10px;
+}
+.pg-tour-actions a {
+  font-size: 14px;
+  font-weight: var(--pt-weight);
+}
+.pg-paper {
+  border-top: 1px solid var(--pt-line);
+}
+@media (max-width: 760px) {
+  .tour-page .tour-bar nav {
+    display: none;
+  }
+  .tour-page .tour-bar .pg-language {
+    margin-left: auto;
+  }
+  .tour-page .tour-bar .tour-primary {
+    font-size: 13px;
+    max-width: 45vw;
+    line-height: 1.25;
+  }
+  .tour-page .tour-bar .tour-primary svg {
+    display: none;
+  }
+  .tour-page .tour-intro h1 {
+    font-size: clamp(28px, 7vw, 38px);
+    margin-top: 16px;
+  }
+  .tour-page .tour-print {
+    width: min(67%, 285px);
+    margin: 6px auto 21px;
+  }
+  .tour-page .tour-sample {
+    padding-block: 25px;
+    gap: 12px;
+  }
+  .pg-tour-actions a {
+    justify-content: center;
+    flex: 1 1 100%;
+  }
+  .pg-tour-actions .tour-primary {
+    font-size: 14px;
+    min-height: 42px;
+  }
+}
+@media (min-width: 365px) and (max-width: 760px) {
+  .tour-page .topbar.tour-bar .brand-lockup.pg-lockup strong {
+    display: block;
+  }
+  .tour-page .topbar.tour-bar .brand-lockup.pg-lockup {
+    --head-size: 26px;
+  }
+}
+
+@media (max-width: 485px) {
+  main.tour-page .topbar.tour-bar:has(.pg-session) .brand-lockup.pg-lockup strong {
+    display: none;
+  }
+  .tour-page .tour-bar:has(.pg-session) .tour-primary {
+    text-align: center;
+    text-wrap: balance;
+  }
 }

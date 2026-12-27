@@ -4,16 +4,16 @@ export const THEMES = [
     name: 'Black Cat',
     style: 'Dark Brutalist',
     font: 'JetBrains Mono / Space Mono',
-    swatches: ['#0c0c0c', '#626262', '#ebebeb'],
+    swatches: ['#0c0c0c', '#999999', '#ebebeb'],
     avatarSrc: '/theme-cats/blackcat_theme_avatar.webp',
     avatarAlt: 'Mèo đen',
   },
   {
     id: 'tabby-cat',
     name: 'Tabby Cat',
-    style: 'Vercel',
+    style: 'Neutral',
     font: 'System UI / Inter',
-    swatches: ['#ffffff', '#d4d4d4', '#111111'],
+    swatches: ['#ffffff', '#d0d5db', '#202328'],
     avatarSrc: '/theme-cats/tabbycat_theme_avatar.webp',
     avatarAlt: 'Mèo mướp bạc',
   },
@@ -22,7 +22,7 @@ export const THEMES = [
     name: 'Ginger Cat',
     style: 'Roasted Ledger',
     font: 'Rethink Sans VN',
-    swatches: ['#f6ead2', '#8f5a2a', '#4f2d18'],
+    swatches: ['#f8ead0', '#8f5a2a', '#5b341b'],
     avatarSrc: '/theme-cats/gingercat_theme_avatar.webp',
     avatarAlt: 'Mèo cam',
   },
@@ -31,7 +31,7 @@ export const THEMES = [
     name: 'White Pearl',
     style: 'Ethereal',
     font: 'Rethink Sans VN',
-    swatches: ['#f8f7ff', '#bca8fa', '#6045b5'],
+    swatches: ['#f2effb', '#baaef8', '#654bb1'],
     avatarSrc: '/theme-cats/whitepearlcat_theme_avatar.webp',
     avatarAlt: 'Mèo trắng',
   },
@@ -71,7 +71,7 @@ export const DEFAULT_APPEARANCE: Appearance = 'light'
 export const DARK_COATS: ThemeId[] = ['black-cat', 'russian-blue']
 export const DARK_SWATCHES = {
   'calico-cat': ['#2a2222', '#ffa477', '#fff2df'],
-  'tabby-cat': ['#18191c', '#a3a5ae', '#f3f3f4'],
+  'tabby-cat': ['#1b1d20', '#a6adb9', '#f1f2f4'],
 } as const
 export function dualCoat(theme: ThemeId): theme is keyof typeof DARK_SWATCHES {
   return Object.hasOwn(DARK_SWATCHES, theme)

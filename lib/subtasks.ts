@@ -1,5 +1,7 @@
 import type { PlanTask, ProjectPlan, Subtask, TaskStatus } from './types'
 
+import { flowIssue } from './workflow.ts'
+
 export function rollup(items: Subtask[]): TaskStatus {
   if (items.length && items.every((item) => item.value === item.steps)) return 'done'
   return items.some((item) => item.value > 0) ? 'in_progress' : 'todo'
@@ -9,7 +11,8 @@ export function rollup(items: Subtask[]): TaskStatus {
 // parallel deliverables, not 64 interchangeable steps.
 export function metrics(items: Subtask[]) {
   const done = items.filter((item) => item.value === item.steps).length
-  const fraction = items.reduce((sum, item) => sum + item.value / item.steps, 0) / (items.length || 1)
+  const fraction =
+    items.reduce((sum, item) => sum + item.value / item.steps, 0) / (items.length || 1)
   const percent =
     done === items.length && items.length
       ? 100
@@ -34,7 +37,16 @@ export function replaceTask(plan: ProjectPlan, item: PlanTask): ProjectPlan {
   const tasks = plan.tasks.some((t) => t.id === item.id)
     ? plan.tasks.map((t) => (t.id === item.id ? item : t))
     : [...plan.tasks, item]
-  return { ...plan, schemaVersion: item.subtasks ? '1.1' : plan.schemaVersion, tasks }
+  return {
+    ...plan,
+    schemaVersion:
+      plan.schemaVersion === '1.2' || item.workflow || item.startDate
+        ? '1.2'
+        : item.subtasks || item.repeat
+          ? '1.1'
+          : plan.schemaVersion,
+    tasks,
+  }
 }
 
 export function advance(task: PlanTask, id: string, value: number): PlanTask {
@@ -44,5 +56,6 @@ export function advance(task: PlanTask, id: string, value: number): PlanTask {
     throw new Error('Mốc tiến độ không hợp lệ.')
   if (found.value === value) return task
   const subtasks = parts.map((part) => (part.id === id ? { ...part, value } : part))
+  if (task.workflow && flowIssue(task.workflow, subtasks)) throw new Error('workflow_blocked')
   return { ...task, subtasks, status: rollup(subtasks) }
 }

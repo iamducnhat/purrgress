@@ -82,7 +82,8 @@ Renvoie un seul objet JSON UTF-8 sans commentaire ni Markdown. Nomme le fichier 
 }
 
 VÉRIFICATIONS
-- Utilise schemaVersion "1.0" ou "1.1" pour tout le fichier dès qu’une tâche contient subtasks. project.language accepte vi, en, ja, ko, zh-Hans, fr, es, pt. Choisis un fuseau IANA et une cadence parmi week, sprint, month, phase, custom.
+- Utilise schemaVersion "1.0" ou "1.1" pour tout le fichier dès qu’une tâche contient subtasks ou repeat. project.language accepte vi, en, ja, ko, zh-Hans, fr, es, pt. Choisis un fuseau IANA et une cadence parmi week, sprint, month, phase, custom.
+- Si je demande une tâche récurrente, crée seulement la première occurrence avec une dueDate et "repeat". Utilise "daily" pour chaque jour ou "weekly" pour chaque semaine. Une fois la tâche terminée, Purrgress crée la suivante si elle tombe dans la période du projet.
 - Prévois au moins un critère de réussite pour le projet, une période et un objectif. project.successCriteria est une liste de chaînes. goals[].successCriteria est une chaîne. Les textes ne doivent pas être vides. Utilise [] pour les autres listes sans élément.
 - Chaque ID commence par une lettre ASCII minuscule et contient jusqu’à 64 caractères parmi a–z, 0–9, _ et -. Chaque liste a des ID uniques. Chaque objet a des clés uniques. Vérifie les références par ID.
 - Les dates au format YYYY-MM-DD sont inclusives. Garde les périodes et les échéances dans les limites du projet. Trie les périodes sans chevauchement. Une tâche ou un jalon ne peut citer que des tâches de sa période ou d’une période antérieure. Pas de doublons, de cycles ou de référence à soi-même. Tous les prérequis d’une tâche entamée sont terminés.

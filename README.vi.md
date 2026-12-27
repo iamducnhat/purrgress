@@ -5,9 +5,9 @@
 
 # Purrgress
 
-**Lập kế hoạch với AI bạn quen dùng, rồi làm từng việc theo nhịp của mình.**
+**Có kế hoạch rồi thì bắt tay vào làm thôi.** Nhập từng việc hoặc mang kế hoạch từ cuộc trò chuyện với AI sang Purrgress. Bạn có thể dùng ngay trên trình duyệt và đăng nhập khi muốn mời người cùng làm.
 
-[Mở Purrgress](https://purrgress.app/?lang=vi) · [Dùng thử](https://purrgress.app/tour?lang=vi) · [Lộ trình](https://purrgress.app/tour?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [Mã nguồn mở](https://github.com/iamducnhat/purrgress/tree/main) · [English](./README.md)
+[Mở Purrgress](https://purrgress.app/?lang=vi) · [Thư viện mẫu](https://purrgress.app/templates?lang=vi) · [Dùng thử](https://purrgress.app/tour?lang=vi) · [Thử trên bảng mẫu](https://purrgress.app/tour?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [Mã nguồn mở](https://github.com/iamducnhat/purrgress/tree/main) · [English](./README.md)
 
 Bạn đã chọn được 18 tấm ảnh cho một cuốn sách. Linh còn chờ hai người đồng ý cho in. Trong lúc đó, [giúp Nam chọn giấy](https://purrgress.app/tour?lang=vi) nhé. Khi cả hai gật đầu, nhóm có thể chốt 12 tấm đưa vào sách.
 
@@ -16,8 +16,12 @@ Muốn xem đoạn kết luôn thì [tích việc cuối cùng](https://purrgres
 <picture>
   <source media="(max-width: 540px)" srcset="./docs/assets/phone.jpg">
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/night.jpg">
-  <img src="./docs/assets/day.jpg" alt="Bảng Hà Nội sau 10 giờ bằng tiếng Anh. Dự án làm sách kéo dài bốn tuần, có một việc đã xong và hai việc đang chờ người trong ảnh đồng ý cho in.">
+  <img src="./docs/assets/day.jpg" alt="Bảng sách ảnh Hà Nội sau 10 giờ với giao diện Tabby. Linh đang xin phép in ảnh, Nam có thể thử giấy trong lúc chờ.">
 </picture>
+
+## Tạo dự án đầu tiên
+
+Đặt tên dự án, nhập mỗi việc một dòng rồi bấm **Tạo dự án**. Làm xong việc nào thì tích vào ô bên cạnh. Purrgress lưu tiến độ ngay trong trình duyệt. Nếu đang xem danh sách gọn, bấm **Bảng đầy đủ** để xem lịch và lọc công việc.
 
 ## Thử làm một cuốn sách ảnh
 
@@ -31,19 +35,49 @@ Muốn xem đoạn kết luôn thì [tích việc cuối cùng](https://purrgres
 
 [Thử cả sáu giao diện mèo](https://purrgress.app/tour?lang=vi#cats) hoặc [xem tệp JSON của dự án](./contracts/examples/tracking.json). Tabby và Calico có thể tự đổi sáng tối theo thiết bị.
 
+## Dùng lại một quy trình
+
+Thử [bộ quy trình ra mắt ứng dụng](https://purrgress.app/templates?lang=vi#template=release-check). Đổi số thiết bị thành 7, thanh tiến độ sẽ có 7 nấc. Bạn có thể viết thông báo trong lúc kiểm thử. Khi cả hai nhánh xong, bước đăng bài mới mở.
+
+Bạn có thể [tải mẫu ra mắt bản cập nhật](./docs/examples/ra-mat-ban-cap-nhat.vi.json) rồi chọn **Nhập JSON** trong [Thư viện mẫu](https://purrgress.app/templates?lang=vi), hoặc tạo mẫu từ dự án và quy trình có sẵn. Dùng `{{client}}` cho những chỗ lặp lại tên khách hàng. Mỗi lần bắt đầu, bạn chỉ cần điền tên một lần. Muốn dành riêng một bộ giá trị cho mỗi khách hàng, bấm **Lưu bộ giá trị trên máy**. Khi chia sẻ, nhớ xem lại giá trị mặc định và nội dung từng bước.
+
+[Thử gắn một quy trình vào ba việc](https://purrgress.app/?lang=vi&show=workflow#demo). Chọn **Soát bản in**, nhập số trang một lần và xem trước. Mỗi việc có thanh tiến độ riêng.
+
+Mở [biểu đồ Gantt](https://purrgress.app/?lang=vi&show=gantt#demo) để xem ngày in có vướng việc nào chưa xong. Thanh nét đứt biểu thị ngày ước tính. Kéo cả thanh để dời lịch, hoặc kéo mép thanh để đổi một ngày. Trên điện thoại, bấm **Chỉnh ngày** rồi chọn việc. Xem những việc và mốc có thể bị trễ trước khi lưu.
+
+![Biểu đồ Gantt của 11 việc từ chọn ảnh đến gửi sách, với bốn mốc bàn giao hằng tuần.](./docs/assets/gantt.jpg)
+
 ## Nhập kế hoạch từ AI
 
-Gửi [hướng dẫn lập kế hoạch](https://purrgress.app/plan.vi.txt) cho AI. Nếu AI không mở được đường dẫn, hãy đính kèm tệp hoặc dán nội dung vào khung chat. Đường dẫn chỉ chứa hướng dẫn và ví dụ. Dự án của bạn vẫn nằm trong trình duyệt.
+Gửi [hướng dẫn lập kế hoạch](https://purrgress.app/plan.vi.txt) cho AI. Nếu AI không mở được đường dẫn, hãy đính kèm tệp hoặc dán nội dung vào khung chat. Đường dẫn chỉ chứa hướng dẫn và ví dụ. AI không thể mở bảng của bạn qua đường dẫn đó.
 
-1. Mô tả dự án và trả lời những câu hỏi còn thiếu. Bạn cũng có thể lấy hướng dẫn trên trong mục **Nhập JSON** → **Chép hướng dẫn cho AI**.
+1. Mô tả dự án và trả lời những câu hỏi còn thiếu. Bạn cũng có thể lấy hướng dẫn trên trong mục **Dùng kế hoạch từ AI hoặc tệp JSON** → **Chép hướng dẫn cho AI**.
 2. Thả tệp JSON vào Purrgress hoặc dán câu trả lời. Kiểm tra lịch, người phụ trách và những việc cần làm trước. Nếu tệp có lỗi, bấm **Chép yêu cầu sửa** rồi gửi lại cho AI trong cuộc trò chuyện cũ.
 3. Bấm **Xem trước dự án**. Chỉnh từng việc ngay trên bảng, rồi bấm **Tạo dự án** khi đã ưng ý.
 
-Bạn cũng có thể bấm **Tạo dự án** ngay từ đầu để tự chia việc. Nếu đã điền lịch, thành viên và mục tiêu, **Nhờ AI lập kế hoạch** sẽ soạn hướng dẫn theo những gì bạn vừa điền. Bản web không cần khóa API. Hãy đọc lại nội dung trước khi gửi cho AI.
+Để đặt ngày và thêm thành viên, chọn **Lên lịch và phân công**. Ở bước cuối, bấm **Nhờ AI lập kế hoạch** để soạn hướng dẫn dựa trên lịch, thành viên và mục tiêu vừa nhập. Bản web không cần khóa API. Hãy đọc lại nội dung trước khi gửi cho AI.
 
 ### Kết nối ứng dụng AI qua MCP
 
-Vào **Nhập JSON** để chép địa chỉ hoặc thêm `https://www.purrgress.app/mcp` vào ứng dụng AI dưới dạng máy chủ Streamable HTTP. Nhờ AI kiểm tra kế hoạch và gửi đường dẫn để bạn duyệt. AI không xem hay sửa được các bảng đã lưu. Purrgress nhận kế hoạch bạn gửi, mã hóa bản nháp và giữ trong hai giờ. Ai có đường dẫn cũng mở được bản nháp. [Xem cách hoạt động](./docs/REMOTE.md)
+Vào **Dùng kế hoạch từ AI hoặc tệp JSON** để chép địa chỉ hoặc thêm `https://www.purrgress.app/mcp` vào ứng dụng AI dưới dạng máy chủ Streamable HTTP. Nhờ AI kiểm tra kế hoạch và gửi đường dẫn để bạn duyệt. Trên bảng, vào **AI và công cụ**, chọn việc và đọc lại dữ liệu trước khi gửi. Trong thư viện, chọn **Tạo mẫu với AI**. Agent chỉ nhận phần bạn chia sẻ. Bạn duyệt các thay đổi trước khi lưu. Purrgress mã hóa bản nháp và phần đã chọn, giữ trong hai giờ. Ai có đường dẫn cũng mở được bản nháp. [Xem cách hoạt động](./docs/REMOTE.md)
+
+## Mời người cùng làm
+
+Đăng nhập trên [purrgress.app](https://purrgress.app/?lang=vi) rồi mở một bảng đã lưu trong tài khoản. Nếu bảng còn ở trên máy, hãy **Chép lên tài khoản** trước. Hai bản lưu thay đổi riêng.
+
+| Bạn muốn làm gì? | Cách làm |
+| --- | --- |
+| Cho người khác xem bảng | Vào **Chia sẻ → Liên kết / QR**. Quyền mặc định là **Chỉ xem**. Chọn quyền rồi tạo mã. Mã hết hiệu lực sau 48 giờ hoặc ngay khi có người nhận lời. Bạn có thể hủy mã tại đây. |
+| Để Linh cập nhật phần việc của mình | Trong **Chia sẻ**, chọn **Kết nối** hoặc **Email**, chọn **Cập nhật việc được giao** rồi ghép vai trò của Linh. Linh nhận lời ở chuông. Nếu bạn nhập email, lời mời vẫn đến trong ứng dụng. |
+| Thêm người để lần sau mời nhanh hơn | Vào **Tài khoản → Kết nối** rồi tạo mã hoặc mở **QR của tôi**. Người kia quét mã, bạn nhận lời ở chuông. Từng dự án vẫn cần lời mời riêng. |
+| Mở QR ngay trên điện thoại nhận ảnh | Vào **Tài khoản → Mở lời mời → Chọn ảnh QR**. Ứng dụng đọc ảnh ngay trên máy. Bạn cũng có thể dán liên kết. Xem tên dự án và quyền được cấp trước khi tham gia. |
+
+<p>
+  <img src="./docs/assets/invitation.jpg" width="48%" alt="Bảng chia sẻ có ba cách mời. Liên kết và QR mặc định chỉ cấp quyền xem.">
+  <img src="./docs/assets/notifications.jpg" width="48%" alt="Chuông của An có yêu cầu kết nối từ Nam, lời mời nhận vai trò chụp ảnh và thông báo Mai vừa tham gia dự án.">
+</p>
+
+Trong tài khoản, bạn có thể sửa tên hiển thị, xem hạn mức, đổi hoặc tắt QR cá nhân. Ngắt kết nối vẫn giữ nguyên quyền trên những bảng đã tham gia. Muốn gỡ quyền của một người, hãy mở **Chia sẻ** ở dự án đó.
 
 ## Chọn ngôn ngữ
 
@@ -57,11 +91,17 @@ Bạn cũng có thể lấy sẵn hướng dẫn ở đây.
 
 Nếu bạn từng dùng [bản trên GitHub Pages](./docs/HOSTING.md), hãy xuất từng bảng ở đó rồi nhập tệp vào trang mới. Bạn có thể bật thống kê theo ngày trong **Dữ liệu sử dụng**. Mục này mặc định tắt.
 
-Dự án nằm trong trình duyệt bạn đang dùng, trên đúng địa chỉ đã mở. Xóa dữ liệu trang hoặc đóng cửa sổ riêng tư có thể làm mất dự án. Bấm **Tải JSON** để sao lưu hoặc mang sang máy khác. Bảng mẫu trở về ban đầu khi tải lại trang.
+Bạn có thể bắt đầu ngay trên trình duyệt. Khi cần mở bảng trên máy khác, đăng nhập tại [purrgress.app](https://purrgress.app/?lang=vi) rồi chọn bảng để chép lên tài khoản. Từ đó, bản trên tài khoản và bản trên máy lưu thay đổi riêng. Gói Free cho phép ba dự án đang hoạt động và hai người, tính cả bạn. Các bảng trên máy không tính vào hạn mức.
 
-Tệp chứa cả tên và mô tả công việc. Hãy cất ở nơi riêng tư. Quyền truy cập tài khoản và lời mời của nhóm được quản lý riêng.
+Mở **Hôm nay** để xem các việc quá hạn và đến hạn trong ngày. Trong phần sửa việc, bạn có thể chọn lặp theo ngày hoặc tuần. Bấm **Hoàn tác** để lấy lại việc vừa xóa cùng các việc con. Riêng bình luận trong việc đã xóa sẽ mất hẳn. Trong **Thông tin dự án**, bạn có thể dùng lại bảng làm mẫu với ngày bắt đầu mới hoặc tải lịch .ics gồm hạn giao và các mốc.
+
+Nhớ sao lưu bảng trên máy. Xóa dữ liệu trang hoặc đóng cửa sổ riêng tư có thể làm mất dự án. Bấm **Tải JSON** để sao lưu hoặc mang sang máy khác. Bảng mẫu trở về ban đầu khi tải lại trang.
+
+Tệp chứa cả tên và mô tả công việc. Hãy cất ở nơi riêng tư. Tệp không chứa quyền truy cập, lời mời hay bình luận của nhóm.
 
 ## Chạy trên máy
+
+[Bản GitHub Pages](https://iamducnhat.github.io/purrgress/?lang=vi) lưu bảng trong trình duyệt. Để mời người khác vào bảng, dùng thư viện mẫu công khai hoặc kết nối MCP từ xa, hãy mở [purrgress.app](https://purrgress.app/?lang=vi).
 
 Cài Node.js 24 và npm. Mở thư mục mã nguồn rồi chạy
 
@@ -73,31 +113,19 @@ npm run preview:web
 
 Mở [Purrgress trên máy](http://127.0.0.1:4784/purrgress/). Thư mục `out/` chứa toàn bộ bản web tĩnh. Bạn có thể đưa thư mục này lên máy chủ web mà không cần tạo cơ sở dữ liệu.
 
-Muốn cả nhóm cùng sửa một bảng, xem [hướng dẫn Next.js và Supabase](./docs/HOSTING.md). Khi chạy máy chủ cục bộ, bạn còn có thể nhờ [agent qua MCP](./docs/ai/LOCAL.md) gửi một bản nháp về để duyệt.
+Nếu bạn muốn tự chạy máy chủ cho cả nhóm, xem [hướng dẫn Next.js và Supabase](./docs/HOSTING.md). Khi chạy máy chủ cục bộ, bạn còn có thể nhờ [agent qua MCP](./docs/ai/LOCAL.md) gửi một bản nháp về để duyệt.
 
-<details>
-<summary>Xem lời mời và thông báo trên bảng chung</summary>
+## Thử trên bảng mẫu
 
-An mời Linh nhận vai trò biên tập. Linh bấm chuông để nhận lời. Khi Linh hoàn tất một việc, An cũng nhận được thông báo.
+Chọn một tình huống để thử trên dự án sách ảnh. Mọi thay đổi ở đây sẽ mất khi bạn tải lại trang.
 
-<p>
-  <img src="./docs/assets/invitation.jpg" width="48%" alt="Lời mời Linh nhận vai trò biên tập, với quyền đóng góp cho cuốn sách.">
-  <img src="./docs/assets/notifications.jpg" width="48%" alt="An nhận hai thông báo sau khi Linh nhận vai trò và hoàn thành công việc.">
-</p>
-
-</details>
-
-## Lộ trình
-
-Ưu tiên trước mắt là hoàn tác khi xóa việc và xem việc hôm nay trên mọi dự án. Chưa có ngày phát hành cụ thể.
-
-| Ưu tiên | Tính năng |
+| Chủ đề | Thử ngay |
 | --- | --- |
-| Làm trước | Hoàn tác khi xóa việc · Việc hôm nay trên mọi dự án |
-| Tiếp theo | Mẫu dự án · Công việc lặp lại · Tài khoản tùy chọn |
-| Đang cân nhắc | Xuất lịch (.ics) · Bình luận và nhắc tên trên bảng chung |
+| Kế hoạch | [Điều chỉnh kế hoạch với AI](https://purrgress.app/?lang=vi&show=assist#demo) |
+| Tài liệu | [Đối chiếu hạn giao](https://purrgress.app/?lang=vi&show=deadline#demo) |
+| Nhân lực | [Thử phân công lại](https://purrgress.app/?lang=vi&show=assign#demo) |
 
-[Xem chi tiết](https://purrgress.app/tour?lang=vi#roadmap) · [Mở lộ trình thành dự án mẫu](https://purrgress.app/tour?lang=vi&view=roadmap) · [Đề xuất tính năng](https://github.com/iamducnhat/purrgress/issues/new/choose)
+[Xem chi tiết](https://purrgress.app/tour?lang=vi#roadmap) · [Mở danh sách bài thử](https://purrgress.app/tour?lang=vi&view=roadmap) · [Đề xuất tính năng](https://github.com/iamducnhat/purrgress/issues/new/choose)
 
 [Định dạng tệp](./docs/engineering/IMPORT.md) · [Đóng góp](./CONTRIBUTING.md) · [Kiểm thử](./docs/qa/RESULTS.md) · [Bảo mật](./SECURITY.md) · [Các phiên bản](./CHANGELOG.md)
 

@@ -1,7 +1,9 @@
-import { useLayoutEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, Moon, RotateCcw, Sun } from 'lucide-react'
 import { LanguagePicker, LanguageProvider, useLanguage } from '@/components/Language'
+import { TOUR_PATH } from '@/lib/public-links'
+import SampleStep from '@/components/SampleStep'
 import Brand from '@/components/Brand'
 import NightCover from '@/components/NightCover'
 import CatSticker from '@/components/CatSticker'
@@ -9,14 +11,25 @@ import AppearanceSwitcher, { useSystemDark } from '@/components/AppearanceSwitch
 import { download } from '@/components/Files'
 import Tracking from '@/components/board/Tracking'
 import PlanBoard from '@/components/board/PlanBoard'
-import { progressExample, SAMPLE_PLAN } from '@/lib/sample-plan'
+import { permissionExample, progressExample, SAMPLE_PLAN } from '@/lib/sample-plan'
 import { examplePlan } from '@/lib/example-language'
 import { validateProjectPlan } from '@/lib/plan-validation'
 import { advance, metrics, replaceTask } from '@/lib/subtasks'
-import { colorScheme, dualCoat, isAppearance, THEMES, type Appearance, type ThemeId } from '@/lib/themes'
+import {
+  colorScheme,
+  dualCoat,
+  isAppearance,
+  THEMES,
+  type Appearance,
+  type ThemeId,
+} from '@/lib/themes'
 import { copy, priorities, roadmapPlan } from './tour/data'
 import { Privacy } from '@/components/HostedTools'
 import { hostedCopy } from '@/lib/hosted/copy'
+import { useCloud } from '@/lib/cloud/use-cloud'
+import { enabled } from '@/lib/cloud/client'
+import AccountNav from '@/components/cloud/AccountNav'
+import CloudLibrary from '@/components/cloud/Library'
 import './tour.css'
 
 const query = new URLSearchParams(location.search)
@@ -28,7 +41,54 @@ const defaultSteps = example.plan.tasks
   .subtasks!.map((part) => part.value)
   .join(',')
 
-function PracticeBoard({ theme, logo, options }: { theme: ThemeId; logo: ReactNode; options: string }) {
+// Open a real board from an inbox without putting its name or tasks in a URL.
+function TourAccount() {
+  const tr = useLanguage()
+  const cloud = useCloud()
+  const [opened, show] = useState(false)
+  const [move, leave] = useState<{ id?: string; task?: string }>()
+  const id = move?.id ?? cloud.current?.id
+  useEffect(() => {
+    if (!move || !id) return
+    history.pushState(
+      { pt: { screen: 'cloud', entry: id }, focusTask: move.task },
+      '',
+      './?lang=' + tr.language + '#board',
+    )
+    location.reload()
+  }, [move, id, tr.language])
+  if (!cloud.hydrated) return null
+  return (
+    <>
+      <AccountNav
+        cloud={cloud}
+        account={() => show(true)}
+        enter={async (id, task) => {
+          leave({ id, task })
+          return null
+        }}
+      />
+      {opened && (
+        <CloudLibrary
+          key={cloud.account?.id ?? 'auth'}
+          cloud={cloud}
+          join={false}
+          close={() => show(false)}
+          enter={() => leave({})}
+        />
+      )}
+    </>
+  )
+}
+function PracticeBoard({
+  theme,
+  logo,
+  options,
+}: {
+  theme: ThemeId
+  logo: ReactNode
+  options: string
+}) {
   const tr = useLanguage()
   const t = copy[tr.language]
   const [roadmap, setRoadmap] = useState(() => roadmapPlan(tr.language))
@@ -36,7 +96,7 @@ function PracticeBoard({ theme, logo, options }: { theme: ThemeId; logo: ReactNo
     <main className="app-shell tour-practice" data-stage="demo">
       <header className="topbar tour-bar">
         {logo}
-        <a className="tour-back" href={'./tour.html' + options + '#roadmap'}>
+        <a className="tour-back" href={TOUR_PATH + options + '#roadmap'}>
           <ArrowLeft size={15} />
           {t.roadmap}
         </a>
@@ -49,6 +109,7 @@ function PracticeBoard({ theme, logo, options }: { theme: ThemeId; logo: ReactNo
           <Download size={16} />
           <span>{tr('Tải JSON')}</span>
         </button>
+        {enabled && <TourAccount />}
       </header>
       <PlanBoard
         plan={roadmap}
@@ -57,6 +118,8 @@ function PracticeBoard({ theme, logo, options }: { theme: ThemeId; logo: ReactNo
         pending={false}
         activeTheme={theme}
         isSample
+        undatedSample
+        initialTaskId={query.get('idea') ?? undefined}
         reviewing={false}
         onUpdate={async (next) => {
           const checked = validateProjectPlan(next)
@@ -95,22 +158,28 @@ function TourPhoto({
 function Tour() {
   const tr = useLanguage()
   const t = copy[tr.language]
-  const [cat, setCat] = useState(() => THEMES.find((c) => c.id === query.get('theme')) ?? defaultCat)
+  const [cat, setCat] = useState(
+    () => THEMES.find((c) => c.id === query.get('theme')) ?? defaultCat,
+  )
   const [appearance, setAppearance] = useState<Appearance>(isAppearance(mode) ? mode : 'light')
   const scheme = colorScheme(cat.id, appearance, useSystemDark())
   const practice = query.get('view') === 'roadmap'
   const options = '?lang=' + tr.language + '&theme=' + cat.id + '&mode=' + appearance
   const home = './?lang=' + tr.language
+  const start = home + '&start=1#home'
+  const [approved, setApproved] = useState(query.get('permission') === '1')
   const [plan, setPlan] = useState(() => progressExample(query.get('paper'))?.plan ?? example.plan)
   const [resetCount, setResetCount] = useState(0)
-  const book = examplePlan(SAMPLE_PLAN, tr.language, plan)
+  const book = examplePlan(SAMPLE_PLAN, tr.language, permissionExample(plan, approved))
+  const done = book.tasks.filter((t) => t.status === 'done').length
   const task = book.tasks.find((item) => item.id === example.taskId)!
   const parts = task.subtasks!
   const { percent } = metrics(parts)
   const steps = parts.map((item) => item.value).join(',')
   const trial =
     (cat === defaultCat && appearance === 'light' ? '?lang=' + tr.language : options) +
-    (steps === defaultSteps ? '' : '&paper=' + steps)
+    (steps === defaultSteps ? '' : '&paper=' + steps) +
+    (approved ? '&permission=1' : '')
 
   // Back from a demo should restore this trial without touching any saved board.
   useLayoutEffect(() => {
@@ -131,7 +200,7 @@ function Tour() {
 
   const logo = (
     <a
-      href={practice ? './tour.html' + trial + '#roadmap' : '#tour'}
+      href={practice ? TOUR_PATH + trial + '#roadmap' : '#tour'}
       className="brand-lockup pg-lockup"
       aria-label="Purrgress"
     >
@@ -145,7 +214,9 @@ function Tour() {
     './' +
     options +
     (show ? '&show=' + show : '') +
-    (show === 'finish' ? '' : '&paper=' + steps) +
+    (['finish', 'gantt', 'deadline', 'assist', 'assign', 'workflow'].includes(show)
+      ? ''
+      : '&paper=' + steps + (approved ? '&permission=1' : '')) +
     '#demo'
   return (
     <main className="app-shell tour-page" id="tour">
@@ -157,9 +228,10 @@ function Tour() {
           <a href="#roadmap">{t.roadmap}</a>
         </nav>
         <LanguagePicker />
-        <a className="tour-primary" href={home} aria-label={t.open} title={t.open}>
-          {t.open} <ArrowUpRight size={16} />
+        <a className="tour-primary" href={start}>
+          {tr('Tạo dự án')} <ArrowUpRight size={16} />
         </a>
+        {enabled && <TourAccount />}
       </header>
       <section className="tour-sample" aria-labelledby="tour-title">
         <div className="tour-intro">
@@ -167,10 +239,40 @@ function Tour() {
             <NightCover />
             <CatSticker cat={cat} />
           </div>
-          <h1 id="tour-title">{book.project.name}</h1>
-          <p>{t.intro}</p>
-          <a className="tour-link" href={demo()}>
-            {t.board} <ArrowRight size={17} />
+          <h1 id="tour-title">{tr('Làm gì tiếp theo?')}</h1>
+          <p>
+            {tr(
+              'Bạn đang làm một cuốn sách ảnh. Trước khi chọn ảnh để in, Linh cần xin phép những người trong ảnh.',
+            )}
+          </p>
+        </div>
+        <div className="tour-test pg-lesson">
+          <div className="tour-task">
+            <h2>{book.project.name}</h2>
+            <output>{tr('{0}/{1} việc', done, book.tasks.length)}</output>
+          </div>
+          <div className="pt-rollup" aria-hidden="true">
+            <i style={{ width: (100 * done) / book.tasks.length + '%' }} />
+          </div>
+          <SampleStep sample={book} onChange={setApproved} />
+          <div className="pg-tour-actions">
+            <a href={demo()} className="tour-link">
+              {t.board}
+              <ArrowRight size={16} />
+            </a>
+            <a href={start} className="tour-primary">
+              {tr('Tạo dự án riêng')}
+              <ArrowUpRight size={15} />
+            </a>
+          </div>
+        </div>
+      </section>
+      <section className="tour-sample pg-paper">
+        <div className="tour-intro">
+          <h2>{tr('Tiến độ từng phần')}</h2>
+          <p>{t.hint}</p>
+          <a className="tour-link" href={demo('progress')}>
+            {t.board} <ArrowRight size={16} />
           </a>
         </div>
         <div className="tour-test">
@@ -189,7 +291,15 @@ function Tour() {
             onProgress={(id, value) => setPlan(replaceTask(book, advance(task, id, value)))}
           />
           <div className="tour-hint">
-            <p role="status">{percent === 100 ? t.result : t.hint}</p>
+            <p role="status">
+              {percent === 100
+                ? t.result
+                : tr(
+                    '{0}/{1} việc đã xong',
+                    parts.filter((p) => p.value === p.steps).length,
+                    parts.length,
+                  )}
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -238,8 +348,16 @@ function Tour() {
         </div>
         <div className="tour-rows">
           {[
-            [tr('Danh sách'), t.list, ''],
+            [
+              tr('Danh sách'),
+              approved
+                ? tr('Đã mở khóa việc chọn ảnh. Thử bỏ tích để xem điều gì thay đổi.')
+                : t.list,
+              '',
+            ],
             [tr('Sơ đồ phụ thuộc'), t.graph, 'map'],
+            [tr('Biểu đồ Gantt'), t.gantt, 'gantt'],
+            [tr('Gắn quy trình'), t.batch, 'workflow'],
             [tr('Tiến độ từng phần'), t.mixed, 'progress'],
             [tr('Đầu vào và đầu ra'), t.io, 'io'],
             [tr('Phân bổ thời gian'), t.load, 'workload'],
@@ -258,8 +376,39 @@ function Tour() {
       <section className="tour-group" id="planning">
         <h2>{t.start}</h2>
         <div className="tour-rows">
+          <a href={start}>
+            <strong>{tr('Tạo dự án riêng')}</strong>
+            <span>
+              {tr(
+                'Viết những việc bạn muốn làm. Tích vào từng việc để xem mình đã đi được bao xa.',
+              )}
+            </span>
+            <ArrowUpRight size={17} />
+          </a>
+          <a
+            href={
+              process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
+                ? './templates?lang=' + tr.language
+                : home + '#templates'
+            }
+          >
+            <strong>{tr('Thư viện mẫu')}</strong>
+            <span>{t.hub}</span>
+            <ArrowUpRight size={17} />
+          </a>
+          <a
+            href={
+              (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
+                ? './templates?lang=' + tr.language
+                : home) + '#template=release-check'
+            }
+          >
+            <strong>{tr('Bộ quy trình')}</strong>
+            <span>{t.bundle}</span>
+            <ArrowUpRight size={17} />
+          </a>
           <a href={home + '#brief'}>
-            <strong>{tr('Tạo dự án')}</strong>
+            <strong>{tr('Lên lịch và phân công')}</strong>
             <span>{t.brief}</span>
             <ArrowUpRight size={17} />
           </a>
@@ -287,12 +436,39 @@ function Tour() {
           </button>
         </div>
       </section>
+      <section className="tour-group" id="everyday">
+        <h2>{t.everyday}</h2>
+        <div className="tour-rows tour-tips">
+          {(
+            [
+              ['today', [tr('Dự án'), tr('Hôm nay')]],
+              ['repeat', [tr('Sửa công việc'), tr('Lặp lại')]],
+              ['undo', [tr('Hoàn tác')]],
+              ['templates', [tr('Thông tin dự án'), tr('Dùng làm mẫu')]],
+              ['calendar', [tr('Thông tin dự án'), tr('Tải lịch (.ics)')]],
+            ] as const
+          ).map(([id, path]) => (
+            <div key={id}>
+              <strong>{t[id][0]}</strong>
+              <span>
+                {t[id][1]}
+                <small>{path.join('  →  ')}</small>
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
       <section className="tour-host" id="hosting">
         <h2>{t.host}</h2>
         <div>
           <div className="tour-host-copy">
             <h3>{t.team}</h3>
+            <p>{t.hostedTeam}</p>
             <p>{t.teamText}</p>
+            <h3>{t.accounts[0]}</h3>
+            <p>{t.accounts[1]}</p>
+            <h3>{t.comments[0]}</h3>
+            <p>{t.comments[1]}</p>
             <h3>{t.agent}</h3>
             <p>{t.agentText}</p>
           </div>
@@ -307,19 +483,22 @@ function Tour() {
             src="./notifications.jpg"
             height={422}
             alt={
-              tr('{0} đã nhận vai trò', 'Linh') + '. ' + tr('{0} đã hoàn tất công việc', 'Linh') + '.'
+              tr('{0} đã nhận vai trò', 'Linh') +
+              '. ' +
+              tr('{0} đã hoàn tất công việc', 'Linh') +
+              '.'
             }
           />
         </div>
       </section>
 
-      <section className="tour-roadmap" id="roadmap">
+      <section className="tour-roadmap" id="roadmap" aria-labelledby="roadmap-heading">
         <div>
           <div>
-            <h2>{t.roadmap}</h2>
+            <h2 id="roadmap-heading">{t.roadmap}</h2>
             <p>{t.roadmapIntro}</p>
           </div>
-          <a className="tour-link" href={'./tour.html' + trial + '&view=roadmap'}>
+          <a className="tour-link" href={TOUR_PATH + trial + '&view=roadmap'}>
             {t.roadBoard} <ArrowRight size={17} />
           </a>
         </div>
@@ -340,7 +519,15 @@ function Tour() {
                       {t[id]}
                     </th>
                   )}
-                  <th scope="row">{t[key][0]}</th>
+                  <th scope="row">
+                    <a
+                      href={demo(
+                        { replan: 'assist', sources: 'deadline', capacity: 'assign' }[key],
+                      )}
+                    >
+                      {t[key][0]} <ArrowRight size={15} aria-hidden="true" />
+                    </a>
+                  </th>
                   <td>{t[key][1]}</td>
                 </tr>
               ))}
@@ -351,7 +538,7 @@ function Tour() {
       <footer className="tour-end">
         <a href="#tour">Purrgress · {t.tour}</a>
         {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && <Privacy page="tour" />}
-        <a className="tour-link" href={home}>
+        <a className="tour-link" href={home + '#home'}>
           {t.open} <ArrowUpRight size={16} />
         </a>
       </footer>

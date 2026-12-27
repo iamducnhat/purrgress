@@ -92,6 +92,7 @@
   margin: 0;
 }
 .pt-project-head p {
+  text-wrap: pretty;
   color: var(--pt-muted);
   margin: 6px 0 0;
   font-size: 14px;
@@ -388,6 +389,7 @@
 }
 .pt-search,
 .pt-layout,
+.pt-segments,
 .pt-status-select,
 .pt-select-period {
   border-radius: var(--control-radius);
@@ -418,6 +420,7 @@
 .pt-search input::placeholder {
   color: var(--pt-muted);
 }
+.pt-segments,
 .pt-layout {
   padding: 3px;
   gap: 2px;
@@ -430,6 +433,7 @@
   place-items: center;
   border-radius: calc(var(--control-radius) * 0.7);
 }
+.pt-segments > button[aria-pressed='true'],
 .pt-layout button[aria-pressed='true'] {
   background: var(--pt-paper);
   color: var(--pt-ink);
@@ -1187,9 +1191,6 @@
   }
   .pt-waiting {
     font-size: 11.5px;
-  }
-  .pt-sandbox {
-    display: none;
   }
   .pt-task-meta .pt-next-number {
     display: none;
@@ -2118,5 +2119,160 @@
   }
   .pt-first-sketch {
     width: 100px;
+  }
+}
+
+/* A short personal checklist uses the same rows, actions and save path. */
+.pg-board-toggle {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 15px;
+}
+.pg-board-toggle button {
+  margin-inline-start: auto;
+  flex: none;
+}
+.pg-board-toggle[data-compact='false'] {
+  grid-row: 1;
+  margin-bottom: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--pt-hair);
+}
+.pg-single-period {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pt-muted);
+  font-size: var(--pt-small);
+  font-variant-numeric: tabular-nums;
+}
+.pg-single-period strong {
+  display: none;
+}
+@media (max-width: 655px) {
+  .pg-single-period strong {
+    display: block;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: var(--pt-weight);
+  }
+}
+.pg-board-toggle .pt-dial {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+.pg-board-toggle h2 {
+  font-size: 19px;
+  font-weight: var(--pt-weight);
+  letter-spacing: var(--pt-letter);
+}
+.pg-board-toggle p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--pt-muted);
+  margin-top: 3px;
+}
+main.app-shell > .tracker-board[data-simple='true'] {
+  width: min(880px, 100%);
+  margin: clamp(24px, 6vh, 72px) auto 0;
+  flex: 0 0 auto;
+  grid-template-rows: auto auto;
+}
+main.app-shell:has(.tracker-board[data-simple]) .pt-local-save {
+  width: min(880px, 100%);
+  margin-inline: auto;
+}
+main.app-shell:has(.tracker-board[data-simple]) .pt-local-save + .tracker-board {
+  margin-top: 24px;
+}
+.tracker-board[data-simple] .pt-desk.control-panel {
+  display: block;
+  min-height: 0;
+}
+.tracker-board[data-simple] .pt-work {
+  padding: clamp(15px, 2.25vw, 32px);
+}
+.tracker-board[data-simple] .pg-board-toggle {
+  border-bottom: 1px solid var(--pt-line);
+  padding-bottom: 18px;
+  margin-bottom: 0;
+}
+.tracker-board[data-simple]
+  :is(.pt-row-labels, .pt-task-meta, .pt-state, .pt-wide, .pt-owners, .pt-task-due) {
+  display: none;
+}
+.tracker-board[data-simple] .pt-task {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 20px;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 6px;
+  min-height: 62px;
+}
+.tracker-board[data-simple] .pt-task .pt-task-copy {
+  grid-area: 1/2;
+}
+.tracker-board[data-simple] .pt-task h3 {
+  font-size: 16px;
+}
+.tracker-board[data-simple] .pt-task .pt-row-end {
+  display: block;
+  grid-area: 1/3;
+  color: var(--pt-muted);
+}
+.tracker-board[data-simple] .pt-task .pt-tick {
+  margin: 0;
+}
+.tracker-board[data-simple] .pt-rows {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.tracker-board[data-simple] .pt-board-message {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+@media (max-width: 655px) {
+  .tracker-board[data-simple] .pg-board-toggle {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 7px;
+    padding-bottom: 12px;
+  }
+  .pg-board-toggle .pt-dial {
+    width: 40px;
+    height: 40px;
+  }
+  .pg-board-toggle h2 {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .pg-board-toggle div {
+    display: contents;
+  }
+  .pg-board-toggle p {
+    grid-column: 1/-1;
+    grid-row: 2;
+    font-size: 13px;
+  }
+  .pg-board-toggle button.pt-quiet {
+    padding: 7px;
+    font-size: 12px;
+    white-space: normal;
+    max-width: 115px;
+  }
+  .pg-board-toggle button svg {
+    display: none;
+  }
+  .tracker-board[data-simple] .pt-task {
+    padding: 10px 0;
+    gap: 7px;
+    min-height: 54px;
+  }
+  .tracker-board[data-simple] .pt-task h3 {
+    font-size: 15px;
   }
 }

@@ -231,9 +231,7 @@ function Part(control: Control) {
           if (!pending && !locked) onProgress(part.id, Number(e.currentTarget.checked))
         }}
       />
-      <span aria-hidden="true">
-        <Check size={14} strokeWidth={2.8} />
-      </span>
+      <span aria-hidden="true">{part.value === 1 && <Check size={14} strokeWidth={2.8} />}</span>
       <span>{part.title}</span>
     </label>
   )

@@ -44,7 +44,7 @@ test('stdio handshake and the three-tool allowlist do not grant app access', () 
   assert.equal(events[1].result.protocolVersion, init.protocolVersion)
   assert.deepEqual(
     events[2].result.tools.map((t) => t.name),
-    ['get_plan_schema', 'validate_plan', 'propose_project'],
+    ['get_plan_schema', 'validate_plan', 'propose_project','get_template_schema','list_templates','get_template','propose_template','instantiate_template','get_change_schema','inspect_board','simulate_assignment','compare_deadlines','propose_changes'],
   )
   const get = (i) => JSON.parse(events[i].result.content[0].text)
   assert.equal(get(3).example.project.name, solo.project.name)

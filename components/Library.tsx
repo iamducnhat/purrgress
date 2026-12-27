@@ -1,7 +1,8 @@
 'use client'
 
 import { useLanguage } from '@/components/Language'
-import { useMemo, useState } from 'react'
+import { BookOpen } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -32,6 +33,7 @@ import { indexPlan, periodLabel } from './board/board-logic'
 import { nextTask } from './board/view'
 import BoardDialog from './board/BoardDialog'
 import SchedulePreview from './SchedulePreview'
+import { Agenda, PlanTools, type NewCopy } from './PlannerTools'
 import { download } from './Files'
 
 function upcoming(entry: Entry) {
@@ -49,6 +51,8 @@ function upcoming(entry: Entry) {
 
 export default function Library({
   entries,
+  onTemplate,
+  onTemplates,
   resume,
   onRemove,
   onCopy,
@@ -59,6 +63,7 @@ export default function Library({
   onImport,
   onSample,
   draftName,
+  draftOptions,
   draftHint,
   cloud,
   enter,
@@ -68,8 +73,11 @@ export default function Library({
   enter: (taskId?: string) => void
   onInvite: () => void
   draftName: string
+  draftOptions: ReactNode
   draftHint: string
   entries: Entry[]
+  onTemplate: NewCopy
+  onTemplates: () => void
   resume: (entry: Entry, taskId?: string, periodId?: string) => void
   onRemove: (entry: Entry) => string | null
   onCopy: ((entry: Entry) => Promise<string | null>) | null
@@ -108,30 +116,32 @@ export default function Library({
       <div className="pt-library-heading">
         <h1>{tr('Dự án của bạn')}</h1>
         <div className="pt-actions">
+          <button className="pt-quiet" type="button" onClick={onTemplates}>
+            <BookOpen size={16} />
+            {tr('Thư viện mẫu')}
+          </button>
           <button
             className="pt-quiet"
             aria-haspopup={hasDraft ? 'dialog' : undefined}
             onClick={onImport}
           >
             <FileJson2 size={16} />
-            {tr('Nhập JSON')}
+            {tr('Dùng kế hoạch từ AI hoặc tệp JSON')}
           </button>
-          <button
-            className="primary-action"
-            aria-haspopup={hasDraft ? 'dialog' : undefined}
-            onClick={() => onCreate()}
-          >
+          <button className="primary-action" aria-haspopup="dialog" onClick={() => onCreate()}>
             <Plus size={17} />
             {tr('Tạo dự án')}
           </button>
         </div>
       </div>
+      <Agenda key={cloud.account?.id ?? 'local'} {...{ entries, cloud, resume, enter }} />
       {hasDraft && (
         <div className="pt-recent-draft">
           <FilePenLine size={21} />
           <div>
             <span>{draftHint}</span>
             <strong>{draftName || tr('Dự án chưa đặt tên')}</strong>
+            {draftOptions}
           </div>
           <button className="pt-quiet" onClick={() => onDraft?.()}>
             {tr('Tiếp tục bản nháp')} <ArrowRight size={15} />
@@ -243,7 +253,9 @@ export default function Library({
                     >
                       <span>
                         {next
-                          ? (next.status === 'in_progress' ? tr('Đang làm') : tr('Có thể bắt đầu')) +
+                          ? (next.status === 'in_progress'
+                              ? tr('Đang làm')
+                              : tr('Có thể bắt đầu')) +
                             ' · ' +
                             period?.label
                           : total
@@ -251,7 +263,11 @@ export default function Library({
                             : tr('Bảng đang trống')}
                       </span>
                       <strong>
-                        {next ? next.title : total ? tr('Xem lại dự án') : tr('Mở bảng để thêm việc')}{' '}
+                        {next
+                          ? next.title
+                          : total
+                            ? tr('Xem lại dự án')
+                            : tr('Mở bảng để thêm việc')}{' '}
                         <ArrowRight size={15} />
                       </strong>
                     </button>
@@ -266,7 +282,10 @@ export default function Library({
                       <Ellipsis size={19} />
                     </button>
                   </div>
-                  <details className="pt-entry-calendar" open={entries.length === 1 && !shared.length}>
+                  <details
+                    className="pt-entry-calendar"
+                    open={entries.length === 1 && !shared.length}
+                  >
                     <summary>
                       <CalendarRange size={15} />
                       {tr('Lịch dự án')}{' '}
@@ -309,6 +328,7 @@ export default function Library({
           {target && (
             <>
               <p className="pt-hint">{target.plan.project.objective}</p>
+              {!remove && <PlanTools plan={target.plan} boardId={target.id} create={onTemplate} />}
               <div className="tool-line">
                 <button
                   type="button"
@@ -338,7 +358,9 @@ export default function Library({
           {(remove || !target) && (
             <p className="pt-hint">
               {target
-                ? tr('Xóa bản lưu trên trình duyệt này? Hãy tải JSON trước nếu bạn muốn giữ một bản.')
+                ? tr(
+                    'Xóa bản lưu trên trình duyệt này? Hãy tải JSON trước nếu bạn muốn giữ một bản.',
+                  )
                 : tr('Các câu trả lời và công việc chưa lưu trong thẻ này sẽ bị xóa.')}
             </p>
           )}

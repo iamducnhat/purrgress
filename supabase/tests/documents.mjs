@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs'
-const read = (p) => JSON.parse(readFileSync(new URL('../../contracts/' + p, import.meta.url), 'utf8'))
+import { libraryOriginals } from '../../lib/originals.ts'
+import { appendToProject } from '../../lib/compose.ts'
+import release from '../../docs/examples/ra-mat-ban-cap-nhat.vi.json' with { type: 'json' }
+const read = (p) =>
+  JSON.parse(readFileSync(new URL('../../contracts/' + p, import.meta.url), 'utf8'))
 const fixture = read('fixtures/cases.json')
 const base = read(fixture.base)
 const quote = (v) => "'" + v.replaceAll("'", "''") + "'"
@@ -42,3 +46,17 @@ for (const item of fixture.cases) {
     `select tests.expect(${quote(item.name)}, tests.is_valid(${quote(JSON.stringify(doc))})=${item.valid === true});`,
   )
 }
+
+console.log(
+  `create function tests.workflow() returns jsonb language sql as $$ select ${literal(read('examples/workflow.json'))} $$;`,
+)
+
+// Generate a real composer output so client and SQL slider ID rules stay in sync.
+const originals = libraryOriginals('vi')
+const book = originals['photo-book']
+const layout = book.plan.tasks.filter((t) => t.periodId === 'p2').map((t) => t.id)
+const combined = appendToProject(book, originals['proof-pages'], layout).template
+const recipe = appendToProject(combined, release, layout).template
+console.log(
+  `create function tests.project_recipe() returns jsonb language sql as $$ select ${literal(recipe)} $$;`,
+)

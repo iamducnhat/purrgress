@@ -1,5 +1,8 @@
 import { accepts, featureLabels, followupLabels } from '../lib/hosted/events.ts'
+import { billing } from './billing.mjs'
 import { handleMcp } from './mcp.mjs'
+import { saveItem, selectionFor, catalogue } from './selection.mjs'
+import { readSelection } from '../lib/changes.ts'
 
 const headers = {
   'Cache-Control': 'no-store, private',
@@ -27,7 +30,9 @@ async function body(request, maximum) {
     parts.push(value)
   }
   try {
-    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(await new Blob(parts).arrayBuffer())
+    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(
+      await new Blob(parts).arrayBuffer(),
+    )
     const data = JSON.parse(decoded)
     if (object(data)) return data
   } catch {
@@ -44,11 +49,18 @@ async function aggregate(db, data) {
     !accepts(data.event, data.label)
   )
     return reply(400)
-  const table = Object.hasOwn(featureLabels, data.event)
-    ? 'feature_totals'
-    : Object.hasOwn(followupLabels, data.event)
-      ? 'followup_totals'
-      : 'daily_totals'
+  const extension =
+    (data.event === 'plan_imported' && data.label === '1.2') ||
+    (data.event === 'view_changed' && data.label === 'gantt') ||
+    data.event === 'template_action' ||
+    data.event === 'planning_action'
+  const table = extension
+    ? 'capability_totals'
+    : Object.hasOwn(featureLabels, data.event)
+      ? 'feature_totals'
+      : Object.hasOwn(followupLabels, data.event)
+        ? 'followup_totals'
+        : 'daily_totals'
   const result = await db
     .prepare(
       'INSERT INTO ' +
@@ -66,30 +78,40 @@ export function createWorker(materials) {
     async fetch(request, env, context) {
       const url = new URL(request.url)
       const path = url.pathname
+      if (path.startsWith('/api/billing/')) return billing(request, env)
       if (path === '/favicon.ico' && (request.method === 'GET' || request.method === 'HEAD')) {
         return Response.redirect(new URL('/icon.svg', url), 308)
       }
       const mcp = path === '/mcp' || path === '/mcp/'
       const events = path === '/api/events'
       const review = path === '/api/review'
-      if (!mcp && !events && !review) return env.ASSETS.fetch(request)
+      const selection = path === '/api/selection'
+      if (!mcp && !events && !review && !selection) return env.ASSETS.fetch(request)
       const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
       if (!local && url.origin !== 'https://www.purrgress.app') return reply(404)
       if (request.method !== 'POST') return reply(405, { Allow: 'POST' })
       if (url.search) return reply(400)
       const origin = request.headers.get('Origin')
       if (origin !== url.origin && (!mcp || origin !== null)) return reply(403)
-      if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || '')) return reply(415)
+      if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || ''))
+        return reply(415)
       if (events && (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1'))
         return reply(204)
       // These service counters never receive a request body or any identifiers.
       const outcome = (tool, status) => {
         if (!context?.waitUntil || !env.METRICS) return
+        const table = ['get_plan_schema', 'propose_project', 'validate_plan', 'review'].includes(
+          tool,
+        )
+          ? 'service_totals'
+          : 'capability_totals'
         context.waitUntil(
           Promise.resolve()
             .then(() =>
               env.METRICS.prepare(
-                "INSERT INTO service_totals(day,event,label) VALUES(date('now'),?,?) ON CONFLICT(day,event,label) DO UPDATE SET total=total+1",
+                'INSERT INTO ' +
+                  table +
+                  "(day,event,label) VALUES(date('now'),?,?) ON CONFLICT(day,event,label) DO UPDATE SET total=total+1",
               )
                 .bind(tool, status)
                 .run(),
@@ -102,8 +124,22 @@ export function createWorker(materials) {
         // sent to the metrics database, draft store or application logs.
         const client = request.headers.get('CF-Connecting-IP') || 'local'
         const bucket = (mcp ? 'mcp:' : events ? 'count:' : 'review:') + client
-        if (!(await env.REQUESTS.limit({ key: bucket })).success) return reply(429, { 'Retry-After': '60' })
-        const data = await body(request, mcp ? 3 * 1024 * 1024 : 128)
+        if (!(await env.REQUESTS.limit({ key: bucket })).success)
+          return reply(429, { 'Retry-After': '60' })
+        const data = await body(request, mcp ? 3 * 1024 * 1024 : selection ? 2 * 1024 * 1024 : 128)
+        if (selection) {
+          if (!(await env.PROPOSALS.limit({ key: client })).success)
+            return reply(429, { 'Retry-After': '60' })
+          let snapshot
+          try {
+            snapshot = readSelection(data)
+          } catch {
+            return reply(400)
+          }
+          const saved = await saveItem(env.PURRGRESS_DRAFTS, 'selection', snapshot)
+          outcome('selection', 'ok')
+          return Response.json(saved, { headers })
+        }
         if (events) return await aggregate(env.METRICS, data)
         if (review) {
           if (
@@ -130,6 +166,9 @@ export function createWorker(materials) {
           ...materials,
           origin: url.origin,
           drafts: env.PURRGRESS_DRAFTS,
+          catalogue: (op, p) => catalogue(env, op, p),
+          selection: (ticket) => selectionFor(env.PURRGRESS_DRAFTS, ticket),
+          saveItem: (kind, item) => saveItem(env.PURRGRESS_DRAFTS, kind, item),
           outcome,
           allowDraft: async () => (await env.PROPOSALS.limit({ key: client })).success,
         })

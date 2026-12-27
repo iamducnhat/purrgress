@@ -164,7 +164,11 @@ export default function TrackingEditor({ items, update, onWarning }: Props) {
           </small>
         )}
       </h4>
-      <div className="pt-mode-buttons" role="group" aria-label={tr('Chọn cách theo dõi')}>
+      <div
+        className="pt-mode-buttons pt-segments"
+        role="group"
+        aria-label={tr('Chọn cách theo dõi')}
+      >
         {modes.map(({ id, label }) => (
           <button
             key={id}

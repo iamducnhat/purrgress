@@ -22,9 +22,9 @@ export const copy: Record<Language, typeof en> = {
 
 // The table and editable copy share the same priorities and order.
 export const priorities = [
-  { id: 'next', priority: 'P0', items: ['undo', 'today'] },
-  { id: 'later', priority: 'P1', items: ['templates', 'repeat', 'accounts'] },
-  { id: 'exploring', priority: 'P2', items: ['calendar', 'comments'] },
+  { id: 'next', priority: 'P0', items: ['replan'] },
+  { id: 'later', priority: 'P1', items: ['sources'] },
+  { id: 'exploring', priority: 'P2', items: ['capacity'] },
 ] as const
 
 // The plan format requires a calendar. Give the practice copy one example
@@ -46,7 +46,7 @@ export function roadmapPlan(language: Language, now = new Date()): ProjectPlan {
       endDate,
     },
     people: [],
-    periods: [{ id: 'ideas', label: t.roadmap, startDate, endDate }],
+    periods: [{ id: 'ideas', label: t.feature, startDate, endDate }],
     goals: priorities.map(({ id, items }) => ({
       id,
       name: t[id],

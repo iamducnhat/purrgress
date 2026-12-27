@@ -334,8 +334,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px 18px;
-  padding: 16px 20px;
+  gap: 10px 14px;
+  padding: 14px 18px;
   border-radius: var(--surface-radius);
   background: var(--pt-paper);
   border: 1px solid var(--pt-hair);
@@ -361,6 +361,9 @@
 .pt-local-actions {
   flex-wrap: wrap;
   gap: 8px;
+}
+.pt-local-actions button.pt-quiet {
+  min-height: 38px;
 }
 .pt-local-actions .pt-use-local {
   padding-inline: 8px;

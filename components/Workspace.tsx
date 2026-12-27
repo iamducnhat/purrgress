@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LanguageProvider, LanguagePicker, useLanguage } from './Language'
 import { browserLanguage, type Language } from '@/lib/languages'
-import { REPOSITORY_URL } from '@/lib/public-links'
+import { REPOSITORY_URL, TOUR_PATH } from '@/lib/public-links'
 import { examplePlan } from '@/lib/example-language'
 import CatSticker from '@/components/CatSticker'
 import { completion, sample, targetPeriod } from '@/brand/purrgress/sample.mjs'
@@ -11,11 +11,12 @@ import { duration } from '@/brand/purrgress/motion.mjs'
 import Brand, { type Celebration } from './Brand'
 import {
   ArrowUpRight,
+  FolderPlus,
+  X,
   ChevronDown,
   ChevronRight,
   Download,
   FolderClosed,
-  CircleUserRound,
   CloudCheck,
   RefreshCw,
   UserRoundPlus,
@@ -44,7 +45,13 @@ import {
 } from '@/lib/draft'
 import { newBrief, basicPlan, promptForPlan, type Brief } from '@/lib/intake'
 import { parseProjectPlanJson, validateProjectPlan } from '@/lib/plan-validation'
-import { LAUNCH_PLAN, SAMPLE_PLAN, progressExample } from '@/lib/sample-plan'
+import {
+  LAUNCH_PLAN,
+  SAMPLE_PLAN,
+  permissionExample,
+  progressExample,
+  scheduleExample,
+} from '@/lib/sample-plan'
 import {
   ACTIVE_KEY,
   readLibrary,
@@ -65,7 +72,8 @@ import CloudLibrary from './cloud/Library'
 import Sharing from './cloud/Sharing'
 import LinkedRole from './cloud/LinkedRole'
 import LocalSave from './cloud/LocalSave'
-import Inbox from './cloud/Inbox'
+import AccountNav from './cloud/AccountNav'
+import { fragment, type Ticket } from '@/lib/cloud/links'
 import Account from './cloud/Account'
 import Library from './Library'
 import Home from './Home'
@@ -75,6 +83,7 @@ import PlanBoard, { type DemoView, type ReviewBoard } from './board/PlanBoard'
 import Onboarding from './setup/Onboarding'
 import { fetchProposal } from './setup/Agent'
 import { fetchReview } from '@/lib/hosted/review'
+import { planReturn } from '@/lib/hosted/plan-return'
 import { Privacy } from './HostedTools'
 import {
   allowed,
@@ -85,10 +94,24 @@ import {
   example as sampleBoard,
 } from '@/lib/hosted/usage'
 import ImportPlan from './setup/ImportPlan'
+import QuickStart from './QuickStart'
 import QuickImport, { type ImportSource } from './setup/QuickImport'
 
-import { directScreen, Navigation, useTrackerHistory, type Stage, type Place } from './Navigation'
+import { lazy, Suspense } from 'react'
+import { TemplatesContext } from './templates/LibraryLink'
+import { readTemplate, type Template } from '@/lib/templates'
+import { readProposal, fingerprint, type Proposal } from '@/lib/changes'
+import { fetchItem } from '@/lib/hosted/review'
+import {
+  directScreen,
+  hubEntry,
+  Navigation,
+  useTrackerHistory,
+  type Stage,
+  type Place,
+} from './Navigation'
 
+const TemplateHub = lazy(() => import('./templates/TemplateHub'))
 function describeError(error: unknown) {
   if (error instanceof Error && error.message === 'stale')
     return 'Dự án đã thay đổi ở thẻ khác. Mở bản mới nhất trước khi tiếp tục.'
@@ -96,6 +119,10 @@ function describeError(error: unknown) {
     return 'Nội dung vượt giới hạn hoặc không còn hợp lệ. Hãy kiểm tra tệp JSON.'
   return STORAGE_ERROR
 }
+
+// A reversible preview for the pristine sample only. Edits in the full board
+// produce a different plan and must never be replaced by a one-click reset.
+const unlockedSample = permissionExample(SAMPLE_PLAN, true)
 
 type PromptProps = { prompts: Record<Language, string> }
 
@@ -109,6 +136,8 @@ export default function Workspace(props: PromptProps) {
 
 function Editor({ prompts }: PromptProps) {
   const tr = useLanguage()
+  const [quickOpen, setQuickOpen] = useState(false)
+  const [input, setInput] = useState({ name: '', tasks: '' })
   const [cue, setCue] = useState<Celebration | null>(null)
   useEffect(() => {
     if (!cue) return
@@ -118,8 +147,13 @@ function Editor({ prompts }: PromptProps) {
   const [ready, setReady] = useState(false)
   const cloud = useCloud()
   const [reopen, setReopen] = useState('')
+  const [hubId, setHubId] = useState<string>()
+  const [hubSeed, setSeed] = useState<ProjectPlan | Template>()
   const [route, setStage] = useState<Stage>('home')
-  const [accountPanel, setAccountPanel] = useState<'link' | 'account' | 'join' | null>(null)
+  const [accountPanel, setAccountPanel] = useState<'link' | 'account' | 'join' | 'billing' | null>(
+    null,
+  )
+  const [arrival, setArrival] = useState<Ticket | null>(null)
   const [loginHere, setLoginHere] = useState(false)
   const [localNotice, setLocalNotice] = useState('')
   const [sharing, setSharing] = useState(false)
@@ -127,7 +161,8 @@ function Editor({ prompts }: PromptProps) {
   const publicHome = ready && stage === 'home' && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
   const remote = stage === 'cloud' ? cloud.current : null
   const hasNewer =
-    !!remote && !!cloud.info?.projects.some((p) => p.id === remote.id && p.revision > remote.revision)
+    !!remote &&
+    !!cloud.info?.projects.some((p) => p.id === remote.id && p.revision > remote.revision)
   const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
   const [demoTheme, setDemoTheme] = useState<ThemeId | null>(null)
   const [mode, setMode] = useState<Appearance>(DEFAULT_APPEARANCE)
@@ -142,12 +177,15 @@ function Editor({ prompts }: PromptProps) {
   const [initialPeriod, setInitialPeriod] = useState<string>()
   const [initialTask, setInitialTask] = useState<string>()
   const [demoView, setDemoView] = useState<DemoView>()
-  const [restart, setRestart] = useState<{ kind: 'brief' | 'import'; file?: ImportSource } | null>(null)
+  const [restart, setRestart] = useState<{ kind: 'brief' | 'import'; file?: ImportSource } | null>(
+    null,
+  )
   const [incomingFile, setIncomingFile] = useState<string>()
   const [example, setDemo] = useState(SAMPLE_PLAN)
   const demo = useMemo(() => examplePlan(SAMPLE_PLAN, tr.language, example), [example, tr.language])
   const [draft, setDraft] = useState<ProjectPlan | null>(null)
   const [incoming, setIncoming] = useState('')
+  const [received, receive] = useState<Proposal>()
   const [keep, setKeep] = useState(false)
   const [lastDraftMode, setLastDraftMode] = useState<DraftMode>('brief')
   const [origin, setOrigin] = useState<Origin>('brief')
@@ -167,7 +205,7 @@ function Editor({ prompts }: PromptProps) {
       // library should not push a new page each time it is inspected.
       screen: stage === 'home' && accountPanel === 'link' ? 'account' : stage,
       step,
-      entry: remote?.id ?? active?.id,
+      entry: stage === 'templates' ? hubId : (remote?.id ?? active?.id),
     },
     visit,
     cloud.busy,
@@ -186,24 +224,39 @@ function Editor({ prompts }: PromptProps) {
     const controller = new AbortController()
     Promise.resolve().then(async () => {
       if (!alive) return
-      const screen = directScreen(window.location.hash)
+      const landing = new URL(window.location.href)
+      const billingLanding =
+        process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && enabled && planReturn(landing)
+      const scanned = enabled ? fragment(landing.hash) : null
+      if (scanned) {
+        window.history.replaceState({}, '', landing.pathname + landing.search)
+        setArrival(scanned)
+        setAccountPanel('join')
+      }
+      const screen =
+        scanned || billingLanding ? 'home' : directScreen(landing.hash, landing.pathname)
       const requested = window.history.state?.pt
       let restored = false
+      let returning = false
       try {
         const selected = localStorage.getItem(THEME_KEY)
         if (isThemeId(selected)) setTheme(selected)
         const selectedMode = localStorage.getItem(APPEARANCE_KEY)
         if (isAppearance(selectedMode)) setMode(selectedMode)
         const library = readLibrary(localStorage)
-        const remembered = (screen === 'board' && requested?.entry) || localStorage.getItem(ACTIVE_KEY)
+        const remembered =
+          (screen === 'board' && requested?.entry) || localStorage.getItem(ACTIVE_KEY)
         const current = library.entries.find((e) => e.id === remembered)
         setEntries(library.entries)
+        returning = library.entries.length > 0
         if (current && (!screen || screen === 'board') && requested?.screen !== 'cloud') {
           setActive(current)
           setStage('board')
         }
         if (library.skipped)
-          setStorageWarning('Một số bản lưu không đọc được. Các bản đó vẫn còn nguyên trên trình duyệt.')
+          setStorageWarning(
+            'Một số bản lưu không đọc được. Các bản đó vẫn còn nguyên trên trình duyệt.',
+          )
       } catch {
         setStorageWarning(STORAGE_ERROR)
       }
@@ -212,7 +265,11 @@ function Editor({ prompts }: PromptProps) {
         process.env.NEXT_PUBLIC_PURRGRESS_HOSTED !== '1'
           ? undefined
           : /^#review=([\w-]{43})$/.exec(window.location.hash)?.[1]
-      if (!ticket) {
+      const extra =
+        process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
+          ? /^#(recipe|changes)=([\w-]{43})$/.exec(landing.hash)
+          : null
+      if (!ticket && !extra) {
         try {
           const backup = restoreDraft(sessionStorage.getItem(DRAFT_KEY))
           if (backup) {
@@ -254,6 +311,14 @@ function Editor({ prompts }: PromptProps) {
           )
         }
       }
+      if (screen === 'home' && !scanned) {
+        const url = new URL(window.location.href)
+        if (!billingLanding && url.searchParams.get('start') === '1') {
+          if (returning || restored) setQuickOpen(true)
+          url.searchParams.delete('start')
+          window.history.replaceState(window.history.state, '', url)
+        }
+      }
       if (screen === 'demo') {
         // Share only a synthetic example. Query options never modify the saved
         // preferences, account, project selection or draft in this browser.
@@ -264,6 +329,11 @@ function Editor({ prompts }: PromptProps) {
         if (isAppearance(requestedMode)) setDemoMode(requestedMode)
         const show = url.searchParams.get('show')
         if (
+          show === 'assign' ||
+          show === 'workflow' ||
+          show === 'deadline' ||
+          show === 'assist' ||
+          show === 'gantt' ||
           show === 'map' ||
           show === 'io' ||
           show === 'workload' ||
@@ -271,9 +341,11 @@ function Editor({ prompts }: PromptProps) {
           show === 'details'
         ) {
           setDemoView(show)
-          if (show === 'map' || show === 'io') setInitialPeriod('')
+          if (show === 'gantt' || show === 'map' || show === 'io') setInitialPeriod('')
         }
-        if (show === 'product-hunt') {
+        if (show === 'workflow') setInitialPeriod(SAMPLE_PLAN.periods[1].id)
+        if (show === 'gantt') setDemo(scheduleExample())
+        else if (show === 'product-hunt') {
           setDemo(LAUNCH_PLAN)
           setInitialPeriod(targetPeriod(LAUNCH_PLAN, 'project'))
           setDemoTheme('calico-cat')
@@ -284,17 +356,22 @@ function Editor({ prompts }: PromptProps) {
         } else if (show === 'progress' || url.searchParams.has('paper')) {
           const paper = progressExample(url.searchParams.get('paper'))
           if (paper) {
-            setDemo(paper.plan)
+            setDemo(permissionExample(paper.plan, url.searchParams.get('permission') === '1'))
             if (show === 'progress') setInitialTask(paper.taskId)
           }
         }
         url.searchParams.delete('paper')
+        url.searchParams.delete('permission')
         url.searchParams.delete('theme')
         url.searchParams.delete('mode')
         // Keep the launch board selected so a reload restores its last checkbox.
         if (show !== 'product-hunt') url.searchParams.delete('show')
         window.history.replaceState(window.history.state, '', url)
         setStage('demo')
+      }
+      if (screen === 'templates') {
+        setHubId(hubEntry(landing.hash))
+        setStage('templates')
       }
       if (screen === 'account' && enabled) setAccountPanel('link')
       if (
@@ -304,6 +381,8 @@ function Editor({ prompts }: PromptProps) {
         typeof requested.entry === 'string' &&
         /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requested.entry)
       ) {
+        const focus = window.history.state?.focusTask
+        if (typeof focus === 'string' && focus.length <= 100) setInitialTask(focus)
         setReopen(requested.entry)
         return
       }
@@ -340,6 +419,48 @@ function Editor({ prompts }: PromptProps) {
           setStage('import')
         }
       }
+      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && extra) {
+        window.history.replaceState({}, '', landing.pathname + landing.search)
+        setActive(null)
+        setStage('home')
+        try {
+          const kind = extra[1] === 'recipe' ? 'template' : 'changes'
+          const data = await fetchItem(kind, extra[2], controller.signal)
+          if (!alive) return
+          if (kind === 'template') {
+            setSeed(readTemplate(data))
+            setHubId(undefined)
+            setStage('templates')
+          } else {
+            const suggestion = readProposal(data)
+            receive(suggestion)
+            try {
+              const library = readLibrary(localStorage)
+              const matching = []
+              for (const entry of library.entries) {
+                if ((await fingerprint(entry.plan)) === suggestion.base) matching.push(entry)
+              }
+              if (!alive) return
+              if (matching.length === 1) {
+                setActive(matching[0])
+                setStage('board')
+              }
+            } catch {
+              /* Let the user pick the cloud or local board. */
+            }
+          }
+        } catch {
+          if (!alive) return
+          setWarning(
+            'Không mở được bản nháp từ agent. Đường dẫn có thể đã hết hạn. Bạn vẫn có thể nhập tệp JSON.',
+          )
+        }
+      }
+      if (billingLanding && !scanned) {
+        setAccountPanel('billing')
+        landing.searchParams.delete('billing')
+        window.history.replaceState(window.history.state, '', landing)
+      }
       setReady(true)
     })
     return () => {
@@ -375,9 +496,13 @@ function Editor({ prompts }: PromptProps) {
     )
       return
     function receive() {
-      const code = /^#review=([\w-]{43})$/.exec(window.location.hash)?.[1]
-      if (!code) return
-      setIncoming(code)
+      const code = /^#(review|changes|recipe)=([\w-]{43})$/.exec(window.location.hash)?.[0]
+      const invite = enabled ? fragment(window.location.hash) : null
+      if (!code && !invite) return
+      if (invite) {
+        setArrival(invite)
+        setAccountPanel('join')
+      } else if (code) setIncoming(code)
       window.history.replaceState(
         window.history.state,
         '',
@@ -385,7 +510,9 @@ function Editor({ prompts }: PromptProps) {
           window.location.search +
           (window.history.state?.pt?.screen && window.history.state.pt.screen !== 'home'
             ? '#' +
-              (window.history.state.pt.screen === 'cloud' ? 'board' : window.history.state.pt.screen)
+              (window.history.state.pt.screen === 'cloud'
+                ? 'board'
+                : window.history.state.pt.screen)
             : ''),
       )
     }
@@ -479,6 +606,7 @@ function Editor({ prompts }: PromptProps) {
   }
   function visit(place: Place, fromHistory: boolean) {
     if (draftMode(stage)) setLastDraftMode(stage)
+    setArrival(null)
     setAccountPanel(null)
     setInitialPeriod(undefined)
     setInitialTask(undefined)
@@ -487,6 +615,11 @@ function Editor({ prompts }: PromptProps) {
     if (stage === 'board') remember('')
     setActive(null)
     switch (place.screen) {
+      case 'templates':
+        setHubId(place.entry)
+        setSeed(undefined)
+        go('templates')
+        return
       case 'demo':
         go('demo')
         return
@@ -518,7 +651,11 @@ function Editor({ prompts }: PromptProps) {
           go('cloud')
           return
         }
-        if (cloud.account && place.entry && cloud.info?.projects.some((p) => p.id === place.entry)) {
+        if (
+          cloud.account &&
+          place.entry &&
+          cloud.info?.projects.some((p) => p.id === place.entry)
+        ) {
           setReopen(place.entry)
           setReady(false)
           return
@@ -542,6 +679,19 @@ function Editor({ prompts }: PromptProps) {
   function go(next: Stage) {
     setWarning('')
     setStage(next)
+  }
+  function openHub(source?: ProjectPlan | Template) {
+    if (cloud.busy || !navigation.allow()) return
+    if (stage === 'board') remember('')
+    if (stage === 'cloud') cloud.leave()
+    setHubId(undefined)
+    setSeed(source)
+    setAccountPanel(null)
+    setActive(null)
+    setQuickOpen(false)
+    setInitialTask(undefined)
+    setInitialPeriod(undefined)
+    go('templates')
   }
   function home() {
     if (cloud.busy || !navigation.allow()) return
@@ -585,7 +735,26 @@ function Editor({ prompts }: PromptProps) {
     }
     const oldLinks = new Map(draft.milestones.map((m) => [m.id, m.taskIds]))
     const milestones = plan.milestones.map((m) => ({ ...m, taskIds: oldLinks.get(m.id) ?? [] }))
-    const kept = { ...plan, schemaVersion: draft.schemaVersion, tasks: draft.tasks, milestones }
+    // Tasks entered before choosing a schedule have no dates or assignments yet.
+    const initialList =
+      origin === 'brief' &&
+      draft.periods.length === 1 &&
+      draft.goals.length === 1 &&
+      draft.project.name === draft.project.objective &&
+      draft.tasks.every(
+        (t) =>
+          t.description === t.title &&
+          t.definitionOfDone === t.title &&
+          !t.dueDate &&
+          !t.assigneeIds.length &&
+          !t.dependsOn.length &&
+          !t.subtasks &&
+          t.status === 'todo',
+      )
+    const tasks = initialList
+      ? draft.tasks.map((t) => ({ ...t, periodId: plan.periods[0].id, goalId: plan.goals[0].id }))
+      : draft.tasks
+    const kept = { ...plan, schemaVersion: draft.schemaVersion, tasks, milestones }
     const checked = validateProjectPlan(kept)
     if (!checked.plan) {
       setWarning(
@@ -595,7 +764,8 @@ function Editor({ prompts }: PromptProps) {
     }
     const preserved = coverage.length
       ? plan.project.successCriteria.map(
-          (criterion) => coverage.find((row) => row.criterion === criterion) ?? { criterion, tasks: [] },
+          (criterion) =>
+            coverage.find((row) => row.criterion === criterion) ?? { criterion, tasks: [] },
         )
       : []
     showReview(kept, origin, notes, preserved)
@@ -620,7 +790,11 @@ function Editor({ prompts }: PromptProps) {
       setWarning('')
       return null
     } catch (error) {
-      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !entry.sample && !sampleBoard(entry.plan))
+      if (
+        process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+        !entry.sample &&
+        !sampleBoard(entry.plan)
+      )
         measure('problem', 'save')
       const message = describeError(error)
       setWarning(message)
@@ -682,7 +856,9 @@ function Editor({ prompts }: PromptProps) {
     if (!result.plan) {
       const issue = result.issues.find((i) => i.severity === 'error')
       return (
-        (issue?.path ?? '') + ' ' + (issue ? tr.issue(issue.message) : tr('Không thể lưu kế hoạch.'))
+        (issue?.path ?? '') +
+        ' ' +
+        (issue ? tr.issue(issue.message) : tr('Không thể lưu kế hoạch.'))
       )
     }
     if (stage === 'review') {
@@ -762,8 +938,42 @@ function Editor({ prompts }: PromptProps) {
       return describeError(error)
     }
   }
+  function onQuick(plan: ProjectPlan, taskId?: string) {
+    const id = crypto.randomUUID()
+    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('planning_started', 'manual')
+    const issue = store({ id, plan, revision: 0, updated: 0, sample: false })
+    if (issue) return tr.message(issue)
+    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && allowed())
+      onCreated(measure, plan, 'brief', document.referrer)
+    setInitialPeriod(undefined)
+    setInitialTask(taskId)
+    setDemoView(undefined)
+    setAccountPanel(null)
+    setInput({ name: '', tasks: '' })
+    setQuickOpen(false)
+    remember(id)
+    if (!cloud.account) setLocalNotice(id)
+    go('board')
+    return null
+  }
   const launch = {
-    onCreate: (name = '') => start('brief', false, name),
+    onCreate: (name = '', seed?: ProjectPlan) => {
+      start('brief', false, name)
+      if (!hasDraft) setInput({ name: '', tasks: '' })
+      if (seed && !hasDraft) {
+        setBrief({
+          ...newBrief(seed.project.language),
+          name,
+          objective: name,
+          criteria: seed.project.successCriteria[0],
+          cadence: 'phase',
+          count: 1,
+        })
+        setDraft(seed)
+        setOrigin('brief')
+        setStep(1)
+      }
+    },
     onImport: () => start('import'),
     onSample: (taskId?: string, periodId?: string) => {
       setDemoView(undefined)
@@ -793,522 +1003,666 @@ function Editor({ prompts }: PromptProps) {
     else if (source) go('import')
     else if (brief) go('brief')
   }
+  const repositoryLink = publicHome && (
+    <a
+      className="pg-repo"
+      onClick={() => {
+        if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('tool_used', 'github')
+      }}
+      href={REPOSITORY_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={'GitHub · Purrgress · ' + tr('Mở ở thẻ mới ↗')}
+    >
+      GitHub <ArrowUpRight size={15} aria-hidden="true" />
+    </a>
+  )
+  const keepOption = canKeepDraft && (
+    <label className="pt-keep">
+      <input
+        type="checkbox"
+        checked={keep}
+        aria-label={tr('Giữ nháp khi tải lại thẻ này')}
+        aria-describedby="draft-hint"
+        onChange={(e) => (e.target.checked ? setKeep(true) : forgetDraft())}
+      />
+      <span className="keep-long">{tr('Giữ nháp khi tải lại thẻ này')}</span>
+      <span className="keep-short">{tr('Giữ nháp')}</span>
+      <small id="draft-hint">
+        {keep
+          ? tr('Chỉ trong thẻ này. Bạn cần chọn lại tài liệu.')
+          : tr('Tải lại trang sẽ mất bản nháp.')}
+      </small>
+    </label>
+  )
   return (
     <Navigation.Provider value={navigation.guards}>
-      <main
-        className="app-shell"
-        data-stage={stage}
-        onClickCapture={(event) => {
-          // WebKit can leave focus on the document after a pointer click. Give
-          // dialogs a real return target before the portal moves focus inside.
-          if (!(event.target instanceof Element)) return
-          const button = event.target.closest<HTMLButtonElement>('button[aria-haspopup="dialog"]')
-          if (button && button !== document.activeElement && event.currentTarget.contains(button))
-            button.focus({ preventScroll: true })
-        }}
-      >
-        <span className="sr-only" role="status">
-          {celebrate?.kind === 'project'
-            ? tr('Purrfect. Bạn đã hoàn thành dự án!')
-            : celebrate
-              ? tr('Bạn đã hoàn thành kỳ này!')
-              : ''}
-        </span>
-        <header className="topbar">
-          <div className="pt-breadcrumb">
-            <button
-              type="button"
-              onClick={home}
-              className="brand-lockup pg-lockup"
-              aria-label={tr('Purrgress · Về danh sách')}
-            >
-              <Brand theme={displayTheme} scheme={scheme} cue={celebrate} perfect={complete} />
-            </button>
-            {stage !== 'home' && (
-              <>
-                <ChevronRight size={14} />
+      <TemplatesContext.Provider value={{ open: openHub, account: cloud.account?.id }}>
+        <main
+          className="app-shell"
+          data-stage={stage}
+          onClickCapture={(event) => {
+            // WebKit can leave focus on the document after a pointer click. Give
+            // dialogs a real return target before the portal moves focus inside.
+            if (!(event.target instanceof Element)) return
+            const button = event.target.closest<HTMLButtonElement>('button[aria-haspopup="dialog"]')
+            if (button && button !== document.activeElement && event.currentTarget.contains(button))
+              button.focus({ preventScroll: true })
+          }}
+        >
+          <span className="sr-only" role="status">
+            {celebrate?.kind === 'project'
+              ? tr('Purrfect. Bạn đã hoàn thành dự án!')
+              : celebrate
+                ? tr('Bạn đã hoàn thành kỳ này!')
+                : ''}
+          </span>
+          <header className="topbar pg-nav">
+            <div className="pt-breadcrumb">
+              <button
+                type="button"
+                onClick={home}
+                className="brand-lockup pg-lockup"
+                aria-label={tr('Purrgress · Về danh sách')}
+              >
+                <Brand theme={displayTheme} scheme={scheme} cue={celebrate} perfect={complete} />
+              </button>
+              {stage !== 'home' && (
+                <>
+                  <ChevronRight size={14} />
+                  <button
+                    type="button"
+                    className="pt-home-link"
+                    onClick={home}
+                    aria-label={tr('Dự án · Về danh sách')}
+                  >
+                    <FolderClosed size={15} />
+                    {tr('Dự án')}
+                  </button>
+                  <ChevronRight size={14} />
+                  <span className="pt-current">
+                    {stage === 'templates'
+                      ? tr('Thư viện mẫu')
+                      : stage === 'demo'
+                        ? tr('Bảng mẫu')
+                        : stage === 'review'
+                          ? tr('Duyệt bản nháp')
+                          : stage === 'brief'
+                            ? tr('Tạo dự án')
+                            : stage === 'import'
+                              ? tr('Nhập JSON')
+                              : plan?.project.name}
+                  </span>
+                </>
+              )}
+            </div>
+            {stage === 'demo' && (
+              <aside className="pg-trial">
+                <span>
+                  <RefreshCw size={13} aria-hidden="true" />
+                  {tr('Tải lại trang sẽ mất thay đổi.')}
+                </span>
                 <button
                   type="button"
-                  className="pt-home-link"
-                  onClick={home}
-                  aria-label={tr('Dự án · Về danh sách')}
+                  className="pt-quiet"
+                  aria-haspopup="dialog"
+                  onClick={() => setQuickOpen(true)}
                 >
-                  <FolderClosed size={15} />
-                  {tr('Dự án')}
+                  <FolderPlus size={16} />
+                  {tr('Tạo dự án riêng')}
                 </button>
-                <ChevronRight size={14} />
-                <span className="pt-current">
-                  {stage === 'demo'
-                    ? tr('Bảng mẫu')
-                    : stage === 'review'
-                      ? tr('Duyệt bản nháp')
-                      : stage === 'brief'
-                        ? tr('Tạo dự án')
-                        : stage === 'import'
-                          ? tr('Nhập JSON')
-                          : plan?.project.name}
-                </span>
-              </>
+              </aside>
             )}
-          </div>
-          <div className="topbar-actions">
-            {canKeepDraft && (
-              <label className="pt-keep">
-                <input
-                  type="checkbox"
-                  checked={keep}
-                  aria-label={tr('Giữ nháp khi tải lại thẻ này')}
-                  aria-describedby="draft-hint"
-                  onChange={(e) => (e.target.checked ? setKeep(true) : forgetDraft())}
-                />
-                <span className="keep-long">{tr('Giữ nháp khi tải lại thẻ này')}</span>
-                <span className="keep-short">{tr('Giữ nháp')}</span>
-                <small id="draft-hint">
-                  {keep
-                    ? tr('Chỉ trong thẻ này. Bạn cần chọn lại tài liệu.')
-                    : tr('Tải lại trang sẽ mất bản nháp.')}
-                </small>
-              </label>
-            )}
-            {stage === 'demo' && (
-              <span className="pt-sandbox">{tr('Tải lại để khôi phục bảng mẫu')}</span>
-            )}
-            {plan && (
-              <button
-                type="button"
-                className="pt-quiet export-action"
-                aria-label={tr('Tải JSON')}
-                title={tr('Tải JSON')}
-                onClick={() => {
-                  download(plan, 'project-plan.json')
-                  if (
-                    process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
-                    stage === 'board' &&
-                    !isSample &&
-                    !sampleBoard(plan)
-                  )
-                    measure('board_action', 'export')
-                }}
-              >
-                <Download size={16} />
-                <span>{tr('Tải JSON')}</span>
-              </button>
-            )}
-            {ready && cloud.account && (
-              <Inbox
-                key={cloud.account.id}
-                cloud={cloud}
-                canEnter={!draftMode(stage)}
-                enter={openFromInbox}
-              />
-            )}
-            {ready && stage === 'home' && enabled && (
-              <button
-                type="button"
-                className="pt-quiet pt-user"
-                aria-haspopup="dialog"
-                aria-label={cloud.account ? tr('Tài khoản') : tr('Đăng nhập')}
-                title={cloud.account?.email || tr('Đăng nhập')}
-                onClick={() => {
-                  if (cloud.account) void cloud.refresh()
-                  setAccountPanel('account')
-                }}
-              >
-                <CircleUserRound size={17} />
-                <span>{cloud.account ? tr('Tài khoản') : tr('Đăng nhập')}</span>
-              </button>
-            )}
-            {publicHome && (
-              <a
-                className="pg-repo"
-                onClick={() => {
-                  if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('tool_used', 'github')
-                }}
-                href={REPOSITORY_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={'GitHub · Purrgress · ' + tr('Mở ở thẻ mới ↗')}
-              >
-                GitHub <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
-            )}
-            <LanguagePicker />
-            <button
-              type="button"
-              className="choose-theme"
-              disabled={!ready}
-              aria-haspopup="dialog"
-              aria-label={tr('{0} · Chọn giao diện', current.name)}
-              title={tr('Chọn giao diện')}
-              onClick={chooseTheme}
-            >
-              <CatSticker cat={current} />
-              <span>{current.name}</span>
-              <ChevronDown size={14} />
-            </button>
-          </div>
-        </header>
-        {(process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' ||
-          process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') &&
-          incoming && (
-            <div className="control-panel draft-row" role="status">
-              <strong>{tr('Agent vừa gửi một bản nháp.')}</strong>
-              <div className="tool-line">
+            <div className="topbar-actions">
+              {stage !== 'home' && keepOption}
+              {remote?.role === 'owner' && (
+                <button
+                  className="pt-quiet pg-invite-button"
+                  aria-haspopup="dialog"
+                  aria-label={tr('Chia sẻ')}
+                  title={tr('Chia sẻ')}
+                  type="button"
+                  disabled={cloud.busy}
+                  onClick={() => setSharing(true)}
+                >
+                  <UserRoundPlus size={16} />
+                  <span>{tr('Chia sẻ')}</span>
+                </button>
+              )}
+              {plan && (
+                <button
+                  type="button"
+                  className="pt-quiet export-action"
+                  aria-label={tr('Tải JSON')}
+                  title={tr('Tải JSON')}
+                  onClick={() => {
+                    download(plan, 'project-plan.json')
+                    if (
+                      process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+                      stage === 'board' &&
+                      !isSample &&
+                      !sampleBoard(plan)
+                    )
+                      measure('board_action', 'export')
+                  }}
+                >
+                  <Download size={16} />
+                  <span>{tr('Tải JSON')}</span>
+                </button>
+              )}
+              {publicHome && (
                 <a
-                  className="action"
-                  rel="noreferrer noopener"
-                  target="_blank"
-                  href={'/#review=' + incoming}
+                  className="pt-link pg-tour-entry"
+                  target={input.name || input.tasks || hasDraft ? '_blank' : undefined}
+                  rel="noopener noreferrer"
+                  href={
+                    TOUR_PATH +
+                    '?lang=' +
+                    tr.language +
+                    '&theme=' +
+                    theme +
+                    '&mode=' +
+                    mode +
+                    (example === unlockedSample ? '&permission=1' : '')
+                  }
                 >
-                  {tr('Mở ở thẻ mới ↗')}
+                  {tr('Khám phá tính năng')}
                 </a>
-                <button className="text-action" type="button" onClick={() => setIncoming('')}>
-                  {tr('Bỏ qua')}
-                </button>
+              )}
+              {repositoryLink}
+              <LanguagePicker />
+              <button
+                type="button"
+                className="choose-theme"
+                disabled={!ready}
+                aria-haspopup="dialog"
+                aria-label={tr('{0} · Chọn giao diện', current.name)}
+                title={tr('Chọn giao diện')}
+                onClick={chooseTheme}
+              >
+                <CatSticker cat={current} />
+                <span>{current.name}</span>
+                <ChevronDown size={14} />
+              </button>
+              {ready && enabled && cloud.hydrated && (
+                <AccountNav
+                  cloud={cloud}
+                  account={() => setAccountPanel('account')}
+                  canEnter={!draftMode(stage)}
+                  enter={openFromInbox}
+                />
+              )}
+            </div>
+          </header>
+          {(process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' ||
+            process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') &&
+            incoming && (
+              <div className="control-panel draft-row" role="status">
+                <strong>{tr('Agent vừa gửi một bản nháp.')}</strong>
+                <div className="tool-line">
+                  <a
+                    className="action"
+                    rel="noreferrer noopener"
+                    target="_blank"
+                    href={(incoming.startsWith('#recipe=') ? '/templates' : '/') + incoming}
+                  >
+                    {tr('Mở ở thẻ mới ↗')}
+                  </a>
+                  <button className="text-action" type="button" onClick={() => setIncoming('')}>
+                    {tr('Bỏ qua')}
+                  </button>
+                </div>
               </div>
+            )}
+          {changed && (
+            <div className="pt-version" role="status">
+              <RefreshCw size={17} />
+              <span>
+                {latest
+                  ? tr('Dự án vừa được sửa trong thẻ khác.')
+                  : tr(
+                      'Bản lưu ở thẻ khác đã bị xóa hoặc không đọc được. Bạn vẫn có thể tải JSON.',
+                    )}
+              </span>
+              {latest ? (
+                <button
+                  className="pt-quiet"
+                  type="button"
+                  onClick={() => {
+                    if (!navigation.allow()) return
+                    setGeneration((i) => i + 1)
+                    resume(latest)
+                    window.scrollTo(0, 0)
+                  }}
+                >
+                  {tr('Mở bản mới nhất')}
+                </button>
+              ) : (
+                <button className="pt-quiet" type="button" onClick={home}>
+                  {tr('Về danh sách')}
+                </button>
+              )}
             </div>
           )}
-        {changed && (
-          <div className="pt-version" role="status">
-            <RefreshCw size={17} />
-            <span>
-              {latest
-                ? tr('Dự án vừa được sửa trong thẻ khác.')
-                : tr('Bản lưu ở thẻ khác đã bị xóa hoặc không đọc được. Bạn vẫn có thể tải JSON.')}
-            </span>
-            {latest ? (
-              <button
-                className="pt-quiet"
-                type="button"
-                onClick={() => {
-                  if (!navigation.allow()) return
-                  setGeneration((i) => i + 1)
-                  resume(latest)
-                  window.scrollTo(0, 0)
-                }}
-              >
-                {tr('Mở bản mới nhất')}
+          {cloud.problem && stage !== 'review' && (
+            <p className="form-error" role="alert">
+              {tr.message(cloud.problem)}
+            </p>
+          )}
+          {received && stage === 'home' && (
+            <div className="pa-banner">
+              <span>{tr('Mở dự án gốc để xem đề xuất của AI.')}</span>
+              <button type="button" className="pt-quiet" onClick={() => receive(undefined)}>
+                {tr('Đóng')}
               </button>
-            ) : (
-              <button className="pt-quiet" type="button" onClick={home}>
-                {tr('Về danh sách')}
-              </button>
-            )}
-          </div>
-        )}
-        {cloud.problem && stage !== 'review' && (
-          <p className="form-error" role="alert">
-            {tr.message(cloud.problem)}
-          </p>
-        )}
-        {storageWarning && (
-          <p className="form-error" role="alert">
-            {tr.message(storageWarning)}
-          </p>
-        )}
-        {warning && stage !== 'review' && (
-          <p className="form-error" role="alert">
-            {tr.message(warning)}
-          </p>
-        )}
-        {!ready ? (
-          <div className="loading-state" role="status">
-            {tr('Đang mở dự án…')}
-          </div>
-        ) : (
-          <>
-            {stage === 'home' && (
-              <QuickImport
-                busy={!!restart || cloud.busy || !!preview || !!accountPanel}
-                open={(file) => start('import', false, '', file)}
-              />
-            )}
-            {stage === 'home' && enabled && accountPanel && (
-              <CloudLibrary
-                cloud={cloud}
-                enter={() => go('cloud')}
-                join={accountPanel === 'join'}
-                close={() => {
-                  if (accountPanel === 'link') navigation.replaceNext()
-                  setAccountPanel(null)
-                }}
-              />
-            )}
-            {stage === 'home' &&
-              (entries.length || hasDraft || cloud.account ? (
-                <Library
-                  entries={entries}
+            </div>
+          )}
+          {storageWarning && (
+            <p className="form-error" role="alert">
+              {tr.message(storageWarning)}
+            </p>
+          )}
+          {warning && stage !== 'review' && (
+            <p className="form-error" role="alert">
+              {tr.message(warning)}
+            </p>
+          )}
+          {!ready ? (
+            <div className="loading-state" role="status">
+              {tr('Đang mở dự án…')}
+            </div>
+          ) : (
+            <>
+              {stage === 'templates' && (
+                <Suspense fallback={<p role="status">{tr('Đang tải…')}</p>}>
+                  <TemplateHub
+                    id={hubId}
+                    select={(id) => {
+                      setSeed(undefined)
+                      setHubId(id)
+                    }}
+                    seed={hubSeed}
+                    entries={entries}
+                    cloud={cloud}
+                    create={onQuick}
+                    signIn={() => setAccountPanel('account')}
+                    saveLocal={(entry, taskId) => {
+                      const problem = store(entry)
+                      if (problem) return tr.message(problem)
+                      setInitialTask(taskId)
+                      remember(entry.id)
+                      setInitialPeriod(undefined)
+                      go('board')
+                      return null
+                    }}
+                    opened={(taskId) => {
+                      setInitialTask(taskId)
+                      setInitialPeriod(undefined)
+                      go('cloud')
+                    }}
+                  />
+                </Suspense>
+              )}
+              {stage === 'home' && (
+                <QuickImport
+                  busy={!!restart || cloud.busy || !!preview || !!accountPanel}
+                  open={(file) => start('import', false, '', file)}
+                />
+              )}
+              {enabled && accountPanel && cloud.hydrated && (
+                <CloudLibrary
+                  key={(cloud.account?.id ?? 'auth') + '-' + (arrival?.code ?? '')}
                   cloud={cloud}
-                  enter={(taskId) => {
-                    setInitialTask(taskId)
+                  initial={arrival}
+                  canEnter={!draftMode(stage)}
+                  enter={() => {
+                    if (stage === 'board') remember('')
+                    setActive(null)
+                    setInitialPeriod(undefined)
+                    setInitialTask(undefined)
+                    setSharing(false)
+                    setGeneration((i) => i + 1)
                     go('cloud')
                   }}
-                  onInvite={() => setAccountPanel('join')}
-                  draftName={draft?.project.name || brief?.name || ''}
-                  draftHint={
-                    lastDraftMode === 'review'
-                      ? tr('Bản nháp · Chờ duyệt')
-                      : lastDraftMode === 'import'
-                        ? tr('Bản nháp · Nhập JSON')
-                        : tr('Bản nháp · Bước {0}/4', step + 1)
-                  }
-                  resume={resume}
-                  hasDraft={hasDraft}
-                  onDraft={openDraft}
-                  onClearDraft={discard}
-                  onRemove={remove}
-                  onCopy={
-                    cloud.info
-                      ? async (entry) => {
-                          const result = await cloud.create(entry.plan, cloud.info!.personal)
-                          if (!result) go('cloud')
-                          return result
-                        }
-                      : null
-                  }
-                  {...launch}
+                  join={accountPanel === 'join'}
+                  billing={accountPanel === 'billing'}
+                  close={() => {
+                    if (accountPanel === 'link') navigation.replaceNext()
+                    setArrival(null)
+                    setAccountPanel(null)
+                  }}
                 />
-              ) : (
-                <Home sample={demo} theme={theme} onTheme={chooseTheme} {...launch} />
-              ))}
-            {stage === 'home' && restart && (
-              <BoardDialog title={tr('Đang có một bản nháp')} onClose={() => setRestart(null)}>
-                <div className="pt-modal-head">
-                  <h2>{tr('Bạn muốn giữ bản nháp?')}</h2>
-                </div>
-                <p className="pt-hint">
-                  {tr(
-                    'Nếu bắt đầu lại, bạn sẽ mất những gì vừa nhập cho {0}.',
-                    draft?.project.name || brief?.name || tr('dự án này'),
-                  )}
-                </p>
-                <div className="pt-actions">
-                  <button
-                    className="pt-quiet pt-remove"
-                    onClick={() => start(restart.kind, true, '', restart.file)}
-                  >
-                    {tr('Bỏ nháp và bắt đầu lại')}
-                  </button>
-                  <button
-                    className="primary-action"
-                    onClick={() => {
-                      setRestart(null)
-                      openDraft()
+              )}
+              {stage === 'home' &&
+                (entries.length || hasDraft || cloud.account ? (
+                  <Library
+                    onTemplate={onQuick}
+                    onTemplates={() => openHub()}
+                    entries={entries}
+                    cloud={cloud}
+                    enter={(taskId) => {
+                      setInitialTask(taskId)
+                      go('cloud')
                     }}
-                  >
-                    {tr('Tiếp tục bản nháp')}
-                  </button>
-                </div>
-              </BoardDialog>
-            )}
-            {stage === 'brief' && brief && (
-              <Onboarding
-                brief={brief}
-                setBrief={setBrief}
-                step={step}
-                setStep={setStep}
-                onBack={home}
-                onReview={reviseManual}
-                accountId={cloud.account?.id}
-                onSuggestion={({ plan, notes, source, coverage }) =>
-                  showReview(plan, source === 'platform' ? 'platform' : 'ai', notes, coverage)
-                }
-                hasDraft={!!draft?.tasks.length && origin !== 'import' && origin !== 'agent'}
-                template={prompts[brief.language]}
-                onImport={(text) => {
-                  setCustomPrompt(text)
-                  go('import')
-                }}
-              />
-            )}
-            {stage === 'import' && (
-              <ImportPlan
-                initialFilename={incomingFile}
-                source={source}
-                setSource={(value) => {
-                  setSource(value)
-                  setIncomingFile(undefined)
-                }}
-                prompt={customPrompt || prompts[tr.language]}
-                onBack={() => (customPrompt ? go('brief') : home())}
-                brief={customPrompt ? brief : null}
-                onValid={(value, changes) => showReview(value, 'import', changes)}
-              />
-            )}
-            {stage === 'review' && draft && (
-              <ReviewChecks
-                plan={draft}
-                coverage={coverage}
-                notes={notes}
-                inspect={(id) => reviewBoard.current?.inspect(id)}
-                limits={
-                  origin === 'ai' || origin === 'platform' ? (brief?.constraints.trim() ?? '') : ''
-                }
-              />
-            )}
-            {stage === 'board' && active && localNotice === active.id && (
-              <LocalSave
-                cloud={cloud}
-                plan={active.plan}
-                outdated={!!changed}
-                login={() => setLoginHere(true)}
-                dismiss={() => setLocalNotice('')}
-                copy={() => void copyToAccount()}
-              />
-            )}
-            {stage === 'board' && loginHere && <Account close={() => setLoginHere(false)} />}
-            {remote && (
-              <div className="shared-head">
-                <span className="pt-sync" data-update={hasNewer} role="status">
-                  <CloudCheck size={16} />
-                  <strong>{tr.message(roleText[remote.role])}</strong>
-                  {remote.person && <LinkedRole board={remote} cloud={cloud} />}
-                  <span className="pt-save-label">
-                    {cloud.busy
-                      ? tr('Đang đồng bộ…')
-                      : cloud.problem
-                        ? tr('Kiểm tra đồng bộ')
-                        : hasNewer
-                          ? tr('Có phiên bản mới')
-                          : remote.archived
-                            ? tr('Đã lưu trữ · Chỉ xem')
-                            : tr('Đã lưu trên tài khoản')}
-                  </span>
-                </span>
-                <div className="pt-actions">
-                  <button
-                    className="pt-link"
-                    type="button"
-                    aria-label={tr('Mở bản mới nhất')}
-                    disabled={cloud.busy}
-                    onClick={() => {
-                      if (navigation.allow()) void cloud.open(remote.id)
-                    }}
-                  >
-                    <RefreshCw size={15} />
-                    <span>{tr('Mở bản mới nhất')}</span>
-                  </button>
-                  {remote.role === 'owner' && (
+                    onInvite={() => setAccountPanel('join')}
+                    draftName={draft?.project.name || brief?.name || ''}
+                    draftHint={
+                      lastDraftMode === 'review'
+                        ? tr('Bản nháp · Chờ duyệt')
+                        : lastDraftMode === 'import'
+                          ? tr('Bản nháp · Nhập JSON')
+                          : tr('Bản nháp · Bước {0}/4', step + 1)
+                    }
+                    resume={resume}
+                    hasDraft={hasDraft}
+                    draftOptions={keepOption}
+                    onDraft={openDraft}
+                    onClearDraft={discard}
+                    onRemove={remove}
+                    onCopy={
+                      cloud.info
+                        ? async (entry) => {
+                            const result = await cloud.create(entry.plan, cloud.info!.personal)
+                            if (!result) go('cloud')
+                            return result
+                          }
+                        : null
+                    }
+                    {...launch}
+                    onCreate={() => setQuickOpen(true)}
+                  />
+                ) : (
+                  <Home
+                    onTemplates={() => openHub()}
+                    onQuick={onQuick}
+                    input={input}
+                    setInput={setInput}
+                    sample={demo}
+                    onPreview={
+                      example === SAMPLE_PLAN || example === unlockedSample
+                        ? (approved) => setDemo(approved ? unlockedSample : SAMPLE_PLAN)
+                        : undefined
+                    }
+                    theme={theme}
+                    onTheme={chooseTheme}
+                    {...launch}
+                  />
+                ))}
+              {quickOpen && (stage === 'home' || stage === 'demo') && (
+                <BoardDialog title={tr('Tạo dự án riêng')} onClose={() => setQuickOpen(false)}>
+                  <div className="pg-create-dialog">
+                    <div>
+                      <h2>{tr('Tạo dự án riêng')}</h2>
+                      <button
+                        type="button"
+                        aria-label={tr('Đóng')}
+                        className="pt-ghost"
+                        onClick={() => setQuickOpen(false)}
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                    <QuickStart
+                      {...{ input, setInput, onQuick }}
+                      onCreate={
+                        hasDraft
+                          ? undefined
+                          : (name, seed) => {
+                              setQuickOpen(false)
+                              launch.onCreate(name, seed)
+                            }
+                      }
+                      onImport={
+                        hasDraft
+                          ? undefined
+                          : () => {
+                              setQuickOpen(false)
+                              launch.onImport()
+                            }
+                      }
+                    />
+                  </div>
+                </BoardDialog>
+              )}
+              {stage === 'home' && restart && (
+                <BoardDialog title={tr('Đang có một bản nháp')} onClose={() => setRestart(null)}>
+                  <div className="pt-modal-head">
+                    <h2>{tr('Bạn muốn giữ bản nháp?')}</h2>
+                  </div>
+                  <p className="pt-hint">
+                    {tr(
+                      'Nếu bắt đầu lại, bạn sẽ mất những gì vừa nhập cho {0}.',
+                      draft?.project.name || brief?.name || tr('dự án này'),
+                    )}
+                  </p>
+                  <div className="pt-actions">
                     <button
-                      className="pt-quiet"
-                      type="button"
-                      disabled={cloud.busy}
-                      aria-haspopup="dialog"
-                      onClick={() => setSharing(true)}
+                      className="pt-quiet pt-remove"
+                      onClick={() => start(restart.kind, true, '', restart.file)}
                     >
-                      <UserRoundPlus size={15} />
-                      {tr('Chia sẻ')}
+                      {tr('Bỏ nháp và bắt đầu lại')}
                     </button>
-                  )}
+                    <button
+                      className="primary-action"
+                      onClick={() => {
+                        setRestart(null)
+                        openDraft()
+                      }}
+                    >
+                      {tr('Tiếp tục bản nháp')}
+                    </button>
+                  </div>
+                </BoardDialog>
+              )}
+              {stage === 'brief' && brief && (
+                <Onboarding
+                  brief={brief}
+                  setBrief={setBrief}
+                  step={step}
+                  setStep={setStep}
+                  onBack={home}
+                  onReview={reviseManual}
+                  accountId={cloud.account?.id}
+                  onSuggestion={({ plan, notes, source, coverage }) =>
+                    showReview(plan, source === 'platform' ? 'platform' : 'ai', notes, coverage)
+                  }
+                  hasDraft={!!draft?.tasks.length && origin !== 'import' && origin !== 'agent'}
+                  template={prompts[brief.language]}
+                  onImport={(text) => {
+                    setCustomPrompt(text)
+                    go('import')
+                  }}
+                />
+              )}
+              {stage === 'import' && (
+                <ImportPlan
+                  initialFilename={incomingFile}
+                  source={source}
+                  setSource={(value) => {
+                    setSource(value)
+                    setIncomingFile(undefined)
+                  }}
+                  prompt={customPrompt || prompts[tr.language]}
+                  onBack={() => (customPrompt ? go('brief') : home())}
+                  brief={customPrompt ? brief : null}
+                  onValid={(value, changes) => showReview(value, 'import', changes)}
+                />
+              )}
+              {stage === 'review' && draft && (
+                <ReviewChecks
+                  plan={draft}
+                  coverage={coverage}
+                  notes={notes}
+                  inspect={(id) => reviewBoard.current?.inspect(id)}
+                  limits={
+                    origin === 'ai' || origin === 'platform'
+                      ? (brief?.constraints.trim() ?? '')
+                      : ''
+                  }
+                />
+              )}
+              {stage === 'board' && active && localNotice === active.id && (
+                <LocalSave
+                  cloud={cloud}
+                  plan={active.plan}
+                  outdated={!!changed}
+                  login={() => setLoginHere(true)}
+                  dismiss={() => setLocalNotice('')}
+                  copy={() => void copyToAccount()}
+                />
+              )}
+              {stage === 'board' && loginHere && <Account close={() => setLoginHere(false)} />}
+              {remote && (
+                <div className="shared-head">
+                  <span className="pt-sync" data-update={hasNewer} role="status">
+                    <CloudCheck size={16} />
+                    <strong>{tr.message(roleText[remote.role])}</strong>
+                    {remote.person && <LinkedRole board={remote} cloud={cloud} />}
+                    <span className="pt-save-label">
+                      {cloud.busy
+                        ? tr('Đang đồng bộ…')
+                        : cloud.problem
+                          ? tr('Kiểm tra đồng bộ')
+                          : hasNewer
+                            ? tr('Có phiên bản mới')
+                            : remote.archived
+                              ? tr('Đã lưu trữ · Chỉ xem')
+                              : tr('Đã lưu trên tài khoản')}
+                    </span>
+                  </span>
+                  <div className="pt-actions">
+                    <button
+                      className="pt-link"
+                      type="button"
+                      aria-label={tr('Mở bản mới nhất')}
+                      disabled={cloud.busy}
+                      onClick={() => {
+                        if (navigation.allow()) void cloud.open(remote.id)
+                      }}
+                    >
+                      <RefreshCw size={15} />
+                      <span>{tr('Mở bản mới nhất')}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-            {remote && sharing && remote.role === 'owner' && (
-              <Sharing board={remote} cloud={cloud} close={() => setSharing(false)} />
-            )}
-            {plan && (
-              <PlanBoard
-                ref={stage === 'review' ? reviewBoard : undefined}
-                key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
-                initialView={stage === 'demo' ? demoView : undefined}
-                initialPeriodId={stage === 'board' || stage === 'demo' ? initialPeriod : undefined}
-                initialTaskId={stage === 'board' || stage === 'demo' || remote ? initialTask : undefined}
-                role={remote?.archived ? 'viewer' : (remote?.role ?? 'owner')}
-                person={remote?.person ?? null}
-                pending={cloud.busy}
-                plan={plan}
-                onUpdate={update}
-                activeTheme={displayTheme}
-                isSample={isSample}
-                reviewing={stage === 'review'}
-              />
-            )}
-            {stage === 'review' && draft && (
-              <ReviewBar
-                plan={draft}
-                cloud={cloud}
-                origin={origin}
-                warning={warning || cloud.problem}
-                back={backToEdit}
-                confirm={confirmPlan}
-              />
-            )}
-          </>
-        )}
-        {preview !== null && (
-          <ThemePicker
-            theme={preview.theme}
-            mode={preview.mode}
-            onModeChange={(next) => setPreview({ ...preview, mode: next })}
-            onChange={(next) => setPreview({ ...preview, theme: next })}
-            onClose={() => setPreview(null)}
-            onSave={() => {
-              try {
-                saveThemeChoice(localStorage, preview)
-                if (
-                  process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
-                  stage !== 'demo' &&
-                  preview.theme !== theme
+              )}
+              {remote && sharing && remote.role === 'owner' && (
+                <Sharing board={remote} cloud={cloud} close={() => setSharing(false)} />
+              )}
+              {plan && (
+                <PlanBoard
+                  patch={stage === 'board' || stage === 'cloud' ? received : undefined}
+                  dismissPatch={() => receive(undefined)}
+                  tools={
+                    stage === 'board' && active
+                      ? { id: active.id, create: onQuick }
+                      : remote
+                        ? { id: remote.id, create: onQuick }
+                        : undefined
+                  }
+                  sharedProject={remote?.id}
+                  ref={stage === 'review' ? reviewBoard : undefined}
+                  key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
+                  initialView={stage === 'demo' ? demoView : undefined}
+                  initialPeriodId={
+                    stage === 'board' || stage === 'demo' ? initialPeriod : undefined
+                  }
+                  initialTaskId={
+                    stage === 'board' || stage === 'demo' || remote ? initialTask : undefined
+                  }
+                  role={remote?.archived ? 'viewer' : (remote?.role ?? 'owner')}
+                  person={remote?.person ?? null}
+                  pending={cloud.busy}
+                  plan={plan}
+                  onUpdate={update}
+                  activeTheme={displayTheme}
+                  isSample={isSample}
+                  reviewing={stage === 'review'}
+                />
+              )}
+              {stage === 'review' && draft && (
+                <ReviewBar
+                  plan={draft}
+                  cloud={cloud}
+                  origin={origin}
+                  warning={warning || cloud.problem}
+                  back={backToEdit}
+                  confirm={confirmPlan}
+                />
+              )}
+            </>
+          )}
+          {preview !== null && (
+            <ThemePicker
+              theme={preview.theme}
+              mode={preview.mode}
+              onModeChange={(next) => setPreview({ ...preview, mode: next })}
+              onChange={(next) => setPreview({ ...preview, theme: next })}
+              onClose={() => setPreview(null)}
+              onSave={() => {
+                try {
+                  saveThemeChoice(localStorage, preview)
+                  if (
+                    process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+                    stage !== 'demo' &&
+                    preview.theme !== theme
+                  )
+                    measure('theme_saved', preview.theme)
+                  setTheme(preview.theme)
+                  if (dualCoat(preview.theme)) setMode(preview.mode)
+                  setDemoTheme(null)
+                  setDemoMode(null)
+                  setPreview(null)
+                } catch {
+                  setWarning('Không lưu được giao diện. Kiểm tra quyền lưu trữ rồi thử lại.')
+                  setPreview(null)
+                }
+              }}
+            />
+          )}
+          {stage !== 'templates' && (!canKeepDraft || publicHome) && (
+            <footer className="local-foot">
+              {remote ? (
+                sandbox ? (
+                  tr('Bảng được lưu trong cơ sở dữ liệu thử trên máy này.')
+                ) : (
+                  tr(
+                    'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.',
+                  )
                 )
-                  measure('theme_saved', preview.theme)
-                setTheme(preview.theme)
-                if (dualCoat(preview.theme)) setMode(preview.mode)
-                setDemoTheme(null)
-                setDemoMode(null)
-                setPreview(null)
-              } catch {
-                setWarning('Không lưu được giao diện. Kiểm tra quyền lưu trữ rồi thử lại.')
-                setPreview(null)
-              }
-            }}
-          />
-        )}
-        {!canKeepDraft && (
-          <footer className="local-foot">
-            {remote ? (
-              sandbox ? (
-                tr('Bảng được lưu trong cơ sở dữ liệu thử trên máy này.')
-              ) : (
-                tr(
-                  'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.',
+              ) : stage === 'board' && active && localNotice === active.id ? null : stage ===
+                  'board' &&
+                active &&
+                enabled ? (
+                <button
+                  className="pt-link"
+                  type="button"
+                  onClick={() => {
+                    setLocalNotice(active.id)
+                    window.scrollTo(0, 0)
+                  }}
+                >
+                  {tr('Bản trên trình duyệt · Tùy chọn sao lưu')}
+                </button>
+              ) : stage === 'demo' ? (
+                tr('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')
+              ) : stage === 'home' && cloud.account ? (
+                sandbox ? (
+                  tr('Tài khoản thử và dữ liệu chia sẻ chỉ dùng trên máy này.')
+                ) : (
+                  tr('Dự án trên trình duyệt chỉ được chép lên tài khoản khi bạn chọn.')
                 )
-              )
-            ) : stage === 'board' && active && enabled && localNotice !== active.id ? (
-              <button
-                className="pt-link"
-                type="button"
-                onClick={() => {
-                  setLocalNotice(active.id)
-                  window.scrollTo(0, 0)
-                }}
-              >
-                {tr('Bản trên trình duyệt · Tùy chọn sao lưu')}
-              </button>
-            ) : stage === 'demo' ? (
-              tr('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')
-            ) : stage === 'home' && cloud.account ? (
-              sandbox ? (
-                tr('Tài khoản thử và dữ liệu chia sẻ chỉ dùng trên máy này.')
               ) : (
-                tr('Dự án trên trình duyệt chỉ được chép lên tài khoản khi bạn chọn.')
-              )
-            ) : (
-              tr('Trình duyệt này lưu dự án của bạn. Bạn có thể tải tệp JSON để sao lưu.')
-            )}
-            {publicHome && (
-              <a
-                className="pt-link"
-                href={'./tour.html?lang=' + tr.language + '&theme=' + theme + '&mode=' + mode}
-              >
-                {tr('Khám phá tính năng')}
-              </a>
-            )}
-            {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
-              ready &&
-              (stage === 'home' || stage === 'board') && <Privacy page={stage} />}
-          </footer>
-        )}
-      </main>
+                tr('Trình duyệt này lưu dự án của bạn. Bạn có thể tải tệp JSON để sao lưu.')
+              )}
+              {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+                ready &&
+                (stage === 'home' || stage === 'board') && <Privacy page={stage} />}
+              {repositoryLink}
+            </footer>
+          )}
+        </main>
+      </TemplatesContext.Provider>
     </Navigation.Provider>
   )
 }

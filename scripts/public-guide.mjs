@@ -5,43 +5,77 @@ import { copy, priorities } from '../web/tour/data.ts'
 
 // This document is useful on its own if a link reader or browser cannot run
 // the editor. Its only inputs are public examples and the product tour.
-const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const escape = (text) =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const t = copy.en
-const features = [t.list, t.graph, t.mixed, t.io, t.load, t.checkpoint, t.details, t.finishText]
+const features = [
+  t.list,
+  t.graph,
+  t.gantt,
+  t.batch,
+  t.hub,
+  t.bundle,
+  t.mixed,
+  t.io,
+  t.load,
+  t.checkpoint,
+  t.details,
+  t.finishText,
+]
+const everyday = [t.today, t.undo, t.templates, t.calendar, t.repeat].map(
+  ([name, tip]) => name + ' — ' + tip,
+)
 const coats = THEMES.map((cat) => cat.name).join(', ')
 const planning = [
-  t.brief,
+  'Name your project, enter one task per line and choose Create project. Tick a box when you finish. Purrgress saves each change in this browser.',
+  'For a team or a custom schedule, choose Plan dates and assign people. ' + t.brief,
   'To plan with an AI chat, give it the instructions below and your project brief. If it cannot open links, attach the text file or paste its contents.',
-  'Ask for one UTF-8 JSON object. In Purrgress, choose Import JSON, drop the file or paste the reply, then check dates, people and dependencies before creating the project.',
+  'Ask for one UTF-8 JSON object. Import JSON by choosing “Use an AI plan or JSON file”. Drop the file or paste the reply, then check dates, people and dependencies before creating the project.',
   'If a plan fails validation, copy the repair instructions back into the chat and review the revised plan.',
 ]
-const storage = 'Projects stay in this browser profile. Export JSON to keep a backup. Sharing the app link does not share your board. A project export can include names, dates and private notes.'
-const format = 'Use schemaVersion "1.0" for ordinary tasks or "1.1" for a plan with subtasks. A task can mix checkboxes and stepped sliders. Give separate tasks to work with different assignees, deadlines or dependencies.'
+const storage =
+  'Local projects stay in this browser profile. Export JSON to keep a backup. Sharing the app link does not share your board. A project export can include names, dates and private notes.'
+const format =
+  'Use schemaVersion "1.0" for ordinary tasks or "1.1" for a plan with subtasks or recurring work. Use "1.2" for optional task startDate and a workflow. A task can mix checkboxes and stepped sliders. Give separate tasks to work with different assignees, deadlines or dependencies.'
 const rules = [
   'Project dates use YYYY-MM-DD and an IANA time zone. Periods fit inside the project, in order, without overlap. The project needs a success criterion, a period and a goal.',
   'Use IDs in assigneeIds, dependsOn and taskIds. Dependencies point to earlier tasks or tasks in the same period and cannot form loops. New work starts at todo.',
+  'For a repeating task set a dueDate and repeat to "daily" or "weekly". Include only the first occurrence. Completing it adds the next one until the project ends.',
+  'Workflow nodes reference those same controls with partIds. In each chain, follow the node order. Use node dependsOn for joins. Every referenced control belongs to exactly one node. Template variables such as {{client}} can change text. A number variable can also set a slider target.',
   'Each subtask has an id, title, kind, steps and value. A check has one step. A slider has 2 to 10000 steps and can have a unit. Use integer values from 0 to steps. A group label is optional.',
 ]
-export const summary = 'Purrgress is a free project tracker. Build a plan or import JSON from an AI chat. Track tasks, dependencies and milestones in your browser without an account.'
+export const summary =
+  'Purrgress is a free project tracker. Build a plan or import JSON from an AI chat. Track tasks, dependencies and milestones in your browser without an account.'
 const resources = [
   ['Product tour', 'tour.html'],
   ['Project Plan 1.0 schema', 'project-plan.v1.schema.json'],
   ['Project Plan 1.1 schema', 'project-plan.v1.1.schema.json'],
   ['Photo book with subtasks', 'tracking.json'],
+  ['Project Plan 1.2 schema', 'project-plan.v1.2.schema.json'],
+  ['Workflow example', 'workflow.json'],
+  ['Template schema', 'template.v1.schema.json'],
+  ['Proposed edits schema', 'changes.v1.schema.json'],
   ['Purrgress license (MITNC-1.0)', 'LICENSE.txt'],
 ]
 const prompts = LANGUAGES.map((lang) => [LANGUAGE_NAMES[lang], 'plan.' + lang + '.txt'])
 const link = ([label, file]) => '<a href="./' + file + '">' + escape(label) + '</a>'
 const mdLink = ([label, file]) => '- [' + label + '](' + PUBLIC_SITE + file + ')'
-const list = (items) => '<ul>' + items.map((item) => '<li>' + escape(item) + '</li>').join('') + '</ul>'
+const list = (items) =>
+  '<ul>' + items.map((item) => '<li>' + escape(item) + '</li>').join('') + '</ul>'
 
-const remote = 'Connect a Streamable HTTP client to ' + MCP_ENDPOINT + ' to get the plan schema, validate a proposal or request a private review link. The service receives the proposed plan. Encrypted drafts expire after two hours. Anyone with the link can open it. The agent cannot read saved boards.'
-const privacy = 'Optional usage counts are off by default. Change them in Usage data. Counts exclude board text, files and personal identifiers. Registration and sign-in are planned for a later release.'
+const remote =
+  'Connect a Streamable HTTP client to ' +
+  MCP_ENDPOINT +
+  ' to get the plan schema, validate a proposal or request a private review link. The service receives the proposed plan. Encrypted drafts expire after two hours. Anyone with the link can open it. The agent can only inspect data you share. In AI & tools select tasks to prepare a snapshot. Use inspect_board, simulate_assignment, compare_deadlines, get_change_schema and propose_changes. For templates use list_templates, get_template, get_template_schema, propose_template and instantiate_template. Review any changes on the original board. Workspaces and accounts are never accessible through MCP.'
+const privacy =
+  'Optional usage counts are off by default. Change them in Usage data. Counts exclude board text, files and personal identifiers. Sign-in is optional. Save a copy to your account for access from another device. Choose which projects, templates or task snapshots you share. Check descriptions and template defaults before publishing.'
 export function guideText(example, hosted = false) {
   return [
     '# Purrgress',
     '> ' + summary,
     storage,
+    '## ' + t.everyday,
+    ...everyday.map((item) => '- ' + item),
     '## Plan a project',
     ...planning,
     ...(hosted ? ['## Remote MCP', remote, privacy] : []),
@@ -50,52 +84,108 @@ export function guideText(example, hosted = false) {
     prompts.map(mdLink).join('\n'),
     '## Public resources',
     '- [Purrgress on GitHub](' + REPOSITORY_URL + ')',
-    resources.map(mdLink).join('\n').replace('tour.html)', hosted ? 'tour)' : 'tour.html)'),
+    resources
+      .map(mdLink)
+      .join('\n')
+      .replace('tour.html)', hosted ? 'tour)' : 'tour.html)'),
     '## JSON example',
     ...rules,
     '```json\n' + example.trim() + '\n```',
-    '## On your own server',
+    '## ' + t.host,
+    t.hostedTeam,
+    t.accounts[1],
+    t.comments[1],
     t.teamText,
     t.agentText,
-    '## Roadmap',
+    '## ' + t.roadmap,
     t.roadmapIntro,
-    ...priorities.map(({ id, items }) => t[id] + ' — ' + items.map((key) => t[key][0]).join(', ')),
+    ...priorities.map(
+      ({ id, items }) =>
+        '### ' +
+        t[id] +
+        '\n\n' +
+        items.map((key) => '- ' + t[key][0] + ' — ' + t[key][1]).join('\n'),
+    ),
     '',
   ].join('\n\n')
 }
 
 export function publicGuide(tour, example, hosted = false) {
   const details = tour
-    ? '<section id="features"><h2>' + t.tryIt + '</h2><p>' + escape(t.intro) + '</p>' +
-      list(features) + '<p>Six themes — ' + escape(coats) + '. Tabby and Calico support light and dark mode.</p></section>'
+    ? '<section id="features"><h2>' +
+      t.tryIt +
+      '</h2><p>' +
+      escape(t.intro) +
+      '</p>' +
+      list(features) +
+      '<h3>' +
+      escape(t.everyday) +
+      '</h3>' +
+      list(everyday) +
+      '<p>Six themes — ' +
+      escape(coats) +
+      '. Tabby and Calico support light and dark mode.</p></section>'
     : '<p>Track work in a list, on a board or in a dependency graph. Check off subtasks, count progress with sliders and compare assignments with each person’s available time.</p>'
   const roadmap = tour
-    ? '<section id="roadmap"><h2>' + t.roadmap + '</h2><p>' + escape(t.roadmapIntro) + '</p>' +
-      priorities.map(({ id, items }) =>
-        '<h3>' + escape(t[id]) + '</h3>' + list(items.map((key) => t[key].slice(0, 2).join(' — '))),
-      ).join('') + '</section>'
+    ? '<section id="roadmap"><h2>' +
+      t.roadmap +
+      '</h2><p>' +
+      escape(t.roadmapIntro) +
+      '</p>' +
+      priorities
+        .map(
+          ({ id, items }) =>
+            '<h3>' +
+            escape(t[id]) +
+            '</h3>' +
+            list(items.map((key) => t[key].slice(0, 2).join(' — '))),
+        )
+        .join('') +
+      '</section>'
     : ''
   return [
     '<main class="public-guide">',
     '<h1>Purrgress' + (tour ? ' · Product tour' : '') + '</h1>',
     '<p>' + summary + '</p>',
     '<p>' + storage + '</p>',
+    '<p><a href="' +
+      (hosted ? './templates' : './#templates') +
+      '">Template Hub</a> · ' +
+      escape(t.hub) +
+      ' ' +
+      escape(t.bundle) +
+      '</p>',
     tour ? '<a href="./index.html">Open Purrgress</a>' : link(resources[0]),
-    tour ? '' : ' · <a href="' + REPOSITORY_URL + '" target="_blank" rel="noopener noreferrer">GitHub ↗</a>',
+    tour
+      ? ''
+      : ' · <a href="' +
+        REPOSITORY_URL +
+        '" target="_blank" rel="noopener noreferrer">GitHub ↗</a>',
     ' · <a href="./llms.txt">Plain text overview</a>',
     '<noscript><p>Enable JavaScript to edit a board. You can read this guide and download files without it.</p></noscript>',
     details,
-    '<section id="planning"><h2>Plan with an AI chat</h2>',
+    '<section id="planning"><h2>Start a project</h2>',
     list(planning),
-    ...(hosted ? ['<h3>Remote MCP</h3><p>' + escape(remote) + '</p><p>' + escape(privacy) + '</p>'] : []),
+    ...(hosted
+      ? ['<h3>Remote MCP</h3><p>' + escape(remote) + '</p><p>' + escape(privacy) + '</p>']
+      : []),
     '<p>Planning instructions (.txt)</p>',
     '<nav aria-label="Planning instructions">' + prompts.map(link).join(' · ') + '</nav>',
     '<h3>Project Plan JSON</h3><p>' + format + '</p>',
     list(rules),
     '<p>' + resources.slice(1).map(link).join(' · ') + '</p>',
-    '<details><summary>Example with two dependent tasks</summary><pre><code>' + escape(example.trim()) + '</code></pre></details>',
+    '<details><summary>Example with two dependent tasks</summary><pre><code>' +
+      escape(example.trim()) +
+      '</code></pre></details>',
     '</section>',
     '<section id="hosting"><h2>' + t.host + '</h2>',
+    '<p>' +
+      escape(t.hostedTeam) +
+      '</p><p>' +
+      escape(t.accounts[1]) +
+      '</p><p>' +
+      escape(t.comments[1]) +
+      '</p>',
     '<p>' + escape(t.teamText) + '</p><p>' + escape(t.agentText) + '</p></section>',
     roadmap,
     '</main>',

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
+import { libraryOriginals } from '../../lib/originals.ts'
+import workflow from '../../contracts/examples/workflow.json' with { type: 'json' }
 import solo from '../../contracts/examples/solo.json' with { type: 'json' }
 import { dispatch } from '../../lib/planning/dispatch.ts'
 import { simulated } from './planner-simulator.mjs'
@@ -140,5 +142,138 @@ await check(
     assert.equal((await rpc(owner, 'overview')).projects.length, 1)
   },
 )
+const library = async (db, op, body = {}) => {
+  const { data, error } = await db.rpc('purrgress_templates', { op, body })
+  if (error) throw Error(error.message)
+  return data
+}
+await check(
+  'hub from a browser client: templates, drafts, link, discovery, use and editable star rating',
+  async () => {
+    const anonymous = newClient()
+    const all = libraryOriginals('en')
+    assert.equal((await library(anonymous, 'list', { scope: 'originals' })).items.length, 6)
+    for (const [name, document] of Object.entries(all)) {
+      const initial = { document, visibility: 'private', byline: 'Sample author' }
+      const entry = await library(owner, 'save', initial)
+      const id = entry.id
+      const privateView = await library(owner, 'get', { id })
+      assert.deepEqual(privateView.document, document, name)
+      await assert.rejects(library(guest, 'get', { id }), /not_available/)
+      await assert.rejects(library(anonymous, 'get', { id }), /not_available/)
+      if (name === 'release-check') {
+        const shared = { ...initial, id, visibility: 'link', revision: 1 }
+        const link = await library(owner, 'save', shared)
+        assert.equal(link.revision, 2)
+        assert.equal((await library(anonymous, 'list')).items.length, 0)
+        assert.deepEqual((await library(anonymous, 'get', { id })).document, document)
+        await assert.rejects(library(owner, 'save', shared), /stale/)
+        await library(owner, 'save', { ...shared, visibility: 'public', revision: 2 })
+        assert.equal((await library(anonymous, 'list', { kind: 'bundle' })).items[0].id, id)
+        const vote = { id, stars: 4, message: 'The parallel checks helped.', revision: 3 }
+        await assert.rejects(library(guest, 'rate', vote), /use_first/)
+        await library(guest, 'use', { id })
+        await library(guest, 'rate', vote)
+        await library(guest, 'rate', { ...vote, stars: 5 })
+        const publicReview = await library(anonymous, 'get', { id })
+        assert.equal(publicReview.reviews.length, 1)
+        assert.deepEqual(publicReview.stars, [0, 0, 0, 0, 1])
+        assert.ok(emails.every((email) => !JSON.stringify(publicReview).includes(email)))
+        assert.equal((await library(guest, 'list', { scope: 'used' })).items[0].id, id)
+        await library(guest, 'unrate', { id })
+        assert.equal((await library(anonymous, 'get', { id })).reviews.length, 0)
+        await library(owner, 'remove', { id, revision: 3 })
+      } else await library(owner, 'remove', { id, revision: 1 })
+      await assert.rejects(library(anonymous, 'get', { id }), /not_available/)
+    }
+  },
+)
+await check('a mixed workflow round-trips and joins two branches through PostgREST', async () => {
+  const entry = await rpc(owner, 'create', {
+    plan: workflow,
+    requestId: randomUUID(),
+    workspaceId: over.personal,
+  })
+  assert.deepEqual(entry.plan, workflow)
+  const advance = (subtaskId, value, revision) =>
+    rpc(owner, 'advance', {
+      id: entry.id,
+      taskId: 'sketch',
+      requestId: randomUUID(),
+      revision,
+      subtaskId,
+      value,
+    })
+  await assert.rejects(advance('sign', 1, 1), /workflow_blocked/)
+  await advance('screens', 4, 1)
+  await advance('narrow', 1, 2)
+  await assert.rejects(advance('sign', 1, 3), /workflow_blocked/)
+  await advance('cases', 3, 3)
+  const done = await advance('sign', 1, 4)
+  assert.equal(done.plan.tasks[1].status, 'done')
+  await assert.rejects(advance('narrow', 0, 5), /workflow_blocked/)
+})
+await check('connections require consent, show up in both inboxes and carry no email', async () => {
+  await rpc(owner, 'profile', { displayName: 'Mai' })
+  await rpc(outsider, 'profile', { displayName: 'An' })
+  const { code } = await rpc(owner, 'contact_card', { action: 'issue', code: null })
+  const preview = await rpc(outsider, 'inspect_code', { kind: 'connect', code })
+  assert.deepEqual([preview.name, preview.state], ['Mai', 'new'])
+  assert.ok(!JSON.stringify(preview).includes('@'))
+  await rpc(outsider, 'request_connection', { code, name: preview.name })
+  const { connections } = await rpc(owner, 'inbox')
+  assert.equal(connections.length, 1)
+  const request = connections[0]
+  assert.equal(request.name, 'An')
+  assert.equal(request.state, 'received')
+  await assert.rejects(rpc(guest, 'respond_connection', { id: request.id, action: 'accept' }))
+  await rpc(owner, 'respond_connection', { id: request.id, action: 'accept' })
+  const confirmed = await rpc(outsider, 'inbox')
+  assert.equal(confirmed.connections[0].state, 'connected')
+  await rpc(outsider, 'respond_connection', { id: request.id, action: 'read' })
+  assert.equal((await rpc(outsider, 'inbox')).connections.length, 0)
+  await rpc(owner, 'contact_card', { action: 'disable', code })
+  await assert.rejects(rpc(guest, 'inspect_code', { kind: 'connect', code }), /inactive_card/)
+  const privateBoard = await rpc(outsider, 'create', {
+    workspaceId: (await rpc(outsider, 'overview')).personal, plan: studio, requestId: randomUUID(),
+  })
+  const invite = await rpc(outsider, 'invite_contact', {
+    id: privateBoard.id, role: 'viewer', contact: request.id,
+  })
+  assert.equal(invite.code, undefined)
+  await assert.rejects(rpc(owner, 'get', { id: privateBoard.id }), /forbidden/)
+  const note = (await rpc(owner, 'inbox')).invitations.find((i) => i.id === invite.id)
+  assert.equal(note.sender, 'An')
+  assert.equal(note.role, 'viewer')
+  await assert.rejects(rpc(guest, 'accept', { invitation: invite.id }), /invalid_invitation/)
+  await rpc(owner, 'accept', { invitation: invite.id })
+  await rpc(owner, 'respond_connection', { id: request.id, action: 'remove' })
+  assert.equal((await rpc(owner, 'get', { id: privateBoard.id })).role, 'viewer')
+})
+await check('two simultaneous QR claims can admit only one viewer', async () => {
+  const project = await rpc(guest, 'create', {
+    workspaceId: (await rpc(guest, 'overview')).personal, plan: studio, requestId: randomUUID(),
+  })
+  const { code } = await rpc(guest, 'invite_link', { id: project.id, role: 'viewer' })
+  const applicants = [viewer, outsider]
+  for (const db of applicants) {
+    const info = await rpc(db, 'inspect_code', { kind: 'join', code })
+    assert.equal(info.name, studio.project.name)
+    assert.equal(info.linkOnly, true)
+    assert.equal(info.plan, undefined)
+    assert.equal(info.tasks, undefined)
+    await assert.rejects(rpc(db, 'get', { id: project.id }), /forbidden/)
+  }
+  const results = await Promise.allSettled(applicants.map((db) =>
+    rpc(db, 'join', { code, expectedName: studio.project.name, role: 'editor' }),
+  ))
+  const success = results.filter((r) => r.status === 'fulfilled')
+  const failure = results.filter((r) => r.status === 'rejected')
+  assert.equal(success.length, 1)
+  assert.equal(success[0].value.role, 'viewer')
+  assert.equal(failure.length, 1)
+  assert.match(failure[0].reason.message, /invalid_invitation/)
+  assert.equal((await rpc(guest, 'members', { id: project.id })).members.length, 2)
+})
 for (const db of [owner, guest, viewer, outsider]) assert.ifError((await db.auth.signOut()).error)
 console.log('Local auth and database integration complete.')

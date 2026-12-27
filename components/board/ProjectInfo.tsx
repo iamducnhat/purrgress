@@ -1,12 +1,22 @@
 import { useLanguage } from '@/components/Language'
 import { zoneName } from '@/lib/zone-name'
-import { CalendarDays, CheckCheck, Clock3, Flag, Pencil, Target, X, type LucideIcon } from 'lucide-react'
+import {
+  CalendarDays,
+  CheckCheck,
+  Clock3,
+  Flag,
+  Pencil,
+  Target,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import type { PlanMilestone, ProjectPlan } from '@/lib/types'
 import type { assessWorkload } from '@/lib/workload'
 import { ProgressDial, ProgressLine } from '../Progress'
 import { periodLabel, timeLabel, type BoardIndex } from './board-logic'
 import BoardDialog from './BoardDialog'
 import Workload from './Workload'
+import { PlanTools, type NewCopy } from '../PlannerTools'
 import { TaskReference } from './Inspector'
 
 type Actions = {
@@ -58,12 +68,13 @@ export function SheetHeader({
 }
 
 type InfoProps = Actions & {
+  tools?: { id: string; create: NewCopy }
   plan: ProjectPlan
   load: ReturnType<typeof assessWorkload>
   person: (id: string, period?: string) => void
 }
 
-export default function ProjectInfo({ plan, load, person, close, ...controls }: InfoProps) {
+export default function ProjectInfo({ plan, load, person, close, tools, ...controls }: InfoProps) {
   const tr = useLanguage()
   const { project, goals, tasks, periods } = plan
   const done = tasks.filter((t) => t.status === 'done').length
@@ -92,6 +103,7 @@ export default function ProjectInfo({ plan, load, person, close, ...controls }: 
             {zoneName(project.timeZone, tr.language)}
           </span>
         </div>
+        {tools && <PlanTools plan={plan} boardId={tools.id} create={tools.create} />}
         <section className="pt-condition">
           <h3>
             <CheckCheck size={17} />
@@ -117,7 +129,9 @@ export default function ProjectInfo({ plan, load, person, close, ...controls }: 
                   <strong>{g.name}</strong>
                   <span>{group.length ? count + '/' + group.length : tr('Chưa có việc')}</span>
                 </div>
-                {!!group.length && <ProgressLine done={count} total={group.length} label={g.name} />}
+                {!!group.length && (
+                  <ProgressLine done={count} total={group.length} label={g.name} />
+                )}
                 <p>{g.successCriteria}</p>
               </div>
             )
@@ -158,7 +172,8 @@ export function MilestoneInfo({
               <CalendarDays size={16} />
               {item.dueDate
                 ? tr('Hạn {0}', timeLabel(item.dueDate, tr.language))
-                : tr('Chưa đặt hạn')} · {period?.label}
+                : tr('Chưa đặt hạn')}{' '}
+              · {period?.label}
             </span>
           </div>
         </div>
@@ -179,7 +194,9 @@ export function MilestoneInfo({
             )}
           </h3>
           {work.length ? (
-            work.map((task) => <TaskReference key={task.id} item={task} lookup={lookup} open={open} />)
+            work.map((task) => (
+              <TaskReference key={task.id} item={task} lookup={lookup} open={open} />
+            ))
           ) : (
             <p className="pt-hint">{tr('Chưa có công việc liên quan.')}</p>
           )}

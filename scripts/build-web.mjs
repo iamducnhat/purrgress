@@ -12,6 +12,31 @@ import { themeBootScript } from '../lib/theme-settings.ts'
 const hosted = process.argv.includes('--hosted')
 const output = hosted ? 'dist/hosted' : 'out'
 const read = (file) => readFile(file, 'utf8')
+// Both values are public client settings. Accept only a project URL and a
+// publishable key. Never load .env or server credentials into a release.
+let identity = {}
+if (hosted) {
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+    identity = {
+      url: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    }
+  } else {
+    try {
+      identity = JSON.parse(await read('hosted/identity.local.json'))
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+  }
+}
+const accounts = hosted && Object.keys(identity).length > 0
+if (
+  accounts &&
+  (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(identity.url) ||
+    !/^sb_publishable_[A-Za-z0-9_-]{24,90}$/.test(identity.key))
+) {
+  throw new Error('Hosted accounts need a valid Supabase project URL and publishable key')
+}
 const emit = (file, data) => writeFile(output + '/' + file, data)
 const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0, 14)
 
@@ -38,8 +63,10 @@ const result = await build({
     'process.env.NODE_ENV': '"production"',
     'process.env.NEXT_PUBLIC_PURRGRESS_STATIC': '"1"',
     'process.env.NEXT_PUBLIC_PURRGRESS_HOSTED': hosted ? '"1"' : 'undefined',
-    'process.env.NEXT_PUBLIC_SUPABASE_URL': 'undefined',
-    'process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY': 'undefined',
+    'process.env.NEXT_PUBLIC_SUPABASE_URL': accounts ? JSON.stringify(identity.url) : 'undefined',
+    'process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY': accounts
+      ? JSON.stringify(identity.key)
+      : 'undefined',
     'process.env.NEXT_PUBLIC_TRACKER_SANDBOX': 'undefined',
   },
   loader: { '.txt': 'text' },
@@ -49,7 +76,12 @@ const entry = (path) => files.find(([, item]) => item.entryPoint === path)
 const app = basename(entry('web/entry.tsx')[0])
 const [tour, tourAssets] = entry('web/tour.tsx')
 for (const [file, item] of files) {
-  if (Object.keys(item.inputs).some((input) => /^(app\/api\/|node_modules\/@supabase\/)/.test(input))) {
+  if (
+    Object.keys(item.inputs).some(
+      (input) =>
+        input.startsWith('app/api/') || (!accounts && input.startsWith('node_modules/@supabase/')),
+    )
+  ) {
     throw new Error('Unexpected server or account module in ' + file)
   }
 }
@@ -60,10 +92,13 @@ const paths = [...(await read('app/layout.tsx')).matchAll(/^import ['"](.+?\.css
 const sheets = await Promise.all(paths.map(([, file]) => read(resolve('app', file))))
 sheets.push(await read('web/public-guide.css'))
 if (hosted) sheets.push(await read('web/hosted.css'))
-const styles = sheets.join('\n').replaceAll('url(/fonts/', 'url(./fonts/').replace(
-  '@import "tailwindcss";',
-  '@import "tailwindcss" source(none);\n@source "../components";\n@source "./*.tsx";',
-)
+const styles = sheets
+  .join('\n')
+  .replaceAll('url(/fonts/', 'url(./fonts/')
+  .replace(
+    '@import "tailwindcss";',
+    '@import "tailwindcss" source(none);\n@source "../components";\n@source "./*.tsx";',
+  )
 const { css } = await postcss([tailwind({ optimize: { minify: true } })]).process(styles, {
   from: resolve('app/combined.css'),
 })
@@ -94,22 +129,69 @@ await cp('node_modules/pdfjs-dist/build/pdf.worker.min.mjs', output + '/pdf.work
 if (!hosted) await emit('.nojekyll', '')
 else {
   await cp('hosted/headers.txt', output + '/_headers')
-  await emit('robots.txt', 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://www.purrgress.app/sitemap.xml\n')
-  await emit('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    ['', 'tour'].map(page => '<url><loc>https://www.purrgress.app/' + page + '</loc></url>').join('\n') +
-    '\n</urlset>\n')
+  await emit(
+    'robots.txt',
+    'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://www.purrgress.app/sitemap.xml\n',
+  )
+  await emit(
+    'sitemap.xml',
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      ['', 'tour', 'templates']
+        .map((page) => '<url><loc>https://www.purrgress.app/' + page + '</loc></url>')
+        .join('\n') +
+      '\n</urlset>\n',
+  )
 }
 await emit('LICENSE.txt', await read('LICENSE'))
-const notices = await Promise.all(['react', 'react-dom', 'scheduler', 'lucide-react', 'pdfjs-dist', 'tailwindcss'].map(
-  async (name) => name + '\n\n' + (await read('node_modules/' + name + '/LICENSE')).trim()
-))
-await emit('NOTICE.txt', ['Purrgress • see LICENSE.txt', 'Font licenses are in fonts/licenses/', 'The six cat portraits were generated for Purrgress with OpenAI ImageGen. Prompts and font sources are in the source package (THIRD_PARTY.md).', ...notices].join('\n\n---\n\n'))
+// Keep license texts with the client that actually ships. Include code-split
+// modules such as the optional account SDK, along with the separate PDF worker and CSS.
+const libraries = new Set([
+  'react',
+  'react-dom',
+  'scheduler',
+  'lucide-react',
+  'pdfjs-dist',
+  'tailwindcss',
+])
+for (const [, item] of files) {
+  for (const [input, source] of Object.entries(item.inputs)) {
+    if (!source.bytesInOutput) continue
+    const name = input.match(/(?:^|\/)node_modules\/((?:@[\w.-]+\/)?[\w.-]+)\//)?.[1]
+    if (name) libraries.add(name)
+  }
+}
+const notices = await Promise.all(
+  [...libraries].sort().map(async (name) => {
+    const texts =
+      name === 'tslib'
+        ? ['LICENSE.txt', 'CopyrightNotice.txt']
+        : name === '@supabase/phoenix'
+          ? ['LICENSE.md']
+          : ['LICENSE']
+    const licenses = await Promise.all(
+      texts.map((file) => read('node_modules/' + name + '/' + file)),
+    )
+    return [name, ...licenses.map((text) => text.trim())].join('\n\n')
+  }),
+)
+await emit(
+  'NOTICE.txt',
+  [
+    'Purrgress • see LICENSE.txt',
+    'Font licenses are in fonts/licenses/',
+    'The six cat portraits were generated for Purrgress with OpenAI ImageGen. Prompts and font sources are in the source package (THIRD_PARTY.md).',
+    ...notices,
+  ].join('\n\n---\n\n'),
+)
 // Publish only the empty planning templates and synthetic public examples.
 const example = await read('contracts/examples/solo.json')
 for (const lang of LANGUAGES) {
   const suffix = lang === 'vi' ? '' : '.' + lang
-  await emit('plan.' + lang + '.txt', (hosted ? '\ufeff' : '') + await read('docs/ai/EXTERNAL-PROMPT' + suffix + '.txt'))
+  await emit(
+    'plan.' + lang + '.txt',
+    (hosted ? '\ufeff' : '') + (await read('docs/ai/EXTERNAL-PROMPT' + suffix + '.txt')),
+  )
 }
 for (const schema of ['project-plan.v1.schema.json', 'project-plan.v1.1.schema.json']) {
   await cp('contracts/' + schema, output + '/' + schema)
@@ -117,16 +199,26 @@ for (const schema of ['project-plan.v1.schema.json', 'project-plan.v1.1.schema.j
 await cp('contracts/examples/tracking.json', output + '/tracking.json')
 await emit('llms.txt', guideText(example, hosted))
 
-function page(title, script, guide = false) {
+function page(title, script, guide = false, templates = false) {
   return [
     '<!doctype html>',
-    '<html lang="en" data-theme="' + (guide ? 'calico-cat' : 'tabby-cat') + '" data-scheme="light">',
+    '<html lang="en" data-theme="' +
+      (guide ? 'calico-cat' : 'tabby-cat') +
+      '" data-scheme="light">',
     '<head>',
     '  <meta charset="utf-8">',
     '  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
     '  <meta name="referrer" content="no-referrer">',
-    '  <meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; worker-src \'self\' blob:; connect-src \'self\' blob:; base-uri \'none\'; object-src \'none\'; form-action \'none\'">',
-    ...(hosted ? ['  <link rel="canonical" href="https://www.purrgress.app/' + (guide ? 'tour' : '') + '">'] : []),
+    "  <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob:" +
+      (accounts ? ' ' + identity.url : '') +
+      "; base-uri 'none'; object-src 'none'; form-action 'none'\">",
+    ...(hosted
+      ? [
+          '  <link rel="canonical" href="https://www.purrgress.app/' +
+            (guide ? 'tour' : templates ? 'templates' : '') +
+            '">',
+        ]
+      : []),
     '  <title>' + title + '</title>',
     '  <meta name="description" content="' + summary + '">',
     '  <link rel="icon" href="./icon.svg" type="image/svg+xml">',
@@ -136,12 +228,20 @@ function page(title, script, guide = false) {
     '  <script type="module" src="./' + script + '"></script>',
     '</head>',
     '<body><div id="purrgress">',
-    publicGuide(guide, example, hosted),
+    templates
+      ? '<main><h1>Purrgress Template Hub</h1><p>Find a project plan or attach a workflow to one task. Fill in the variables and check the preview. You can use the copy in this browser without an account.</p><p>Publish your own templates, send someone a private link, or review a template you have used.</p><a href="./">Projects</a> · <a href="./tour">Product tour</a></main>'
+      : publicGuide(guide, example, hosted),
     '</div></body>',
     '</html>',
     '',
   ].join('\n')
 }
 await emit('index.html', page('Purrgress', app))
+if (hosted) await emit('templates.html', page('Purrgress · Template Hub', app, false, true))
+await cp('contracts/project-plan.v1.2.schema.json', output + '/project-plan.v1.2.schema.json')
+await cp('contracts/template.v1.schema.json', output + '/template.v1.schema.json')
+await cp('contracts/changes.v1.schema.json', output + '/changes.v1.schema.json')
+await cp('contracts/examples/workflow.json', output + '/workflow.json')
+await cp('docs/examples/ra-mat-ban-cap-nhat.vi.json', output + '/ra-mat-ban-cap-nhat.vi.json')
 await emit('tour.html', page('Purrgress · Product tour', basename(tour), true))
 console.log('Built the browser app in ' + output + '/ · ' + app + ' · ' + sheet)

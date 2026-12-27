@@ -82,7 +82,8 @@ Devuelve un único objeto JSON en UTF-8 sin comentarios ni Markdown. Si puedes, 
 }
 
 COMPROBACIÓN
-- Usa schemaVersion "1.0" y cambia a "1.1" en todo el archivo si alguna tarea tiene subtasks. project.language admite vi, en, ja, ko, zh-Hans, fr, es, pt. Usa una zona horaria IANA. Elige week, sprint, month, phase o custom en cadence.
+- Usa schemaVersion "1.0" y cambia a "1.1" en todo el archivo si alguna tarea tiene subtasks o repeat. project.language admite vi, en, ja, ko, zh-Hans, fr, es, pt. Usa una zona horaria IANA. Elige week, sprint, month, phase o custom en cadence.
+- Solo si pido una tarea recurrente, crea la primera con dueDate y "repeat". Usa "daily" para cada día o "weekly" para cada semana. Al completar la tarea, Purrgress añade la siguiente si cabe en el plazo del proyecto.
 - Incluye al menos un criterio de éxito del proyecto, un periodo y un objetivo. project.successCriteria es una lista de cadenas y goals[].successCriteria es una cadena. No dejes textos en blanco. Usa [] en las demás listas sin elementos.
 - Cada ID empieza por una letra ASCII minúscula y tiene hasta 64 caracteres de a–z, 0–9, _ y -. No repitas ID en una lista ni claves en un objeto. Comprueba las referencias por ID.
 - Las fechas YYYY-MM-DD incluyen ambos extremos. Ordena los periodos sin solaparlos. Mantén los periodos y las fechas límite dentro del proyecto. Una tarea o un hito solo puede hacer referencia a tareas del mismo periodo o de uno anterior. Evita duplicados, ciclos y referencias a la propia tarea. Toda tarea iniciada o terminada debe tener sus requisitos previos cumplidos.

@@ -39,7 +39,7 @@ Với AI nền tảng, máy chủ yêu cầu trường `parts` đúng cấu trú
 
 ## Tệp và AI của riêng bạn
 
-- **Nhập JSON** có [hướng dẫn bằng tám ngôn ngữ](../../README.vi.md#chọn-ngôn-ngữ), [schema 1.0](../../contracts/project-plan.v1.schema.json), [schema 1.1](../../contracts/project-plan.v1.1.schema.json) và ba tệp mẫu theo ngôn ngữ giao diện. Có thể kéo một tệp JSON UTF-8 tối đa 2 MiB, chọn từ máy hoặc dán văn bản. Lỗi có đường dẫn đến trường cần sửa.
+- **Nhập JSON** có [hướng dẫn bằng tám ngôn ngữ](../../README.vi.md#chọn-ngôn-ngữ), [schema 1.0](../../contracts/project-plan.v1.schema.json), [schema 1.1](../../contracts/project-plan.v1.1.schema.json), [schema 1.2](../../contracts/project-plan.v1.2.schema.json) và ba tệp mẫu theo ngôn ngữ giao diện. Có thể kéo một tệp JSON UTF-8 tối đa 2 MiB, chọn từ máy hoặc dán văn bản. Lỗi có đường dẫn đến trường cần sửa.
 - **Nhờ AI lập kế hoạch** ở bước cuối điền sẵn lịch, dữ liệu của người tham gia và các giới hạn bạn vừa nhập. Phần gửi sang ứng dụng khác có thể chứa tên thành viên. Hãy đọc trước khi dán. Bạn quyết định nhà cung cấp nhận nội dung nào.
 - **PDF có chữ, DOCX, TXT và Markdown** được đọc ngay trong trình duyệt. Mỗi tệp tối đa 8 MiB. PDF đọc tới 60 trang đầu, DOCX lấy phần thân và bảng. Mỗi lượt đọc giữ tối đa 102.400 ký tự để chọn lọc. Không thực hiện OCR, chạy macro hay tự mở liên kết trong tài liệu. Bạn có thể dán một đoạn thay cho tệp. Sau khi thay đổi tài liệu, hãy kiểm tra lại lựa chọn gửi đoạn trích.
 
@@ -51,7 +51,9 @@ Chạy `npm run local` trên máy của bạn. Trong **Nhập JSON**, mở **K�
 2. `validate_plan` nhận `planJSON` là chuỗi JSON. Nếu hợp lệ, kết quả có phiên bản và số lượng việc, phần con, kỳ và mốc. Khi có lỗi, agent xem vị trí lỗi rồi sửa ở phía mình.
 3. `propose_project` nhận chuỗi hợp lệ rồi trả đường dẫn xem nháp. Mở đường dẫn trên chính máy đang chạy tracker. Nếu đang sửa một bản nháp khác, chọn **Mở ở thẻ mới** để giữ nguyên công việc.
 
-Đề xuất được mã hóa bằng AES-256-GCM trong `.local/proposals`. Khóa ngẫu nhiên nằm ở phần sau dấu `#` của liên kết. Ứng dụng bỏ phần này khỏi thanh địa chỉ khi xử lý. Coi đường dẫn như bí mật. Bạn có thể mở lại liên kết gốc trong hai giờ. Ứng dụng dọn các tệp hết hạn khi có đề xuất tiếp theo. Tối đa 32 tệp chưa hết hạn. Ba công cụ trên không đọc dự án đã lưu, sửa bảng hoặc mời người tham gia. Việc gửi bản nháp không tạo dự án.
+Với bảng đang làm, mở **AI và công cụ** rồi chép dữ liệu các việc cần sửa. Dùng `inspect_board`, `get_change_schema` và `propose_changes`. Dán JSON trả về để so sánh từng thay đổi. Trình tạo mẫu hỗ trợ `get_template_schema`, `list_templates`, `get_template`, `propose_template` và `instantiate_template`. Khi chạy bằng stdio, agent sử dụng dữ liệu bạn cung cấp và sáu mẫu có sẵn. [Xem ví dụ](../REMOTE.md).
+
+Đề xuất dự án được mã hóa bằng AES-256-GCM trong `.local/proposals`. Khóa ngẫu nhiên nằm ở phần sau dấu `#` của liên kết. Ứng dụng bỏ phần này khỏi thanh địa chỉ khi xử lý. Coi đường dẫn như bí mật. Bạn có thể mở lại liên kết gốc trong hai giờ. Ứng dụng dọn các tệp hết hạn khi có đề xuất tiếp theo. Tối đa 32 tệp chưa hết hạn. Ba công cụ trên không đọc dự án đã lưu, sửa bảng hoặc mời người tham gia. Việc gửi bản nháp không tạo dự án.
 
 ## Những điểm chính người dùng cần kiểm tra
 

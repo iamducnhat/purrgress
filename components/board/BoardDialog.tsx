@@ -35,7 +35,8 @@ export default function BoardDialog({
     const app = document.querySelector<HTMLElement>('main.app-shell')
     const previouslyInert = app?.inert
     if (app) app.inert = true
-    panel.current?.focus({ preventScroll: true })
+    const initial = panel.current?.querySelector<HTMLElement>('[data-start-focus]') ?? panel.current
+    initial?.focus({ preventScroll: true })
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -71,8 +72,17 @@ export default function BoardDialog({
       document.removeEventListener('keydown', handleKey)
       document.body.style.overflow = oldOverflow
       if (app) app.inert = !!previouslyInert
-      if (previous?.isConnected) previous.focus({ preventScroll: true })
-      else app?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
+      if (previous?.isConnected && previous !== document.body) {
+        previous.focus({ preventScroll: true })
+      }
+      // A tour link can open a sheet before there was a trigger on the board.
+      if (document.activeElement === document.body) {
+        const heading = app?.querySelector<HTMLElement>('h1')
+        if (heading) {
+          heading.tabIndex = -1
+          heading.focus({ preventScroll: true })
+        }
+      }
     }
   }, [])
 

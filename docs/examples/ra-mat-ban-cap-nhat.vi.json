@@ -1,0 +1,263 @@
+{
+  "format": "purrgress.template/1",
+  "kind": "bundle",
+  "language": "vi",
+  "category": "engineering",
+  "name": "Ra mắt một bản cập nhật",
+  "description": "Thử bản mới, chuẩn bị bài giới thiệu và lên lịch phát hành. Bạn có thể viết bài trong lúc kiểm thử. Chỉ mở bản mới khi cả hai nhánh đã sẵn sàng.",
+  "fields": [
+    {
+      "key": "app",
+      "type": "text",
+      "label": "Bạn sắp cập nhật ứng dụng nào?",
+      "default": "Purrgress"
+    },
+    {
+      "key": "feature",
+      "type": "text",
+      "label": "Người dùng sẽ làm được gì sau bản cập nhật?",
+      "default": "Gắn một quy trình cho cả kỳ"
+    },
+    {
+      "key": "devices",
+      "type": "number",
+      "label": "Bạn sẽ thử trên bao nhiêu thiết bị?",
+      "default": "3",
+      "targets": [
+        "fresh-tests",
+        "upgrade-tests"
+      ]
+    },
+    {
+      "key": "channel",
+      "type": "choice",
+      "label": "Bạn sẽ đăng bài ở đâu?",
+      "options": [
+        "X",
+        "Product Hunt",
+        "GitHub Releases",
+        "blog của dự án"
+      ],
+      "default": "GitHub Releases"
+    },
+    {
+      "key": "releaseDate",
+      "type": "date",
+      "label": "Bạn định phát hành vào ngày nào?"
+    }
+  ],
+  "procedure": {
+    "workflow": {
+      "title": "Cập nhật {{app}} · {{releaseDate}}",
+      "chains": [
+        {
+          "id": "test",
+          "title": "Kiểm thử"
+        },
+        {
+          "id": "announce",
+          "title": "Bài giới thiệu"
+        },
+        {
+          "id": "ship",
+          "title": "Phát hành"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "candidate",
+          "chainId": "test",
+          "title": "Chốt bản đem thử",
+          "instructions": "Ghi lại mã bản dựng của {{app}} và mở bản xem trước. Làm thử thao tác “{{feature}}” một lần. Dùng dữ liệu mẫu để tránh đưa thông tin của khách hàng vào báo cáo.",
+          "input": "Bản xem trước và một dự án mẫu.",
+          "output": "Mã bản dựng và các bước để người khác thử lại.",
+          "criteria": "Một người khác có thể mở đúng bản và làm lại thao tác.",
+          "dependsOn": [],
+          "partIds": [
+            "version",
+            "steps"
+          ]
+        },
+        {
+          "id": "verify",
+          "chainId": "test",
+          "title": "Thử trên {{devices}} thiết bị",
+          "instructions": "Trên mỗi thiết bị, thử từ đầu bằng hồ sơ trống. Sau đó mở một bản sao dữ liệu từ phiên bản cũ, thực hiện cùng thao tác rồi tải lại. Chỉ tăng thanh tương ứng khi kết quả đúng.",
+          "input": "Bản vừa chốt và bản sao dữ liệu cũ.",
+          "output": "Kết quả cho cả hai tình huống trên từng thiết bị.",
+          "criteria": "Cả hai tình huống đều chạy đúng trên {{devices}} thiết bị. Những lỗi gây mất dữ liệu hoặc khiến người dùng mắc kẹt đã được sửa và thử lại.",
+          "dependsOn": [],
+          "partIds": [
+            "fresh-tests",
+            "upgrade-tests",
+            "blocking"
+          ]
+        },
+        {
+          "id": "draft",
+          "chainId": "announce",
+          "title": "Viết bản nháp cho {{channel}}",
+          "instructions": "Mở đầu bằng việc “{{feature}}”. Viết một ví dụ có thể thử ngay trong {{app}}. Đọc lại thành tiếng và bỏ câu nào chỉ nhắc lại tiêu đề.",
+          "input": "Một tình huống người dùng gặp trong ngày.",
+          "output": "Bản nháp ngắn có một việc cụ thể để thử.",
+          "criteria": "Người chưa từng dùng {{app}} biết bấm vào đâu.",
+          "dependsOn": [],
+          "partIds": [
+            "example",
+            "link"
+          ]
+        },
+        {
+          "id": "record",
+          "chainId": "announce",
+          "title": "Quay lại thao tác trên bản đã chốt",
+          "instructions": "Quay từ lúc mở {{app}} đến lúc thấy kết quả. Dùng dự án mẫu. Xem lại đoạn quay trên điện thoại và kiểm tra tên, địa chỉ email, thông báo có thể lọt vào khung hình.",
+          "input": "Bản nháp và đường dẫn tới bản xem trước.",
+          "output": "Đoạn minh họa sẵn sàng đăng trên {{channel}}.",
+          "criteria": "Người xem hiểu được thao tác khi tắt tiếng. Không còn thông tin riêng trong đoạn quay.",
+          "dependsOn": [
+            "candidate"
+          ],
+          "partIds": [
+            "clip",
+            "privacy"
+          ]
+        },
+        {
+          "id": "deploy",
+          "chainId": "ship",
+          "title": "Phát hành {{app}} ngày {{releaseDate}}",
+          "instructions": "Đối chiếu mã bản dựng với bản đã thử. Ghi lại cách quay về bản cũ rồi phát hành. Mở địa chỉ công khai trong cửa sổ riêng tư, thử “{{feature}}” và tải lại.",
+          "input": "Kết quả kiểm thử và bài giới thiệu đã duyệt.",
+          "output": "Địa chỉ công khai mở được và bản dựng đang chạy.",
+          "criteria": "Từ địa chỉ công khai, thao tác cho cùng kết quả như trên bản thử.",
+          "dependsOn": [
+            "verify",
+            "record"
+          ],
+          "partIds": [
+            "rollback",
+            "live",
+            "public-check"
+          ]
+        },
+        {
+          "id": "publish",
+          "chainId": "ship",
+          "title": "Đăng trên {{channel}} và theo dõi phản hồi",
+          "instructions": "Thay đường dẫn xem trước bằng đường dẫn công khai. Mở thử rồi mới đăng lên {{channel}}. Nếu có người gặp lỗi, ghi lại họ đã làm gì, mong đợi điều gì và thấy gì.",
+          "input": "Bài viết, đoạn minh họa và địa chỉ chính thức.",
+          "output": "Đường dẫn tới bài đã đăng và nơi nhận báo lỗi.",
+          "criteria": "Khách bấm được đường dẫn và có chỗ gửi phản hồi.",
+          "dependsOn": [],
+          "partIds": [
+            "posted",
+            "follow"
+          ]
+        }
+      ]
+    },
+    "subtasks": [
+      {
+        "id": "version",
+        "title": "Ghi mã bản dựng",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "steps",
+        "title": "Ghi cách thử lại",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "fresh-tests",
+        "title": "Dùng lần đầu",
+        "kind": "slider",
+        "steps": 3,
+        "value": 0,
+        "unit": "thiết bị"
+      },
+      {
+        "id": "upgrade-tests",
+        "title": "Mở lại dữ liệu cũ",
+        "kind": "slider",
+        "steps": 3,
+        "value": 0,
+        "unit": "thiết bị"
+      },
+      {
+        "id": "blocking",
+        "title": "Đã xử lý và thử lại các lỗi chặn phát hành",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "example",
+        "title": "Nêu một ví dụ cụ thể",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "link",
+        "title": "Ghi rõ chỗ người dùng cần bấm",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "clip",
+        "title": "Xem lại đoạn quay trên điện thoại",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "privacy",
+        "title": "Kiểm tra dữ liệu riêng trong khung hình",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "rollback",
+        "title": "Ghi cách quay về bản cũ",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "live",
+        "title": "Phát hành đúng bản đã thử",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "public-check",
+        "title": "Thử lại từ địa chỉ công khai",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "posted",
+        "title": "Đăng bài và mở thử liên kết",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      },
+      {
+        "id": "follow",
+        "title": "Kiểm tra kênh nhận phản hồi",
+        "kind": "check",
+        "steps": 1,
+        "value": 0
+      }
+    ]
+  }
+}

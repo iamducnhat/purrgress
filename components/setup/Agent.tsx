@@ -1,6 +1,7 @@
 'use client'
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { validateProjectPlan } from '@/lib/plan-validation'
 
 async function call(data: { ticket: string } | { setup: true }, signal?: AbortSignal) {
@@ -51,7 +52,9 @@ export function ConnectAgent() {
         if (event.currentTarget.open) void open()
       }}
     >
-      <summary>{tr('Kết nối agent qua MCP')}</summary>
+      <summary>
+        {tr('Kết nối agent qua MCP')} <ChevronDown size={16} />
+      </summary>
       <p>
         {tr(
           'Nếu AI của bạn hỗ trợ MCP qua stdio, hãy thêm máy chủ này trong phần cài đặt của ứng dụng đó. Cấu hình chỉ dành cho máy này.',

@@ -66,49 +66,30 @@
   background: #a73f16;
 }
 :root[data-theme='tabby-cat'][data-scheme='dark'] {
-  --app-bg: #101113;
-  --app-grid: #ffffff06;
-  --page-band: #141517;
-  --surface: #18191c;
-  --surface-raised: #1b1c1f;
-  --surface-muted: #24262a;
-  --surface-sunken: #151619;
-  --border: #313338;
-  --border-strong: #494b52;
-  --text-primary: #f3f3f4;
-  --text-secondary: #b8bac2;
-  --text-tertiary: #a3a5ae;
-  --accent: #dddddf;
-  --accent-strong: #f3f3f4;
-  --accent-contrast: #151619;
-  --success: #d8dae0;
-  --danger: #ffaba7;
-  --warning: #d2d3d8;
-  --violet: #bdbeca;
-  --focus-ring: #ededf333;
-  --pt-over: #ffffff0f;
-  --pt-hover: #ffffff12;
+  --app-bg: #121315;
+  --page-band: #181a1d;
+  --surface: #1b1d20;
+  --surface-raised: #202226;
+  --surface-muted: #2a2d32;
+  --surface-sunken: #181a1d;
+  --border: #32353b;
+  --border-strong: #474b53;
+  --text-primary: #f1f2f4;
+  --text-secondary: #bdc2cc;
+  --text-tertiary: #a6adb9;
+  --accent: #d4d9df;
+  --accent-strong: #edeff2;
+  --accent-contrast: #181a1d;
+  --success: #83d7b3;
+  --danger: #ffaaa8;
+  --warning: #efc28a;
+  --violet: #c7baf9;
+  --status-active: #9abff8;
+  --focus-ring: #b2cfff35;
   --tabby-control-line: var(--border-strong);
-  --tabby-field-line: var(--border-strong);
-  --tabby-done-line: var(--border);
-  --tabby-hover-line: #656974;
-  --goal-g1-text: var(--text-primary);
-  --goal-g2-text: var(--text-primary);
-  --goal-g3-text: var(--text-primary);
-  --goal-gx-text: var(--text-primary);
-  --goal-g1-bg: #28292c;
-  --goal-g2-bg: #26282c;
-  --goal-g3-bg: #2d2e32;
-  --goal-gx-bg: #212225;
-  --priority-p0-text: var(--text-primary);
-  --priority-p0-bg: #323339;
-  --priority-p1-text: var(--text-primary);
-  --priority-p1-bg: #27282c;
-  --priority-p2-text: var(--text-secondary);
-  --priority-p2-bg: #212225;
-}
-:root[data-theme='tabby-cat'][data-scheme='dark'] .tracker-board .pt-desk {
-  background: var(--surface);
+  --tabby-hover-line: #646b76;
+  --shadow-soft: 0 1px 3px #0002;
+  --shadow-panel: 0 2px 5px #0002, 0 10px 32px -14px #0004;
 }
 :root[data-scheme='dark']:is([data-theme='calico-cat'], [data-theme='tabby-cat']) {
   & .board-dialog-layer .task-editor-backdrop,
@@ -144,8 +125,8 @@
   line-height: 1.18;
 }
 .pt-picker .theme-onboarding-card[data-coat='tabby-cat'][data-scheme='dark'] {
-  --coat: #18191c;
-  --type: #f3f3f4;
+  --coat: #1b1d20;
+  --type: #f1f2f4;
 }
 .pt-picker .theme-onboarding-card[data-coat='calico-cat'][data-scheme='dark'] {
   --coat: #2a2222;

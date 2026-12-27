@@ -241,6 +241,8 @@
 }
 .pt-modal-head h2 {
   font-size: 22px;
+  font-weight: var(--pt-weight);
+  line-height: 1.3;
   letter-spacing: var(--pt-letter);
   margin: 0;
   overflow-wrap: anywhere;
@@ -415,7 +417,10 @@
 .pt-login-password .pt-ghost {
   position: absolute;
   right: 3px;
-  bottom: 4px;
+  bottom: 2px;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
 }
 :root[data-theme] .pt-account .pt-login-password .field input {
   padding-right: 44px;

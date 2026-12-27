@@ -1,12 +1,14 @@
 # Running Purrgress
 
-[Purrgress.app](https://purrgress.app/) stores your boards in your browser. It also accepts [temporary proposals from MCP clients](./REMOTE.md). You can keep using the standalone static build without a server. Choose Next.js for a local agent or add Supabase for shared boards.
+[Purrgress.app](https://purrgress.app/) stores local boards in your browser. A free account lets you save selected boards online, invite a teammate and discuss work on each task. It also accepts [temporary proposals from MCP clients](./REMOTE.md). You can keep using the standalone static build without a server. Choose Next.js for a local agent or add Supabase for shared boards.
 
 If your projects are still on [the original GitHub Pages site](https://iamducnhat.github.io/purrgress/), open that address in the browser profile you used, export each board as JSON and import it at [purrgress.app](https://purrgress.app/?lang=en#import). The two origins have separate browser storage. Check the new copy before removing anything.
 
 | Feature | Static site | Next.js on your machine | Next.js with Supabase |
 | --- | --- | --- | --- |
 | Guest projects, eight languages, six themes, JSON import and export | Yes | Yes | Yes |
+| Starter templates, device copies, workflow bundles, Gantt and JSON review | Yes | Yes | Yes |
+| Community publishing, link sharing and ratings | — | — | Yes |
 | Plan in an external AI chat | Yes | Yes | Yes |
 | Local MCP proposals and the optional Mac planner | — | Loopback only | Loopback only |
 | Shared boards, account pairing, invitations and activity | — | — | Yes |
@@ -24,7 +26,7 @@ npm run preview:web
 
 Open [the local site](http://127.0.0.1:4784/purrgress/). To use another port, run `npm run preview:web -- 8080`. The preview server listens on 127.0.0.1.
 
-The same build includes the [product tour](http://127.0.0.1:4784/purrgress/tour.html?lang=en) and [sample roadmap](http://127.0.0.1:4784/purrgress/tour.html?lang=en&view=roadmap). Serve the whole `out/` directory under one path. Keep `tour.html` next to `index.html` so the tour can open the sample board. Both pages work without an account.
+The same build includes the [product tour](http://127.0.0.1:4784/purrgress/tour.html?lang=en) and [practice board](http://127.0.0.1:4784/purrgress/tour.html?lang=en&view=roadmap). Serve the whole `out/` directory under one path. Keep `tour.html` next to `index.html` so the tour can open the sample board. Both pages work without an account.
 
 If you have a prebuilt web archive, unzip it into an empty directory and run `python3 -m http.server 8080 --bind 127.0.0.1` there. Open [the server root](http://127.0.0.1:8080/). Opening `index.html` directly from the disk can block scripts and workers.
 
@@ -52,7 +54,7 @@ Run `npm run local` on macOS or a Unix-like development machine. The script inst
 2. Ask the agent to call `get_plan_schema`, write a plan, run `validate_plan` with `planJSON` and fix any errors. Have it call `propose_project` when it has a valid file.
 3. Open the returned link on the same machine within two hours. Review the draft before saving it. Keep the full link private. It contains the key to the draft.
 
-These three tools cannot read saved boards, invite users or change live projects. A proposal is stored under `.local/proposals/`. The server drops expired drafts when it receives new ones. Keep this folder and your client configuration out of Git. See [the local AI guide](./ai/LOCAL.md) for limits and data flow.
+For an existing board, copy a selection as JSON under **AI & tools**. The local MCP server also supports [template drafts, instant previews and scoped board changes](./REMOTE.md). It reads the data you give it. It cannot browse your private library or save changes to a project. Use JSON for template and edit proposals over stdio. A local project proposal is stored under `.local/proposals/`. The server drops expired drafts when it receives new ones. Keep this folder and your client configuration out of Git. See [the local AI guide](./ai/LOCAL.md) for limits and data flow.
 
 On a compatible Mac with macOS 26 or later, Apple Intelligence and the right Xcode SDK, `npm run prepare:apple` builds the local planner and reports its available languages. The planner works on the brief you submit, and you approve the draft. It requires no provider account in Purrgress.
 
@@ -73,10 +75,11 @@ Use a TLS reverse proxy on a trusted host when publishing this server. Keep `TRA
 Start with a dedicated Supabase project. Before touching an existing database, back it up and compare its migration history. The [database guide](../supabase/README.md) covers a local sandbox, recovery and how to verify access with two accounts.
 
 1. Enable email and password sign-in with confirmed addresses. Set the intended site and redirect URLs in Auth.
-2. For a fresh database apply [the base schema](../supabase/migrations/20261218000100_progress_tracker.sql), [the project library](../supabase/migrations/20261219000100_project_library.sql), [progress and inbox](../supabase/migrations/20261219000200_tracking_inbox.sql) and [project languages](../supabase/migrations/20261220000100_project_languages.sql) once each, in that order. If the database is already at 0.4, apply only the project languages migration. Expose the `public` schema through the Data API. Keep `tracker_internal` private.
+2. Apply [the SQL migrations](../supabase/migrations/) once each in timestamp order, starting after the last applied version. The [connections migration](../supabase/migrations/20261227000100_connections.sql) follows the Template Hub migration. Apply it before serving the account panel and invitations. Account sign-in and sharing work without a payment provider. Expose the `public` schema through the Data API. Keep `tracker_internal` private.
 3. Copy [the environment template](../.env.example) to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` without a trailing slash and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the project’s `sb_publishable_` key. Rebuild Next.js. Both values ship to the browser. Never put a service key, database password or model credential in them. Read [Supabase’s API key guide](https://supabase.com/docs/guides/api/api-keys).
 4. Use two separate browser profiles to test. As the owner, copy a local board to your account and pair a name on the board with a confirmed address. In the second profile accept the invitation from the bell. Verify the person can update an assigned task and cannot edit unrelated tasks with contributor access. Check that revoking access takes effect.
-5. Keep a backup schedule for the database. An exported plan restores the work and its progress. Memberships, notifications and account links stay in the database.
+5. Serve the account app at the root of its HTTPS origin. Give the app camera access only on its own origin if you want live scanning. Anyone can use a QR image or paste the link without granting camera access. Keep URL fragments out of analytics and logs.
+6. Keep a backup schedule for the database. An exported plan restores the work and its progress. Memberships, notifications and account links stay in the database.
 
 Project permissions (owner, editor, contributor and viewer) are separate from quotas. The local sandbox includes test tiers and simulated mail. There is no payment checkout. The hosted planner is optional and off by default. Only an operator who has configured the server credentials, origin, database proof and explicit quotas can turn it on. Review the [operator notes](../supabase/README.md) and data being sent before enabling paid requests.
 

@@ -12,4 +12,8 @@ A JSON export contains the project, including names and task descriptions. Check
 
 On purrgress.app the remote service sees the plan when your agent validates it or proposes a draft. The Worker encrypts proposals before storage. A review link includes the key and remains usable for two hours, including by anyone you forward it to. Keep sensitive plans local by using the static build and importing JSON directly. The optional daily usage counts exclude plan data. [Remote service and privacy](docs/REMOTE.md)
 
+A **Link / QR** invitation is a one-use project credential. The first verified account to accept it gets the access level the owner chose, even if the link was forwarded. Unused invitations expire in 48 hours. The owner can revoke a pending invite or remove a member in **Share**. For a named recipient, use **Connections** or **Email**.
+
+A personal connection code lets someone see your display name and send a request. You can replace or disable it in **Account → Connections**. Existing project memberships are independent of your contacts. Screenshots of a QR code can be scanned, so leave them out of public issue reports.
+
 Operators can read the [hosting guide](docs/HOSTING.md) for account setup and the separation between browser and server keys.

@@ -1,0 +1,561 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, BookOpen, ChevronDown, Plus, Search, Upload, ListFilter } from 'lucide-react'
+import { useLanguage } from '../Language'
+import { LANGUAGES, LANGUAGE_NAMES, type Language } from '@/lib/languages'
+import {
+  CATEGORIES,
+  shareDraft,
+  type Category,
+  type Template,
+  type TemplateKind,
+} from '@/lib/templates'
+import {
+  getListing,
+  hubRpc,
+  starterCards,
+  deviceItems,
+  deviceOrOriginal,
+  templateAddress,
+  matchCard,
+  score,
+  type Listing,
+  type Summary,
+  type Page,
+  type Query,
+} from '@/lib/hub'
+import { enabled } from '@/lib/cloud/client'
+import type { Entry } from '@/lib/library'
+import type { ProjectPlan } from '@/lib/types'
+import { Card, hubError, kinds, categories } from './Common'
+import { Create } from './Create'
+import { Editor, type Draft } from './Editor'
+import { Detail } from './Detail'
+import type { Boards } from './ChooseBoard'
+
+export type HubProps = Boards & {
+  id?: string
+  select: (id?: string) => void
+  seed?: ProjectPlan | Template
+  create: (plan: ProjectPlan, taskId?: string) => string | null
+  signIn: () => void
+  saveLocal: (entry: Entry, task: string) => string | null
+  opened: (id: string) => void
+}
+function localItems() {
+  try {
+    return deviceItems(localStorage)
+  } catch {
+    return []
+  }
+}
+
+function Collection({
+  query,
+  open,
+  signed,
+  create,
+  signIn,
+}: {
+  query: Query
+  open: (id: string) => void
+  signed: boolean
+  create: () => void
+  signIn: () => void
+}) {
+  const t = useLanguage()
+  const community = useRef<HTMLHeadingElement>(null)
+  const [saved] = useState(localItems)
+  const [stats, record] = useState<Summary[]>([])
+  const [items, add] = useState<Summary[]>([])
+  const [more, hasMore] = useState(false)
+  const [offset, turn] = useState(0)
+  const [retry, reload] = useState(0)
+  const [offline, failed] = useState(false)
+  const address = templateAddress(
+    query.query ?? '',
+    typeof window === 'undefined' ? undefined : window.location.href,
+  )
+  const online = !address && enabled && (query.scope === 'public' || signed)
+  const [loading, load] = useState(online)
+  const builtins = useMemo(() => starterCards(t.language, stats), [t.language, stats])
+  useEffect(() => {
+    if (!online) return
+    let active = true
+    const delay = window.setTimeout(
+      async () => {
+        try {
+          if (query.scope !== 'mine' && !offset)
+            void hubRpc<Page>('list', { scope: 'originals' })
+              .then((data) => {
+                if (active) record(data.items)
+              })
+              .catch(() => {})
+          const page = await hubRpc<Page>('list', { ...query, offset })
+          if (active) {
+            add((current) =>
+              offset
+                ? [
+                    ...current,
+                    ...page.items.filter((r) => !current.some((prior) => prior.id === r.id)),
+                  ]
+                : page.items,
+            )
+            hasMore(page.more)
+          }
+        } catch {
+          if (active) failed(true)
+        } finally {
+          if (active) load(false)
+        }
+      },
+      query.query ? 240 : 0,
+    )
+    return () => {
+      active = false
+      window.clearTimeout(delay)
+    }
+  }, [online, query, offset, retry])
+  const matches = (row: Summary) => matchCard(row, query)
+  const local = (
+    query.scope === 'public'
+      ? builtins
+      : query.scope === 'mine'
+        ? saved
+        : builtins.filter((row) => row.used)
+  ).filter(matches)
+  if (query.sort === 'rating') local.sort((a, b) => score(b).average - score(a).average)
+  if (query.sort === 'uses') local.sort((a, b) => b.uses - a.uses)
+  // The server has no locale-specific text for built-ins. Their usage is
+  // fetched separately so client-side search also works in the Used tab.
+  const rows = items.filter((r) => !r.builtIn && r.name)
+  function section(list: Summary[], title: string) {
+    if (!list.length) return null
+    return (
+      <section className="hub-group">
+        <div className="hub-between hub-group-top">
+          <h2 ref={list === rows ? community : undefined} tabIndex={-1}>
+            {title}
+          </h2>
+          {list === local && query.scope === 'public' && rows.length > 0 && (
+            <button
+              className="pt-link"
+              type="button"
+              onClick={() => {
+                community.current?.focus({ preventScroll: true })
+                community.current?.scrollIntoView({ block: 'start' })
+              }}
+            >
+              {t('Cộng đồng')} <ChevronDown size={14} />
+            </button>
+          )}
+        </div>
+        <div className="hub-grid">
+          {list.map((r) => (
+            <Card row={r} key={r.id} open={() => open(r.id)} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+  const needLogin = enabled && query.scope !== 'public' && !signed
+  if (address) {
+    const target = address.id
+    return (
+      <div className="hub-blank">
+        <BookOpen size={27} />
+        {target ? (
+          <button type="button" className="pt-quiet" onClick={() => open(target)}>
+            {t('Mở mẫu từ liên kết')}
+          </button>
+        ) : (
+          <p role="status">{t('Dán liên kết mẫu đã sao chép từ Purrgress.')}</p>
+        )}
+      </div>
+    )
+  }
+  return (
+    <>
+      {needLogin && (
+        <button type="button" className="pt-ghost" onClick={signIn}>
+          {t('Đăng nhập để xem mẫu trong tài khoản')}
+        </button>
+      )}
+      {/* Keep the first cards still while online results load. */}
+      {query.scope === 'public' && section(local, t('Mẫu của Purrgress'))}
+      {section(
+        rows,
+        t.message(
+          query.scope === 'public' ? 'Cộng đồng' : query.scope === 'used' ? 'Đã dùng' : 'Tài khoản',
+        ),
+      )}
+      {loading && (
+        <p role="status" className="hub-loading">
+          {t('Đang tải…')}
+        </p>
+      )}
+      {offline ? (
+        <div className="hub-meta" role="status">
+          {t('Chưa tải được mẫu trực tuyến.')}
+          <button
+            type="button"
+            className="pt-link"
+            onClick={() => {
+              failed(false)
+              load(true)
+              reload((v) => v + 1)
+            }}
+          >
+            {t('Thử lại')}
+          </button>
+        </div>
+      ) : (
+        more &&
+        !loading && (
+          <button
+            type="button"
+            className="pt-ghost"
+            onClick={() => {
+              load(true)
+              turn(offset + 24)
+            }}
+          >
+            {t('Xem thêm')}
+            <ChevronDown size={16} />
+          </button>
+        )
+      )}
+      {query.scope !== 'public' &&
+        section(local, query.scope === 'mine' ? t('Trên máy này') : t('Mẫu của Purrgress'))}
+      {query.scope === 'public' &&
+        online &&
+        !items.length &&
+        !offline &&
+        !loading &&
+        !query.query?.trim() &&
+        !query.kind &&
+        !query.category &&
+        !query.language && (
+          <section className="hub-between hub-invite">
+            <div>
+              <h2>{t('Cộng đồng')}</h2>
+              <p>
+                {t(
+                  'Bạn có quy trình hay dùng? Tạo mẫu để người khác điền thông tin của họ và làm theo từng bước.',
+                )}
+              </p>
+            </div>
+            <button type="button" className="pt-quiet" onClick={create}>
+              <Plus size={15} />
+              {t('Tạo mẫu để chia sẻ')}
+            </button>
+          </section>
+        )}
+      {!local.length &&
+        !rows.length &&
+        !loading &&
+        !offline &&
+        (!needLogin || query.scope === 'mine') && (
+          <div className="hub-blank">
+            <BookOpen size={30} />
+            <h2>
+              {query.scope === 'mine' && !query.kind && !query.query
+                ? t('Bạn chưa lưu mẫu nào.')
+                : query.scope === 'used'
+                  ? t('Dùng một mẫu rồi quay lại đây để đánh giá.')
+                  : t('Không tìm thấy mẫu phù hợp.')}
+            </h2>
+          </div>
+        )}
+    </>
+  )
+}
+
+function Selected({
+  props,
+  id,
+  edit,
+  back,
+}: {
+  props: HubProps
+  id: string
+  edit: (draft: Draft) => void
+  back: () => void
+}) {
+  const t = useLanguage()
+  const [listing, replace] = useState<Listing>()
+  const [error, hint] = useState('')
+  const [offline, failed] = useState(false)
+  const [retry, reload] = useState(0)
+  useEffect(() => {
+    let active = true
+    void getListing(id, t.language)
+      .then((x) => {
+        if (active) {
+          replace(x)
+          failed(false)
+          hint('')
+        }
+      })
+      .catch((e) => {
+        if (!active) return
+        try {
+          const original = deviceOrOriginal(id, t.language)
+          if (original) {
+            replace(original)
+            failed(true)
+            return
+          }
+        } catch {
+          /* Present a recoverable message. */
+        }
+        hint(hubError(t, e))
+      })
+    return () => {
+      active = false
+    }
+  }, [id, t, retry])
+  return (
+    <>
+      <button className="pt-quiet hub-back" onClick={back} type="button">
+        <ArrowLeft size={16} />
+        {t('Thư viện mẫu')}
+      </button>
+      {error || offline ? (
+        <div role="status" className="hub-meta">
+          {error || t('Chưa tải được mẫu trực tuyến.')}{' '}
+          <button className="pt-link" type="button" onClick={() => reload((x) => x + 1)}>
+            {t('Thử lại')}
+          </button>
+        </div>
+      ) : null}
+      {listing ? (
+        <Detail
+          row={listing}
+          offline={offline}
+          props={props}
+          reload={async () => replace(await getListing(id, t.language))}
+          back={back}
+          edit={(copy) =>
+            edit({
+              doc: listing.document,
+              original: copy ? undefined : listing,
+              account: props.cloud.account?.id,
+            })
+          }
+        />
+      ) : !error ? (
+        <p>{t('Đang tải…')}</p>
+      ) : null}
+    </>
+  )
+}
+
+export default function TemplateHub(props: HubProps) {
+  const t = useLanguage()
+  const account = props.cloud.account?.id
+  const [draft, compose] = useState<Draft | undefined>(() =>
+    props.seed
+      ? {
+          doc:
+            'format' in props.seed
+              ? props.seed
+              : shareDraft(props.seed, (i) => t('Thành viên {0}', i)),
+          account,
+        }
+      : undefined,
+  )
+  const [mode, change] = useState<'choose' | 'import'>()
+  const [query, filter] = useState<Query>({ scope: 'public', sort: 'recent' })
+  const [epoch, fresh] = useState(0)
+  const [filters, toggle] = useState(false)
+  const types = ['project', 'workflow', 'bundle'] as const
+  const scope = enabled ? (['public', 'mine', 'used'] as const) : (['public', 'mine'] as const)
+  const tabs = { public: 'Khám phá', mine: 'Mẫu của tôi', used: 'Đã dùng' }
+  function top() {
+    window.scrollTo(0, 0)
+  }
+  function select(id?: string) {
+    compose(undefined)
+    change(undefined)
+    props.select(id)
+    fresh((x) => x + 1)
+    top()
+  }
+  function edit(d: Draft) {
+    compose(d)
+    top()
+  }
+  return (
+    <section className="hub" aria-label={t('Thư viện mẫu')}>
+      {draft ? (
+        <Editor
+          draft={draft}
+          owner={account}
+          signIn={props.signIn}
+          exit={() => {
+            compose(undefined)
+            if (props.seed) props.select()
+            top()
+          }}
+          done={select}
+        />
+      ) : mode ? (
+        <>
+          <button className="pt-quiet hub-back" type="button" onClick={() => change(undefined)}>
+            <ArrowLeft size={16} />
+            {t('Thư viện mẫu')}
+          </button>
+          <Create boards={props} initial={mode} start={(doc) => edit({ doc, account })} />
+        </>
+      ) : props.id ? (
+        <Selected
+          key={[props.id, account, t.language, epoch].join()}
+          props={props}
+          id={props.id}
+          edit={edit}
+          back={() => select()}
+        />
+      ) : (
+        <>
+          <div className="hub-between hub-intro">
+            <div>
+              <h1>{t('Thư viện mẫu')}</h1>
+              <p>{t('Bắt đầu cả dự án từ một mẫu, hoặc gắn từng quy trình vào việc đang làm.')}</p>
+            </div>
+            <div className="wf-actions">
+              <button className="pt-quiet" type="button" onClick={() => change('import')}>
+                <Upload size={16} />
+                {t('Nhập JSON')}
+              </button>
+              <button className="primary-action" type="button" onClick={() => change('choose')}>
+                <Plus size={18} />
+                {t('Tạo mẫu')}
+              </button>
+            </div>
+          </div>
+          <div className="hub-between hub-nav">
+            <div>
+              {scope.map((s) => (
+                <button
+                  type="button"
+                  key={s}
+                  aria-pressed={s === query.scope}
+                  onClick={() => filter({ scope: s, sort: query.sort })}
+                >
+                  {t.message(tabs[s])}
+                </button>
+              ))}
+            </div>
+            <span className="hub-find">
+              <label className="hub-search">
+                <Search size={17} />
+                <input
+                  type="search"
+                  maxLength={120}
+                  aria-label={t('Tìm mẫu')}
+                  placeholder={t('Tìm mẫu')}
+                  value={query.query ?? ''}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                      const address = templateAddress(e.currentTarget.value, window.location.href)
+                      if (address?.id) {
+                        e.preventDefault()
+                        select(address.id)
+                      }
+                    }
+                  }}
+                  onChange={(e) => filter({ ...query, query: e.target.value })}
+                />
+              </label>
+              <button
+                className="hub-toggle"
+                type="button"
+                aria-label={t('Lọc')}
+                aria-expanded={filters}
+                aria-controls="hub-more"
+                onClick={() => toggle(!filters)}
+              >
+                <ListFilter size={17} />
+                {[query.category, query.language, query.sort !== 'recent'].filter(Boolean).length ||
+                  ''}
+              </button>
+            </span>
+          </div>
+          <div className="hub-between hub-filters">
+            <div className="wf-actions">
+              <button
+                type="button"
+                aria-pressed={!query.kind}
+                onClick={() => filter({ ...query, kind: undefined })}
+              >
+                {t('Tất cả')}
+              </button>
+              {types.map((k) => (
+                <button
+                  type="button"
+                  key={k}
+                  aria-pressed={k === query.kind}
+                  onClick={() => filter({ ...query, kind: k as TemplateKind })}
+                >
+                  {t.message(kinds[k])}
+                </button>
+              ))}
+            </div>
+            <div id="hub-more" data-reveal={filters} className="wf-actions">
+              <select
+                value={query.category ?? ''}
+                aria-label={t('Danh mục')}
+                onChange={(e) =>
+                  filter({ ...query, category: (e.target.value as Category) || undefined })
+                }
+              >
+                <option value="">{t('Mọi danh mục')}</option>
+                {CATEGORIES.map((k) => (
+                  <option key={k} value={k}>
+                    {t.message(categories[k])}
+                  </option>
+                ))}
+              </select>
+              {enabled && (
+                <select
+                  value={query.language ?? ''}
+                  aria-label={t('Ngôn ngữ')}
+                  onChange={(e) =>
+                    filter({ ...query, language: (e.target.value as Language) || undefined })
+                  }
+                >
+                  <option value="">{t('Mọi ngôn ngữ')}</option>
+                  {LANGUAGES.map((k) => (
+                    <option key={k} value={k}>
+                      {LANGUAGE_NAMES[k]}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select
+                value={query.sort}
+                aria-label={t('Sắp xếp')}
+                onChange={(e) => filter({ ...query, sort: e.target.value as Query['sort'] })}
+              >
+                <option value="recent">{t('Mới nhất')}</option>
+                <option value="rating">{t('Đánh giá cao')}</option>
+                <option value="uses">{t('Dùng nhiều')}</option>
+              </select>
+            </div>
+          </div>
+          <Collection
+            key={[account, t.language, JSON.stringify(query), epoch].join()}
+            query={query}
+            signed={!!account}
+            create={() => {
+              change('choose')
+              top()
+            }}
+            signIn={props.signIn}
+            open={select}
+          />
+        </>
+      )}
+    </section>
+  )
+}

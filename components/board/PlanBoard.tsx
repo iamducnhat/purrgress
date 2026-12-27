@@ -14,7 +14,7 @@ import { advance, replaceTask } from '@/lib/subtasks'
 import TaskEditor from './TaskEditor'
 import Workload from './Workload'
 import { assessWorkload } from '@/lib/workload'
-import { cardAction, indexPlan, moveTask, searchText, timeLabel } from './board-logic'
+import { cardAction, indexPlan, moveTask, searchText, timeLabel, periodLabel } from './board-logic'
 import { periodForDate, todayInZone } from '@/lib/schedule'
 
 import {
@@ -23,6 +23,9 @@ import {
   ChevronDown,
   ChevronRight,
   Columns2,
+  CalendarRange,
+  ChartGantt,
+  WandSparkles,
   Flag,
   Info,
   List,
@@ -34,10 +37,14 @@ import {
   X,
 } from 'lucide-react'
 import { byAction, filterNames, matches, taskText, type StatusFilter } from './view'
-import { ProgressLine } from '../Progress'
+import { restoreDeleted, withNextOccurrence } from '@/lib/planner-tools'
+import { ProgressDial, ProgressLine } from '../Progress'
 import PeriodStrip from './PeriodStrip'
+import Gantt from './Gantt'
 import BoardFilters from './BoardFilters'
 import Dependencies from './Dependencies'
+import BoardAssist, { type Session } from '../planning/BoardAssist'
+import type { Proposal } from '@/lib/changes'
 import Inspector from './Inspector'
 import ProjectInfo, { MilestoneInfo, SheetHeader } from './ProjectInfo'
 import TaskRow from './TaskRow'
@@ -55,7 +62,17 @@ function taskNotice(key: Message, { id, title }: PlanTask, count?: number) {
 }
 
 // Direct links to specific views of the sample never alter saved board settings.
-export type DemoView = 'map' | 'io' | 'workload' | 'milestone' | 'details'
+export type DemoView =
+  | 'workflow'
+  | 'assign'
+  | 'deadline'
+  | 'assist'
+  | 'gantt'
+  | 'map'
+  | 'io'
+  | 'workload'
+  | 'milestone'
+  | 'details'
 
 export default function PlanBoard({
   ref,
@@ -70,8 +87,18 @@ export default function PlanBoard({
   initialTaskId,
   initialPeriodId,
   initialView,
+  patch,
+  dismissPatch,
+  tools,
+  sharedProject,
+  undatedSample = false,
 }: {
+  tools?: { id: string; create: import('../PlannerTools').NewCopy }
+  sharedProject?: string
+  undatedSample?: boolean
   initialView?: DemoView
+  patch?: Proposal
+  dismissPatch?: () => void
   ref?: Ref<ReviewBoard>
   initialPeriodId?: string
   initialTaskId?: string
@@ -88,7 +115,8 @@ export default function PlanBoard({
   const editable = role === 'owner' || role === 'editor'
   function restricted(task: PlanTask) {
     if (pending) return tr('Đang lưu thay đổi…')
-    if (editable || (role === 'contributor' && person && task.assigneeIds.includes(person))) return null
+    if (editable || (role === 'contributor' && person && task.assigneeIds.includes(person)))
+      return null
     return role === 'viewer'
       ? tr('Bạn có quyền xem.')
       : tr('Bạn chỉ cập nhật được việc đã giao cho mình.')
@@ -126,10 +154,11 @@ export default function PlanBoard({
   const [goalId, setGoalId] = useState('')
   const [memberId, setMemberId] = useState<string | null>(null)
   const [status, setStatus] = useState<StatusFilter>('all')
-  const [mode, setMode] = useState<'list' | 'io' | 'map'>(
-    initialView === 'io' || initialView === 'map' ? initialView : 'list',
+  const [fullBoard, setFullBoard] = useState(false)
+  const [mode, setMode] = useState<'list' | 'io' | 'map' | 'gantt'>(
+    initialView === 'io' || initialView === 'map' || initialView === 'gantt' ? initialView : 'list',
   )
-  function logView(view: 'list' | 'io' | 'map' | 'workload' | 'milestone' | 'task') {
+  function logView(view: 'list' | 'io' | 'map' | 'gantt' | 'workload' | 'milestone' | 'task') {
     if (
       process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
       !isSample &&
@@ -142,7 +171,27 @@ export default function PlanBoard({
     if (mode !== next) logView(next)
     setMode(next)
   }
+  const [assistant, session] = useState<Session | undefined>(() =>
+    initialView === 'workflow' ||
+    initialView === 'assign' ||
+    initialView === 'deadline' ||
+    initialView === 'assist'
+      ? {
+          mode: initialView === 'assist' ? 'replan' : initialView,
+          scope: plan.tasks
+            .filter(
+              (t) =>
+                t.status !== 'done' &&
+                (initialView !== 'workflow' || t.periodId === plan.periods[1]?.id),
+            )
+            .slice(0, initialView === 'deadline' ? 1 : 3)
+            .map((t) => t.id),
+          demo: initialView === 'deadline',
+        }
+      : undefined,
+  )
   const [showLoad, setShowLoad] = useState(initialView === 'workload')
+  const [deleted, setDeleted] = useState<{ task: PlanTask; index: number } | null>(null)
   const [unlockedId, setUnlockedId] = useState('')
   const [allMilestones, setAllMilestones] = useState(false)
   const today = todayInZone(plan.project.timeZone)
@@ -166,13 +215,39 @@ export default function PlanBoard({
     : (plan.periods.find((p) => p.id === periodId) ?? plan.periods[0])
   const periodTasks = useMemo(
     () =>
-      byAction(entire ? plan.tasks : plan.tasks.filter((t) => t.periodId === period.id), lookup, true),
+      byAction(
+        entire ? plan.tasks : plan.tasks.filter((t) => t.periodId === period.id),
+        lookup,
+        true,
+      ),
     [entire, period.id, plan.tasks, lookup],
   )
   const exceeded = load.overloads.find((a) => entire || a.period.id === period.id)
   const filterCount =
     Number(!!goalId) + Number(memberId !== null) + Number(status !== 'all') + Number(!!query.trim())
   const blank = plan.tasks.length === 0
+  const smallList =
+    !isSample &&
+    !reviewing &&
+    !blank &&
+    plan.periods.length === 1 &&
+    plan.goals.length === 1 &&
+    !plan.people.length &&
+    !plan.milestones.length &&
+    plan.project.name === plan.project.objective &&
+    plan.tasks.length <= 60 &&
+    plan.tasks.every(
+      (task) =>
+        !task.subtasks?.length &&
+        !task.dependsOn.length &&
+        !task.dueDate &&
+        !task.inputs.length &&
+        !task.outputs.length &&
+        task.effortMinutes === null &&
+        task.priority === 'P1' &&
+        task.status !== 'in_progress',
+    )
+  const compact = smallList && !fullBoard && !filterCount && mode === 'list'
   const periodDone = periodTasks.filter((t) => t.status === 'done').length
   const narrowed = useMemo(() => {
     const needle = searchText(query.trim())
@@ -191,7 +266,7 @@ export default function PlanBoard({
     }
     return counts
   }, [narrowed, lookup, today])
-  const visible = narrowed.filter((t) => matches(t, lookup, status, today))
+  const visible = compact ? plan.tasks : narrowed.filter((t) => matches(t, lookup, status, today))
   function choosePeriod(id: string) {
     setPeriodId(id)
     setNotice('')
@@ -222,18 +297,38 @@ export default function PlanBoard({
   }
   const selected =
     dialog && dialog.kind !== 'create' ? plan.tasks.find((t) => t.id === dialog.id) : undefined
-  const milestones = entire ? plan.milestones : plan.milestones.filter((m) => m.periodId === period.id)
+  const milestones = entire
+    ? plan.milestones
+    : plan.milestones.filter((m) => m.periodId === period.id)
   const selectedMilestone = plan.milestones.find((m) => m.id === milestoneId)
   async function save(next: ProjectPlan, change?: Change) {
     if (pending) return tr('Đang lưu thay đổi…')
     setUnlockedId('')
-    const error = await onUpdate(next, change)
+    const updated = withNextOccurrence(plan, next)
+    const error =
+      updated.tasks.length > 2000 && updated.tasks.length > next.tasks.length
+        ? tr('Đã đủ 2.000 việc. Tắt lặp lại cho việc này hoặc dành chỗ cho lần kế tiếp.')
+        : await onUpdate(updated, change)
     if (error) {
       setNotice(error)
       setMessage(error)
       return error
     }
+    setDeleted(null)
     return null
+  }
+  async function undoDelete() {
+    if (!deleted || pending || !editable) return
+    const restored = restoreDeleted(plan, deleted.task, deleted.index)
+    if (!restored) {
+      setNotice('Không thể khôi phục việc này vì dự án đã thay đổi.')
+      return
+    }
+    if (!(await save(restored))) {
+      clearFilters()
+      if (!entire) setPeriodId(deleted.task.periodId)
+      setNotice(taskNotice('Đã khôi phục “{0}”.', deleted.task))
+    }
   }
   async function setProgress(task: PlanTask, subtaskId: string, value: number) {
     setFailedPart(null)
@@ -242,12 +337,19 @@ export default function PlanBoard({
       setMessage(problem)
       return
     }
-    const changed = advance(task, subtaskId, value)
+    let changed: PlanTask
+    try {
+      changed = advance(task, subtaskId, value)
+    } catch {
+      setMessage(tr('Hãy hoàn tất bước trước hoặc đặt lại tiến độ của các bước sau.'))
+      return
+    }
     if (changed === task) return
     setMessage('')
     const error = await save(replaceTask(plan, changed), { taskId: task.id, subtaskId, value })
     if (error) {
-      if (error === UNCONFIRMED || error === STORAGE_ERROR) setFailedPart({ task, id: subtaskId, value })
+      if (error === UNCONFIRMED || error === STORAGE_ERROR)
+        setFailedPart({ task, id: subtaskId, value })
       return
     }
     const next =
@@ -300,7 +402,11 @@ export default function PlanBoard({
           : nextStatus === 'done'
             ? unlocked.length
               ? unlocked.length > 1
-                ? taskNotice('Có thể bắt đầu “{0}” và {1} việc khác.', unlocked[0], unlocked.length - 1)
+                ? taskNotice(
+                    'Có thể bắt đầu “{0}” và {1} việc khác.',
+                    unlocked[0],
+                    unlocked.length - 1,
+                  )
                 : taskNotice('Có thể bắt đầu “{0}”.', unlocked[0])
               : taskNotice('Đã xong “{0}”.', task)
             : task.status === 'done'
@@ -371,6 +477,7 @@ export default function PlanBoard({
         clearFilters()
         setMode('list')
       }
+      setDeleted({ task: selected, index: plan.tasks.findIndex((t) => t.id === selected.id) })
       setNotice('Đã xóa công việc.')
     }
   }
@@ -402,7 +509,8 @@ export default function PlanBoard({
           const problem = await onUpdate(next)
           if (!problem) {
             setEditingProject(false)
-            if (periodId && !next.periods.some((p) => p.id === periodId)) setPeriodId(next.periods[0].id)
+            if (periodId && !next.periods.some((p) => p.id === periodId))
+              setPeriodId(next.periods[0].id)
             clearFilters()
             setNotice('Đã lưu thông tin dự án.')
           }
@@ -411,16 +519,44 @@ export default function PlanBoard({
       />
     )
   return (
-    <div className="tracker-board" data-board-theme={activeTheme}>
+    <div
+      className="tracker-board"
+      data-simple={compact || undefined}
+      data-board-theme={activeTheme}
+    >
       <header className="pt-project-head">
         <div>
           <h1>
             {plan.project.name}
             {isSample && <span className="visually-hidden"> {tr('· Bản mẫu')}</span>}
           </h1>
-          <p title={plan.project.objective}>{plan.project.objective}</p>
+          {plan.project.objective !== plan.project.name && (
+            <p title={plan.project.objective}>{plan.project.objective}</p>
+          )}
         </div>
         <div className="pt-project-tools">
+          {!blank && (
+            <button
+              className="pt-quiet pt-info pa-open"
+              type="button"
+              disabled={pending}
+              title={tr('Điều chỉnh kế hoạch')}
+              aria-label={tr('AI và công cụ')}
+              aria-haspopup="dialog"
+              onClick={() =>
+                session({
+                  mode: 'replan',
+                  scope: visible
+                    .filter((t) => t.status !== 'done')
+                    .slice(0, 100)
+                    .map((t) => t.id),
+                })
+              }
+            >
+              <WandSparkles size={16} />
+              <span>{tr('AI và công cụ')}</span>
+            </button>
+          )}
           <button
             type="button"
             className="pt-quiet pt-info"
@@ -446,42 +582,101 @@ export default function PlanBoard({
           )}
         </div>
       </header>
+      {patch && !assistant && (
+        <div className="pa-banner">
+          <strong>{tr('Agent vừa gửi một bản nháp.')}</strong>
+          <button
+            className="pt-ghost"
+            type="button"
+            onClick={() => session({ scope: patch.scope, mode: 'replan', patch })}
+          >
+            {tr('Xem thay đổi')}
+          </button>
+          <button type="button" className="pt-quiet" onClick={dismissPatch}>
+            {tr('Đóng')}
+          </button>
+        </div>
+      )}
       <div className="pt-desk control-panel">
-        <BoardFilters
-          plan={plan}
-          tasks={periodTasks}
-          goal={goalId}
-          member={memberId}
-          opened={filtersOpen}
-          setOpened={setFiltersOpen}
-          setGoal={(id) => {
-            setGoalId(id)
-            setShown(60)
-          }}
-          setMember={(id) => {
-            setMemberId(id)
-            setShown(60)
-          }}
-          person={person}
-          overload={
-            exceeded ? tr('{0} quá tải · {1}', exceeded.person.name, exceeded.period.label) : undefined
-          }
-          showLoad={() => {
-            logView('workload')
-            setShowLoad(true)
-          }}
-        />
-        <section className="pt-work" aria-label={tr('Công việc theo kỳ')}>
-          <PeriodStrip
-            key={period.id}
+        {!compact && (
+          <BoardFilters
             plan={plan}
-            lookup={lookup}
-            period={period}
-            currentId={isSample ? plan.periods[0].id : current.periodId}
-            todayId={!isSample && !current.outside ? current.periodId : undefined}
-            choose={choosePeriod}
+            tasks={periodTasks}
+            goal={goalId}
+            member={memberId}
+            opened={filtersOpen}
+            setOpened={setFiltersOpen}
+            setGoal={(id) => {
+              setGoalId(id)
+              setShown(60)
+            }}
+            setMember={(id) => {
+              setMemberId(id)
+              setShown(60)
+            }}
+            person={person}
+            overload={
+              exceeded
+                ? tr('{0} quá tải · {1}', exceeded.person.name, exceeded.period.label)
+                : undefined
+            }
+            showLoad={() => {
+              logView('workload')
+              setShowLoad(true)
+            }}
           />
-          {!blank && (
+        )}
+        <section
+          className="pt-work"
+          aria-label={compact ? tr('Công việc') : tr('Công việc theo kỳ')}
+        >
+          {smallList && (
+            <div className="pg-board-toggle" data-compact={compact}>
+              {!compact && (
+                <span className="pg-single-period">
+                  <CalendarRange size={16} />
+                  <span>
+                    <strong>{period.label}</strong>
+                    {periodLabel(plan.project.startDate, plan.project.endDate, tr.language)}
+                  </span>
+                </span>
+              )}
+              {compact && <ProgressDial done={periodDone} total={periodTasks.length} />}
+              {compact && (
+                <div>
+                  <h2 aria-live="polite">
+                    {tr('{0}/{1} việc đã xong', periodDone, periodTasks.length)}
+                  </h2>
+                  <p>{tr('Tích vào ô để đánh dấu xong. Bấm tên việc để xem chi tiết.')}</p>
+                </div>
+              )}
+              <button
+                className="pt-quiet"
+                onClick={() => {
+                  if (!compact) {
+                    clearFilters()
+                    chooseMode('list')
+                  }
+                  setFullBoard(compact)
+                }}
+              >
+                {compact ? <Columns2 size={16} /> : <List size={16} />}
+                {compact ? tr('Bảng đầy đủ') : tr('Danh sách gọn')}
+              </button>
+            </div>
+          )}
+          {!smallList && !(isSample && undatedSample && plan.periods.length === 1) && (
+            <PeriodStrip
+              key={period.id}
+              plan={plan}
+              lookup={lookup}
+              period={period}
+              currentId={isSample ? plan.periods[0].id : current.periodId}
+              todayId={!isSample && !current.outside ? current.periodId : undefined}
+              choose={choosePeriod}
+            />
+          )}
+          {!blank && !compact && (
             <>
               <div className="pt-board-actions">
                 <div className="pt-task-title">
@@ -495,7 +690,8 @@ export default function PlanBoard({
                     />
                   </div>
                   <span className="pt-total-count" aria-live="polite">
-                    {filterCount ? visible.length + ' / ' : ''} {tr('{0} việc', periodTasks.length)}{' '}
+                    {filterCount ? visible.length + ' / ' : ''}{' '}
+                    {tr('{0} việc', periodTasks.length)}{' '}
                   </span>
                 </div>
                 <div className="pt-task-tools">
@@ -540,6 +736,15 @@ export default function PlanBoard({
                     >
                       <Workflow size={17} />
                     </button>
+                    <button
+                      type="button"
+                      aria-label={tr('Biểu đồ Gantt')}
+                      title={tr('Biểu đồ Gantt')}
+                      aria-pressed={mode === 'gantt'}
+                      onClick={() => chooseMode('gantt')}
+                    >
+                      <ChartGantt size={18} />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -564,7 +769,10 @@ export default function PlanBoard({
                   <span className="pt-status-value" aria-hidden="true">
                     {tr.message(filterNames[status])} <span>({totals[status]})</span>
                   </span>
-                  <select value={status} onChange={(e) => chooseStatus(e.target.value as StatusFilter)}>
+                  <select
+                    value={status}
+                    onChange={(e) => chooseStatus(e.target.value as StatusFilter)}
+                  >
                     {Object.entries(filterNames).map(([key, label]) => (
                       <option key={key} value={key}>
                         {tr.message(label)} ({totals[key as StatusFilter]})
@@ -603,20 +811,34 @@ export default function PlanBoard({
             </>
           )}
           {notice && (
-            <div className="pt-board-message" role="status">
+            <div
+              className={compact && typeof notice !== 'string' ? 'sr-only' : 'pt-board-message'}
+              role="status"
+            >
               <span>
                 {typeof notice === 'string'
                   ? tr.message(notice)
                   : tr(notice.key, lookup.byId.get(notice.id)?.title ?? notice.title, notice.count)}
               </span>
+              {deleted && editable && notice === 'Đã xóa công việc.' && (
+                <button type="button" className="pt-quiet" disabled={pending} onClick={undoDelete}>
+                  {tr('Hoàn tác')}
+                </button>
+              )}
               {unlockedId && lookup.byId.has(unlockedId) && (
-                <button className="pt-quiet" aria-haspopup="dialog" onClick={() => openTask(unlockedId)}>
+                <button
+                  className="pt-quiet"
+                  aria-haspopup="dialog"
+                  onClick={() => openTask(unlockedId)}
+                >
                   {tr('Xem việc')} <ArrowUpRight size={15} />
                 </button>
               )}
-              <button type="button" aria-label={tr('Ẩn thông báo')} onClick={() => setNotice('')}>
-                <X size={16} />
-              </button>
+              {(!compact || typeof notice === 'string') && (
+                <button type="button" aria-label={tr('Ẩn thông báo')} onClick={() => setNotice('')}>
+                  <X size={16} />
+                </button>
+              )}
             </div>
           )}
           {blank ? (
@@ -633,7 +855,30 @@ export default function PlanBoard({
               create={editable ? create : undefined}
             />
           ) : visible.length > 0 ? (
-            mode === 'map' ? (
+            mode === 'gantt' ? (
+              <Gantt
+                key={'timeline-' + period.id}
+                plan={plan}
+                pending={pending}
+                commit={
+                  editable
+                    ? async (task) => {
+                        const problem = await save(replaceTask(plan, task))
+                        if (!problem) setNotice(taskNotice('Đã lưu “{0}”.', task))
+                        return problem
+                      }
+                    : undefined
+                }
+                tasks={visible.slice(0, shown)}
+                period={period}
+                today={today}
+                open={openTask}
+                milestone={(id) => {
+                  logView('milestone')
+                  setMilestoneId(id)
+                }}
+              />
+            ) : mode === 'map' ? (
               <Dependencies
                 key={JSON.stringify([period.id, goalId, memberId, status, query])}
                 tasks={visible.slice(0, shown)}
@@ -708,7 +953,9 @@ export default function PlanBoard({
               </div>
               <div>
                 {milestones.slice(0, allMilestones ? undefined : 3).map((m) => {
-                  const count = m.taskIds.filter((id) => lookup.byId.get(id)?.status === 'done').length
+                  const count = m.taskIds.filter(
+                    (id) => lookup.byId.get(id)?.status === 'done',
+                  ).length
                   return (
                     <button
                       type="button"
@@ -747,14 +994,63 @@ export default function PlanBoard({
           )}
         </section>
       </div>
+      {assistant && (
+        <BoardAssist
+          initial={assistant}
+          plan={plan}
+          pending={pending}
+          editable={editable}
+          close={() => session(undefined)}
+          logTemplate={!isSample && !reviewing && !sampleBoard(plan)}
+          apply={async (next, mode, kind) => {
+            if (!editable) return tr('Bạn có quyền xem.')
+            const error = await save(next)
+            if (!error) {
+              if (assistant.patch) dismissPatch?.()
+              setNotice('Đã áp dụng thay đổi.')
+              if (
+                process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+                !isSample &&
+                !reviewing &&
+                !sampleBoard(plan)
+              ) {
+                if (mode === 'workflow') measure('template_action', kind ?? 'workflow')
+                else measure('planning_action', mode)
+              }
+            }
+            return error
+          }}
+        />
+      )}
       {showLoad && (
         <BoardDialog sheet title={tr('Phân bổ thời gian')} onClose={() => setShowLoad(false)}>
           <SheetHeader name={tr('Phân bổ thời gian')} close={() => setShowLoad(false)} />
           <Workload load={load} open={inspectPerson} />
+          <footer className="pt-sheet-foot">
+            <button
+              disabled={pending}
+              type="button"
+              className="pt-quiet"
+              onClick={() => {
+                setShowLoad(false)
+                session({
+                  mode: 'assign',
+                  scope: visible
+                    .filter((t) => t.status !== 'done')
+                    .slice(0, 100)
+                    .map((t) => t.id),
+                })
+              }}
+            >
+              <WandSparkles size={15} />
+              {tr('Thử phân công')}
+            </button>
+          </footer>
         </BoardDialog>
       )}
       {showInfo && (
         <ProjectInfo
+          tools={tools}
           plan={plan}
           load={load}
           person={inspectPerson}
@@ -791,7 +1087,13 @@ export default function PlanBoard({
         />
       )}
       {selected && dialog?.kind === 'edit' && (
-        <TaskEditor key={selected.id} task={selected} plan={plan} onClose={close} onSave={saveTask} />
+        <TaskEditor
+          key={selected.id}
+          task={selected}
+          plan={plan}
+          onClose={close}
+          onSave={saveTask}
+        />
       )}
       {selected && dialog?.kind === 'delete' && (
         <BoardDialog title={tr('Xóa công việc')} onClose={close}>
@@ -799,7 +1101,11 @@ export default function PlanBoard({
             <h2>{tr('Xóa công việc?')}</h2>
           </div>
           <p className="pt-confirm-title">{selected.title}</p>
-          <p className="pt-hint">{tr('Bạn sẽ mất cả mô tả, đầu vào và đầu ra của việc này.')}</p>
+          <p className="pt-hint">
+            {sharedProject
+              ? tr('Bạn có thể hoàn tác để lấy lại việc này. Các bình luận sẽ bị xóa vĩnh viễn.')
+              : tr('Bạn có thể hoàn tác ngay sau khi xóa để lấy lại việc này.')}
+          </p>
           {deleteError && (
             <p className="form-error" role="alert">
               {tr.message(deleteError)}
@@ -822,6 +1128,11 @@ export default function PlanBoard({
       )}
       {selected && dialog?.kind === 'detail' && (
         <Inspector
+          assist={() => {
+            close()
+            session({ mode: 'replan', scope: [selected.id] })
+          }}
+          sharedProject={sharedProject}
           key={selected.id}
           item={selected}
           lookup={lookup}

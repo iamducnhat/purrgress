@@ -1,13 +1,13 @@
 # Nhập dự án bằng JSON
 
-Bạn có thể tự viết tệp Project Plan 1.0 hoặc 1.1, hoặc nhờ AI tạo tệp. Mỗi lần nhập, Purrgress kiểm tra tệp rồi mở một **bản nháp dự án mới**. Bạn có thể sửa từng việc trước khi lưu dự án vào trình duyệt hoặc tài khoản.
+Bạn có thể tự viết tệp Project Plan 1.0, 1.1 hoặc 1.2, hoặc nhờ AI tạo tệp. Mỗi lần nhập, Purrgress kiểm tra tệp rồi mở một **bản nháp dự án mới**. Bạn có thể sửa từng việc trước khi lưu dự án vào trình duyệt hoặc tài khoản.
 
 ## Tệp và phiên bản
 
 - [JSON Schema 1.0](../../contracts/project-plan.v1.schema.json) dùng Draft 2020-12. Tất cả trường đều bắt buộc. Trường cho phép rỗng dùng danh sách rỗng hoặc `null` đúng như schema quy định. Mọi object từ chối trường thừa.
 - [Ví dụ tiếng Việt](../../contracts/examples/studio.json) có ba kỳ, hai mục tiêu, hai vai trò nhân sự, các mốc và công việc phụ thuộc. [Ví dụ tiếng Anh](../../contracts/examples/solo.json) dùng một kỳ và không phân công.
 - Tệp UTF-8, tối đa 2 MiB tính theo byte. Cả kéo thả, chọn tệp và dán văn bản đều áp dụng giới hạn. Từ chối JSON lỗi, khóa trùng, NaN, Infinity và dữ liệu vượt giới hạn.
-- Đọc `schemaVersion` trước khi chọn bộ kiểm tra. Hỗ trợ `1.0` và [1.1](../../contracts/project-plan.v1.1.schema.json). Phiên bản lạ được báo rõ và không tự đổi phiên bản. Các phiên bản tương lai cần schema, bộ chuyển đổi có kiểm thử và màn hình xem trước riêng.
+- Đọc `schemaVersion` trước khi chọn bộ kiểm tra. Hỗ trợ `1.0`, [1.1](../../contracts/project-plan.v1.1.schema.json) và [1.2](../../contracts/project-plan.v1.2.schema.json). Phiên bản lạ được báo rõ và không tự đổi phiên bản. Các phiên bản tương lai cần schema, bộ chuyển đổi có kiểm thử và màn hình xem trước riêng.
 - ID trong tệp bắt đầu bằng chữ thường ASCII, theo sau là chữ thường, số, dấu gạch ngang hoặc gạch dưới, dài tối đa 64 ký tự. ID duy nhất trong từng danh sách. Tham chiếu dùng ID, phân biệt chữ hoa và thường. Dự án mới có mã riêng. Bản lưu giữ ID trong kế hoạch để người dùng xuất lại cùng các tham chiếu.
 - Không truyền tài khoản, email mời, quyền, giá, gói thuê bao, khóa API, thông tin xác thực hay ID nội bộ vào tệp. Tên trong `people` chỉ là nhãn phân công. Tạo tài khoản và cấp quyền qua luồng mời riêng.
 - Văn bản trong tiêu đề và mô tả được hiển thị như văn bản thuần. Hệ thống không tải URL hoặc mở đường dẫn xuất hiện trong nội dung. Không thực thi mã, lệnh, biểu thức hay chỉ dẫn chứa trong tệp.
@@ -35,6 +35,14 @@ Tải [tệp đủ bốn kỳ](../../contracts/examples/tracking.json). Một c�
 - Mỗi phần có trọng số bằng nhau. Ở ví dụ trên, trung bình của 6/12, 1/1 và 0/1 là 50%. Các nhóm chỉ phục vụ trình bày. Mọi giá trị bằng 0 ứng với `todo`, tất cả chạm đích ứng với `done`, các trường hợp khác là `in_progress`. Khi còn dang dở, giao diện hiển thị từ 1% đến 99%.
 - Trạng thái cha phải khớp ở thời điểm nhập. Mọi điều kiện phụ thuộc vẫn xét theo việc cha. Tách thành việc riêng nếu cần người phụ trách, lịch, ước lượng hoặc phụ thuộc riêng. Vòng tiến độ của dự án đếm các việc đã xong, mỗi việc một lần.
 - Bản 1.0 giữ nguyên hợp đồng. Khi lưu việc có phần con đầu tiên, ứng dụng chuyển dự án đó sang 1.1. Xóa hết phần con không hạ phiên bản hoặc đổi ID cũ.
+
+## Ngày bắt đầu và quy trình trong phiên bản 1.2
+
+Xem [ví dụ quy trình](../../contracts/examples/workflow.json). `startDate` là ngày bắt đầu của việc. Ngày này phải thuộc dự án và không sau hạn giao. Khi thiếu ngày, biểu đồ Gantt ước tính dựa trên kỳ, hạn và việc cần làm trước. Các ngày ước tính chỉ dùng khi hiển thị.
+
+`workflow.chains` liệt kê các nhánh. Mỗi bước trong `workflow.nodes` mang `chainId`, hướng dẫn và `partIds` trỏ đến các mục trong `subtasks`. Thứ tự bước ở cùng nhánh là thứ tự thực hiện. Dùng `dependsOn` của bước để chờ thêm bước ở nhánh khác. Mỗi mục theo dõi thuộc tối đa một bước. Các mục còn lại hoạt động độc lập. Hệ thống từ chối chu trình và tiến độ của bước đang bị chặn.
+
+[Mẫu](../../contracts/template.v1.schema.json) có các biến và tiến độ đặt lại. Nhập trong thư viện mẫu. [Đề xuất sửa việc](../../contracts/changes.v1.schema.json) chứa danh sách thay đổi kèm phạm vi và dấu nhận diện phiên bản gốc. Nhập từ **AI và công cụ** trên bảng. Hai loại này có màn duyệt riêng.
 
 ## Dữ liệu và giới hạn
 

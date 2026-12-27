@@ -20,6 +20,13 @@ import './interactions.css'
 import './appearance.css'
 import './purrgress.css'
 import './languages.css'
+import './planner-tools.css'
+import './workflow.css'
+import './hub.css'
+import './gantt.css'
+import './assist.css'
+import './tabby.css'
+import './account.css'
 
 export const metadata: Metadata = {
   title: 'Purrgress',

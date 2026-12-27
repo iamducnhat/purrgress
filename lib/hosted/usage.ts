@@ -71,6 +71,7 @@ const sampleKeys = [
   ],
   ['find', 'brief', 'name', 'import', 'block', 'mark', 'film', 'themes', 'phone', 'invite', 'smile'],
   ['undo', 'today', 'templates', 'repeat', 'calendar', 'comments'],
+  ['replan', 'sources', 'capacity'],
 ]
 export function example(plan: ProjectPlan) {
   return sampleKeys.some((ids) => ids.every((id) => plan.tasks.some((task) => task.id === id)))

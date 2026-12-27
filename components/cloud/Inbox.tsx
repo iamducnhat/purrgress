@@ -7,6 +7,7 @@ import {
   Archive,
   Bell,
   BellRing,
+  AtSign,
   Check,
   CheckCheck,
   CircleCheck,
@@ -33,6 +34,7 @@ import {
   type InboxInvitation,
 } from '@/lib/cloud/client'
 import type { Cloud } from '@/lib/cloud/use-cloud'
+import { ContactRow } from './Connections'
 import BoardDialog from '../board/BoardDialog'
 import { SheetHeader } from '../board/ProjectInfo'
 
@@ -50,6 +52,7 @@ const icons = {
   archived: Archive,
   restored: FolderOpen,
   milestone: Flag,
+  mention: AtSign,
 }
 const describe = (e: Activity, tr: Translator) => {
   const who = e.author ?? tr('Thành viên')
@@ -67,6 +70,7 @@ const describe = (e: Activity, tr: Translator) => {
     archived: tr('{0} đã lưu trữ dự án', who),
     restored: tr('{0} đã khôi phục dự án', who),
     milestone: tr('Đã đạt mốc bàn giao'),
+    mention: tr('{0} đã nhắc đến bạn', who),
   }
   return actions[e.kind]
 }
@@ -121,7 +125,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
   const active = cloud.current?.id
   const account = cloud.account?.id
   const locked = pending || cloud.busy
-  const total = feed ? feed.unread + feed.invitations.length : 0
+  const total = feed ? feed.unread + feed.invitations.length + (feed.connections?.length ?? 0) : 0
   const load = useCallback(
     async (force = false) => {
       if (
@@ -158,6 +162,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
     window.addEventListener('focus', sync)
     document.addEventListener('visibilitychange', sync)
     window.addEventListener('online', sync)
+    window.addEventListener('purrgress:people', sync)
     return () => {
       cancel()
       window.clearTimeout(start)
@@ -165,6 +170,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
       window.removeEventListener('focus', sync)
       document.removeEventListener('visibilitychange', sync)
       window.removeEventListener('online', sync)
+      window.removeEventListener('purrgress:people', sync)
     }
   }, [load, active, cancel])
   async function action(work: () => Promise<void>) {
@@ -300,11 +306,15 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                 {tr('Về hoạt động mới nhất')}
               </button>
             )}
-            {refreshing && feed && !events.length && (
-              <p role="status" className="pt-hint">
-                {tr('Đang tải thông báo…')}
-              </p>
-            )}
+            {refreshing &&
+              !feed?.connections?.length &&
+              !feed?.invitations.length &&
+              feed &&
+              !events.length && (
+                <p role="status" className="pt-hint">
+                  {tr('Đang tải thông báo…')}
+                </p>
+              )}
             {issue && (
               <p role="alert" className="form-error">
                 {tr.message(issue)}
@@ -331,6 +341,32 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
               <p role="status" className="pt-hint">
                 {tr('Đang tải thông báo…')}
               </p>
+            )}
+            {!cursor && !!feed?.connections?.length && (
+              <section className="pg-connection-inbox">
+                <h3>
+                  {tr('Kết nối')} <small>{feed.connections.length}</small>
+                </h3>
+                {feed.connections.map((contact) => (
+                  <ContactRow
+                    bell
+                    key={contact.id}
+                    contact={contact}
+                    disabled={locked}
+                    onChoice={(choice) => {
+                      void action(async () => {
+                        setNotice(null)
+                        await rpc('respond_connection', { id: contact.id, action: choice })
+                        if (choice === 'accept')
+                          setNotice({ text: feedback('Bạn đã kết nối với {0}.', contact.name) })
+                        if (choice === 'decline')
+                          setNotice({ text: feedback('Đã từ chối lời mời kết nối.') })
+                        await load(true)
+                      })
+                    }}
+                  />
+                ))}
+              </section>
             )}
             {!cursor && (feed?.invitations.length ?? 0) > 0 && (
               <section className="pt-invites">
@@ -372,7 +408,8 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
                       </p>
                     )}
                     <small>
-                      {tr('Hết hạn')} <time dateTime={inv.expiresAt}>{date(inv.expiresAt, tr)}</time>
+                      {tr('Hết hạn')}{' '}
+                      <time dateTime={inv.expiresAt}>{date(inv.expiresAt, tr)}</time>
                     </small>
                     {declining === inv.id ? (
                       <div className="pt-invite-actions">
@@ -483,7 +520,12 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
               </section>
             )}
             {feed?.more && (
-              <button type="button" className="pt-quiet" disabled={locked || refreshing} onClick={older}>
+              <button
+                type="button"
+                className="pt-quiet"
+                disabled={locked || refreshing}
+                onClick={older}
+              >
                 {tr('Hoạt động cũ hơn')}
               </button>
             )}
@@ -495,6 +537,7 @@ export default function Inbox({ cloud, canEnter, enter }: Props) {
               !issue &&
               !refreshing &&
               !feed.invitations.length &&
+              !feed.connections?.length &&
               !events.length &&
               !(unreadOnly && feed.unread > 0) && (
                 <div className="pt-inbox-empty">

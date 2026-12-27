@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   Braces,
   Check,
+  ChevronDown,
   CircleAlert,
   Download,
   FileJson2,
@@ -57,7 +58,7 @@ const referenceFiles = [
 function ImportGuide({ prompt }: { prompt: string }) {
   const tr = useLanguage()
   return (
-    <aside className="pt-import-guide">
+    <aside className="pt-import-guide" id="ai-guide" tabIndex={-1}>
       <section>
         <div className="pt-side-title">
           <MessagesSquare size={18} />
@@ -78,6 +79,17 @@ function ImportGuide({ prompt }: { prompt: string }) {
           </li>
         </ol>
         <CopyPrompt text={prompt} />
+        <button
+          type="button"
+          className="pt-link pg-paste"
+          onClick={() => {
+            const area = document.getElementById('pt-json')
+            area?.focus({ preventScroll: true })
+            area?.scrollIntoView({ block: 'center' })
+          }}
+        >
+          {tr('Dán câu trả lời của AI')} <ArrowRight size={15} />
+        </button>
         {process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' && <ConnectAgent />}
       </section>
       {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && <HostedAgent />}
@@ -93,7 +105,10 @@ function ImportGuide({ prompt }: { prompt: string }) {
               className="download-line"
               type="button"
               onClick={() =>
-                download('project' in file ? examplePlan(file as ProjectPlan, tr.language) : file, name)
+                download(
+                  'project' in file ? examplePlan(file as ProjectPlan, tr.language) : file,
+                  name,
+                )
               }
             >
               {tr.message(label)}
@@ -145,7 +160,9 @@ export default function ImportPlan({
   prompt,
 }: Props) {
   const tr = useLanguage()
-  const [validation, setValidation] = useState<{ value: string; result: ValidationResult } | null>(null)
+  const [validation, setValidation] = useState<{ value: string; result: ValidationResult } | null>(
+    null,
+  )
   const [failed, setFailed] = useState('')
   const [cursor, setCursor] = useState<Feedback>('')
   const [previous, setPrevious] = useState<{ text: string; name: string } | null>(null)
@@ -255,9 +272,24 @@ export default function ImportPlan({
       >
         <div className="pt-import-title">
           <h1>{tr('Nhập dự án')}</h1>
-          <span>{tr('Project Plan 1.0 và 1.1')}</span>
+          <a
+            className="pt-link"
+            href="#ai-guide"
+            onClick={(event) => {
+              event.preventDefault()
+              const guide = document.getElementById('ai-guide')
+              guide?.focus({ preventScroll: true })
+              guide?.scrollIntoView({ block: 'start' })
+            }}
+          >
+            {tr('Nhờ AI tạo tệp JSON')}
+          </a>
         </div>
-        <p className="pt-hint">{tr('Bạn sẽ được xem và sửa từng việc trên bảng trước khi lưu.')}</p>
+        <p className="pt-hint">
+          {tr(
+            'Bạn đã có kế hoạch? Chọn tệp JSON hoặc dán nội dung bên dưới. Bạn có thể sửa từng việc trước khi lưu.',
+          )}
+        </p>
         <input
           hidden
           ref={input}
@@ -343,7 +375,9 @@ export default function ImportPlan({
             autoCorrect="off"
             aria-invalid={!!errors.length}
             wrap="off"
-            placeholder={tr('Dán JSON vào đây\n\n{\n  "schemaVersion": "1.0",\n  "project": { … }\n}')}
+            placeholder={tr(
+              'Dán JSON vào đây\n\n{\n  "schemaVersion": "1.0",\n  "project": { … }\n}',
+            )}
             value={source}
             rows={8}
             onChange={(e) => change(e.target.value)}
@@ -392,13 +426,17 @@ export default function ImportPlan({
               </button>
             ))}
             {items.length > 10 && (
-              <p>{tr('Còn {0} mục. Hãy sửa những dòng trên rồi kiểm tra lại.', items.length - 10)}</p>
+              <p>
+                {tr('Còn {0} mục. Hãy sửa những dòng trên rồi kiểm tra lại.', items.length - 10)}
+              </p>
             )}
           </section>
         )}
         {!failed && !block && errors.length > 0 && (
           <details className="pt-repair">
-            <summary>{tr('Nhờ AI sửa tệp')}</summary>
+            <summary>
+              {tr('Nhờ AI sửa tệp')} <ChevronDown size={16} />
+            </summary>
             <p>
               {tr(
                 'Dán danh sách lỗi vào cuộc trò chuyện đã tạo tệp. Nội dung chép chỉ gồm yêu cầu sửa và tối đa 20 lỗi.',

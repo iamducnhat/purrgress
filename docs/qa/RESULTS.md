@@ -1,3 +1,30 @@
+# Accounts, connections and sharing
+
+## Checks on 27 December 2026
+
+- The app passed 168 tests, the static build passed 7 and the hosted worker passed 26. The Python suite passed 17. Lint, type checks and the production build passed.
+- PostgreSQL 17 passed 351 assertions. The Auth and REST suite used four disposable accounts to check requests, invitations, role limits and a race for the same one-use code. One account joined with view-only access. The second claim failed.
+- In Chrome, the top bar fit at 17 viewport widths from 320 to 1500 px across eight languages on the project list, tour, Hub and sample board, signed in and signed out. This checks geometry, not translation quality.
+- A phone-width screenshot yielded a valid invitation on a second local account. Revoking the invitation invalidated it. The image picker also identified the account owner’s own QR. The camera was not exercised on a physical phone.
+- The test account accepted a contributor role through the bell on the tour and opened that board. The Gantt axis, bars and links had matching widths across six screen sizes. Switching between daily and fit modes kept scrolling inside the chart.
+- The README shows English sample data. The screenshots contain no active QR codes or links. Payments stayed in sandbox mode.
+
+---
+
+# Template Hub, workflows and scheduling
+
+## Checks on 26 December 2026
+
+- All 195 JavaScript and TypeScript tests passed across the app (162), hosted worker (26) and static build (7). Lint, type checks and the browser schema checks passed. The Python suite passed 17 tests.
+- PostgreSQL 17 passed 303 assertions. Isolated upgrade tests covered each version from 0.3 through 0.10, plus a restart with a saved board. Two sandbox accounts published, opened and used a template, changed a four-star review to five and removed it.
+- In Chrome, the Hub fit at 360 px in eight languages. The Vietnamese tour opened at 390 px. In the release example, writing the announcement did not unlock publishing while device testing was at 5/7. Finishing the tests and the remaining checks unlocked it.
+- On the hosted app, a private test template was saved, checked from outside the account, then removed. The public MCP endpoint listed 13 tools, built a project template with three independent 19-page sliders and proposed three 12-page task workflows. No public test reviews were posted.
+- The Gantt checks covered dragging, resizing, conflicting dates and undo. For a manual walkthrough, see [the workflow examples](../TEMPLATES.md) and [the board demo](https://purrgress.app/?lang=en&show=gantt#demo).
+
+Payments remained in sandbox mode. These checks do not cover real charges or payouts.
+
+---
+
 # Checking Purrgress 1.0
 
 These checks use sample projects on a local machine. Before inviting people, test your own host, email delivery and provider settings.

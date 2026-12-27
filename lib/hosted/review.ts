@@ -22,12 +22,16 @@ export async function reviewId(ticket: string) {
   return bytesToUrl(new Uint8Array(await crypto.subtle.digest('SHA-256', decodeTicket(ticket))))
 }
 
-export async function sealDraft(plan: ProjectPlan, expiresAt: number) {
+export type ReviewKind = 'plan' | 'selection' | 'changes' | 'template'
+export function sealDraft(plan: ProjectPlan, expiresAt: number) {
+  return sealItem('plan', plan, expiresAt)
+}
+export async function sealItem(kind: ReviewKind, value: unknown, expiresAt: number) {
   const secret = crypto.getRandomValues(new Uint8Array(32))
   const ticket = bytesToUrl(secret)
   const nonce = crypto.getRandomValues(new Uint8Array(12))
   const key = await crypto.subtle.importKey('raw', secret, 'AES-GCM', false, ['encrypt'])
-  const bytes = new TextEncoder().encode(JSON.stringify({ expiresAt, plan }))
+  const bytes = new TextEncoder().encode(JSON.stringify({ expiresAt, [kind]: value }))
   const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, bytes)
   const envelope = new Uint8Array(12 + ciphertext.byteLength)
   envelope.set(nonce)
@@ -35,9 +39,17 @@ export async function sealDraft(plan: ProjectPlan, expiresAt: number) {
   return { ticket, id: await reviewId(ticket), envelope: envelope.buffer }
 }
 
-export async function openDraft(ticket: string, envelope: ArrayBuffer, now = Date.now()) {
-  if (envelope.byteLength < 29 || envelope.byteLength > 3 * 1024 * 1024) throw Error('Invalid draft')
-  const key = await crypto.subtle.importKey('raw', decodeTicket(ticket), 'AES-GCM', false, ['decrypt'])
+export async function openItem(
+  kind: ReviewKind,
+  ticket: string,
+  envelope: ArrayBuffer,
+  now = Date.now(),
+): Promise<unknown> {
+  if (envelope.byteLength < 29 || envelope.byteLength > 3 * 1024 * 1024)
+    throw Error('Invalid draft')
+  const key = await crypto.subtle.importKey('raw', decodeTicket(ticket), 'AES-GCM', false, [
+    'decrypt',
+  ])
   const bytes = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: envelope.slice(0, 12) },
     key,
@@ -45,12 +57,18 @@ export async function openDraft(ticket: string, envelope: ArrayBuffer, now = Dat
   )
   const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   if (!Number.isSafeInteger(data?.expiresAt) || data.expiresAt <= now) throw Error('Expired draft')
-  const { plan } = parseProjectPlanJson(JSON.stringify(data.plan))
+  if (!Object.hasOwn(data, kind)) throw Error('Wrong review kind')
+  return data[kind]
+}
+export async function openDraft(ticket: string, envelope: ArrayBuffer, now = Date.now()) {
+  const { plan } = parseProjectPlanJson(
+    JSON.stringify(await openItem('plan', ticket, envelope, now)),
+  )
   if (!plan) throw Error('Invalid proposal')
   return plan
 }
 
-export async function fetchReview(ticket: string, signal: AbortSignal) {
+async function getEnvelope(ticket: string, signal: AbortSignal) {
   const id = await reviewId(ticket)
   const response = await fetch('/api/review', {
     method: 'POST',
@@ -63,5 +81,11 @@ export async function fetchReview(ticket: string, signal: AbortSignal) {
     body: JSON.stringify({ id }),
   })
   if (!response.ok) throw Error('Unavailable draft')
-  return openDraft(ticket, await response.arrayBuffer())
+  return response.arrayBuffer()
+}
+export async function fetchReview(ticket: string, signal: AbortSignal) {
+  return openDraft(ticket, await getEnvelope(ticket, signal))
+}
+export async function fetchItem(kind: ReviewKind, ticket: string, signal: AbortSignal) {
+  return openItem(kind, ticket, await getEnvelope(ticket, signal))
 }

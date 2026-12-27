@@ -22,3 +22,14 @@
 .public-guide a { display: inline-block; padding-block: .2em }
 .public-guide pre { white-space: pre-wrap; margin-block: 1em; padding: 1em; border-radius: var(--surface-radius); background: var(--surface) }
 .public-guide code { font-size: .88em; overflow-wrap: anywhere }
+
+/* Avoid flashing the English fallback while the localized workspace mounts. */
+@media (scripting: enabled) {
+  .public-guide {
+    animation: show-guide 0s 450ms backwards;
+  }
+}
+@keyframes show-guide {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}

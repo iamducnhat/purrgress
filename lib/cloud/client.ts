@@ -1,11 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ProjectPlan, TaskStatus } from '../types'
-import { parseProjectPlanJson } from '../plan-validation'
+import { parseProjectPlanJson } from '../plan-validation.ts'
 
+export const hostedCodes = process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 export const enabled =
-  process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' &&
+  (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' ||
+    process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1') &&
   !!url &&
   !!publicKey?.startsWith('sb_publishable_') &&
   (/^https:\/\/[A-Za-z0-9.-]+(?::\d+)?\/?$/.test(url) ||
@@ -17,18 +19,57 @@ export const sandbox =
   url === 'http://127.0.0.1:4792' &&
   publicKey === 'sb_publishable_progress_tracker_local_sandbox'
 let pending: Promise<SupabaseClient> | undefined
+function loadSdk() {
+  // Keep all Supabase code out of the account-free static distribution.
+  if (
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY &&
+    (process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' ||
+      process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1')
+  )
+    return import('@supabase/supabase-js')
+  throw new Error('unavailable')
+}
 export function database() {
   if (!enabled || !url || !publicKey) throw new Error('unavailable')
-  if (process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' && !pending)
-    pending = import('@supabase/supabase-js').then(({ createClient }) =>
+  if ((hostedCodes || process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1') && !pending)
+    pending = loadSdk().then(({ createClient }) =>
       createClient(
         url,
         publicKey,
-        sandbox ? { auth: { storageKey: 'progress-tracker:sandbox:auth' } } : undefined,
+        sandbox
+          ? { auth: { storageKey: 'progress-tracker:sandbox:auth' } }
+          : hostedCodes
+            ? { auth: { detectSessionInUrl: false } }
+            : undefined,
       ),
     )
   if (!pending) throw new Error('unavailable')
   return pending
+}
+// A recovery code must not sign the user into the board before a new password
+// has been accepted. Keep that short-lived session out of persistent storage.
+export async function recoverPassword(email: string, token: string, password: string) {
+  if (!enabled || !hostedCodes || !url || !publicKey) throw new Error('unavailable')
+  const { createClient } = await loadSdk()
+  const temp = createClient(url, publicKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: 'pg-recovery',
+    },
+  })
+  const result = await temp.auth.verifyOtp({ email, token, type: 'recovery' })
+  if (result.error || !result.data.session) return 'invalid'
+  let changed = false
+  try {
+    const { error } = await temp.auth.updateUser({ password })
+    changed = !error
+    return changed ? 'done' : 'password'
+  } finally {
+    // An unsuccessful reset must only discard this temporary recovery session.
+    await temp.auth.signOut({ scope: changed ? 'global' : 'local' }).catch(() => {})
+  }
 }
 export type Role = 'owner' | 'editor' | 'contributor' | 'viewer'
 export const roleText: Record<Role, string> = {
@@ -60,7 +101,12 @@ export type SharedEntry = Header & {
   done: number
   startDate: string
   endDate: string
-  next: { id: string; title: string; period: string; state: 'ready' | 'in_progress' | 'blocked' } | null
+  next: {
+    id: string
+    title: string
+    period: string
+    state: 'ready' | 'in_progress' | 'blocked'
+  } | null
 }
 export type Overview = {
   displayName: string | null
@@ -82,6 +128,8 @@ export type ProjectAccess = {
     id: string
     recipient: string
     pairUser: string | null
+    linkOnly?: boolean
+    direct?: boolean
     role: Role
     person: string | null
     expiresAt: string
@@ -121,19 +169,25 @@ export type Activity = {
     | 'archived'
     | 'restored'
     | 'milestone'
+    | 'mention'
 }
 export type InboxData = {
+  connections?: import('./links').Contact[]
   invitations: InboxInvitation[]
   events: Activity[]
   unread: number
   through: string
   more: boolean
 }
-export type Invitation = { code: string; expiresAt: string }
+export type Invitation = { id: string; code: string; expiresAt: string }
 export type Change =
   { taskId: string; status: TaskStatus } | { taskId: string; subtaskId: string; value: number }
 type RpcName =
   | 'overview'
+  | 'today'
+  | 'discussion'
+  | 'comment'
+  | 'delete_comment'
   | 'archive'
   | 'restore'
   | 'get'
@@ -144,6 +198,13 @@ type RpcName =
   | 'create'
   | 'join'
   | 'invite'
+  | 'invite_link'
+  | 'invite_contact'
+  | 'request_connection'
+  | 'respond_connection'
+  | 'contact_card'
+  | 'my_contacts'
+  | 'inspect_code'
   | 'inbox'
   | 'read_activity'
   | 'pair'
@@ -154,6 +215,16 @@ type RpcName =
   | 'remove'
   | 'revoke'
 const errors: Record<string, string> = {
+  unconfirmed: 'Hãy xác nhận email trước khi tiếp tục.',
+  inactive_link:
+    'Lời mời đã hết hạn, đã dùng hoặc dành cho tài khoản khác. Kiểm tra email đăng nhập hoặc xin liên kết mới.',
+  inactive_card: 'Mã kết nối này không còn hiệu lực. Hãy xin mã mới.',
+  own_card: 'Đây là mã của bạn. Hãy quét mã của người bạn muốn kết nối.',
+  name_required: 'Đặt tên hiển thị để người khác nhận ra bạn.',
+  contact_changed: 'Kết nối đã thay đổi. Hãy tải lại danh sách.',
+  changed_invite: 'Dự án vừa đổi tên. Hãy mở lại lời mời để kiểm tra.',
+  contact_limit: 'Đã đạt giới hạn lời mời kết nối. Thử lại vào ngày mai.',
+  stale_card: 'Mã hoặc tên hiển thị đã thay đổi. Hãy mở lại để kiểm tra.',
   unauthorized: 'Hãy đăng nhập lại để tiếp tục.',
   forbidden: 'Tài khoản của bạn không có quyền thực hiện thao tác này.',
   stale: 'Bảng vừa thay đổi. Hãy mở bản mới nhất trước khi sửa tiếp.',
@@ -164,6 +235,8 @@ const errors: Record<string, string> = {
   invalid_profile: 'Dùng tên tối đa 60 ký tự, không có ký tự điều khiển.',
   invalid_progress: 'Kiểm tra lại số nấc và mở phiên bản mới nhất của công việc.',
   blocked: 'Kiểm tra lại những việc cần hoàn thành trước.',
+  comment_rate: 'Bạn gửi hơi nhanh. Thử lại sau một phút.',
+  invalid_mention: 'Danh sách thành viên đã thay đổi. Làm mới rồi chọn lại.',
   invalid_invitation:
     'Kiểm tra mã mời và đăng nhập đúng email đã được mời. Mã chỉ dùng được một lần trong 48 giờ.',
   project_limit:
@@ -201,7 +274,12 @@ export async function fetchBoard(
     throw new Error('invalid')
   return { ...response, plan }
 }
-export function writeBoard(board: SharedBoard, requestId: string, plan: ProjectPlan, change?: Change) {
+export function writeBoard(
+  board: SharedBoard,
+  requestId: string,
+  plan: ProjectPlan,
+  change?: Change,
+) {
   const request = { id: board.id, revision: board.revision, requestId }
   return change
     ? fetchBoard('subtaskId' in change ? 'advance' : 'status', { ...request, ...change })

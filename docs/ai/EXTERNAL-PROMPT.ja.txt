@@ -82,7 +82,8 @@ Purrgress にプロジェクトを取り込みたいです。私の説明と資�
 }
 
 確認事項
-- schemaVersion は "1.0" とし、subtasks を含むタスクがあればファイル全体を "1.1" にします。project.language は vi, en, ja, ko, zh-Hans, fr, es, pt のいずれかです。IANA タイムゾーンを使い、cadence は week, sprint, month, phase, custom から選びます。
+- schemaVersion は "1.0" とし、subtasks または repeat を含むタスクがあればファイル全体を "1.1" にします。project.language は vi, en, ja, ko, zh-Hans, fr, es, pt のいずれかです。IANA タイムゾーンを使い、cadence は week, sprint, month, phase, custom から選びます。
+- 繰り返しの指定がある場合だけ、初回のタスクに dueDate と "repeat" を設定します。毎日なら "daily"、毎週なら "weekly" です。完了時に Purrgress がプロジェクト期間内の次回分を作るため、先の分は作らないでください。
 - プロジェクトの成功条件、期間、目標はそれぞれ1件以上必要です。project.successCriteria は文字列の配列、goals[].successCriteria は1つの文字列です。空の文字列は使わず、その他のリストに項目がなければ [] を使います。
 - ID は半角英小文字で始め、a–z、0–9、_、- のみで64文字以内です。同一リストの ID と同一オブジェクトのキーは重複させません。すべての参照先を ID で確認してください。
 - 日付は両端を含む YYYY-MM-DD です。期間を重複なく日付順に並べ、期間と期限をプロジェクト内に収めます。タスクとマイルストーンは同じ期間か前の期間のタスクだけを参照します。依存関係の重複、循環、自己参照を避けます。進行中または完了済みのタスクは、すべての前提タスクが完了済みである必要があります。

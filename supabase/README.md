@@ -1,6 +1,6 @@
 # Tài khoản và cộng tác trong Purrgress
 
-Đây là phần tùy chọn cho máy chủ Next.js. Bản web tĩnh lưu dự án trên trình duyệt. Bốn migration trong thư mục này dành cho một dự án Supabase riêng. Nếu bạn đã chạy chúng, hãy kiểm tra lịch sử migration trước khi nâng cấp.
+Bản web độc lập lưu bảng trên trình duyệt. Bản trên purrgress.app và máy chủ Next.js có thể dùng Supabase cho tài khoản, dự án chung và thảo luận. Các migration trong thư mục này dành cho một dự án Supabase riêng. Nếu bạn đã chạy chúng, hãy kiểm tra lịch sử migration trước khi nâng cấp.
 
 ## Chạy thử một nhóm trên máy
 
@@ -28,19 +28,25 @@ Lúc máy chủ chạy, PostgreSQL dùng một thư mục kết nối tạm có 
 
 Những số này phục vụ kiểm tra hành vi. [Bộ đổi gói cục bộ](preview/tiers.sql) nằm ngoài migrations, yêu cầu cờ của sandbox và chỉ đổi gói cá nhân. Không cài tệp này trên dịch vụ thật. Hạ gói giữ nguyên các bảng và quyền cũ. Người dùng có thể lưu trữ dự án hoặc gỡ quyền để dành chỗ mới. Không có biểu mẫu nhập khóa cá nhân hoặc thanh toán.
 
-Khi nhận ra sandbox 0.3 hoặc 0.4, lệnh mặc định tạo bản sao `before-0.5.dump` trong thư mục dữ liệu riêng. Lệnh kiểm tra danh mục bằng `pg_restore` rồi chạy các migration còn thiếu trong cùng một giao dịch. Nếu bị ngắt sau khi commit, nhật ký nâng cấp giúp tránh áp dụng lại. Không dùng `--reuse` cho lần nâng cấp đầu tiên. Tệp sao lưu chứa dữ liệu tài khoản và dự án, cần giữ riêng như cơ sở dữ liệu gốc. Bản sao này chỉ áp dụng cho sandbox cục bộ.
+Khi nhận ra một bản sandbox cũ được hỗ trợ, lệnh mặc định tạo bản sao `before-<mốc migration mới nhất>.dump` trong thư mục dữ liệu riêng. Lệnh kiểm tra danh mục bằng `pg_restore` rồi chạy các migration còn thiếu trong cùng một giao dịch. Nếu bị ngắt sau khi commit, nhật ký nâng cấp giúp tránh áp dụng lại. Không dùng `--reuse` cho lần nâng cấp đầu tiên. Tệp sao lưu chứa dữ liệu tài khoản và dự án, cần giữ riêng như cơ sở dữ liệu gốc. Bản sao này chỉ áp dụng cho sandbox cục bộ.
 
 ## Cấu hình một dự án Supabase riêng
 
 1. Dùng cơ sở dữ liệu mới có Supabase Auth, `auth.users`, `auth.uid()` cùng các vai trò `anon` và `authenticated`. Bật đăng nhập email và mật khẩu, yêu cầu xác nhận email. Khai báo đúng địa chỉ trang ứng dụng trong cài đặt Auth. Khi dùng thử, chọn địa chỉ nhận thư mà bạn kiểm soát.
-2. Với cơ sở dữ liệu mới, chạy theo thứ tự [khởi tạo 0.2](migrations/20261218000100_progress_tracker.sql), [thư viện 0.3](migrations/20261219000100_project_library.sql), [tiến độ và thông báo 0.4](migrations/20261219000200_tracking_inbox.sql) và [ngôn ngữ dự án 0.5](migrations/20261220000100_project_languages.sql). Trên cơ sở dữ liệu hiện có, sao lưu và chỉ chạy các tệp còn thiếu bằng tài khoản quản trị. Mỗi tệp là một giao dịch.
-3. Để `public` trong danh sách schema của Data API. Giữ `tracker_internal` riêng. Kiểm tra `public.tracker_v1` gọi được từ phiên đã đăng nhập và bị từ chối với khách. Xem tài liệu Supabase về [hàm trong cơ sở dữ liệu](https://supabase.com/docs/guides/database/functions) và [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).
+2. Với cơ sở dữ liệu mới, chạy theo thứ tự [khởi tạo 0.2](migrations/20261218000100_progress_tracker.sql), [thư viện 0.3](migrations/20261219000100_project_library.sql), [tiến độ và thông báo 0.4](migrations/20261219000200_tracking_inbox.sql) rồi [ngôn ngữ 0.5](migrations/20261220000100_project_languages.sql), [việc lặp 0.6](migrations/20261226000100_repeat.sql), [lịch và thảo luận 0.7](migrations/20261226000200_discussion.sql), [thuê bao 0.8](migrations/20261226000300_billing.sql) và [lịch lặp cuối dự án 0.9](migrations/20261226000400_repeat_tail.sql), [quy trình 0.10](migrations/20261226000500_workflows.sql), [thư viện mẫu 0.11](migrations/20261226000600_template_hub.sql) và [kết nối 0.12](migrations/20261227000100_connections.sql). Mặc định thanh toán bị khóa. Cấu hình [hạn mức](hosted/quotas.sql) là tùy chọn riêng. Trên cơ sở dữ liệu hiện có, sao lưu và chỉ chạy các tệp còn thiếu bằng tài khoản quản trị. Mỗi tệp là một giao dịch.
+3. Để `public` trong danh sách schema của Data API. Giữ `tracker_internal` và `purrgress_catalog` riêng. `public.purrgress_templates` cho khách tìm mẫu công khai và mở mẫu được chia sẻ qua liên kết. Phải xác nhận email trước khi ghi. Kiểm tra `public.tracker_v1` gọi được từ phiên đã đăng nhập và bị từ chối với khách. Xem tài liệu Supabase về [hàm trong cơ sở dữ liệu](https://supabase.com/docs/guides/database/functions) và [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).
 4. Lấy URL của dự án và [publishable key](https://supabase.com/docs/guides/api/api-keys). Đặt `NEXT_PUBLIC_SUPABASE_URL` và `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` vào `.env.local` tại gốc dự án trước khi build. URL không có dấu gạch chéo cuối. Khóa cần bắt đầu bằng `sb_publishable_`. Hai biến này sẽ có mặt trong trình duyệt. Giữ thông tin quản trị, khóa AI và mật khẩu cơ sở dữ liệu ngoài hai biến đó.
 5. Chạy `npm run local`. Đăng ký hai tài khoản thử trong hai hồ sơ trình duyệt khác nhau. Sau khi xác nhận email, đăng nhập, tạo dự án với nơi lưu **Tài khoản của tôi** hoặc chọn chép một dự án cục bộ lên tài khoản. Dự án trên máy vẫn được giữ riêng.
 
 ## Chia sẻ một bảng
 
-Chủ dự án nhập email và chọn quyền. Tài khoản có email khớp đã xác nhận sẽ thấy lời mời trong chuông. Người nhận có thể bấm **Nhận vai trò**, **Tham gia** hoặc **Từ chối**. Nếu cần chuyển mã riêng, gửi mã một lần qua kênh tin cậy. Hai cách nhận dùng cùng một lời mời 48 giờ. Chấp nhận, từ chối hoặc thu hồi làm mất hiệu lực mã. Ứng dụng giữ mã dạng băm và không gửi thư mời ra ngoài.
+Chủ dự án mở **Chia sẻ** và chọn quyền. Lời mời có hiệu lực trong 48 giờ và chỉ dùng một lần. Người nhận xem tên dự án, người mời, quyền và vai trò trước khi tham gia.
+
+- **Liên kết / QR** tạo cùng một mã cho cả hai cách mở. Ai có mã và tài khoản đã xác nhận đều có thể nhận lời. Mặc định là chỉ xem. Cần giới hạn người nhận thì dùng **Kết nối** hoặc **Email**.
+- **Kết nối** gửi lời mời vào chuông của một người đã kết nối. **Email** dùng địa chỉ đã xác nhận để tìm đúng tài khoản. Người nhận xem lời mời trong ứng dụng. Purrgress không gửi thư mời ra ngoài.
+- Trong **Tài khoản → Kết nối**, đặt tên hiển thị rồi tạo QR cá nhân. Người quét mã có thể gửi yêu cầu kết nối. Hai bên chỉ kết nối khi người nhận bấm chấp nhận. Mỗi bên có thể ngắt kết nối. Việc này hủy những lời mời trực tiếp đang chờ và giữ nguyên quyền trên các bảng đã tham gia.
+
+Máy chủ lưu hàm băm của mã mời dự án. Ứng dụng chỉ hiện liên kết đầy đủ lúc tạo. Có thể thu hồi mã ở danh sách chờ. Mã kết nối cá nhân được lưu riêng để chủ tài khoản mở lại hoặc đổi và tắt. Mã này không cấp quyền dự án. Trình duyệt bỏ mã khỏi thanh địa chỉ khi mở lời mời. Ảnh QR và hình từ camera chỉ được xử lý trên máy.
 
 **Ghép vai trò** liên kết một tài khoản với một người trong kế hoạch. Người dùng có thể giữ nhãn công việc ngay cả khi chưa biết ai sẽ nhận. Chủ dự án có thể tự ghép, chọn người nhận lúc mời hoặc gửi yêu cầu ghép cho người đã có quyền. Lời ghép của thành viên chỉ gắn với mã tài khoản đã chọn. Trong một dự án, một tài khoản nhận tối đa một người trên bảng và ngược lại. Gửi lại cho cùng địa chỉ hoặc cùng người trên bảng thay thế yêu cầu cũ. Đổi tên hoặc vai trò đang chờ nhận làm yêu cầu cũ hết hiệu lực.
 
@@ -69,26 +75,34 @@ Mỗi tài khoản có một không gian cá nhân. Người được mời có 
 | --- | --- |
 | Danh tính và nhóm | `profiles`, `workspaces`, `workspace_memberships` |
 | Gói và giới hạn | `subscription_plans`, `subscriptions` |
+| Liên hệ và mã cá nhân | `contacts`, `contact_cards`, `contact_usage` |
 | Kế hoạch và chia sẻ | `projects`, `project_memberships`, `project_invitations` |
 | Theo dõi lần ghi và chống lặp | `audit_events`, `mutation_requests` |
 | Hạn mức AI | `ai_control`, `ai_runs` |
 
-Kế hoạch nằm trong `projects.plan` theo Project Plan 1.0 hoặc 1.1, với số phiên bản ở `projects.revision`. Một lần lưu kiểm tra toàn bộ cấu trúc, ngày, tham chiếu, đồ thị phụ thuộc, trạng thái và quyền trước khi cập nhật phiên bản. Mười view đọc cùng một dữ liệu gồm `periods`, `goals`, `project_people`, `tasks`, `subtasks`, `task_dependencies`, `task_assignees`, `task_io`, `milestones` và `milestone_tasks`. Tệp tài liệu gốc không được đính vào kế hoạch.
+Kế hoạch nằm trong `projects.plan` theo Project Plan 1.0, 1.1 hoặc 1.2, với số phiên bản ở `projects.revision`. Một lần lưu kiểm tra toàn bộ cấu trúc, ngày, tham chiếu, đồ thị phụ thuộc, trạng thái và quyền trước khi cập nhật phiên bản. Mười view đọc cùng một dữ liệu gồm `periods`, `goals`, `project_people`, `tasks`, `subtasks`, `task_dependencies`, `task_assignees`, `task_io`, `milestones` và `milestone_tasks`. Tệp tài liệu gốc không được đính vào kế hoạch.
 
 Các bảng bật RLS. Khách và trình duyệt đăng nhập không có quyền trực tiếp trên bảng và view. Điểm vào Data API là `public.tracker_v1(op, body)`. Hàm bên trong đọc `auth.uid()`, kiểm tra quyền và chỉ nhận các thao tác xác định. Gọi trực tiếp qua API vẫn phải vượt các kiểm tra này. Các thay đổi tạo dự án, lưu, đổi trạng thái, lưu trữ và khôi phục kèm mã yêu cầu. Gửi lại cùng mã với dữ liệu khác sẽ bị từ chối.
 
 ### Tiến độ, lời mời và chuông
 
 - `advance` nhận `id`, `revision`, `requestId`, `taskId`, `subtaskId` và `value`. Máy chủ đọc giới hạn và người phụ trách từ bản đã lưu, kiểm tra phụ thuộc và tính trạng thái công việc. `status` chỉ áp dụng với việc không có phần con. Gửi lại cùng thay đổi sau khi mất phản hồi giữ nguyên khóa yêu cầu và không tạo thêm hoạt động.
-- `invite`, `pair`, `accept`, `join`, `decline`, `revoke` và `unpair` thực hiện trong giao dịch, khóa theo dự án. Việc nhận lời kiểm tra lại thời hạn, danh tính, liên kết và số chỗ. Các trường quyền và người nhận nằm ngoài JSON dự án. `profile` cho phép đổi tên hiển thị riêng.
-- `inbox` trả lời mời còn hiệu lực, hoạt động, số chưa đọc và thời điểm đọc. Mỗi trang mặc định 30 hoạt động. Trang tiếp dùng cả `beforeAt` và `beforeId`. `read_activity` nhận `event` hoặc `through` và chỉ thay đổi hoạt động của phiên hiện tại. Lời mời giữ riêng cho đến khi người nhận trả lời. Chuông kiểm tra khi mở, khi người dùng quay lại và sau mỗi 25 giây nếu trang đang hiện.
+- `my_contacts` và `contact_card` quản lý mã của chính mình. `inspect_code` chỉ trả thông tin để người dùng nhận ra lời mời. `request_connection` giới hạn 20 yêu cầu mới trong 24 giờ. Yêu cầu chờ 7 ngày. Sau khi hủy hoặc ngắt kết nối, hai bên đợi 24 giờ trước khi gửi lại. `respond_connection` xác nhận, từ chối, rút yêu cầu, đánh dấu đã đọc hoặc ngắt kết nối.
+- `invite_link`, `invite_contact`, `invite`, `pair`, `accept`, `join`, `decline`, `revoke` và `unpair` thực hiện trong giao dịch, khóa theo dự án. Việc nhận lời kiểm tra lại thời hạn, danh tính, liên kết và số chỗ. Các trường quyền và người nhận nằm ngoài JSON dự án. `profile` cho phép đổi tên hiển thị riêng.
+- `inbox` trả về các yêu cầu kết nối, lời mời còn hiệu lực, hoạt động, số chưa đọc và thời điểm đọc. Mỗi trang mặc định 30 hoạt động. Trang tiếp dùng cả `beforeAt` và `beforeId`. `read_activity` nhận `event` hoặc `through` và chỉ thay đổi hoạt động của phiên hiện tại. Lời mời giữ riêng cho đến khi người nhận trả lời. Chuông kiểm tra khi mở, khi người dùng quay lại và sau mỗi 25 giây nếu trang đang hiện.
 - Thay đổi do thành viên thực hiện được ghi cùng giao dịch với dự án. Chủ thấy tiến độ, hoàn tất, mở lại, mốc mới đạt và thay đổi thành viên. Người được ghép nhận thông tin về việc được giao, việc đã hết bị chặn và lưu trữ hoặc khôi phục. Các cập nhật chưa đọc từ cùng một người cho cùng một việc được gộp trong 10 phút. Không tự gửi thông báo cho người vừa thao tác.
 
 Chính sách cấp quyền nằm ở [điểm vào RPC](sql/99-grants.sql). Đối chiếu [hàm cơ sở dữ liệu](https://supabase.com/docs/guides/database/functions) và [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security) khi kiểm tra trên một dự án Supabase riêng. Xác nhận quyền thực tế và hạn mức tại đó trước khi nhận người dùng bên ngoài.
 
+## Thư viện mẫu
+
+Mẫu đứng riêng với dự án. Một lần dùng sẽ tạo bản sao độc lập. Mẫu có thể lưu trên máy, trong tài khoản, chỉ mở qua liên kết hoặc hiện công khai. Khi người đã đăng nhập dùng mẫu, cặp tài khoản và mẫu chỉ được tính một lần. Mỗi tài khoản có thể sửa hoặc gỡ đánh giá của mình. Tác giả không được tự đánh giá. Dữ liệu trả về không chứa địa chỉ email hay mã tài khoản của tác giả và người đánh giá.
+
+Với ba tài khoản khác nhau báo cùng một nội dung, hệ thống tạm ẩn nội dung đó. Người quản trị xem `hub_flags` trong schema nội bộ, đối chiếu với `hub_templates` hoặc `hub_reviews`, rồi quyết định giữ ẩn hay khôi phục. Mỗi mẫu lưu một phiên bản hiện hành. Để tránh ghi đè, khi sửa cần gửi đúng `revision`.
+
 ## Gói và giới hạn
 
-`free`, `pro` và `team` khởi tạo ở phiên bản 1. Bản thử chưa có giá hay giao dịch thanh toán. Khi `valid_until` đã qua, giới hạn trở về `free` phiên bản 1. Giới hạn số dự án và số thành viên để `NULL` nghĩa là chưa đặt trần. Số thành viên tính trên người đã thuộc không gian, gồm cả chủ và người xem. Chấp nhận thêm dự án của cùng không gian không tạo thêm ghế. Tên trong kế hoạch và lời mời chưa nhận không chiếm ghế.
+`free`, `pro` và `team` khởi tạo ở phiên bản 1. Giá thử trong Polar Sandbox là 4 USD/tháng cho Pro và 10 USD/tháng cho Team. Bản công khai vẫn khóa thanh toán thật. Khi `valid_until` đã qua, giới hạn trở về `free` phiên bản 1. Giới hạn số dự án và số thành viên để `NULL` nghĩa là chưa đặt trần. Số thành viên tính trên người đã thuộc không gian, gồm cả chủ và người xem. Chấp nhận thêm dự án của cùng không gian không tạo thêm ghế. Tên trong kế hoạch và lời mời chưa nhận không chiếm ghế.
 
 `monthly_ai_limit` để `NULL` hoặc 0 sẽ tắt AI trả phí cho gói. Lượt tạo AI thuộc về không gian cá nhân của người yêu cầu. Được mời vào bảng thuộc gói cao hơn không làm tăng số lượt cá nhân.
 
@@ -122,7 +136,9 @@ Lần sau cập nhật dòng duy nhất bằng `update`. Đặt `daily_attempt_l
 
 ## Kiểm thử độc lập
 
-`npm run test:db` tạo PostgreSQL 17 tạm, dùng Unix socket, giả lập danh tính Auth và chạy đúng migration. Các đoạn SQL nguồn ở `supabase/sql`. `node scripts/migration.mjs` giữ nguyên các bản 0.2 đến 0.4 và tạo bản 0.5 để kiểm tra ngôn ngữ trong cả hai định dạng tệp. `node scripts/migration.mjs --check` đối chiếu cả bốn tệp. Bài thử SQL bắt đầu từ dữ liệu 0.2 đã có dự án, vai trò và mã mời. Khi các cổng sandbox đang trống, chạy `python3 -B supabase/tests/upgrade-preview.py` để thử nâng cấp từ 0.3 và 0.4, rồi chạy `python3 -B supabase/tests/restart.py` để thử khởi động lại. Cả hai lệnh dùng dữ liệu tạm và nhận đường dẫn tới thư mục chứa Auth và PostgREST làm đối số cuối.
+Chạy `npm run test:db` để tạo cụm PostgreSQL 17 tạm trên Unix socket và thử các migration từ 0.2 tới 0.11. Bộ kiểm thử bao gồm quyền truy cập, tiến độ, ghép quy trình, biến dùng chung, chia sẻ mẫu và đánh giá. Dùng `node scripts/migration.mjs --check` để đối chiếu các tệp migration với mã nguồn trong `supabase/sql`.
+
+Khi các cổng sandbox đang trống, chạy `python3 -B supabase/tests/upgrade-preview.py /path/to/test-binaries` để thử nâng cấp từ từng bản 0.3 đến 0.10. Lệnh này dùng dữ liệu tạm. Thay `/path/to/test-binaries` bằng đường dẫn đến thư mục chứa Auth và PostgREST.
 
 Để kiểm tra JWT thật, đặt các tệp thực thi `auth`, `postgrest` và thư mục `migrations/` của Auth ở một thư mục ngoài mã nguồn. Bản kiểm thử dùng [Supabase Auth v2.200.0](https://github.com/supabase/auth/releases/tag/v2.200.0) và [PostgREST v16.8](https://github.com/PostgREST/postgrest/releases/tag/v16.8) trên macOS arm64. Chạy với tài khoản thường và PostgreSQL 17. Có thể đặt `PG17_BIN` khi thư mục công cụ khác Homebrew trên Apple Silicon.
 

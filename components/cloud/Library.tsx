@@ -5,7 +5,11 @@ import {
   CircleUserRound,
   Cloud as CloudIcon,
   LogOut,
-  MailPlus,
+  ScanLine,
+  ChevronLeft,
+  ChevronRight,
+  QrCode,
+  UserRound,
   Pencil,
   Check,
   Users,
@@ -16,7 +20,14 @@ import { sandbox, database, rpc, cloudMessage } from '@/lib/cloud/client'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import BoardDialog from '../board/BoardDialog'
 import { ProgressLine } from '../Progress'
+import { Connections } from './Connections'
+import { ScanCode } from './Code'
+import TicketReview from './TicketReview'
+import { initials } from '../board/view'
+import type { Ticket } from '@/lib/cloud/links'
+type Section = 'profile' | 'people' | 'plan' | 'scan'
 import Account from './Account'
+import Billing from './Billing'
 
 function Meter({ label, value, limit }: { label: string; value: number; limit: number | null }) {
   return (
@@ -40,25 +51,35 @@ export default function CloudLibrary({
   cloud,
   enter,
   join,
+  initial,
+  canEnter = true,
+  billing = false,
   close,
 }: {
   cloud: Cloud
   enter: () => void
+  billing?: boolean
   join: boolean
+  initial?: Ticket | null
+  canEnter?: boolean
   close: () => void
 }) {
   const tr = useLanguage()
-  const [joining, setJoining] = useState(join)
+  const [section, setSection] = useState<Section>(
+    billing ? 'plan' : join || initial ? 'scan' : 'profile',
+  )
+  const [ticket, setTicket] = useState<Ticket | null>(initial ?? null)
   const [changing, setChanging] = useState(false)
   const [logout, setLogout] = useState(false)
-  const [code, setCode] = useState('')
+  const [returnToPeople, setReturnToPeople] = useState(false)
   const [display, setDisplay] = useState<string | null>(null)
   const [issue, setIssue] = useState('')
   const personal = cloud.info?.workspaces.find((w) => w.id === cloud.info?.personal)
   const usage = cloud.info?.usage
   // Supabase broadcasts SIGNED_OUT before signOut() resolves. Keep the panel
   // modal until close() so a rapid login click cannot be lost to that promise.
-  if (!cloud.account && !logout) return <Account close={close} />
+  if (!cloud.account && !logout)
+    return <Account close={close} keepOpen={billing || join || !!ticket} reason={ticket?.kind} />
   const disabled = cloud.busy || logout || changing
   function dismiss() {
     if (!disabled) close()
@@ -71,6 +92,7 @@ export default function CloudLibrary({
       await rpc('profile', { displayName: display.trim() })
       await cloud.refresh()
       setDisplay(null)
+      if (returnToPeople) move('people')
     } catch (err) {
       setIssue(cloudMessage(err))
     } finally {
@@ -94,239 +116,345 @@ export default function CloudLibrary({
       setChanging(false)
     }
   }
+  const name = cloud.info?.displayName || ''
+  const title = ticket
+    ? ticket.kind === 'join'
+      ? tr('Lời mời tham gia dự án')
+      : tr('Kết nối')
+    : section === 'scan'
+      ? tr('Mở lời mời')
+      : tr('Tài khoản')
+  const editName = () => {
+    setReturnToPeople(section === 'people')
+    setIssue('')
+    setSection('profile')
+    setDisplay(name)
+  }
+  function move(next: Section) {
+    setSection(next)
+    setReturnToPeople(false)
+    setDisplay(null)
+    setIssue('')
+    setTicket(null)
+  }
+  const sub = section === 'scan' || !!ticket
   return (
-    <BoardDialog title={joining ? tr('Nhập mã mời') : tr('Tài khoản')} onClose={dismiss}>
-      <div className="pt-modal-head">
-        <h2>{joining ? tr('Nhập mã mời') : tr('Tài khoản')}</h2>
+    <BoardDialog title={title} onClose={dismiss} sheet>
+      <div className="pt-sheet-head pg-account-head">
+        {sub && !ticket && (
+          <button
+            type="button"
+            className="pt-ghost"
+            aria-label={tr('Quay lại')}
+            disabled={disabled}
+            onClick={() => move('people')}
+          >
+            <ChevronLeft size={19} />
+          </button>
+        )}
+        <h3>{title}</h3>
         <button
           type="button"
           className="pt-ghost"
-          aria-label={tr('Đóng')}
           onClick={dismiss}
           disabled={disabled}
+          aria-label={tr('Đóng')}
         >
-          <X size={19} />
+          <X size={18} />
         </button>
       </div>
-      <p className="pt-address">
-        <CircleUserRound size={19} />
-        {logout ? tr('Đang đăng xuất…') : cloud.account?.email}
-      </p>
-      {joining ? (
-        <form
-          className="form-stack"
-          onSubmit={async (e) => {
-            e.preventDefault()
-            setIssue('')
-            const problem = await cloud.join(code)
-            if (problem) setIssue(problem)
-            else {
-              close()
-              enter()
-            }
-          }}
-        >
-          <label className="field">
-            {tr('Mã mời dự án')}
-            <textarea
-              rows={3}
-              autoComplete="off"
-              spellCheck={false}
-              autoCapitalize="none"
-              value={code}
-              onChange={(e) => setCode(e.target.value.trim())}
-              required
-              minLength={64}
-              maxLength={66}
+      <div className="pg-account">
+        {logout ? (
+          <p role="status">{tr('Đang đăng xuất…')}</p>
+        ) : sub ? (
+          ticket ? (
+            <TicketReview
+              key={ticket.kind + ticket.code}
+              ticket={ticket}
+              cloud={cloud}
+              canEnter={canEnter}
+              locked={disabled}
+              busy={setChanging}
+              back={() => move('scan')}
+              done={(open) => {
+                close()
+                if (open) enter()
+              }}
             />
-          </label>
-          <p className="pt-hint">
-            {tr('Dùng đúng email nhận lời mời. Mỗi mã có hiệu lực 48 giờ và dùng được một lần.')}
-          </p>
-          {issue && (
-            <p className="form-error" role="alert">
-              {tr.message(issue)}
-            </p>
-          )}
-          <div className="pt-actions">
-            <button type="button" disabled={disabled} className="pt-quiet" onClick={dismiss}>
-              {tr('Hủy')}
-            </button>
-            <button className="primary-action" disabled={disabled} type="submit">
-              {cloud.busy ? tr('Đang tham gia…') : tr('Tham gia')}
-            </button>
-          </div>
-        </form>
-      ) : (
-        <>
-          {cloud.info &&
-            (display === null ? (
-              <div className="pt-profile-preview">
-                <span>{cloud.info.displayName || tr('Chưa đặt tên hiển thị')}</span>
+          ) : (
+            <ScanCode select={setTicket} />
+          )
+        ) : (
+          <>
+            <div className="pg-identity">
+              <span className="pg-face" aria-hidden="true">
+                {name ? initials(name) : <CircleUserRound size={26} />}
+              </span>
+              <div>
+                <h3>{name || tr('Tài khoản của tôi')}</h3>
+                <span>{cloud.account?.email}</span>
+              </div>
+              <button
+                type="button"
+                className="pt-quiet"
+                disabled={disabled}
+                onClick={() => move('scan')}
+                title={tr('Mở lời mời')}
+                aria-label={tr('Mở lời mời')}
+              >
+                <ScanLine size={18} />
+                <span>{tr('Mở lời mời')}</span>
+              </button>
+            </div>
+            <div className="pg-segments" role="group" aria-label={tr('Tài khoản')}>
+              {(
+                [
+                  ['profile', tr('Hồ sơ')],
+                  ['people', tr('Kết nối')],
+                  ['plan', tr('Gói và hạn mức')],
+                ] as const
+              ).map(([key, title]) => (
                 <button
+                  key={key}
                   type="button"
-                  className="pt-link"
                   disabled={disabled}
+                  aria-pressed={section === key}
                   onClick={() => {
-                    setIssue('')
-                    setDisplay(cloud.info?.displayName ?? '')
+                    if (section !== key) move(key)
                   }}
                 >
-                  <Pencil size={13} />
-                  {tr('Đổi tên hiển thị')}
+                  {title}
                 </button>
-              </div>
-            ) : (
-              <form
-                className="pt-pair-choice"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void nameProfile()
-                }}
-              >
-                <label className="field">
-                  {tr('Tên hiển thị')}
-                  <input
-                    type="text"
-                    autoComplete="nickname"
-                    maxLength={60}
-                    value={display}
-                    onChange={(e) => setDisplay(e.target.value)}
-                    disabled={disabled}
-                  />
-                </label>
-                <p className="pt-hint">
-                  {tr(
-                    'Tên này hiện trong nhóm và thông báo. Để trống sẽ dùng phần trước dấu @ trong email.',
-                  )}
-                </p>
-                <div>
-                  <button
-                    className="pt-quiet"
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => setDisplay(null)}
-                  >
-                    {tr('Hủy')}
-                  </button>
-                  <button type="submit" className="primary-action" disabled={disabled}>
-                    <Check size={14} />
-                    {tr('Lưu tên')}
-                  </button>
-                </div>
-              </form>
-            ))}
-          {personal && (
-            <div className="pt-limit-info">
-              <div className="pt-library-sub">
-                <h3>
-                  <CloudIcon size={17} />
-                  {tr('Tài khoản của tôi')}
-                </h3>
-                <strong>{tr('Gói {0}', tiers[personal.tier])}</strong>
-              </div>
-              {sandbox && (
-                <div className="pt-trial">
-                  <div role="group" aria-label={tr('Dùng thử gói')} aria-busy={changing}>
-                    {(Object.keys(tiers) as TrialTier[]).map((tier) => (
+              ))}
+            </div>
+            {section === 'profile' && (
+              <>
+                <section className="pg-profile">
+                  <h3>
+                    <UserRound size={16} />
+                    {tr('Tên hiển thị')}
+                  </h3>
+                  {display === null ? (
+                    <div className="pg-name-detail">
+                      <span>{name || tr('Chưa đặt tên hiển thị')}</span>
                       <button
-                        key={tier}
                         type="button"
-                        disabled={disabled}
-                        aria-pressed={tier === personal.tier}
-                        onClick={() => void switchTier(tier)}
+                        className="pt-quiet"
+                        disabled={disabled || !cloud.info}
+                        onClick={editName}
                       >
-                        {tiers[tier]}
+                        <Pencil size={14} />
+                        {tr('Đổi tên hiển thị')}
                       </button>
-                    ))}
-                  </div>
-                  <p className="pt-hint">{tr('Chọn gói để thử hạn mức trên máy này. Không thu phí.')}</p>
-                </div>
-              )}
-              {usage && (
-                <>
-                  <Meter
-                    value={usage.projects}
-                    limit={usage.projectLimit}
-                    label={tr('Dự án đang theo dõi')}
-                  />
-                  <Meter
-                    value={usage.seats}
-                    limit={usage.seatLimit}
-                    label={tr('Thành viên, gồm cả bạn')}
-                  />
-                  {usage.monthlyAiLimit > 0 ? (
-                    <Meter
-                      value={usage.aiUsed}
-                      limit={usage.monthlyAiLimit}
-                      label={tr('Lượt AI trong tháng (UTC)')}
-                    />
+                    </div>
                   ) : (
-                    <p className="pt-hint">
-                      <WandSparkles size={16} />
-                      {sandbox
-                        ? tr('AI trên máy và nhập JSON dùng được ở cả ba gói thử.')
-                        : tr(
-                            'Gói này chưa có lượt AI của ứng dụng. Bạn có thể nhập kế hoạch từ AI khác bằng JSON.',
-                          )}
+                    <form
+                      className="form-stack"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        void nameProfile()
+                      }}
+                    >
+                      <label className="field">
+                        <span className="sr-only">{tr('Tên hiển thị')}</span>
+                        <input
+                          type="text"
+                          autoFocus
+                          autoComplete="nickname"
+                          value={display}
+                          maxLength={60}
+                          onChange={(e) => setDisplay(e.target.value)}
+                          disabled={disabled}
+                        />
+                      </label>
+                      <p className="pt-hint">
+                        {returnToPeople
+                          ? tr('Đặt tên hiển thị để người khác nhận ra bạn.')
+                          : tr(
+                              'Nếu để trống, nhóm sẽ thấy phần trước dấu @ trong email và QR cá nhân sẽ tắt.',
+                            )}
+                      </p>
+                      <div className="pg-confirm">
+                        <button
+                          type="button"
+                          className="pt-quiet"
+                          disabled={disabled}
+                          onClick={() => {
+                            if (returnToPeople) move('people')
+                            else {
+                              setDisplay(null)
+                              setIssue('')
+                            }
+                          }}
+                        >
+                          {tr('Hủy')}
+                        </button>
+                        <button
+                          type="submit"
+                          className="primary-action"
+                          disabled={disabled || (returnToPeople && !display.trim())}
+                        >
+                          <Check size={15} />
+                          {tr('Lưu tên')}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                  {issue && (
+                    <p role="alert" className="form-error">
+                      {tr.message(issue)}
                     </p>
                   )}
-                </>
-              )}
-            </div>
-          )}
-          {issue && (
-            <p className="form-error" role="alert">
-              {tr.message(issue)}
-            </p>
-          )}
-          {usage &&
-            ((usage.projectLimit !== null && usage.projects > usage.projectLimit) ||
-              (usage.seatLimit !== null && usage.seats > usage.seatLimit)) && (
-              <p className="pt-sandbox-note" role="status">
-                {tr('Đã vượt hạn mức của gói này. Dự án và quyền hiện có vẫn được giữ nguyên.')}
-              </p>
+                </section>
+                <div className="pg-account-list">
+                  <button type="button" disabled={disabled} onClick={() => move('people')}>
+                    <QrCode size={19} />
+                    <span>
+                      <b>{tr('Kết nối và mã QR')}</b>
+                      <small>{tr('Chia sẻ mã của bạn và xem những người đã kết nối.')}</small>
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                  <button type="button" disabled={disabled} onClick={() => move('plan')}>
+                    <CloudIcon size={19} />
+                    <span>
+                      <b>{personal ? tr('Gói {0}', tiers[personal.tier]) : tr('Gói và hạn mức')}</b>
+                      {usage && (
+                        <small>
+                          {tr(
+                            '{0} dự án đang theo dõi · {1} thành viên',
+                            usage.projects,
+                            usage.seats,
+                          )}
+                        </small>
+                      )}
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="pt-quiet pg-logout"
+                  disabled={disabled}
+                  onClick={async () => {
+                    setLogout(true)
+                    if (await cloud.logout()) close()
+                    else setLogout(false)
+                  }}
+                >
+                  <LogOut size={16} />
+                  {tr('Đăng xuất')}
+                </button>
+              </>
             )}
-          <p className="pt-hint">
-            <Users size={16} />
-            {tr(
-              'Chủ dự án quyết định bạn được xem hay sửa từng bảng. Đổi gói cá nhân vẫn giữ nguyên các quyền đó.',
+            {section === 'people' && (
+              <Connections
+                name={name}
+                edit={editName}
+                scan={() => move('scan')}
+                locked={disabled}
+                busy={setChanging}
+              />
             )}
+            {section === 'plan' && (
+              <section className="pg-plan">
+                {personal && (
+                  <div className="pt-limit-info">
+                    <div className="pt-library-sub">
+                      <h3>
+                        <CloudIcon size={17} />
+                        {tr('Tài khoản của tôi')}
+                      </h3>
+                      <strong>{tr('Gói {0}', tiers[personal.tier])}</strong>
+                    </div>
+                    {sandbox && (
+                      <div className="pt-trial">
+                        <div role="group" aria-label={tr('Dùng thử gói')} aria-busy={changing}>
+                          {(Object.keys(tiers) as TrialTier[]).map((tier) => (
+                            <button
+                              key={tier}
+                              type="button"
+                              disabled={disabled}
+                              aria-pressed={tier === personal.tier}
+                              onClick={() => void switchTier(tier)}
+                            >
+                              {tiers[tier]}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="pt-hint">
+                          {tr('Chọn gói để thử hạn mức trên máy này. Không thu phí.')}
+                        </p>
+                      </div>
+                    )}
+                    {usage && (
+                      <>
+                        <Meter
+                          value={usage.projects}
+                          limit={usage.projectLimit}
+                          label={tr('Dự án đang theo dõi')}
+                        />
+                        <Meter
+                          value={usage.seats}
+                          limit={usage.seatLimit}
+                          label={tr('Thành viên, gồm cả bạn')}
+                        />
+                        {usage.monthlyAiLimit > 0 ? (
+                          <Meter
+                            value={usage.aiUsed}
+                            limit={usage.monthlyAiLimit}
+                            label={tr('Lượt AI trong tháng (UTC)')}
+                          />
+                        ) : (
+                          <p className="pt-hint">
+                            <WandSparkles size={16} />
+                            {sandbox
+                              ? tr('AI trên máy và nhập JSON dùng được ở cả ba gói thử.')
+                              : tr(
+                                  'Gói này chưa có lượt AI của ứng dụng. Bạn có thể nhập kế hoạch từ AI khác bằng JSON.',
+                                )}
+                          </p>
+                        )}
+                      </>
+                    )}
+                    {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
+                      <Billing startOpen={billing} refresh={cloud.refresh} />
+                    )}
+                  </div>
+                )}
+                {issue && (
+                  <p className="form-error" role="alert">
+                    {tr.message(issue)}
+                  </p>
+                )}
+                {usage &&
+                  ((usage.projectLimit !== null && usage.projects > usage.projectLimit) ||
+                    (usage.seatLimit !== null && usage.seats > usage.seatLimit)) && (
+                    <p className="pt-sandbox-note" role="status">
+                      {tr(
+                        'Đã vượt hạn mức của gói này. Dự án và quyền hiện có vẫn được giữ nguyên.',
+                      )}
+                    </p>
+                  )}
+                <p className="pt-hint">
+                  <Users size={16} />
+                  {tr(
+                    'Chủ dự án quyết định bạn được xem hay sửa từng bảng. Đổi gói cá nhân vẫn giữ nguyên các quyền đó.',
+                  )}
+                </p>
+              </section>
+            )}
+          </>
+        )}
+        {cloud.problem && !ticket && (
+          <p className="form-error" role="alert">
+            {tr.message(cloud.problem)}{' '}
+            <button type="button" className="pt-link" onClick={() => void cloud.refresh()}>
+              {tr('Thử lại')}
+            </button>
           </p>
-          {cloud.problem && (
-            <p className="form-error" role="alert">
-              {tr.message(cloud.problem)}
-            </p>
-          )}
-          <div className="pt-actions">
-            <button
-              className="pt-quiet"
-              type="button"
-              disabled={disabled}
-              onClick={async () => {
-                setLogout(true)
-                if (await cloud.logout()) close()
-                else setLogout(false)
-              }}
-            >
-              <LogOut size={16} />
-              {tr('Đăng xuất')}
-            </button>
-            <button
-              className="primary-action"
-              type="button"
-              disabled={disabled}
-              onClick={() => {
-                setIssue('')
-                setJoining(true)
-              }}
-            >
-              <MailPlus size={16} />
-              {tr('Nhập mã mời')}
-            </button>
-          </div>
-        </>
-      )}
+        )}
+      </div>
     </BoardDialog>
   )
 }

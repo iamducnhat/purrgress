@@ -64,13 +64,14 @@ test('public package excludes private configuration, API calls, service client a
     assert.ok(!statSync(join('out', f)).isSymbolicLink())
   }
   for (const f of entries) {
-    assert.doesNotMatch(read(f), /purrgress:usage|\/api\/(?:events|review|plan|proposals|platform-plan)|TRACKER_PLATFORM_|process\.env\b|sb_publishable_|@supabase\/|\.supabase\.co\b|\/Users\/[^/]+\//)
+    assert.doesNotMatch(read(f), /purrgress:usage|\/api\/(?:events|review|selection|billing|plan|proposals|platform-plan)|TRACKER_PLATFORM_|process\.env\b|sb_publishable_|@supabase\/|\.supabase\.co\b|\/Users\/[^/]+\//)
   }
   assert.match(html, /Content-Security-Policy/)
   assert.match(html, /no-referrer/)
   assert.match(html, /<html lang="en"/)
   assert.match(html, /<noscript><p>Enable JavaScript to edit a board\./)
   assert.ok(read('NOTICE.txt').includes('lucide-react'))
+  assert.doesNotMatch(read('NOTICE.txt'), /@supabase\//)
   assert.equal(read('LICENSE.txt'), readFileSync('LICENSE', 'utf8'))
   assert.match(read('LICENSE.txt'), /SPDX-License-Identifier: LicenseRef-MITNC-1\.0/)
   assert.ok(read('LICENSE.txt').includes('Nguyen Duc Nhat'))
@@ -92,7 +93,14 @@ test('the tour has a separate entry point and relative assets under any site pre
   assert.equal(refs.filter(path => path.endsWith('.css')).length, 2)
   for (const ref of refs) {
     assert.ok(ref.startsWith('./') && !ref.includes('..'), ref)
-    assert.ok(existsSync(join('out', ref)), ref)
+    for (const prefix of ['/', '/purrgress/', '/team/board/']) {
+      const target = new URL(ref, 'https://example.org' + prefix + 'tour.html')
+      assert.equal(target.origin, 'https://example.org')
+      assert.ok(target.pathname.startsWith(prefix), ref)
+      const file = target.pathname.slice(prefix.length) || 'index.html'
+      assert.ok(statSync(join('out', file)).isFile(), ref)
+      if (target.hash === '#templates') assert.equal(file, 'index.html')
+    }
   }
   for (const name of ['invitation.jpg','notifications.jpg']) {
     assert.ok(read(script(tour)).includes('./'+name))
@@ -119,10 +127,16 @@ test('public HTML explains the app, storage and plan format without running Java
   assert.match(tour, /id="roadmap"/)
   assert.match(tour, /Undo a deletion/)
   assert.match(tour, /Today across projects/)
-  assert.match(tour, /On your own server/)
+  assert.match(tour, /Sharing and local AI/)
+  const roadmap = tour.split('<section id="roadmap">').at(-1).split('</section>')[0]
+  assert.doesNotMatch(roadmap, /Undo a deletion|Today across projects|Sync across devices/)
+  assert.match(roadmap, /Revise a plan with AI/)
+  assert.match(roadmap, /Check deadlines against your brief/)
+  assert.match(roadmap, /Try a different assignment/)
 })
 
 test('every direct planning link contains the matching public prompt, schema or example', () => {
+  assert.equal(read('ra-mat-ban-cap-nhat.vi.json'), readFileSync('docs/examples/ra-mat-ban-cap-nhat.vi.json', 'utf8'))
   const index = read('llms.txt')
   assert.ok(index.includes('[Purrgress license (MITNC-1.0)](https://purrgress.app/LICENSE.txt)'))
   const links = [

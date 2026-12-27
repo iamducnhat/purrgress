@@ -1,0 +1,720 @@
+.wf-run,
+.wf-builder,
+.wf-fields,
+.wf-part-list,
+.wf-task,
+.wf-select,
+.wf-part,
+.wf-extra[open],
+.hub-vars,
+.hub-env-form {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  align-content: start;
+  color: var(--text-primary);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.wf-title,
+.wf-actions,
+.wf-chain-field,
+.wf-extra .wf-choice,
+.wf-part-detail,
+.hub-env,
+.wf-title h3,
+.wf-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.wf-actions {
+  flex-wrap: wrap;
+}
+.wf-title svg,
+.wf-wait svg,
+.wf-chain-field svg,
+.wf-actions svg,
+.wf-select svg {
+  flex-shrink: 0;
+}
+.wf-title h3,
+.pt-inspector .wf-title h3 {
+  font-size: 16px;
+  margin: 0;
+  letter-spacing: var(--pt-title);
+  font-weight: var(--pt-weight);
+  line-height: 1.35;
+}
+.wf-title > span {
+  flex: none;
+  white-space: nowrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: auto;
+  color: var(--pt-muted);
+}
+.pt-inspector .wf-weight-hint {
+  margin: -6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--pt-muted);
+}
+.wf-lane {
+  min-width: 0;
+}
+.wf-lane > h4 {
+  font-size: 13px;
+  color: var(--pt-muted);
+  margin: 6px 0;
+  font-weight: var(--pt-weight);
+}
+.wf-node,
+.wf-lane-edit,
+.wf-edit-step {
+  position: relative;
+  min-width: 0;
+}
+.wf-summary,
+.wf-pick {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 25px minmax(0, 1fr) auto 16px;
+  width: 100%;
+  gap: 9px;
+  text-align: left;
+  border: 0;
+  border-radius: var(--control-radius);
+  padding: 10px 8px;
+  background: none;
+  min-height: 46px;
+  transition: background 0.14s;
+  color: inherit;
+}
+.wf-pick {
+  grid-template-columns: 20px minmax(0, 1fr) 18px;
+  padding: 11px 13px;
+}
+.wf-pick small,
+.wf-summary small {
+  display: block;
+  margin-top: 3px;
+  color: var(--pt-muted);
+  font-size: 12px;
+  line-height: 1.42;
+  font-weight: 450;
+}
+.wf-caption,
+.wf-pick > span {
+  font-weight: var(--pt-weight);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.wf-node::before {
+  content: '';
+  position: absolute;
+  top: 23px;
+  bottom: -24px;
+  inset-inline-start: 20px;
+  width: 1px;
+  background: var(--pt-line);
+  pointer-events: none;
+}
+.wf-node:last-child::before {
+  display: none;
+}
+.wf-index {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: var(--pt-paper);
+  color: var(--pt-ink);
+  border: 1px solid currentColor;
+  font-weight: 600;
+}
+.wf-node[data-state='done'] .wf-index {
+  background: var(--pt-sel);
+  color: var(--pt-on);
+  border-color: transparent;
+}
+.wf-node[data-state='waiting'] .wf-index {
+  border-color: var(--pt-line);
+  color: var(--pt-muted);
+}
+.wf-node[data-state='waiting'],
+.wf-percent {
+  color: var(--pt-muted);
+}
+.wf-percent {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.wf-detail {
+  padding: 2px 8px 16px 42px;
+  display: grid;
+  gap: 10px;
+  line-height: 1.55;
+  white-space: normal;
+  min-width: 0;
+}
+.wf-detail > p,
+.wf-detail dl,
+.wf-detail dd,
+.wf-detail dt,
+.wf-warning p,
+.wf-select > p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.wf-detail > p {
+  font-size: 14px;
+}
+.wf-detail dl {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.wf-detail dl:empty {
+  display: none;
+}
+.wf-detail dt {
+  color: var(--pt-muted);
+  font-weight: var(--pt-weight);
+}
+.wf-detail .wf-wait,
+.wf-hold,
+.wf-warning,
+.wf-select > p {
+  font-size: 13px;
+  color: var(--pt-muted);
+}
+.wf-detail .pt-parts {
+  margin: 0;
+  border: 0;
+  background: var(--pt-soft);
+  border-radius: var(--control-radius);
+  padding: 10px 12px;
+  min-width: 0;
+}
+.wf-detail .pt-parts > h3 {
+  display: none;
+}
+.wf-detail .pt-parts-group {
+  margin: 0;
+}
+.wf-builder,
+.wf-task {
+  gap: 16px;
+}
+.wf-builder {
+  padding-top: 2px;
+}
+.wf-chain-field > svg:last-child {
+  color: var(--pt-muted);
+  flex: none;
+}
+.wf-chain-field:focus-within > svg:last-child {
+  visibility: hidden;
+}
+.wf-chain-field {
+  cursor: text;
+  padding: 6px 10px;
+  background: var(--pt-soft);
+  font-weight: var(--pt-weight);
+}
+.wf-lane-edit {
+  border: 1px solid var(--pt-line);
+  border-radius: var(--control-radius);
+  padding-bottom: 5px;
+}
+.wf-edit-step {
+  border-top: 1px solid var(--pt-hair);
+}
+.wf-edit-step .wf-summary {
+  padding-inline: 12px;
+  border-radius: 0;
+}
+.wf-fields {
+  padding: 3px 13px 18px;
+  gap: 14px;
+}
+.wf-extra {
+  padding: 10px 0;
+  border-top: 1px solid var(--pt-hair);
+}
+.wf-extra summary::-webkit-details-marker {
+  display: none;
+}
+.wf-extra summary > svg {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--pt-muted);
+}
+.wf-extra[open] summary > svg {
+  transform: rotate(180deg);
+}
+.wf-extra summary {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  list-style: none;
+  min-height: 32px;
+  color: var(--pt-ink);
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 13px;
+}
+.wf-extra .wf-choice {
+  margin: 8px 0 0;
+  cursor: pointer;
+}
+.wf-choice input {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: var(--pt-ink);
+}
+.wf-icon {
+  height: 32px;
+  width: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  background: none;
+  color: var(--pt-muted);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.wf-part {
+  gap: 6px;
+  background: var(--pt-soft);
+  border-radius: var(--control-radius);
+  padding: 9px;
+}
+.wf-part-row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(80px, 29%) minmax(0, 1fr) 32px;
+  gap: 6px;
+  align-items: center;
+}
+.wf-part-detail {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.wf-part-detail label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--pt-muted);
+  min-width: 0;
+}
+.wf-part-detail label input {
+  max-width: 77px;
+}
+.wf-part-detail > input {
+  flex: 1 0 85px;
+}
+.wf-builder :is(input:not([type='checkbox']), textarea, select),
+.wf-select :is(input, select),
+.hub-vars :is(input, select),
+.wf-extra input:not([type='checkbox']) {
+  font: inherit;
+  font-size: 14px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  border-radius: calc(var(--control-radius) * 0.7);
+  padding: 8px 10px;
+  line-height: 1.45;
+  border: 1px solid var(--pt-line);
+  color: var(--text-primary);
+  background: var(--pt-paper);
+}
+.wf-builder .wf-chain-field input {
+  border-color: transparent;
+  background: transparent;
+  padding: 6px 4px;
+  font-weight: 650;
+}
+.wf-builder .wf-part input,
+.wf-builder .wf-part select {
+  font-size: 13px;
+  padding: 7px;
+}
+.wf-builder .field,
+.hub-vars label.field {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.wf-builder .field > span,
+.hub-vars .field > span,
+.wf-part-list > strong {
+  font-size: 13px;
+  line-height: 1.36;
+  color: var(--pt-muted);
+  font-weight: 600;
+}
+.wf-fields :is(.wf-extra, .wf-extra[open]) > .field {
+  margin-top: 8px;
+}
+.wf-add {
+  margin-inline-start: 6px;
+  justify-self: start;
+}
+.wf-add.pt-ghost {
+  margin: 0;
+}
+.wf-builder .pt-hint,
+.wf-task .pt-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+.wf-warning,
+.wf-select {
+  padding: 14px;
+  border: 1px solid var(--pt-line);
+  border-radius: var(--control-radius);
+  background: var(--pt-soft);
+}
+.wf-warning .wf-actions {
+  margin-top: 8px;
+}
+.wf-select .wf-actions {
+  justify-content: space-between;
+}
+.wf-select > button.wf-back {
+  justify-self: start;
+  align-self: flex-start;
+  margin-inline-start: -8px;
+  padding-inline: 8px;
+  min-height: 36px;
+  gap: 5px;
+  color: var(--pt-muted);
+}
+.wf-intro {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 3px;
+}
+.wf-intro strong {
+  font-size: 17px;
+  font-weight: var(--pt-weight);
+  letter-spacing: var(--pt-title);
+}
+.wf-intro p {
+  margin: 0;
+  color: var(--pt-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.wf-select .hub-vars + .wf-run {
+  padding-top: 16px;
+  margin-top: 5px;
+  border-top: 1px solid var(--pt-hair);
+}
+.wf-select > .wf-apply {
+  justify-self: start;
+}
+/* Keep the workflow chooser outside the draft form. Its only commit is
+   "Attach". The original task stays mounted, including expanded fields. */
+.pt-sheet .pt-task-form[hidden] {
+  display: none;
+}
+.pt-sheet .wf-subview {
+  min-width: 0;
+  padding: 8px var(--pt-pad) 0;
+  outline: none;
+}
+.wf-subview .wf-select {
+  padding: 0;
+  background: none;
+  border: 0;
+  height: 100%;
+}
+:is(.wf-subview, .pa-batch) .wf-select:has(> .wf-apply) {
+  height: auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.pa-main:has(> .pa-stack:not([hidden]) .pa-batch .wf-apply) {
+  padding-bottom: 0;
+}
+:is(.wf-subview, .pa-batch) .wf-apply {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  background: var(--pt-paper);
+  border-top: 1px solid var(--pt-hair);
+  margin: auto calc(-1 * var(--pt-pad)) 0;
+  padding: 12px var(--pt-pad) max(12px, env(safe-area-inset-bottom));
+}
+.wf-subview .wf-apply:has(> .form-error) {
+  display: grid;
+  gap: 8px;
+  justify-content: stretch;
+}
+.wf-subview .wf-apply .form-error {
+  margin: 0;
+}
+:is(.wf-subview, .pa-batch) .wf-apply button {
+  min-height: 40px;
+}
+:is(.wf-subview, .pa-batch) .wf-select > .wf-run {
+  padding-bottom: 10px;
+}
+.wf-subview .wf-select > .wf-pick:last-child {
+  margin-bottom: var(--pt-pad);
+}
+@media (max-width: 660px) {
+  :is(.wf-subview, .pa-batch) .wf-apply button {
+    min-height: 44px;
+    flex: 1;
+  }
+  .wf-select :is(input, select) {
+    font-size: 16px;
+  }
+}
+.wf-select .wf-pick + .wf-pick {
+  margin-top: -6px;
+}
+.wf-pick + .wf-pick::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  inset-inline: 42px 12px;
+  border-top: 1px solid var(--pt-hair);
+}
+.wf-select .wf-pick {
+  position: relative;
+}
+.wf-select .wf-pick > svg {
+  color: var(--pt-muted);
+}
+.wf-source {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.wf-select .wf-source select {
+  appearance: none;
+  padding-inline-end: 38px;
+  min-height: 40px;
+}
+.wf-source > svg {
+  position: absolute;
+  right: 11px;
+  pointer-events: none;
+  color: var(--pt-muted);
+}
+@media (forced-colors: active) {
+  .wf-source > svg {
+    display: none;
+  }
+  .wf-select .wf-source select {
+    appearance: auto;
+  }
+}
+.wf-task {
+  grid-column: 1/-1;
+}
+.wf-actions > button.pt-quiet,
+.wf-builder .pt-quiet {
+  min-height: 34px;
+  font-size: 13px;
+}
+.hub-vars {
+  border: none;
+  margin: 0;
+  padding: 0;
+  gap: 14px;
+}
+.hub-vars legend {
+  font-size: 16px;
+  font-weight: var(--pt-weight);
+  padding: 0;
+  float: left;
+}
+.hub-vars .field > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-primary);
+}
+.hub-vars code {
+  color: var(--pt-muted);
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 400;
+}
+.hub-vars small {
+  font-weight: 450;
+  color: var(--pt-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.hub-env-save {
+  justify-self: start;
+}
+.hub-env-form .hub-env {
+  flex-wrap: wrap;
+}
+.hub-env-form .hub-env input {
+  flex: 1 1 135px;
+}
+.hub-env-form .hub-env button {
+  flex-shrink: 0;
+}
+.hub-vars .hub-env-update {
+  justify-content: flex-start;
+}
+.hub-vars input[aria-invalid='true'] {
+  border-color: var(--pt-ink);
+}
+.hub-env input,
+.hub-env select {
+  flex: 1;
+}
+.hub-env .pt-quiet {
+  padding: 6px;
+}
+.wf-icon:disabled,
+.wf-quiet:disabled,
+.wf-actions button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  .wf-summary:hover,
+  .wf-pick:not(:disabled):hover,
+  .wf-icon:not(:disabled):hover {
+    background: var(--pt-hover);
+  }
+  .wf-icon:not(:disabled):hover {
+    color: var(--pt-ink);
+  }
+  .wf-builder .wf-chain-field input:hover {
+    border-color: var(--pt-line);
+  }
+}
+@media (max-width: 540px) {
+  .wf-detail {
+    padding-inline: 30px 0;
+  }
+  .wf-detail .pt-parts {
+    padding: 9px;
+  }
+  .wf-summary {
+    padding-inline: 3px;
+    gap: 6px;
+  }
+  .wf-node::before {
+    left: 15px;
+  }
+  .wf-fields {
+    padding-inline: 9px;
+  }
+  .wf-part {
+    padding: 7px;
+  }
+  .wf-part-detail label {
+    flex-wrap: wrap;
+  }
+  .wf-builder .wf-part-row {
+    grid-template-columns: minmax(0, 1fr) 32px;
+  }
+  .wf-part-row select {
+    grid-row: 1;
+  }
+  .wf-part-row input {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .wf-part-row button {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .hub-env {
+    flex-wrap: wrap;
+  }
+}
+
+.wf-detail .wf-wait {
+  display: flex;
+  align-items: baseline;
+  gap: 3px 10px;
+  flex-wrap: wrap;
+}
+.wf-wait > span,
+.wf-wait button.pt-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.wf-detail .wf-wait button.pt-link {
+  white-space: normal;
+  font-size: 13px;
+  font-weight: var(--pt-weight);
+  text-align: left;
+  min-width: 0;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.wf-summary {
+  scroll-margin-block: 84px;
+}
+:root[data-theme] .wf-summary:focus-visible {
+  outline: 2px solid var(--pt-ink);
+  outline-offset: -2px;
+}
+
+/* Authoring and task editing share the same validation, including fields
+   inside steps that only mount after a failed attempt to save. */
+:is(.wf-builder, .hub-compose) .pg-field-error,
+.hub .hub-compose .pg-field-error {
+  color: var(--danger);
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+:is(.hub, .pt-sheet) :is(.hub-panel, .wf-fields, .wf-builder) > p.pg-field-error {
+  margin-block-start: -7px;
+}
+.pg-field-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+.wf-lane-edit > p.pg-field-error {
+  padding: 4px 12px 10px;
+}
+:root[data-theme] :is(.wf-builder, .hub-compose) :is(input, textarea)[aria-invalid='true'] {
+  border-color: var(--danger);
+  scroll-margin-block: 90px;
+}
+@media (forced-colors: none) {
+  :root[data-theme] :is(.wf-builder, .hub-compose) :is(input, textarea)[aria-invalid='true']:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+  }
+}

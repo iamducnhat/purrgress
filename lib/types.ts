@@ -36,7 +36,27 @@ export type Subtask = {
   unit?: string
 }
 
+// Workflow nodes reference normal task controls. A control has one value and at
+// most one owner, even when another chain waits for its result.
+export type Chain = { id: string; title: string }
+export type WorkflowNode = {
+  id: string
+  chainId: string
+  title: string
+  instructions: string
+  input?: string
+  output?: string
+  criteria?: string
+  dependsOn: string[]
+  partIds: string[]
+}
+export type Workflow = { title: string; chains: Chain[]; nodes: WorkflowNode[] }
+export type Procedure = { workflow: Workflow; subtasks: Subtask[] }
+
 export type PlanTask = {
+  startDate?: string
+  workflow?: Workflow
+  repeat?: 'daily' | 'weekly'
   subtasks?: Subtask[]
   id: string
   title: string
@@ -64,7 +84,7 @@ export type PlanMilestone = {
 }
 
 export type ProjectPlan = {
-  schemaVersion: '1.0' | '1.1'
+  schemaVersion: '1.0' | '1.1' | '1.2'
   project: {
     name: string
     objective: string

@@ -6,7 +6,7 @@ export const hostedCopy = {
     setup:
       'Add this address as a remote MCP server with Streamable HTTP. Ask your agent to check a plan and send you a review link.',
     handling:
-      'Your agent sends the plan to Purrgress. A proposed draft is stored encrypted for two hours. Anyone with the link can review it. Your agent can’t see saved boards.',
+      'The agent sends the plan to Purrgress. It can read only the data you share. Drafts stay encrypted for two hours. Anyone with the link can open them.',
     copy: 'Copy MCP address',
     copied: 'Address copied',
     privacy: 'Usage data',
@@ -29,7 +29,7 @@ export const hostedCopy = {
     setup:
       'Thêm địa chỉ này vào ứng dụng AI dưới dạng máy chủ MCP từ xa, chọn Streamable HTTP. Nhờ AI kiểm tra kế hoạch rồi gửi bạn đường dẫn để duyệt.',
     handling:
-      'AI gửi kế hoạch đến Purrgress. Bản nháp được mã hóa và lưu trong hai giờ. Ai có đường dẫn cũng mở được bản nháp. AI không xem được các bảng bạn đã lưu.',
+      'AI gửi kế hoạch đến Purrgress và chỉ đọc được phần bạn chia sẻ. Bản nháp được mã hóa và lưu trong hai giờ. Ai có đường dẫn cũng mở được bản nháp.',
     copy: 'Chép địa chỉ MCP',
     copied: 'Đã chép địa chỉ',
     privacy: 'Dữ liệu sử dụng',
@@ -52,7 +52,7 @@ export const hostedCopy = {
     setup:
       'Ajoutez cette adresse comme serveur MCP distant avec Streamable HTTP. Demandez à votre agent de vérifier un plan et de vous envoyer le lien de révision.',
     handling:
-      'L’agent envoie le plan à Purrgress. Le brouillon est chiffré et conservé deux heures. Toute personne disposant du lien peut le consulter. L’agent ne voit pas vos tableaux enregistrés.',
+      'L’agent envoie le plan à Purrgress et ne peut lire que les données partagées. Les brouillons restent chiffrés pendant deux heures. Toute personne disposant du lien peut les consulter.',
     copy: 'Copier l’adresse MCP',
     copied: 'Adresse copiée',
     privacy: 'Données d’usage',
@@ -75,7 +75,7 @@ export const hostedCopy = {
     setup:
       'Añade esta dirección como servidor MCP remoto con Streamable HTTP. Pide a tu agente que revise un plan y te envíe un enlace para comprobarlo.',
     handling:
-      'Tu agente envía el plan a Purrgress. El borrador se guarda cifrado durante dos horas. Quien tenga el enlace puede verlo. Tu agente no puede ver los tableros guardados.',
+      'El agente envía el plan a Purrgress y solo puede leer lo que compartes. Los borradores se guardan cifrados durante dos horas. Quien tenga el enlace puede abrirlos.',
     copy: 'Copiar dirección MCP',
     copied: 'Dirección copiada',
     privacy: 'Datos de uso',
@@ -98,7 +98,7 @@ export const hostedCopy = {
     setup:
       'Adicione este endereço como servidor MCP remoto usando Streamable HTTP. Peça ao agente que verifique um plano e envie um link para revisão.',
     handling:
-      'O agente envia o plano ao Purrgress. O rascunho fica criptografado por duas horas. Quem tiver o link poderá vê-lo. O agente não vê seus quadros salvos.',
+      'O agente envia o plano ao Purrgress e só pode ler o que você compartilha. Os rascunhos ficam criptografados por duas horas. Quem tiver o link pode abri-los.',
     copy: 'Copiar endereço MCP',
     copied: 'Endereço copiado',
     privacy: 'Dados de uso',
@@ -121,7 +121,7 @@ export const hostedCopy = {
     setup:
       'このアドレスをリモートMCPサーバーとして追加し、Streamable HTTP を選びます。計画をチェックして確認用リンクを送るよう、エージェントに依頼してください。',
     handling:
-      'エージェントから Purrgress に計画が送信されます。下書きは暗号化され、2時間保存されます。リンクを知っている人は誰でも下書きを確認できます。エージェントは保存済みのボードを閲覧できません。',
+      'エージェントは計画を Purrgress に送り、共有したデータだけを読み取れます。下書きは暗号化され、2時間保存されます。リンクを知っている人は誰でも開けます。',
     copy: 'MCPアドレスをコピー',
     copied: 'コピーしました',
     privacy: '利用状況',
@@ -144,7 +144,7 @@ export const hostedCopy = {
     setup:
       '이 주소를 원격 MCP 서버로 추가하고 Streamable HTTP를 선택하세요. 에이전트에게 계획을 점검하고 검토 링크를 보내 달라고 요청하세요.',
     handling:
-      '에이전트가 계획을 Purrgress에 보냅니다. 초안은 암호화되어 두 시간 동안 저장됩니다. 링크가 있는 사람은 누구나 초안을 볼 수 있습니다. 에이전트는 저장된 보드를 볼 수 없습니다.',
+      '에이전트는 계획을 Purrgress에 보내고 내가 공유한 데이터만 읽을 수 있습니다. 초안은 암호화되어 두 시간 동안 저장됩니다. 링크가 있는 사람은 누구나 열어 볼 수 있습니다.',
     copy: 'MCP 주소 복사',
     copied: '주소를 복사했습니다',
     privacy: '사용 데이터',
@@ -166,7 +166,7 @@ export const hostedCopy = {
     connect: '连接 AI 智能体',
     setup: '将此地址添加为远程 MCP 服务器，选择 Streamable HTTP。请智能体检查计划并发送审核链接。',
     handling:
-      '智能体会将计划发送给 Purrgress。草稿会加密保存两小时。任何拥有链接的人都可以查看草稿。智能体无法查看已保存的看板。',
+      '智能体会将计划发送给 Purrgress，只能读取你分享的数据。草稿将加密保存两小时，任何持有链接的人都可以打开。',
     copy: '复制 MCP 地址',
     copied: '地址已复制',
     privacy: '使用数据',

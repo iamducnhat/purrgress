@@ -30,7 +30,7 @@ export function Privacy({ page }: { page: 'home' | 'tour' | 'board' }) {
   const [failure, setFailure] = useState(false)
   useEffect(() => {
     if (optedIn && page !== 'board') record(page)
-  }, [optedIn, page, record])
+  }, [optedIn, page])
   function choose(value: boolean) {
     if (!setUsage(value)) {
       setFailure(true)

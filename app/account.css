@@ -1,0 +1,572 @@
+/* Keep identity at the far edge in every authenticated view. */
+.pg-session,
+.pg-session > button,
+.pg-identity,
+.pg-name-detail,
+.pg-profile h3,
+.pg-people h3,
+.pg-confirm,
+.pg-person-choices,
+.pg-code-tools,
+.pg-card-foot,
+.pg-expiry,
+.pg-account-line,
+.pg-scan-manual small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-session {
+  flex: none;
+  position: relative;
+  gap: 6px;
+  padding-inline-start: 14px;
+  margin-inline-start: 3px;
+}
+.pg-session::before {
+  content: '';
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 1px;
+  background: var(--pt-line);
+}
+.topbar .pg-session > button {
+  justify-content: center;
+  font-size: 13px;
+  font-weight: var(--pt-weight);
+  line-height: 1.2;
+  white-space: nowrap;
+  height: 38px;
+  color: var(--text-primary);
+  border-radius: var(--control-radius);
+}
+.topbar .pg-session .pg-signin {
+  padding-inline: 12px;
+  border: 1px solid var(--pt-line);
+  background: var(--pt-paper);
+}
+.topbar .pg-session .pg-who {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--pt-on);
+  background: var(--pt-sel);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  transition: box-shadow 150ms ease;
+}
+.topbar .pg-session .pt-bell {
+  border-radius: 50%;
+}
+.topbar .topbar-actions:has(.pg-session) {
+  gap: clamp(6px, 0.95vw, 14px);
+}
+.pg-nav .pg-invite-button {
+  min-height: 36px;
+  flex: none;
+}
+@media (max-width: 1140px) {
+  .pg-nav:has(.pg-session) :is(.export-action, .choose-theme) span {
+    display: none;
+  }
+  .pg-nav:has(.pg-session) .export-action {
+    padding-inline: 0;
+    width: 36px;
+  }
+}
+@media (max-width: 920px) {
+  .pg-session {
+    gap: 3px;
+    padding-inline-start: 8px;
+    margin-inline-start: 0;
+  }
+  .topbar .pg-session .pg-signin {
+    padding-inline: 0;
+    width: 38px;
+    background: transparent;
+    border: none;
+  }
+  .pg-session .pg-signin span,
+  .pg-nav:has(.pg-session) .pg-invite-button span {
+    display: none;
+  }
+  .pg-session .pg-signin svg {
+    width: 20px;
+    height: 20px;
+  }
+  .pg-nav .pg-invite-button {
+    padding-inline: 0;
+    width: 36px;
+  }
+}
+@media (max-width: 600px) {
+  .pg-session {
+    gap: 1px;
+    padding-inline-start: 0;
+  }
+  .pg-session::before {
+    display: none;
+  }
+  .pg-session .pg-who {
+    margin-left: 4px;
+  }
+  .topbar .pg-session .pg-who {
+    height: 32px;
+    width: 32px;
+  }
+  .topbar .pg-session .pt-bell {
+    width: 35px;
+  }
+  .topbar .topbar-actions:has(.pg-session) {
+    gap: 3px;
+  }
+}
+/* Account, contacts and invitations use the same sheet geometry as the inspector. */
+.pg-account {
+  padding: var(--pt-pad);
+  container: profile / inline-size;
+}
+.pg-account,
+.pg-people,
+.pg-scan,
+.pg-scan-manual,
+.pg-plan,
+.pg-receive {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.pg-account,
+.pg-connection-inbox,
+.pg-issued {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.pg-identity {
+  gap: 14px;
+}
+.pg-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: var(--pt-sel);
+  color: var(--pt-on);
+  border-radius: 50%;
+  font-size: 17px;
+  font-weight: var(--pt-weight);
+  letter-spacing: var(--pt-title);
+}
+.pg-identity > div:not(.pg-face) {
+  min-width: 0;
+  flex: 1;
+}
+.pg-identity h3,
+.pg-account-list b,
+.pg-person-row strong,
+.pg-code-details strong {
+  display: block;
+  color: var(--text-primary);
+  font-weight: var(--pt-weight);
+  letter-spacing: var(--pt-title);
+}
+.pg-identity h3 {
+  font-size: 19px;
+  line-height: 1.3;
+}
+.pg-identity > div > span,
+.pg-profile h3,
+.pg-people h3,
+.pg-identity small,
+.pg-code-details > span,
+.pg-person-row small,
+.pg-account-list small,
+.pg-expiry,
+.pg-account-line,
+.pg-scan-manual small,
+.pg-receive p {
+  color: var(--pt-muted);
+  font-size: 13px;
+}
+.pg-identity .pt-quiet {
+  flex: none;
+}
+.pg-segments {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--pt-line);
+  gap: clamp(12px, 3.5vw, 26px);
+}
+.pg-segments button {
+  color: var(--pt-muted);
+  font-size: 13px;
+  font-weight: var(--pt-weight);
+  padding: 9px 0 11px;
+  margin-bottom: -1px;
+  line-height: 1.3;
+  border-bottom: 2px solid transparent;
+  transition:
+    color 130ms,
+    border-color 130ms;
+}
+.pg-segments button[aria-pressed='true'] {
+  color: var(--pt-ink);
+  border-color: currentColor;
+}
+.pg-profile h3,
+.pg-people h3,
+.pg-connection-inbox h3 {
+  font-weight: var(--pt-weight);
+  margin-bottom: 8px;
+}
+.pg-people h3 small {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.pg-name-detail,
+.pg-card-foot,
+.pg-receive-rows > div {
+  justify-content: space-between;
+}
+.pg-name-detail > button {
+  flex: none;
+}
+.pg-account-list {
+  border-block: 1px solid var(--pt-hair);
+}
+.pg-account-list button,
+.pg-person-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding-block: 16px;
+}
+.pg-account-list button {
+  position: relative;
+  isolation: isolate;
+  transition: color 150ms;
+}
+.pg-account-list button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px -10px;
+  border-radius: var(--control-radius);
+  transition: background-color 130ms;
+}
+.pg-account-list button + button,
+.pg-person-row + .pg-person-row {
+  border-top: 1px solid var(--pt-hair);
+}
+.pg-account-list button svg,
+.pg-card-foot button {
+  color: var(--pt-muted);
+}
+.pg-account-list small,
+.pg-person-row small {
+  display: block;
+  margin-top: 2px;
+}
+.pg-account-list b {
+  font-size: 14px;
+}
+.pg-account .pg-logout,
+.pg-person-refresh {
+  align-self: flex-start;
+}
+.pg-people section + section {
+  margin-top: 4px;
+}
+.pg-person-row .pt-avatar {
+  width: 34px;
+  height: 34px;
+  background: var(--pt-soft);
+  color: var(--pt-ink);
+  border: 1px solid var(--pt-hair);
+}
+.pg-person-row .pg-confirm {
+  grid-column: 1/-1;
+}
+.pg-confirm,
+.pg-person-choices {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.pg-confirm p {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--pt-muted);
+}
+.pg-connection-inbox {
+  container: people / inline-size;
+  margin-block: 16px 24px;
+}
+.pg-connection-inbox .pg-person-row {
+  padding-block: 10px;
+}
+.pg-social-actions,
+.pg-scan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pg-social-actions button,
+.pg-scan-actions button {
+  flex: 1 1 140px;
+  min-height: 42px;
+  line-height: 1.35;
+}
+.pg-scan-actions button {
+  flex-direction: column;
+  min-height: 88px;
+  gap: 9px;
+}
+.pg-scan-actions button svg {
+  color: var(--pt-ink);
+}
+.pg-scan-manual {
+  gap: 12px;
+}
+.pg-scan-manual > button {
+  align-self: flex-end;
+}
+.pg-scan-manual small svg,
+.pg-account-line svg,
+.pg-expiry svg {
+  flex: none;
+}
+.pg-camera {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  max-height: 52dvh;
+  object-fit: contain;
+  background: #151617;
+  border-radius: var(--control-radius);
+}
+.pg-receive-rows {
+  margin: 0;
+}
+.pg-receive-rows > div {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--pt-hair);
+}
+.pg-receive-rows dt {
+  color: var(--pt-muted);
+  flex-shrink: 0;
+}
+.pg-receive-rows dd {
+  text-align: end;
+  font-weight: var(--pt-weight);
+}
+.pg-receive .pg-confirm {
+  margin-top: 6px;
+}
+.pg-issued,
+.pg-my-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+  container: ticket / inline-size;
+}
+.pg-issued > p {
+  font-size: 13px;
+}
+.pg-issue .pg-delivery {
+  margin-top: 4px;
+}
+.pg-issue .pg-edit-alert {
+  padding-inline-start: 11px;
+  border-inline-start: 2px solid var(--pt-ink);
+  color: var(--text-primary);
+}
+.pg-code {
+  display: grid;
+  grid-template-columns: minmax(146px, 35%) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 4cqw, 24px);
+}
+.pg-code-square {
+  border: 1px solid var(--pt-hair);
+  border-radius: var(--control-radius);
+  background: white;
+  overflow: hidden;
+}
+.pg-code-square canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  image-rendering: pixelated;
+}
+.pg-code-details {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.pg-code-details strong {
+  font-size: 16px;
+}
+.pg-code-tools {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+.pg-code-tools .pt-quiet[aria-label] {
+  min-width: 36px;
+  padding-inline: 9px;
+}
+.pg-raw {
+  font-size: 13px;
+}
+.pg-raw summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--pt-muted);
+}
+.pg-raw textarea {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.pg-card-foot {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--pt-hair);
+  padding-top: 12px;
+}
+@container ticket (max-width: 410px) {
+  .pg-code {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+  }
+  .pg-code-square {
+    width: min(196px, 75%);
+    margin: 0 auto;
+  }
+  .pg-code-tools {
+    justify-content: center;
+  }
+}
+@container profile (max-width: 428px) {
+  .pg-identity .pt-quiet span {
+    display: none;
+  }
+  .pg-identity .pt-quiet {
+    padding-inline: 10px;
+  }
+  .pg-identity {
+    gap: 10px;
+  }
+  .pg-face {
+    width: 44px;
+    height: 44px;
+    font-size: 15px;
+  }
+  .pg-name-detail {
+    flex-wrap: wrap;
+  }
+  .pg-identity h3 {
+    font-size: 17px;
+  }
+  .pg-segments {
+    justify-content: space-between;
+    gap: 9px;
+  }
+}
+@container (max-width: 430px) {
+  .pg-person-row:has(.primary-action) .pg-person-choices {
+    grid-column: 2/-1;
+    justify-content: flex-start;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .topbar .pg-session :is(.pg-signin, .pt-bell):hover {
+    background: var(--pt-hover);
+  }
+  .topbar .pg-session .pg-who:hover {
+    box-shadow: 0 0 0 3px var(--pt-track);
+  }
+  .pg-segments button[aria-pressed='false']:enabled:hover {
+    color: var(--text-primary);
+    border-color: var(--pt-line);
+  }
+  .pg-account-list button:enabled:hover::before {
+    background: var(--pt-soft);
+  }
+  .pg-account-list button:enabled:hover svg,
+  .pg-raw summary:hover {
+    color: var(--pt-ink);
+  }
+}
+
+/* Always reserve a single row for project controls. The demo reminder gets
+   its own row on small screens, even with a long translated project name. */
+@media (max-width: 929px) {
+  main.app-shell[data-stage='demo'] > .pg-nav:has(.pg-session) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+  }
+  .pg-nav:has(.pg-session) > .pg-trial {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-top: 6px;
+  }
+  .pg-nav:has(.pg-session) .pt-breadcrumb {
+    gap: 7px;
+  }
+}
+@media (max-width: 640px) {
+  main.app-shell[data-stage='demo']
+    .pg-nav:has(.pg-session)
+    .pt-breadcrumb
+    :is(.pt-home-link, svg.lucide),
+  main.app-shell[data-stage='cloud'] .pg-nav:has(.pg-session) .pt-breadcrumb > :not(.brand-lockup) {
+    display: none;
+  }
+  main.app-shell[data-stage='demo'] .pg-nav:has(.pg-session) .pt-current {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.22;
+    text-wrap: balance;
+  }
+}
+@media (min-width: 385px) and (max-width: 640px) {
+  main.app-shell[data-stage='cloud'] .pg-nav:has(.pg-session) .brand-lockup.pg-lockup strong {
+    display: block;
+  }
+  main.app-shell[data-stage='cloud'] .pg-nav:has(.pg-session) .brand-lockup.pg-lockup {
+    --head-size: clamp(21px, 5.6vw, 27px);
+  }
+}
+@media (min-width: 376px) and (max-width: 760px) {
+  main.app-shell[data-stage='templates'] .pg-nav:has(.pg-session) .brand-lockup.pg-lockup strong {
+    display: block;
+  }
+}
+@media (max-width: 420px) {
+  .pg-nav:has(.pg-session) .topbar-actions .choose-theme {
+    padding-inline: 3px;
+    gap: 2px;
+    min-width: 36px;
+  }
+}
+@media (max-width: 374px) {
+  main.app-shell[data-stage='demo'] .pg-nav:has(.pg-session) .pt-current {
+    display: none;
+  }
+}
+.pg-receive > .form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pg-receive > .form-error svg {
+  margin-top: 2px;
+}

@@ -55,7 +55,10 @@ if (
 )
   throw Error('The 0.3 migration must not be edited.')
 
-const next = JSON.parse(read('contracts/project-plan.v1.1.schema.json'))
+const current = JSON.parse(read('contracts/project-plan.v1.1.schema.json'))
+check(current)
+const next = structuredClone(current)
+delete next.properties.tasks.items.properties.repeat
 check(next)
 const validate = sql('02-validate.sql')
   .replace('__PLAN_SCHEMA__', () => JSON.stringify(schema))
@@ -106,3 +109,78 @@ const path = 'supabase/migrations/20261220000100_project_languages.sql'
 if (process.argv.includes('--check')) {
   if (read(path) !== content) throw Error('Language migration differs from SQL sources')
 } else writeFileSync(join(root, path), content)
+
+// 0.6 adds an optional repeat rule without changing older migrations.
+const recurring = [
+  '-- 0.6 • Daily and weekly tasks.',
+  'begin;', 'set local search_path = pg_catalog;',
+  validate.replace(JSON.stringify(next), () => JSON.stringify(current))
+    .replace("    if task ? 'subtasks' then", "    if task ? 'repeat' and task->>'dueDate' is null then raise exception 'invalid_date'; end if;\n    if task ? 'subtasks' then")
+    .replace(/^create function /gm, 'create or replace function '),
+  sql('08-recurrence.sql'),
+  'commit;',
+].join('\n\n')+'\n'
+const recurringPath = 'supabase/migrations/20261226000100_repeat.sql'
+if (process.argv.includes('--check')) {
+  if (read(recurringPath) !== recurring) throw Error('Recurrence migration differs from SQL sources')
+} else writeFileSync(join(root, recurringPath), recurring)
+
+// Add private operators without changing the exposed function or its grants.
+const handle = grants.split('-- The private schema')[0].trim()
+  .replace('create function', 'create or replace function')
+  .replace("  elsif op='profile'", `  elsif op='today' then return tracker_internal.today();
+  elsif op in ('discussion','comment','delete_comment') then return tracker_internal.discussion(op,body);
+  elsif op='profile'`)
+const work = ['-- 0.7 • Cross-project agenda and task discussion.', 'begin;', 'set local search_path = pg_catalog;',
+  sql('09-work.sql'),handle, 'commit;'].join('\n\n')+'\n'
+const workPath = 'supabase/migrations/20261226000200_discussion.sql'
+if (process.argv.includes('--check')) {
+  if (read(workPath) !== work) throw Error('Discussion migration differs from SQL sources')
+} else writeFileSync(join(root, workPath), work)
+
+function generate(name, parts) {
+  const target='supabase/migrations/'+name+'.sql'
+  const title = name.endsWith('_connections') ? '-- 0.12 • Project links, contact cards and consent.' : name.endsWith('_workflows') ? '-- 0.10 • Scheduled work and workflow nodes.' : '-- 0.11 • Template Hub and community reviews.'
+  const text=[title,'begin;','set local search_path = pg_catalog;',...parts,'commit;'].join('\n\n')+'\n'
+  if (process.argv.includes('--check')) {
+    if(read(target)!==text)throw Error('Check migration '+name)
+  }else writeFileSync(join(root,target),text)
+}
+
+// 0.10 adds Project Plan 1.2. The original 1.0/1.1 shapes remain closed.
+const workflowSchema=JSON.parse(read('contracts/project-plan.v1.2.schema.json'))
+check(workflowSchema)
+const flowValidator=validate.replace(JSON.stringify(next),()=>JSON.stringify(current))
+  .replace("case when doc->>'schemaVersion'='1.1'",()=> "case when doc->>'schemaVersion'='1.2' then $flow$"+JSON.stringify(workflowSchema)+"$flow$::jsonb when doc->>'schemaVersion'='1.1'")
+  .replace("    if task ? 'subtasks' then",`    if task ? 'repeat' and task->>'dueDate' is null then raise exception 'invalid_date'; end if;
+    if task ? 'startDate' and ((task->>'startDate')::date not between first_day and last_day
+      or (task->>'startDate')::date>(task->>'dueDate')::date) then raise exception 'invalid_date'; end if;
+    if task ? 'workflow' then perform tracker_internal.assert_flow(task->'workflow',task->'subtasks'); end if;
+    if task ? 'subtasks' then`)
+  .replace(/^create function /gm,'create or replace function ')
+const schedule=sql('08-recurrence.sql').split('create trigger')[0].trim()
+  .replace("    if slot is null", `    slot:=coalesce(slot,result#>>'{periods,-1,id}');
+    if slot is null`)
+  .replace("    if item ? 'subtasks'",`    if item ? 'startDate' then
+      item:=jsonb_set(item,'{startDate}',to_jsonb(to_char((item->>'startDate')::date+(next_day-(item->>'dueDate')::date),'YYYY-MM-DD')));
+    end if;
+    if item ? 'subtasks'`)
+  .replace(/^create function /gm,'create or replace function ')
+generate('20261226000500_workflows',[sql('10-workflow.sql'),flowValidator,schedule])
+
+const hubSpec=JSON.parse(read('contracts/template.v1.schema.json'))
+check(hubSpec)
+if(JSON.stringify(hubSpec.properties.plan.properties)!==JSON.stringify(workflowSchema.properties))throw Error('Update template plan schema too')
+generate('20261226000600_template_hub',[sql('11-hub.sql').replace('__TEMPLATE_SCHEMA__',()=>JSON.stringify(hubSpec))])
+
+const connections=handle
+  .replace("  elsif op='today'", `  elsif op in ('my_contacts','contact_card','inspect_code','request_connection','respond_connection') then
+    return tracker_internal.people(op,body);
+  elsif op='today'`)
+  .replace("'members','invite','join'", "'members','invite','invite_link','invite_contact','join'")
+  .replace('    update tracker_internal.profiles set', `    perform pg_advisory_xact_lock(hashtextextended(actor::text,201));
+    if btrim(body->>'displayName') in ('','Member') then
+      delete from tracker_internal.contact_cards where owner_id=actor;
+    end if;
+    update tracker_internal.profiles set`)
+generate('20261227000100_connections',[sql('12-contacts.sql'),sql('12-sharing.sql'),connections])

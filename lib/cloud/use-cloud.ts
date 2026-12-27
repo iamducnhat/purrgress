@@ -222,7 +222,8 @@ export function useCloud() {
     leave,
     logout,
     open: (id: string) => perform(() => fetchBoard('get', { id })),
-    join: (code: string) => perform(() => fetchBoard('join', { code })),
+    join: (code: string, expectedName?: string, display = true) =>
+      perform(() => fetchBoard('join', { code, expectedName }), display),
     update,
   }
 }

@@ -412,11 +412,7 @@
 .pt-mode-buttons {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 3px;
   gap: 3px;
-  background: var(--pt-soft);
-  border: 1px solid var(--pt-hair);
-  border-radius: var(--control-radius);
 }
 .pt-mode-buttons button {
   display: flex;
@@ -428,10 +424,6 @@
   padding: 8px 2px;
   font-size: 12px;
   font-weight: 590;
-}
-.pt-mode-buttons button[aria-pressed='true'] {
-  background: var(--pt-sel);
-  color: var(--pt-on);
 }
 .pt-build-guide,
 .pt-part-config summary {

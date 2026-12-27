@@ -8,11 +8,42 @@ Try asking your agent to turn a short plan into a board.
 
 | Tool | Result |
 | --- | --- |
-| `get_plan_schema` | Rules, both JSON schemas and sample plans |
+| `get_plan_schema` | Rules and sample plans for versions 1.0, 1.1 and 1.2 |
 | `validate_plan` | Validation issues or a summary of the proposed JSON. It saves no draft. |
 | `propose_project` | A review link for a valid plan. It expires in two hours. |
+| `list_templates` | Search the six starters or, on the hosted server, the public catalogue. |
+| `get_template` | Read a starter, a public template or one shared by ID. |
+| `get_template_schema` | Read the template format and a working example with parallel branches. |
+| `propose_template` | Draft from template JSON, a reset project, a selected workflow or a bundle of procedures. |
+| `instantiate_template` | Fill text and slider variables. Create a proposed project or attach a procedure to a selected task. |
+| `inspect_board` | Read a selection with timing, assignees and the steps that can start now. |
+| `get_change_schema` | Read the exact format for edits, new tasks, workflow attachments and progress. |
+| `simulate_assignment` | Preview how a reassignment changes people’s hours, by period. |
+| `compare_deadlines` | Locate dates and quote the source lines. Ask the person to choose the right date. |
+| `propose_changes` | Validate the edits and return them as JSON or a private link for review. |
 
-Open the link, check the dates, people and dependencies, then choose **Create project**. This saves the board in that browser. The agent cannot list, read, edit or delete your saved boards. The public service has no sign-up, account sync or subscription. Optional accounts are on the [roadmap](https://purrgress.app/tour?lang=en#roadmap).
+Open the link, check the dates, people and dependencies, then choose **Create project**. Projects start in your browser. You can sign in on [purrgress.app](https://purrgress.app/) to keep a separate copy in your account and invite a teammate. Your agent has no account access. It can inspect only the information you decide to share.
+
+## Work with a saved board
+
+1. Open **AI & tools**. Select the tasks and write what you want to change. Inspect the data before sharing it. The snapshot keeps schedules, IDs, assignments, period and goal names. Tasks outside the selection have generic titles and no notes. Member names and roles are optional. Read the selected text and IDs for any personal details.
+2. Copy the request and data into your chat. On the hosted site, you can also create a two-hour code and copy the request with that code. Treat the code like the private review link. It gives access to this snapshot.
+3. Ask for a proposal. For example, “Move this deadline one day later. Show which handoffs might slip and leave completed steps alone.”
+4. Open the review link or paste the edit JSON into **AI & tools**. Check the before and after values. Only an editor or owner can apply changes. If the board changed since you shared it, make a new selection. Review progress changes separately from schedule changes.
+
+The public MCP endpoint can only read a selection when someone supplies the code or JSON. A code lets the hosted service decrypt the selection for the agent. The browser opens review links locally. The two operations are different. The local stdio server accepts selection JSON and returns template and edit JSON. Keep the code out of client configuration, ticket descriptions and public issues.
+
+For several tasks, call `instantiate_template` with `taskIds` instead of `taskId`. Send the selection and the same values once. Only include eligible tasks in scope. Skip finished tasks and tasks already in progress without tracked items. The entire proposal fails if any ID is out of scope. The preview lists every task. One approval attaches distinct copies without coupling their progress.
+
+## Build a workflow bundle
+
+Ask the agent to get two workflows from the [Template Hub](./TEMPLATES.md) and read each step ID. In `propose_template`, pass `bundleJSON` as a string containing `name`, `description`, `parts` and `joins`. Each part is a complete workflow or bundle template. A join such as `{"from":[0,"compare"],"to":[1,"open"]}` requires the first part’s `compare` step before the second part’s `open` step. Count parts from zero. Copies keep separate controls even when they share a variable.
+
+To build a reusable project template, call `propose_template` with the project in `templateJSON` and an array serialized as `attachmentsJSON`. Each entry has a `template` containing a complete workflow or bundle from `get_template` and either `periodId` or `taskIds`. Each assignment can cover 1–100 tasks and a request can have up to 16 assignments. A bad assignment rejects the draft. Compatible fields are shared and conflicting fields get new keys. Inspect the returned `assignments` before using `instantiate_template`.
+
+> Get the photo-book and proof-pages templates in English. Add a proofreading workflow to the three tasks in the photo book’s second period. Keep the page count as one input for all three. Show me the finished template as JSON so I can try it in the Hub.
+
+To apply a workflow to one task, pass its ID as `taskId` with a selection, template ID, date strings `start` and `today` and stringified `valuesJSON` such as `{"app":"Paper","devices":"7"}`. Use `reviewLink: true` only with permission to upload a temporary preview. The agent cannot publish templates, post reviews or change a saved board.
 
 ## Privacy and storage
 
@@ -20,9 +51,11 @@ The remote service receives the JSON your AI sends. Use only content you agree t
 
 If a review link does not work immediately, open the original link again after a minute. If it expires, ask for the JSON file and import it directly. For sensitive work you can use the standalone static edition or the [local MCP server](./HOSTING.md#connect-a-local-mcp-client).
 
+A local board stays in your browser until you choose to share it. For an account, Supabase handles sign-in and stores the boards you select, project permissions and discussions. Resend delivers confirmation and recovery codes. Never send those codes to an AI client. Invited members can see shared content within the permissions you grant. A JSON export contains the board without account information or comments. Paid checkout is closed.
+
 **Usage data** starts off. If you turn it on, the hosted browser app can send a pair of fixed labels for an action. Turn it off at any time. Global Privacy Control and Do Not Track disable these optional counts. There are no tracking cookies, persistent visitor IDs or third-party analytics scripts. The edge provider still handles normal web traffic, network metadata and rate limits.
 
-Daily totals use UTC. They cover home opens by a broad source group, tour opens, planning and review actions, copy and export requests, saved projects by method, saved JSON imports by format, tracking methods, changes to board views and themes, and failures to read or save. A project save can also report the referring site group of that browser tab. This is a separate breakdown of the same save. It cannot tell where someone first discovered the app.
+Daily totals use UTC. They cover home opens by a broad source group, tour opens, planning and review actions, copy and export requests, saved projects by method, saved JSON imports by format, tracking methods, changes to board views and themes, and failures to read or save. Opt-in counts also include Gantt opens, template use by type, publication and applied planning tools. A project save can also report the referring site group of that browser tab. This is a separate breakdown of the same save. It cannot tell where someone first discovered the app.
 
 After a board changes, the app can count the first edit after creation and edits on a later UTC date. It compares the board’s existing local save times. The app reports one of four gaps in days (1, 2–6, 7–29, or 30 and up). Neither a date from your board nor an identifier is sent. A first edit on a later date counts in both groups. Opening a board without a change counts in neither. The new categories require fresh opt-in.
 
@@ -44,6 +77,28 @@ npx wrangler@4.176.2 dev -c hosted/wrangler.json --local --infer-origin-from-rou
 
 Open [the local site](http://127.0.0.1:49952/). Run `node --experimental-strip-types hosted/scripts/check-mcp.mjs` in a second terminal to exercise the MCP client on loopback. The six cat themes, editing and direct JSON import work without a server with `npm run build:web`.
 
+Once the hosted Hub is configured, run `node --experimental-strip-types hosted/scripts/check-mcp.mjs https://www.purrgress.app/mcp --catalogue`. This also checks that the community query succeeded, reads a built-in bundle in Vietnamese and verifies a seven-step slider. It also composes and fills a project template with a separate 19-page slider on each of three tasks. It creates no public entries, ratings or review links. These calls count toward the service totals. Omit `--catalogue` for discovery only.
+
 ## Deployment notes
 
-For a fork, change the hostname allowlist, site URLs, Worker name, domain routes, rate limit namespaces and canonical metadata to your own settings. Configure a dedicated KV namespace and D1 database in the ignored Wrangler configuration. Apply the SQL migrations before deploying the Worker. Restrict the apex redirect to that hostname, preserve path and query, and avoid a second redirect in the static files. The public Worker has no dashboard or account endpoint. Review aggregate counts privately in D1 using `hosted/report.sql`. Never put credentials, production configuration or private drafts in a public archive.
+For a fork, change the hostname allowlist, site URLs, Worker name, domain routes, rate limit namespaces and canonical metadata to your own settings. Keep `/api/selection` and `/api/review` routed to the Worker. Configure a dedicated KV namespace and D1 database in the ignored Wrangler configuration. Apply the SQL migrations before deploying the Worker. Restrict the apex redirect to that hostname, preserve path and query, and avoid a second redirect in the static files. Keep the admin dashboard on its own origin. The public Worker serves the app, MCP, optional counts and the restricted billing endpoints described below. Review aggregate counts privately in D1 using `hosted/report.sql`. Never put credentials, production configuration or private drafts in a public archive.
+
+## Optional accounts on the hosted build
+
+Skip this section for the standalone edition. It keeps account support out of the build. For the hosted edition, use a dedicated Supabase project, enable confirmed email sign-in and apply each [database migration](../supabase/migrations/) in order. The [self-hosting guide](./HOSTING.md#add-accounts-and-collaboration) explains the client permissions. Keep the internal schema private.
+
+Configure SMTP with a sending domain you control. The hosted form accepts a code typed into the app. Install the [confirmation](../supabase/templates/confirmation.html) and [recovery](../supabase/templates/recovery.html) templates in Supabase Auth. Check that both messages arrive in a mailbox you own. Verify each code once and check that another person cannot read the resulting account’s boards.
+
+For `npm run build:hosted`, provide `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` together or use the ignored file `hosted/identity.local.json` with the keys `url` and `key`. These values are public. The app allows requests to that Supabase origin. The tour needs no such connection. Rebuild when the project changes. Check the contents of `dist/hosted` before deploying.
+
+A board saved in the browser and a copy saved to an account have separate histories. Use **Open latest version** for another member’s edits. A stale save cannot overwrite their changes. **Today** checks the date in each project’s time zone. Comments belong to the shared task. Removing a task deletes its thread, even if you use **Undo** to restore the task. JSON and calendar exports do not include discussion threads.
+
+## Optional billing sandbox
+
+Keep billing disabled if you do not need it. The account service works independently. [Hosted quotas](../supabase/hosted/quotas.sql) apply to active projects and members, including the owner. Project permissions are independent of the plan. A reduction in limits keeps existing projects and access intact.
+
+For an isolated [Polar sandbox](https://polar.sh/docs/integrate/sandbox), create private monthly USD products. The Worker expects Pro at 4 USD and Team at 10 USD. Set the server variables `SUPABASE_URL`, `SUPABASE_PUBLIC_KEY`, `POLAR_ENV` (sandbox), `POLAR_ORG`, `POLAR_PRO` and `POLAR_TEAM` in the ignored Worker configuration. Use the publishable Supabase key. A service role key is unnecessary.
+
+Store `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` and a separate random `BILLING_PROOF` in Worker secrets. Authorize one test account and the proof digest in the sandbox row of `tracker_internal.billing_access`. Supply the raw secret to the Worker only. Keep sandbox and live credentials separate. Send raw subscription events to `/api/billing/webhook` on the canonical HTTPS host. The Worker verifies the delivery and reads the current subscription from Polar before writing a status. A return URL cannot change a plan.
+
+After signing in as the tester, open `/?billing=sandbox`. Check the sandbox notice and hostname before using a test card. After checkout, compare the account plan and the simulated plan. Confirm the customer portal can stop renewal and that the end date is reflected in the app. Another account must see only the price preview. Run `npm run test:hosted` and `npm run test:db` for the signed delivery, quota, replay and access checks. A live launch requires verified seller details, explicit owner approval, independent live credentials, products and a separate database authorization.

@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { parse } from 'postcss'
 import { runInNewContext } from 'node:vm'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -102,8 +103,11 @@ test('Choosing a fixed coat does not forget the shared mode, and partial writes 
     assert.equal(d.getItem(THEME_KEY), 'calico-cat')
   }
 })
+function expandHex(color) {
+  return /^#[a-f0-9]{3}$/i.test(color) ? color.replace(/[a-f0-9]/gi, '$&$&') : color
+}
 function luminance(color) {
-  const [r, g, b] = color
+  const [r, g, b] = expandHex(color)
     .slice(1)
     .match(/../g)
     .map((v) => parseInt(v, 16) / 255)
@@ -135,6 +139,7 @@ test('Night swatches and text colors remain legible on the working surfaces', ()
         'text-secondary',
         'text-tertiary',
         'accent-strong',
+        'status-active',
         'success',
         'warning',
         'danger',
@@ -146,5 +151,70 @@ test('Night swatches and text colors remain legible on the working surfaces', ()
       }
     }
     assert.ok(contrast(c['accent-strong'], c['accent-contrast']) >= 4.5)
+  }
+})
+
+function flatProperties(css, selector) {
+  const values = {}
+  css.walkRules((rule) => {
+    if (rule.selector !== selector || rule.parent.type !== 'root') return
+    for (const node of rule.nodes) {
+      if (node.type === 'decl' && node.prop.startsWith('--'))
+        values[node.prop.slice(2)] = node.value
+    }
+  })
+  return values
+}
+
+const baseCss = parse(readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8'))
+const lightTokens = (theme) => flatProperties(baseCss, ":root[data-theme='" + theme + "']")
+
+test('The everyday theme uses the system font and the original backgrounds stay quiet', () => {
+  assert.match(flatProperties(baseCss, ':root')['font-tabby'], /^system-ui,/)
+  assert.equal(lightTokens('tabby-cat')['font-body'], 'var(--font-tabby)')
+  for (const theme of ['tabby-cat', 'white-pearl']) {
+    assert.equal(lightTokens(theme)['app-grid'], 'transparent')
+  }
+  for (const theme of ['black-cat', 'ginger-cat']) {
+    const value = lightTokens(theme)['app-grid']
+    const opacity = value === 'transparent' ? 0 : Number(value.match(/,\s*([\d.]+)\)$/)?.[1])
+    assert.ok(opacity >= 0 && opacity <= 0.04, theme + ' grid ' + value)
+  }
+})
+
+test('Original theme swatches and status text stay legible on the working surfaces', () => {
+  for (const { id, swatches } of THEMES) {
+    if (['calico-cat', 'russian-blue'].includes(id)) continue
+    const props = lightTokens(id)
+    const palette = Object.values(props).map(expandHex)
+    for (const color of swatches) assert.ok(palette.includes(color), id + ' ' + color)
+    const backgrounds = [
+      'app-bg',
+      'page-band',
+      'surface',
+      'surface-raised',
+      'surface-muted',
+      'surface-sunken',
+    ].flatMap((key) => props[key].match(/#[a-f0-9]{3,6}\b/gi) ?? [])
+    // Check gradient stops underneath Pearl's translucent white sheets, too.
+    assert.ok(backgrounds.length >= 3)
+    for (const key of [
+      'text-primary',
+      'text-secondary',
+      'text-tertiary',
+      'status-active',
+      'status-wait',
+      'success',
+      'warning',
+      'danger',
+      'accent-strong',
+    ]) {
+      const fg = props[key].replace(/^var\(--(.+)\)$/, (_, alias) => props[alias])
+      for (const bg of backgrounds) {
+        const ratio = contrast(fg, bg)
+        assert.ok(ratio >= 4.5, [id, key, fg, bg, ratio].join(' '))
+      }
+    }
+    assert.ok(contrast(props['accent-strong'], props['accent-contrast']) >= 4.5)
   }
 })

@@ -14,7 +14,7 @@ const types = {
   '.json': 'application/json; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
 }
-const root = resolve('out')
+const root = resolve(process.argv.includes('--hosted') ? 'dist/hosted' : 'out')
 const port = Number(process.argv[2] || 4784)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid preview port')
 await readFile(resolve(root, 'index.html'))
@@ -25,7 +25,8 @@ const server = createServer(async (req, res) => {
   if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end()
   const path = new URL(req.url, 'http://127.0.0.1').pathname
   if (path === '/purrgress') return res.writeHead(308, { Location: '/purrgress/' }).end()
-  const file = path.replace(/^\/(?:purrgress\/)?/, '') || 'index.html'
+  const relative = path.replace(/^\/(?:purrgress\/)?/, '') || 'index.html'
+  const file = relative === 'tour' || relative==='templates' ? relative+'.html' : relative
   const type = types[extname(file)]
   if (!type || !/^(?:[a-z-]+\/)*[a-z0-9-][a-z0-9~_.-]*$/i.test(file)) return res.writeHead(404).end()
   try {

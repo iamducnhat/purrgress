@@ -22,18 +22,20 @@
   --pt-muted: #4e5185;
   --pt-sel: linear-gradient(135deg, #7559ca, #6045b5);
   --pt-soft: #ffffff60;
-  --pt-hover: #ffffffac;
+  --pt-hover: #6751ad12;
   --pt-paper: #faf8ff;
   --pt-track: rgba(144, 114, 225, 0.23);
   --pt-line: #5c409e49;
-  --pt-weight: 735;
+  --pt-weight: 680;
+  --pt-small: 12.5px;
 }
 :root[data-theme='ginger-cat'] {
-  --pt-sel: linear-gradient(180deg, #81512b, #5b341b);
+  --pt-sel: linear-gradient(160deg, #784826, #5b341b);
   --pt-track: #79461a28;
   --pt-line: #79461a55;
-  --pt-weight: 760;
-  --pt-paper: #fcf2de;
+  --pt-weight: 680;
+  --pt-small: 12.5px;
+  --pt-paper: #fff8ec;
   --pt-soft: #a2631e0d;
   --pt-hover: #a2631e1a;
 }
@@ -42,7 +44,7 @@
   --pt-title: -0.04em;
   --pt-weight: 650;
   --pt-small: 11.5px;
-  --pt-muted: #acacac;
+  --pt-muted: #b8b8b8;
 }
 html {
   scroll-padding-block: 92px 58px;
@@ -266,11 +268,93 @@ button.primary-action,
     max-width: min(208px, 75vw);
   }
 }
-.pt-sandbox {
-  font-size: var(--pt-small);
+/* The demo is a real board. Its reminder and exit belong to navigation,
+   leaving the project heading and the task tools at the same height. */
+.topbar .pg-trial,
+.pg-trial > span {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.topbar .pg-trial {
+  margin-inline-start: auto;
+  gap: clamp(10px, 1.25vw, 20px);
+}
+.pg-trial > span {
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.35;
   color: var(--pt-muted);
-  padding-right: 12px;
-  border-right: 1px solid var(--pt-hair);
+  text-wrap: balance;
+}
+.pg-trial .pt-quiet {
+  flex: none;
+  font-size: 13px;
+  min-height: 36px;
+  gap: 7px;
+}
+/* Prioritise the current board label. Let the reminder wrap, then
+   collapse the labelled actions before they crowd the breadcrumb. */
+@media (min-width: 930px) {
+  .app-shell[data-stage='demo'] .pt-breadcrumb {
+    flex: none;
+  }
+}
+@media (max-width: 1339px) {
+  .app-shell[data-stage='demo'] .export-action span {
+    display: none;
+  }
+  .app-shell[data-stage='demo'] .topbar .export-action {
+    width: 38px;
+    padding: 0;
+  }
+}
+@media (max-width: 1160px) {
+  .app-shell[data-stage='demo'] .topbar .choose-theme span {
+    display: none;
+  }
+}
+@media (min-width: 930px) and (max-width: 1099px) {
+  .app-shell[data-stage='demo'] .pg-language span,
+  .app-shell[data-stage='demo'] .pt-home-link,
+  .app-shell[data-stage='demo'] .pt-home-link + svg {
+    display: none;
+  }
+  .app-shell[data-stage='demo'] .pt-breadcrumb {
+    gap: 8px;
+  }
+}
+@media (max-width: 929px) {
+  main.app-shell[data-stage='demo'] > .topbar {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: 0;
+  }
+  .topbar .pg-trial {
+    flex-basis: 100%;
+    order: 1;
+    gap: 8px;
+    justify-content: space-between;
+    padding-block: 2px 4px;
+  }
+  .pg-trial .pt-quiet {
+    border: 0;
+    color: var(--pt-ink);
+    background: none;
+    box-shadow: none;
+    padding: 6px 4px;
+    margin-inline-end: -4px;
+    text-wrap: balance;
+    max-width: 52%;
+  }
+}
+@media (max-width: 480px) {
+  .pg-trial > span > svg {
+    display: none;
+  }
+  .pg-trial .pt-quiet {
+    font-size: 12px;
+  }
 }
 .pt-quiet,
 button.primary-action,
@@ -403,9 +487,6 @@ button.primary-action,
   outline-offset: 3px;
 }
 @media (max-width: 1000px) {
-  .pt-sandbox {
-    display: none;
-  }
   .pt-breadcrumb {
     gap: 8px;
   }

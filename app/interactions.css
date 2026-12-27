@@ -32,7 +32,7 @@
   .pt-task,
   .pt-search,
   .pt-search-projects,
-  .pt-project-start > div,
+  .pg-start :is(input,textarea),
   .brand-mark,
   .pt-share .task-action,
   .pt-keep > span,
@@ -50,7 +50,7 @@
   .pt-days button > span,
   .pt-open-event strong,
   .pt-files button span,
-  .pt-bring strong,
+  .pg-options button,
   .pt-waiting span,
   .pt-part-check input + span,
   .pt-keep input,
@@ -101,7 +101,7 @@ button.choose-theme {
 .download-line,
 .pt-waiting span,
 .pt-reference-link,
-.pt-bring strong,
+.pg-options button,
 .pt-node-title,
 .pt-entry-title button,
 .pt-next-work strong,
@@ -304,7 +304,7 @@ label:has(> input:disabled):is(.pt-keep, .pt-part-check, .pt-reading, .attach-do
   .pt-waiting:enabled:hover span,
   .pt-entry-title button:enabled:hover,
   .pt-next-work:enabled:hover strong,
-  .pt-bring:hover strong,
+  .pg-options button:hover,
   .pt-open-event:enabled:hover strong,
   .pt-problems button:enabled:hover,
   .pt-files button:enabled:hover span,
@@ -363,7 +363,7 @@ label:has(> input:disabled):is(.pt-keep, .pt-part-check, .pt-reading, .attach-do
   :is(.pt-search, .pt-search-projects, .pt-select-period, .pt-map-tool label):not(
       :focus-within
     ):hover,
-  .pt-project-start > div:has(input:enabled:hover):not(:focus-within) {
+  .pg-start :is(input,textarea):enabled:hover:not(:focus) {
     border-color: var(--pt-over-edge);
   }
   .pt-status-tabs .pt-status-select:hover {
@@ -404,5 +404,32 @@ button.primary-action:enabled:active {
   :is(.pt-task, .pt-reference, button:enabled, summary):hover {
     outline: 1px solid Highlight;
     outline-offset: -1px;
+  }
+}
+
+/* Use the same disclosure affordance in the hub, file preview and setup. */
+details:is(.hub-fold, .prompt-view, .pt-repair) > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+}
+details:is(.hub-fold, .prompt-view, .pt-repair) > summary::-webkit-details-marker {
+  display: none;
+}
+details:is(.hub-fold, .prompt-view, .pt-repair) > summary > svg:last-child {
+  color: var(--pt-muted);
+  margin-inline-start: auto;
+  flex: none;
+}
+details:is(.hub-fold, .prompt-view, .pt-repair)[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  details:is(.hub-fold, .prompt-view, .pt-repair, .wf-extra) > summary:hover > svg:last-child {
+    color: var(--pt-ink);
   }
 }

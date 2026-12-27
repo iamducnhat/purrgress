@@ -13,6 +13,7 @@ test('all translated prompts contain valid plans and working check and slider ex
   for (const language of LANGUAGES) {
     const path = 'docs/ai/EXTERNAL-PROMPT' + (language === 'vi' ? '' : '.' + language) + '.txt'
     const prompt = read(path)
+    for (const term of ['"repeat"', '"daily"', '"weekly"', 'dueDate']) assert.ok(prompt.includes(term), path + ' ' + term)
     const source = prompt.match(/\n(\{\n[\s\S]+?\n\})\n/)?.[1]
     assert.ok(source, path)
     const { plan } = parseProjectPlanJson(source)
@@ -21,6 +22,8 @@ test('all translated prompts contain valid plans and working check and slider ex
     assert.deepEqual(subtasks.map((item) => item.kind), ['slider', 'check'], path)
     plan.schemaVersion = '1.1'
     plan.tasks[0].subtasks = subtasks
+    plan.tasks[0].repeat = 'weekly'
+    plan.tasks[0].dueDate = plan.periods[0].endDate
     assert.deepEqual(parseProjectPlanJson(JSON.stringify(plan)).plan, plan, path)
   }
 })

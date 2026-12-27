@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useEffectEvent, useRef, type RefObject } from 'react'
 
-export type Stage = 'home' | 'brief' | 'import' | 'review' | 'demo' | 'board' | 'cloud'
+export type Stage =
+  'home' | 'brief' | 'import' | 'review' | 'demo' | 'board' | 'cloud' | 'templates'
 export type Screen = Stage | 'account'
 export type Place = { screen: Screen; step?: number; entry?: string; epoch?: number }
 type Check = () => boolean
@@ -26,13 +27,28 @@ export function useBeforeLeave(check: Check, active = true) {
   }, [guards, active])
 }
 
-export function directScreen(hash: string): Screen | null {
+export function hubEntry(hash: string) {
+  return /^#template=([a-z0-9-]{1,64})$/.exec(hash)?.[1]
+}
+export function directScreen(hash: string, pathname = ''): Screen | null {
+  if (
+    hash === '#templates' ||
+    hubEntry(hash) ||
+    (!hash && /\/templates(?:\.html)?$/.test(pathname))
+  )
+    return 'templates'
   if (!/^#(home|brief|import|review|demo|board|account)$/.test(hash)) return null
   return hash.slice(1) as Screen
 }
 
-function url(screen: Screen) {
-  const prefix = window.location.pathname + window.location.search
+function url(screen: Screen, entry?: string) {
+  const hosted = process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
+  const path = window.location.pathname.replace(/\/templates(?:\.html)?$/, '/')
+  const prefix = path + window.location.search
+  if (screen === 'templates') {
+    const marker = entry ? '#template=' + entry : hosted ? '' : '#templates'
+    return (hosted ? path + 'templates' + window.location.search : prefix) + marker
+  }
   if (screen === 'home') return prefix
   return prefix + '#' + (screen === 'cloud' ? 'board' : screen)
 }
@@ -61,19 +77,20 @@ export function useTrackerHistory(
 
   const restore = useEffectEvent((state: { pt?: Place } | null) => {
     const hash = window.location.hash
-    if (/^#review=[\w-]{43}$/.test(hash)) return
-    const direct = directScreen(hash)
+    if (/^#(?:review|changes|recipe)=[\w-]{43}$/.test(hash)) return
+    const direct = directScreen(hash, window.location.pathname)
     if (hash && !direct) return
     const old = last.current
     if (!old) return
     if (busy || !allow()) {
-      window.history.pushState({ pt: old }, '', url(old.screen))
+      window.history.pushState({ pt: old }, '', url(old.screen, old.entry))
       return
     }
     const saved = state?.pt
     const fromHistory =
-      !!saved && url(saved.screen) === window.location.pathname + window.location.search + hash
-    const target: Place = fromHistory ? saved : { screen: direct ?? 'home' }
+      !!saved &&
+      url(saved.screen, saved.entry) === window.location.pathname + window.location.search + hash
+    const target: Place = fromHistory ? saved : { screen: direct ?? 'home', entry: hubEntry(hash) }
     if (target.epoch !== undefined && target.epoch !== epoch.current) target.screen = 'home'
     // Rewrite this exact slot if its project or draft no longer exists.
     replacing.current = true
@@ -93,11 +110,11 @@ export function useTrackerHistory(
     if (!ready) return
     const here: Place = { screen }
     if (screen === 'brief') here.step = step
-    if (screen === 'board' || screen === 'cloud') here.entry = entry
+    if (screen === 'board' || screen === 'cloud' || screen === 'templates') here.entry = entry
     if (screen === 'brief' || screen === 'import' || screen === 'review') here.epoch = epoch.current
     if (JSON.stringify(here) === JSON.stringify(last.current)) return
     const method = replacing.current ? 'replaceState' : 'pushState'
-    window.history[method]({ pt: here }, '', url(here.screen))
+    window.history[method]({ pt: here }, '', url(here.screen, here.entry))
     last.current = here
     replacing.current = false
   }, [ready, screen, step, entry, place])

@@ -1,15 +1,19 @@
 'use client'
 import { useLanguage } from '@/components/Language'
 import { feedback, type Feedback } from '@/lib/i18n'
-import TrackingEditor from './TrackingEditor'
-import { rollup } from '@/lib/subtasks'
+import TaskProcedure, { FlowPicker } from '../workflow/TaskProcedure'
+import { tidyProcedure, type WorkflowCheck } from '../workflow/Builder'
+import { attachProcedure, flowIssue, flowErrors } from '@/lib/workflow'
+import { hubRpc, publicId } from '@/lib/hub'
+import { useTemplateAccount } from '../templates/LibraryLink'
 import DurationField from '../DurationField'
 
 import { Check, ChevronDown, GitFork, Plus, X } from 'lucide-react'
 import { priorityLabel } from './view'
-import { useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { PlanTask, PlanTaskIO, ProjectPlan, TaskStatus, Priority } from '@/lib/types'
 import BoardDialog from './BoardDialog'
+import { taskDefaults } from '@/lib/quick-plan'
 import { taskEditProblem, searchText } from './board-logic'
 
 function IOEditor({
@@ -81,7 +85,11 @@ export default function TaskEditor({
   onSave: (task: PlanTask, milestones: string[]) => Promise<string | null>
 }) {
   const tr = useLanguage()
-  const [draft, setDraft] = useState<PlanTask>(() => structuredClone(task))
+  const [draft, setDraft] = useState<PlanTask>(() => ({
+    ...structuredClone(task),
+    description: task.description === task.title ? '' : task.description,
+    definitionOfDone: task.definitionOfDone === task.title ? '' : task.definitionOfDone,
+  }))
   const [links, setLinks] = useState(() =>
     plan.milestones.filter((m) => m.taskIds.includes(task.id)).map((m) => m.id),
   )
@@ -98,10 +106,36 @@ export default function TaskEditor({
     update(key, values.includes(id) ? values.filter((v) => v !== id) : [...values, id])
   }
   const [saving, setSaving] = useState(false)
+  const account = useTemplateAccount()
+  const [used, remember] = useState<{ id: string; account: string }[]>([])
   const [changingParts, setChangingParts] = useState(false)
   const [leaving, setLeaving] = useState(false)
-  const [before] = useState(() => JSON.stringify([task, links]))
+  const [picking, setPicking] = useState(false)
+  const form = useRef<HTMLFormElement>(null)
+  const workflowCheck = useRef<WorkflowCheck>(null)
+  const picker = useRef<HTMLDivElement>(null)
+  const returnTo = useRef<'trigger' | 'flow' | null>(null)
+  useLayoutEffect(() => {
+    if (picking) {
+      picker.current?.closest('.pt-sheet')?.scrollTo({ top: 0 })
+      picker.current?.focus({ preventScroll: true })
+      return
+    }
+    if (!returnTo.current) return
+    const target = form.current?.querySelector<HTMLElement>(
+      returnTo.current === 'flow' ? '.wf-builder' : '[data-pick-flow]',
+    )
+    returnTo.current = null
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest' })
+  }, [picking])
+  const [before] = useState(() => JSON.stringify([draft, links]))
   function leave() {
+    if (picking) {
+      returnTo.current = 'trigger'
+      setPicking(false)
+      return
+    }
     if (saving) return
     if (leaving) {
       setLeaving(false)
@@ -110,17 +144,58 @@ export default function TaskEditor({
     if (JSON.stringify([draft, links]) !== before) setLeaving(true)
     else onClose()
   }
-  const filteredChoices = choices.filter((t) => searchText(t.title).includes(searchText(match.trim())))
+  const filteredChoices = choices.filter((t) =>
+    searchText(t.title).includes(searchText(match.trim())),
+  )
   const hasLinks = plan.milestones.length > 0 || choices.length > 0
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (leaving || saving || changingParts) return
-    const problem = taskEditProblem(plan, draft)
+    if (leaving || saving || changingParts || picking) return
+    const prepared = taskDefaults(draft)
+    if (!prepared.startDate) delete prepared.startDate
+    if (
+      prepared.startDate &&
+      (prepared.startDate < plan.project.startDate ||
+        prepared.startDate > (prepared.dueDate ?? plan.project.endDate))
+    ) {
+      setError('Ngày bắt đầu phải nằm trong dự án và không muộn hơn hạn giao.')
+      return
+    }
+    if (prepared.workflow) {
+      if (workflowCheck.current && !workflowCheck.current.validate()) {
+        setError(null)
+        return
+      }
+      const tidy = tidyProcedure({ workflow: prepared.workflow, subtasks: prepared.subtasks ?? [] })
+      const issue = flowIssue(tidy.workflow, tidy.subtasks)
+      if (issue) {
+        setError(flowErrors[issue])
+        return
+      }
+      if (
+        !tidy.workflow.title ||
+        tidy.workflow.chains.some((c) => !c.title) ||
+        tidy.workflow.nodes.some((n) => !n.title || !n.instructions) ||
+        tidy.subtasks.some((s) => !s.title)
+      ) {
+        setError('Điền đủ tên, hướng dẫn và các mục theo dõi trước khi lưu.')
+        return
+      }
+      prepared.workflow = tidy.workflow
+    }
+    if (!prepared.repeat) delete prepared.repeat
+    if (prepared.repeat && !prepared.dueDate) {
+      setError(feedback('Đặt hạn cho việc lặp lại.'))
+      return
+    }
+    const problem = taskEditProblem(plan, prepared)
     if (problem) {
       setError(problem)
       return
     }
-    if (draft.inputs.concat(draft.outputs).some((item) => !item.title.trim() || !item.details.trim())) {
+    if (
+      draft.inputs.concat(draft.outputs).some((item) => !item.title.trim() || !item.details.trim())
+    ) {
       setError(feedback('Mỗi đầu vào và đầu ra cần có tiêu đề và mô tả.'))
       return
     }
@@ -138,7 +213,7 @@ export default function TaskEditor({
     }
     setSaving(true)
     try {
-      const clean = { ...draft }
+      const clean = prepared
       if (draft.subtasks)
         clean.subtasks = draft.subtasks.map(({ group, unit, ...part }) => ({
           ...part,
@@ -148,241 +223,332 @@ export default function TaskEditor({
         }))
       const saveError = await onSave(clean, links)
       if (saveError) setError(saveError)
+      else if (account && clean.workflow) {
+        const ids = new Set(used.filter((r) => r.account === account).map((r) => r.id))
+        for (const id of ids) void hubRpc('use', { id }).catch(() => {})
+      }
     } finally {
       setSaving(false)
     }
   }
+  const title = picking
+    ? tr('Chọn quy trình')
+    : editing
+      ? tr('Sửa công việc')
+      : tr('Thêm công việc')
   return (
-    <BoardDialog title={editing ? tr('Sửa công việc') : tr('Thêm công việc')} onClose={leave} sheet>
+    <BoardDialog title={title} onClose={leave} sheet>
       <div className="pt-sheet-head">
-        <h3>{editing ? tr('Sửa công việc') : tr('Thêm công việc')}</h3>
-        <button
-          type="button"
-          className="pt-ghost"
-          aria-label={tr('Đóng')}
-          disabled={saving}
-          onClick={leave}
-        >
-          <X size={20} />
-        </button>
+        <h3>{title}</h3>
+        {picking ? (
+          <button type="button" className="pt-quiet" onClick={leave}>
+            {tr('Hủy')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="pt-ghost"
+            aria-label={tr('Đóng')}
+            disabled={saving}
+            onClick={leave}
+          >
+            <X size={20} />
+          </button>
+        )}
       </div>
+      {picking && (
+        <div className="wf-subview" role="region" aria-label={title} ref={picker} tabIndex={-1}>
+          <FlowPicker
+            taskLabel={draft.title.trim()}
+            attach={(picked, id) => {
+              try {
+                const next = attachProcedure(draft, picked)
+                setDraft(next)
+                if (account && publicId(id)) remember((items) => [...items, { account, id }])
+                returnTo.current = 'flow'
+                setPicking(false)
+              } catch {
+                return false
+              }
+            }}
+          />
+        </div>
+      )}
+      {/* Keep edits mounted, but never submit a draft while previewing a workflow. */}
       <form
+        ref={form}
+        hidden={picking}
         className="task-editor-form pt-task-form"
         onSubmit={submit}
         aria-busy={saving}
         inert={saving}
         onInvalidCapture={(e) => {
-          const box = (e.target as HTMLElement).closest('details')
-          if (box) box.open = true
+          let box = (e.target as HTMLElement).closest('details')
+          while (box) {
+            box.open = true
+            box = box.parentElement?.closest('details') ?? null
+          }
         }}
       >
         <div className="pt-task-fields" inert={leaving}>
           <label className="field pt-title-field">
             <span>{tr('Tên công việc')}</span>
             <input
+              data-start-focus
               required
+              pattern=".*\S.*"
               maxLength={200}
               placeholder={tr('Việc cần làm')}
               value={draft.title}
               onChange={(e) => update('title', e.target.value)}
             />
           </label>
-          <label className="field">
-            <span>{tr('Mô tả')}</span>
-            <textarea
-              required
-              maxLength={4000}
-              rows={3}
-              placeholder={tr('Bắt đầu từ đâu? Cần chú ý điều gì?')}
-              value={draft.description}
-              onChange={(e) => update('description', e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>{tr('Khi nào việc này được tính là xong?')}</span>
-            <textarea
-              required
-              maxLength={3000}
-              rows={2}
-              placeholder={tr('Kết quả nào có thể kiểm tra được?')}
-              value={draft.definitionOfDone}
-              onChange={(e) => update('definitionOfDone', e.target.value)}
-            />
-          </label>
-          <div className="board-form-grid">
-            <label className="field">
-              <span>{tr('Kỳ')}</span>
-              <select value={draft.periodId} onChange={(e) => update('periodId', e.target.value)}>
-                {plan.periods.map((p) => (
-                  <option value={p.id} key={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>{tr('Mục tiêu của việc')}</span>
-              <select value={draft.goalId} onChange={(e) => update('goalId', e.target.value)}>
-                {plan.goals.map((g) => (
-                  <option value={g.id} key={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>{tr('Ưu tiên')}</span>
-              <select
-                value={draft.priority}
-                onChange={(e) => update('priority', e.target.value as Priority)}
-              >
-                {Object.entries(priorityLabel).map(([p, label]) => (
-                  <option key={p} value={p}>
-                    {tr.message(label)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>{draft.subtasks ? tr('Trạng thái tự động') : tr('Trạng thái')}</span>
-              <select
-                disabled={!!draft.subtasks}
-                value={draft.status}
-                onChange={(e) => update('status', e.target.value as TaskStatus)}
-              >
-                <option value="todo">{tr('Chưa làm')}</option>
-                <option value="in_progress">{tr('Đang làm')}</option>
-                <option value="done">{tr('Đã xong')}</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>{tr('Hạn')}</span>
-              <input
-                type="date"
-                min={plan.project.startDate}
-                max={plan.project.endDate}
-                value={draft.dueDate ?? ''}
-                onChange={(e) => update('dueDate', e.target.value || null)}
-              />
-            </label>
-            <DurationField
-              label={tr('Ước lượng')}
-              value={draft.effortMinutes}
-              limit={1000000}
-              onChange={(value) => update('effortMinutes', value)}
-            />
-          </div>
-          {plan.people.length > 0 && (
-            <fieldset className="board-fieldset">
-              <legend>{tr('Người phụ trách')}</legend>
-              <div className="board-check-list">
-                {plan.people.map((p) => (
-                  <label className="check-pill" key={p.id}>
-                    <input
-                      type="checkbox"
-                      checked={draft.assigneeIds.includes(p.id)}
-                      onChange={() => toggle('assigneeIds', p.id)}
-                    />{' '}
-                    {p.name}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-          <TrackingEditor
+          <TaskProcedure
+            validation={workflowCheck}
+            value={draft}
+            change={setDraft}
             onWarning={setChangingParts}
-            items={draft.subtasks ?? []}
-            update={(parts) =>
-              setDraft((prev) => {
-                if (parts.length) return { ...prev, subtasks: parts, status: rollup(parts) }
-                const without = { ...prev }
-                delete without.subtasks
-                if (!task.subtasks) without.status = task.status
-                return without
-              })
-            }
+            openPicker={() => {
+              setPicking(true)
+            }}
           />
-          {hasLinks && (
-            <details
-              className="pt-edit-group"
-              open={links.length + draft.dependsOn.length > 0 || undefined}
-            >
-              <summary>
-                <GitFork size={16} />
-                {tr('Việc cần làm trước và mốc bàn giao')}{' '}
-                <small>{draft.dependsOn.length + links.length}</small>
-                <ChevronDown size={15} />
-              </summary>
-              {plan.milestones.length > 0 && (
-                <fieldset className="board-fieldset">
-                  <legend>{tr('Cần cho mốc nào?')}</legend>
-                  <div className="board-check-list board-dependencies">
-                    {plan.milestones.map((m) => (
-                      <label key={m.id} className="check-pill">
-                        <input
-                          type="checkbox"
-                          checked={links.includes(m.id)}
-                          disabled={
-                            !links.includes(m.id) && (position.get(m.periodId) ?? -1) < periodNumber
-                          }
-                          onChange={() =>
-                            setLinks((list) =>
-                              list.includes(m.id) ? list.filter((id) => id !== m.id) : [...list, m.id],
-                            )
-                          }
-                        />
-                        {m.name}
-                      </label>
+          {editing &&
+            task.status === 'in_progress' &&
+            !task.subtasks &&
+            draft.subtasks &&
+            draft.status === 'todo' && (
+              <p className="pt-hint" role="status">
+                {tr('Sau khi lưu, tiến độ sẽ tính theo các mục mới và bắt đầu từ 0%.')}
+              </p>
+            )}
+          <details className="pg-task-extra" open={editing || undefined}>
+            <summary>
+              {editing ? tr('Xem chi tiết') : tr('Thêm chi tiết')}
+              <ChevronDown size={16} />
+            </summary>
+            <div>
+              <label className="field">
+                <span>{tr('Mô tả')}</span>
+                <textarea
+                  maxLength={4000}
+                  rows={3}
+                  placeholder={tr('Bắt đầu từ đâu? Cần chú ý điều gì?')}
+                  value={draft.description}
+                  onChange={(e) => update('description', e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>{tr('Khi nào việc này được tính là xong?')}</span>
+                <textarea
+                  maxLength={3000}
+                  rows={2}
+                  placeholder={tr('Kết quả nào có thể kiểm tra được?')}
+                  value={draft.definitionOfDone}
+                  onChange={(e) => update('definitionOfDone', e.target.value)}
+                />
+              </label>
+              <div className="board-form-grid">
+                <label className="field">
+                  <span>{tr('Kỳ')}</span>
+                  <select
+                    value={draft.periodId}
+                    onChange={(e) => update('periodId', e.target.value)}
+                  >
+                    {plan.periods.map((p) => (
+                      <option value={p.id} key={p.id}>
+                        {p.label}
+                      </option>
                     ))}
-                  </div>
-                </fieldset>
-              )}
-              {choices.length > 0 && (
-                <fieldset className="board-fieldset">
-                  <legend>{tr('Việc nào cần xong trước?')}</legend>
-                  {choices.length > 10 && (
-                    <label className="field">
-                      {tr('Tìm việc trong dự án')}
-                      <input value={match} onChange={(e) => setMatch(e.target.value)} />
-                    </label>
+                  </select>
+                </label>
+                <label className="field">
+                  <span>{tr('Mục tiêu của việc')}</span>
+                  <select value={draft.goalId} onChange={(e) => update('goalId', e.target.value)}>
+                    {plan.goals.map((g) => (
+                      <option value={g.id} key={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>{tr('Ưu tiên')}</span>
+                  <select
+                    value={draft.priority}
+                    onChange={(e) => update('priority', e.target.value as Priority)}
+                  >
+                    {Object.entries(priorityLabel).map(([p, label]) => (
+                      <option key={p} value={p}>
+                        {tr.message(label)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>{draft.subtasks ? tr('Trạng thái tự động') : tr('Trạng thái')}</span>
+                  <select
+                    disabled={!!draft.subtasks}
+                    value={draft.status}
+                    onChange={(e) => update('status', e.target.value as TaskStatus)}
+                  >
+                    <option value="todo">{tr('Chưa làm')}</option>
+                    <option value="in_progress">{tr('Đang làm')}</option>
+                    <option value="done">{tr('Đã xong')}</option>
+                  </select>
+                </label>
+                <label className="field">
+                  <span>{tr('Ngày bắt đầu')}</span>
+                  <input
+                    type="date"
+                    min={plan.project.startDate}
+                    max={draft.dueDate ?? plan.project.endDate}
+                    value={draft.startDate ?? ''}
+                    onChange={(e) => update('startDate', e.target.value || undefined)}
+                  />
+                </label>
+                <label className="field">
+                  <span>{tr('Hạn')}</span>
+                  <input
+                    type="date"
+                    min={plan.project.startDate}
+                    max={plan.project.endDate}
+                    required={!!draft.repeat}
+                    value={draft.dueDate ?? ''}
+                    onChange={(e) => update('dueDate', e.target.value || null)}
+                  />
+                </label>
+                <label className="field">
+                  <span>{tr('Lặp lại')}</span>
+                  <select
+                    value={draft.repeat ?? ''}
+                    onChange={(e) =>
+                      update('repeat', (e.target.value || undefined) as PlanTask['repeat'])
+                    }
+                  >
+                    <option value="">{tr('Không lặp')}</option>
+                    <option value="daily">{tr('Hằng ngày')}</option>
+                    <option value="weekly">{tr('Hằng tuần')}</option>
+                  </select>
+                  {draft.repeat && (
+                    <small>{tr('Hoàn thành một lần để tạo lần kế tiếp, đến hết dự án.')}</small>
                   )}
-                  <div className="board-check-list board-dependencies">
-                    {filteredChoices.map((t) => (
-                      <label className="check-pill" key={t.id}>
+                </label>
+                <DurationField
+                  label={tr('Ước lượng')}
+                  value={draft.effortMinutes}
+                  limit={1000000}
+                  onChange={(value) => update('effortMinutes', value)}
+                />
+              </div>
+              {plan.people.length > 0 && (
+                <fieldset className="board-fieldset">
+                  <legend>{tr('Người phụ trách')}</legend>
+                  <div className="board-check-list">
+                    {plan.people.map((p) => (
+                      <label className="check-pill" key={p.id}>
                         <input
                           type="checkbox"
-                          aria-label={t.title}
-                          checked={draft.dependsOn.includes(t.id)}
-                          disabled={
-                            !draft.dependsOn.includes(t.id) &&
-                            (draft.dependsOn.length >= 50 ||
-                              (position.get(t.periodId) ?? 0) > periodNumber)
-                          }
-                          onChange={() => toggle('dependsOn', t.id)}
+                          checked={draft.assigneeIds.includes(p.id)}
+                          onChange={() => toggle('assigneeIds', p.id)}
                         />{' '}
-                        <span>
-                          {t.title}
-                          <small>
-                            {plan.periods[position.get(t.periodId) ?? 0]?.label}
-                            {(position.get(t.periodId) ?? 0) > periodNumber ? ' ' + tr('· Kỳ sau') : ''}
-                          </small>
-                        </span>
+                        {p.name}
                       </label>
                     ))}
-                    {!filteredChoices.length && <span>{tr('Không tìm thấy việc nào.')}</span>}
                   </div>
                 </fieldset>
               )}
-            </details>
-          )}
-          <section className="pt-edit-io">
-            <IOEditor label={tr('Đầu vào')} items={draft.inputs} onChange={(v) => update('inputs', v)} />
-            <IOEditor
-              label={tr('Đầu ra')}
-              items={draft.outputs}
-              onChange={(v) => update('outputs', v)}
-            />
-          </section>
+              {hasLinks && (
+                <details
+                  className="pt-edit-group"
+                  open={links.length + draft.dependsOn.length > 0 || undefined}
+                >
+                  <summary>
+                    <GitFork size={16} />
+                    {tr('Việc cần làm trước và mốc bàn giao')}{' '}
+                    <small>{draft.dependsOn.length + links.length}</small>
+                    <ChevronDown size={15} />
+                  </summary>
+                  {plan.milestones.length > 0 && (
+                    <fieldset className="board-fieldset">
+                      <legend>{tr('Cần cho mốc nào?')}</legend>
+                      <div className="board-check-list board-dependencies">
+                        {plan.milestones.map((m) => (
+                          <label key={m.id} className="check-pill">
+                            <input
+                              type="checkbox"
+                              checked={links.includes(m.id)}
+                              disabled={
+                                !links.includes(m.id) &&
+                                (position.get(m.periodId) ?? -1) < periodNumber
+                              }
+                              onChange={() =>
+                                setLinks((list) =>
+                                  list.includes(m.id)
+                                    ? list.filter((id) => id !== m.id)
+                                    : [...list, m.id],
+                                )
+                              }
+                            />
+                            {m.name}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+                  {choices.length > 0 && (
+                    <fieldset className="board-fieldset">
+                      <legend>{tr('Việc nào cần xong trước?')}</legend>
+                      {choices.length > 10 && (
+                        <label className="field">
+                          {tr('Tìm việc trong dự án')}
+                          <input value={match} onChange={(e) => setMatch(e.target.value)} />
+                        </label>
+                      )}
+                      <div className="board-check-list board-dependencies">
+                        {filteredChoices.map((t) => (
+                          <label className="check-pill" key={t.id}>
+                            <input
+                              type="checkbox"
+                              aria-label={t.title}
+                              checked={draft.dependsOn.includes(t.id)}
+                              disabled={
+                                !draft.dependsOn.includes(t.id) &&
+                                (draft.dependsOn.length >= 50 ||
+                                  (position.get(t.periodId) ?? 0) > periodNumber)
+                              }
+                              onChange={() => toggle('dependsOn', t.id)}
+                            />{' '}
+                            <span>
+                              {t.title}
+                              <small>
+                                {plan.periods[position.get(t.periodId) ?? 0]?.label}
+                                {(position.get(t.periodId) ?? 0) > periodNumber
+                                  ? ' ' + tr('· Kỳ sau')
+                                  : ''}
+                              </small>
+                            </span>
+                          </label>
+                        ))}
+                        {!filteredChoices.length && <span>{tr('Không tìm thấy việc nào.')}</span>}
+                      </div>
+                    </fieldset>
+                  )}
+                </details>
+              )}
+              <section className="pt-edit-io">
+                <IOEditor
+                  label={tr('Đầu vào')}
+                  items={draft.inputs}
+                  onChange={(v) => update('inputs', v)}
+                />
+                <IOEditor
+                  label={tr('Đầu ra')}
+                  items={draft.outputs}
+                  onChange={(v) => update('outputs', v)}
+                />
+              </section>
+            </div>
+          </details>
         </div>
         <div className="pt-sheet-foot">
           {error && !leaving && (

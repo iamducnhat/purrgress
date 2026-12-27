@@ -25,4 +25,8 @@ The Vietnamese cuts use Rethink Sans and paths in [the build script](./scripts/f
 
 [package-lock.json](./package-lock.json) pins the dependency tree. The static build copies the license texts for React, React DOM, Scheduler, Lucide React, PDF.js and Tailwind CSS into `out/NOTICE.txt`, along with `out/LICENSE.txt` and the font licenses in `out/fonts/licenses/`. Keep these files in any copy of the web build.
 
-Next.js and the optional Supabase client retain their package licenses. The account sandbox uses separate PostgreSQL, Supabase Auth and PostgREST installations. The downloadable archives contain no database, service executables or AI model weights.
+[qrcode.react](https://github.com/zpao/qrcode.react) draws invitation and contact codes. It includes Project Nayuki’s QR Code Generator. [jsQR](https://github.com/cozmo/jsQR) decodes camera frames and images on the device. The browser builds include the dependency licenses in `NOTICE.txt` and retain the bundled generator notice in the JavaScript.
+
+When accounts are enabled, the hosted build includes the license texts for the Supabase client and its bundled dependencies in `dist/hosted/NOTICE.txt`. The Worker uses [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks) to check signatures from Polar. See the [Worker lockfile](hosted/package-lock.json) for server dependencies.
+
+Next.js retains its package license. The account sandbox uses separate PostgreSQL, Supabase Auth and PostgREST installations. The downloadable archives contain no database, service executables or AI model weights.

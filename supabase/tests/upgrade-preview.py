@@ -1,4 +1,4 @@
-"""Migrate isolated 0.3 and 0.4 sandboxes. Never use the operator's data directory."""
+"""Migrate isolated copies of each supported sandbox. Never use the operator's data directory."""
 from pathlib import Path
 import os
 import json
@@ -29,9 +29,8 @@ def run(version):
         directory = old / "supabase/migrations"
         directory.mkdir(parents=True)
         shutil.copytree(repo / "supabase/preview", old / "supabase/preview")
-        scripts = ["20261218000100_progress_tracker.sql", "20261219000100_project_library.sql"]
-        if version == "0.4":
-            scripts.append("20261219000200_tracking_inbox.sql")
+        chain = sorted(p.name for p in (repo / "supabase/migrations").glob("*.sql"))
+        scripts = chain[:int(version.split(".")[-1]) - 1]
         for name in scripts:
             shutil.copy2(repo / "supabase/migrations" / name, directory / name)
 
@@ -49,7 +48,7 @@ def run(version):
                               email=invited["email"])["code"]
         marker = storage / "schema"
         legacy = marker.read_text()
-        backup = storage / "before-0.5.dump"
+        backup = storage / f"before-{chain[-1].split('_')[0]}.dump"
 
         # An unrelated schema must never trigger the updater.
         marker.write_text("unknown")
@@ -95,9 +94,9 @@ def run(version):
                 assert board["plan"]["project"]["language"] == "zh-Hans"
                 paper = next(t for t in board["plan"]["tasks"] if t["id"] == "giay")
                 assert paper["subtasks"][0]["value"] == 1 and paper["status"] == "in_progress"
-    print(f"PASS: {version} to 0.5 sandbox, backup, login, invite, tier, interruption recovery and localized tracking")
+    print(f"PASS: {version} to current sandbox, backup, login, invite, tier, interruption recovery and localized tracking")
 
 
 if __name__ == "__main__":
-    for version in ("0.3", "0.4"):
+    for version in ("0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "0.10"):
         run(version)

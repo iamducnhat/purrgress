@@ -2,7 +2,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
 /*.txt
   Content-Type: text/plain; charset=utf-8
 /*.json
@@ -16,6 +16,8 @@
 /*.woff2
   Content-Type: font/woff2
 /
+  Cache-Control: public, max-age=0, must-revalidate
+/templates
   Cache-Control: public, max-age=0, must-revalidate
 /tour
   Cache-Control: public, max-age=0, must-revalidate

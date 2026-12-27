@@ -829,3 +829,44 @@
   color: var(--pt-muted);
   opacity: 0.95;
 }
+.pt-sheet:has(.pg-task-extra:not([open])) .pt-title-field input {
+  font-weight: 460;
+}
+/* Align save and cancel with the bottom of the pane for both short and
+   expanded tasks. The whole sheet remains the only scroll container. */
+.board-dialog-layer .pt-sheet:has(> .pt-task-form) {
+  grid-template-rows: auto 1fr;
+}
+.pt-sheet .pt-task-form {
+  grid-template-rows: 1fr auto;
+}
+.pt-task-form .pt-task-fields {
+  align-content: start;
+}
+.pt-task-form .wf-pick-actions > button.pt-quiet {
+  min-height: 38px;
+  padding-inline: 12px;
+}
+.pt-task-form .pg-task-extra {
+  border-top: 1px solid var(--pt-hair);
+}
+.pt-task-form:has(.pg-task-extra:not([open])) .pt-task-fields {
+  gap: 17px;
+  padding-bottom: 0;
+}
+.pt-task-form .pt-sheet-tools > button:is(.pt-quiet, .primary-action) {
+  min-height: 40px;
+}
+@media (max-width: 660px) {
+  .pt-task-form .pt-sheet-tools > button:is(.pt-quiet, .primary-action),
+  .pt-task-form .wf-pick-actions > button.pt-quiet {
+    min-height: 44px;
+  }
+  .pt-task-form .wf-pick-actions > button.pt-quiet {
+    flex: 1 1 120px;
+    padding-inline: 6px;
+  }
+  .pt-task-form .pt-sheet-foot {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}

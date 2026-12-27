@@ -1,0 +1,590 @@
+.pa-main,
+.pa-template {
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.pa-main {
+  padding: 4px var(--pt-pad) var(--pt-pad);
+}
+.pa-main [hidden] {
+  display: none !important;
+}
+.pa-main p,
+.pa-template p,
+.pa-main :is(h3, dl, dt, dd) {
+  margin: 0;
+}
+.pa-main p,
+.pa-template p,
+.pa-main small,
+.pa-stack .wf-actions > span,
+.pa-shift span,
+.pa-shift small,
+.pa-citation span,
+.pa-citation small,
+.pa-diff dt,
+.pa-diff s {
+  color: var(--pt-muted);
+  font-size: 13px;
+}
+.pa-main small {
+  font-size: 12px;
+}
+.pa-main :is(h3, strong) {
+  font-weight: var(--pt-weight);
+  font-size: 14px;
+}
+.pa-template,
+.pa-drop,
+.pa-scope,
+.pa-source,
+.pa-shift,
+.pa-diff,
+.pa-help,
+.pa-connect,
+.pa-banner,
+.pa-main button.pa-citation {
+  border: 1px solid var(--pt-hair);
+  border-radius: var(--control-radius);
+  background: var(--pt-soft);
+}
+.pa-template,
+.pa-banner {
+  background: var(--pt-paper);
+  padding: 14px 18px;
+  margin: 18px 0;
+}
+.hub-compose .pa-template {
+  margin-top: 0;
+}
+.pa-main .pa-stack,
+.pa-shift,
+.pa-template .pa-stack,
+.pa-help,
+.pa-main .field,
+.pa-source,
+.pa-main .pa-citation,
+.pa-diff > dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 15px;
+  min-width: 0;
+}
+.pa-main .field,
+.pa-source,
+.pa-main .pa-citation,
+.pa-help,
+.pa-shift,
+.pa-diff > dl {
+  gap: 7px;
+}
+.pa-main .field > span {
+  font-size: 13px;
+  font-weight: var(--pt-weight);
+}
+.pa-connect[open] > p,
+.pa-connect .wf-actions,
+.pa-template .pa-stack,
+.pa-scope .pa-stack,
+.pa-diff > dl {
+  margin-top: 12px;
+}
+.pa-main .field,
+.pa-drop input {
+  margin: 0;
+}
+.pa-main :is(textarea, select, input:not([type='checkbox'])),
+.pa-template textarea {
+  font-size: 14px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  font-weight: 450;
+}
+.pa-main .wf-actions :is(select, input:not([type='checkbox'])) {
+  flex: 1 1 120px;
+}
+.pa-main .wf-actions select {
+  flex: 0 1 auto;
+  width: auto;
+  margin-inline-start: auto;
+}
+.pa-main pre {
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--pt-paper);
+  max-height: 33vh;
+  overflow: auto;
+  margin: 12px 0 0;
+  padding: 9px;
+}
+.pa-main :is(summary, .pa-check),
+.pa-template :is(summary, .pa-check),
+.pa-shift > div,
+.pa-shift span,
+.pa-diff dd,
+.pa-banner,
+.pa-tabs,
+.pa-tabs button,
+.pa-drop,
+.pa-callout {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.pa-main summary,
+.pa-template summary {
+  cursor: pointer;
+  font-weight: var(--pt-weight);
+  font-size: 14px;
+  list-style: none;
+  line-height: 1.4;
+}
+.pa-main summary::-webkit-details-marker,
+.pa-template summary::-webkit-details-marker {
+  display: none;
+}
+.pa-scope summary {
+  justify-content: space-between;
+}
+.pa-connect summary > svg:last-child,
+.pa-template > summary > svg:last-child {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--pt-muted);
+}
+.pa-scope[open] > summary svg,
+.pa-connect[open] > summary > svg:last-child,
+.pa-template[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.pa-source,
+.pa-shift,
+.pa-diff,
+.pa-help,
+.pa-main button.pa-citation,
+.pa-drop {
+  padding: 14px;
+}
+.pa-scope,
+.pa-connect {
+  padding: 11px 14px;
+}
+.pa-connect .pt-ghost,
+.pa-help .pt-quiet,
+.pa-stack > .pt-quiet {
+  width: fit-content;
+}
+.pa-connect code {
+  font-size: 12px;
+}
+.pa-banner {
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.pa-banner > :first-child {
+  margin-right: auto;
+}
+.pa-main .pa-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 3px;
+}
+.pa-tabs button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 5px;
+  border: 0;
+  border-radius: calc(var(--control-radius) * 0.7);
+  font-size: 13px;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+  color: var(--pt-muted);
+  background: none;
+  font-weight: var(--pt-weight);
+}
+.pa-main .pa-tabs button svg {
+  flex: none;
+}
+.pt-inspector .pa-task {
+  justify-self: start;
+  width: fit-content;
+  color: var(--pt-ink);
+}
+.pa-main .pa-items {
+  max-height: 4.45em;
+  overflow: auto;
+}
+.pa-list {
+  max-height: 36vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pa-main .pa-check,
+.pa-template .pa-check {
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+  padding: 6px 4px;
+  border-radius: var(--control-radius);
+}
+.pa-main .pa-check input,
+.pa-template .pa-check input {
+  flex: none;
+  width: 17px;
+  min-width: 17px;
+  height: 17px;
+  margin: 1px 0;
+  accent-color: var(--pt-ink);
+}
+.pa-check small {
+  display: block;
+  line-height: 1.45;
+  margin-top: 3px;
+}
+.pa-main .pa-drop {
+  border-style: dashed;
+  flex-wrap: wrap;
+  font-size: 13px;
+  cursor: pointer;
+  min-width: 0;
+}
+.pa-source input,
+.pa-source textarea {
+  background-color: var(--pt-paper);
+}
+.pa-main .pa-citation {
+  text-align: left;
+  font-weight: 450;
+  line-height: 1.42;
+}
+.pa-main .pa-citation strong {
+  color: var(--pt-ink);
+}
+.pa-main .pa-citation q {
+  white-space: pre-wrap;
+  color: var(--text-primary);
+}
+.pa-shift > div {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-top: 1px solid var(--pt-hair);
+  padding: 7px 0;
+  gap: 5px;
+}
+.pa-shift small {
+  flex-basis: 100%;
+}
+.pa-shift > div > strong,
+.pa-shift > div > span {
+  font-size: 13px;
+}
+.pa-main .pa-reason {
+  white-space: pre-wrap;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+.pa-diff > dl > div {
+  padding-top: 8px;
+  border-top: 1px solid var(--pt-hair);
+}
+.pa-diff dt,
+.pa-main .pa-diff dt {
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.pa-main .pa-diff dd {
+  flex-wrap: wrap;
+  align-items: baseline;
+  white-space: pre-wrap;
+  line-height: 1.42;
+}
+.pa-diff dd > *:is(span, s) {
+  min-width: 0;
+  flex: 1 1 150px;
+}
+.pa-diff dd svg {
+  align-self: center;
+}
+.pa-diff .wf-run {
+  margin-top: 16px;
+}
+.pa-main [role='alert'],
+.pa-callout {
+  padding: 10px 14px;
+  background: var(--pt-soft);
+  color: var(--pt-ink);
+  font-size: 14px;
+  border-inline-start: 3px solid var(--pt-ink);
+}
+.pa-callout {
+  align-items: flex-start;
+}
+.pa-line {
+  border-top: 1px solid var(--pt-hair);
+  height: 0;
+}
+@media (hover: hover) {
+  .pa-main .pa-citation:enabled:hover,
+  .pa-main .pa-tabs button[aria-pressed='false']:hover,
+  .pa-list .pa-check:hover {
+    background: var(--pt-hover);
+    color: var(--text-primary);
+  }
+  .pa-main .pa-citation:hover,
+  .pa-template:hover {
+    border-color: var(--pt-line);
+  }
+  .pa-main summary:hover,
+  .pa-template summary:hover {
+    color: var(--pt-ink);
+  }
+}
+@media (max-width: 700px) {
+  .pa-main :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .pa-template {
+    padding: 13px;
+  }
+  .pa-diff dd > *:is(span, s) {
+    flex-basis: 104px;
+  }
+  .pa-main .pa-stack,
+  .pa-template .pa-stack {
+    gap: 12px;
+  }
+  .pt-project-tools:has(.pa-open) {
+    gap: 5px;
+  }
+}
+.pa-shift [data-overload='true'] > small {
+  color: var(--pt-ink);
+  font-weight: var(--pt-weight);
+}
+.pt-sheet.pt-sheet:has(> .pa-footer) {
+  grid-template-rows: auto 1fr auto;
+}
+.pt-sheet .pt-sheet-foot.pa-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pt-sheet .pt-sheet-foot.pa-footer button {
+  width: auto;
+  min-height: 38px;
+}
+
+.pa-main input[type='search'],
+.pa-main .pa-source :is(textarea, input),
+.pa-main .wf-actions select {
+  border: 1px solid var(--pt-line);
+  border-radius: calc(var(--control-radius) * 0.75);
+  padding: 9px 11px;
+  color: var(--text-primary);
+  line-height: 1.45;
+  font-size: 14px;
+  background-color: var(--pt-paper);
+}
+.pa-main .pa-source {
+  gap: 4px;
+  padding: 10px;
+}
+.pa-main .pa-source input:not([type='checkbox']) {
+  font-weight: var(--pt-weight);
+  border-color: transparent;
+  background-color: transparent;
+  padding: 5px 10px;
+}
+.pa-main .pa-source textarea {
+  resize: vertical;
+  min-height: 66px;
+}
+.pa-main .pa-drop {
+  position: relative;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 10px;
+  color: var(--pt-ink);
+  font-weight: var(--pt-weight);
+  border-color: var(--pt-line);
+}
+.pa-main .pa-drop input[type='file'] {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  opacity: 0;
+  height: 100%;
+  width: 100%;
+  margin: 0;
+}
+.pa-main .pa-drop small {
+  font-weight: 450;
+}
+.pa-main .pa-drop:focus-within {
+  outline: 2px solid var(--pt-ink);
+  outline-offset: 3px;
+}
+.pa-main .pa-drop:has(:disabled) {
+  opacity: 0.62;
+}
+@media (hover: hover) {
+  .pa-main .pa-drop:hover,
+  .pa-main .pa-source input:not([type='checkbox']):hover {
+    border-color: var(--pt-ink);
+    background-color: var(--pt-hover);
+  }
+}
+@media (max-width: 700px) {
+  .pa-main .pa-source :is(input:not([type='checkbox']), textarea),
+  .pa-main input[type='search'],
+  .pa-main .wf-actions select {
+    font-size: 16px;
+  }
+}
+
+.pa-choose-scope {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 10px;
+}
+.pa-choose-scope > * {
+  min-width: 0;
+}
+.pa-batch .wf-select {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.pa-excluded {
+  border-inline-start: 2px solid var(--pt-line);
+  padding-inline-start: 12px;
+  color: var(--pt-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.pa-excluded ul {
+  padding-inline-start: 17px;
+  margin: 4px 0 0;
+  list-style: disc;
+}
+.pa-targets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+  column-gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pa-targets li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: 7px;
+  padding: 12px 0;
+  border-top: 1px solid var(--pt-hair);
+}
+.pa-targets li > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 4px;
+}
+.pa-targets li small {
+  color: var(--pt-muted);
+  font-size: 12px;
+}
+.pa-numbers {
+  display: flex;
+  min-width: 0;
+  justify-self: end;
+  overflow-wrap: normal;
+  gap: 7px;
+  align-items: center;
+  color: var(--pt-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pa-numbers > svg {
+  flex: none;
+}
+.pa-numbers strong {
+  color: var(--pt-ink);
+}
+@media (max-width: 374px) {
+  .pa-targets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pa-numbers {
+    justify-self: start;
+  }
+}
+@media (max-width: 600px) {
+  .pa-main .pa-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .pa-main .pa-tabs button {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    min-height: 41px;
+    padding: 7px 9px;
+    gap: 7px;
+  }
+  .pa-choose-scope {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pa-choose-scope .pa-period {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.pa-main .pa-choose-scope select {
+  border-radius: var(--control-radius);
+  border: 1px solid var(--pt-line);
+  padding: 9px 33px 9px 10px;
+  color: var(--pt-ink);
+  background: var(--pt-paper);
+  appearance: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  min-height: 40px;
+}
+.pa-period > svg {
+  position: absolute;
+  inset-inline-end: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--pt-muted);
+  pointer-events: none;
+}
+.pa-main .pa-scope .wf-actions {
+  column-gap: 15px;
+}
+.pa-main .pa-scope .pt-link {
+  min-height: 29px;
+}
+.pa-main .pa-scope .wf-actions > span {
+  margin-left: auto;
+}

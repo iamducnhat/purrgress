@@ -106,7 +106,7 @@ class Gateway(BaseHTTPRequestHandler):
         if prefix in ("/auth/v1/signup", "/auth/v1/token", "/auth/v1/user", "/auth/v1/logout"):
             port = self.auth_port
             path = self.path[len("/auth/v1") :]
-        elif prefix == "/rest/v1/rpc/tracker_v1" or (
+        elif prefix in ("/rest/v1/rpc/tracker_v1", "/rest/v1/rpc/purrgress_templates") or (
             self.sandbox and prefix == "/rest/v1/rpc/tracker_sandbox_tier"
         ):
             port = self.rest_port
@@ -242,7 +242,7 @@ def backend(bin_dir, *, sandbox=False, persistent=None):
         # filenames in a user's database directory.
         upgrades = {}
         if sandbox:
-            for count in (2, 3):
+            for count in range(2, len(files)-1):
                 prior = [*files[:count], files[-1]]
                 prior_hash = hashlib.sha256(b"\0".join(f.read_bytes() for f in prior)).hexdigest()
                 upgrades[prior_hash] = files[count:-1]
@@ -335,9 +335,9 @@ def backend(bin_dir, *, sandbox=False, persistent=None):
                     )
                     sql(prefix + file.read_text())
             elif pending_migrations:
-                # Only a known 0.3 or 0.4 sandbox may take this path. User data and
+                # Only a known release signature may take this path. User data and
                 # auth are never reinitialized, even if the upgrade fails.
-                stamp = storage / "before-0.5.dump"
+                stamp = storage / f"before-{pending_migrations[-1].name.split('_')[0]}.dump"
                 if not stamp.exists():
                     with tempfile.NamedTemporaryFile(dir=storage, prefix="backup-", delete=False) as temp:
                         backup = Path(temp.name)

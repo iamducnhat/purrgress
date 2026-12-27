@@ -115,7 +115,22 @@ test('every tour has the same priorities and an editable, undated copy that reop
     assert.equal(board.project.startDate, '2028-02-15')
     assert.equal(board.project.endDate, '2028-03-13')
     assert.equal(board.milestones.length, 0)
-    assert.equal(board.tasks.length, 7)
+    assert.deepEqual(
+      board.tasks.map((task) => task.id),
+      ['replan', 'sources', 'capacity'],
+    )
+    for (const shipped of [
+      'undo',
+      'today',
+      'templates',
+      'repeat',
+      'accounts',
+      'calendar',
+      'comments',
+    ]) {
+      assert.ok(t[shipped][1].length > 10)
+      assert.ok(!board.tasks.some((task) => task.id === shipped))
+    }
     assert.deepEqual(
       board.goals.map((g) => g.name),
       priorities.map((group) => t[group.id]),

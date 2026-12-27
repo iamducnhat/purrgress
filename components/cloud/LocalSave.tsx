@@ -50,17 +50,21 @@ export default function LocalSave({ cloud, plan, login, dismiss, copy, outdated 
               {cloud.busy ? tr('Đang chép…') : tr('Chép lên tài khoản')}
             </button>
           ) : (
-            <button type="button" className="primary-action" aria-haspopup="dialog" onClick={login}>
+            <button type="button" className="pt-quiet" aria-haspopup="dialog" onClick={login}>
               <UserRound size={15} />
               {tr('Đăng nhập')}
             </button>
           ))}
-        <button type="button" className="pt-quiet" onClick={() => download(plan, 'project-plan.json')}>
+        <button
+          type="button"
+          className="pt-quiet"
+          onClick={() => download(plan, 'project-plan.json')}
+        >
           <Download size={15} />
-          {tr('Lưu JSON')}
+          {tr('Tải bản sao lưu')}
         </button>
         <button className="pt-link pt-use-local" type="button" onClick={dismiss}>
-          {tr('Tiếp tục trên máy')}
+          {enabled ? tr('Tiếp tục trên máy') : tr('Đóng')}
         </button>
       </div>
     </aside>

@@ -413,6 +413,7 @@
               }
             ]
           },
+          "repeat": { "type": "string", "enum": ["daily", "weekly"] },
           "subtasks": {
             "type": "array",
             "minItems": 1,
