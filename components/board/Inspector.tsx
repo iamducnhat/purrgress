@@ -143,7 +143,7 @@ export default function Inspector({
         onClick={() => edit(key)}
       >
         <span>
-          {key!=='priority'&&<span className="sr-only">{name} · </span>}
+          {key!=='priority'&&key!=='tracking'&&<span className="sr-only">{name} · </span>}
           {content}
         </span>
         <Pencil size={12} />
@@ -215,6 +215,14 @@ export default function Inspector({
                 </>,
               )}
             </span>
+            {editable && !!t.subtasks?.length && (
+              <span>
+                {field('tracking', tr('Cách theo dõi'), <>
+                  <SlidersHorizontal size={14} aria-hidden />
+                  {t.workflow ? tr('Quy trình') : tr('Cách theo dõi')}
+                </>)}
+              </span>
+            )}
           </div>
           <h2>{t.title}</h2>
           {t.description !== t.title && <p>{field('description', tr('Mô tả'), t.description)}</p>}

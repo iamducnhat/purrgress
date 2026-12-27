@@ -2,7 +2,7 @@
 
 ## 28 December 2026 · From a task to a reviewed handoff
 
-- A counted task can become a slider and then a workflow. Keep progress, choose relative weights and skip corrections when the reviewer approves the first draft.
+- Open **Progress tracking** on a task to change its counter or add a review. The editor keeps your work, explains the new percentage and lets you undo the change before saving. You can weight the steps and skip corrections if the first draft passes.
 - Pin a proposed schedule in Gantt, compare another date and review affected dependencies. Recent activity can support a finish estimate without changing the deadline.
 - A new photo book workflow in the [tour](https://purrgress.app/tour?lang=en&lesson=print#practice) and library combines formula fields with conditional steps. Authors can approve translations. People using an earlier version choose which updates to bring in.
 - Shared boards can require proof with each task change. [Read-only reports](docs/REPORTS.md) separate assignments, updates and teammate confirmations. The hosted service can also offer masking where checkout is available.

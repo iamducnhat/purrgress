@@ -39,7 +39,9 @@ Using a keyboard? Tab into the calendar once. The arrow keys skip empty days. Pr
 
 The numbers beside each name count tasks assigned to that person now. A checkmark stays with whoever held the task when it was completed, even if a teammate checked it off.
 
-Say you need to edit 12 photos and send them to print. Move the slider to 7. The task shows 7/12 and the project card shows 5 photos left. A run of arrow keys leaves one entry in **History**. The board keeps the latest 120 changes to tasks still on it. Members see the same history on a synced board. JSON exports include the plan and its current progress only.
+Suppose you’ve edited 7 of the 12 photos going to print. The task shows 7/12 and the project card shows 5 photos left. Now the printer wants someone to check the colors first. Open **Progress tracking → Make, review and deliver**. The first step keeps your 7 photos. The overall percentage changes because it now includes review and delivery. Choose **Undo** to go back to the slider, or open a step to edit the instructions.
+
+Pressing an arrow key several times to move a slider leaves one entry in **History**. A synced board shares the latest 120 changes to tasks still on the board. JSON exports include the plan and its current progress only.
 
 ### Pick what you see
 

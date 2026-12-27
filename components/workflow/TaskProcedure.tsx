@@ -1,4 +1,11 @@
-import { canAddReview, withReview, countHint } from '@/lib/task-presets'
+import {
+  canAddReview,
+  reviewDraft,
+  undoReview,
+  countHint,
+  type ReviewDraft,
+} from '@/lib/task-presets'
+import { progressLabel } from '@/lib/progress-label'
 import { Weights } from './Weights'
 import { useEffect, useLayoutEffect, useRef, useState, type Ref, type RefObject } from 'react'
 import {
@@ -10,12 +17,13 @@ import {
   ChevronRight,
   Plus,
   Unlink2,
+  Undo2,
 } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { ProcedureEditor, newProcedure, tidyProcedure, type WorkflowCheck } from './Builder'
 import { useDisplay } from '../Display'
 import { extractProcedure, inspectFlow } from '@/lib/workflow'
-import { rollup } from '@/lib/subtasks'
+import { metrics, rollup } from '@/lib/subtasks'
 import type { PlanTask, Procedure, Subtask } from '@/lib/types'
 import { previewTemplate, procedureTemplate, type Template } from '@/lib/templates'
 import {
@@ -363,12 +371,18 @@ function FlowSource({
 }
 
 export default function TaskProcedure({
+  focused = false,
+  showReview = false,
+  changingParts = false,
   validation,
   value,
   change,
   onWarning,
   openPicker,
 }: {
+  focused?: boolean
+  showReview?: boolean
+  changingParts?: boolean
   validation: RefObject<WorkflowCheck | null>
   value: PlanTask
   change: (task: PlanTask) => void
@@ -381,7 +395,41 @@ export default function TaskProcedure({
   const { settings } = useDisplay()
   const flow = value.workflow
   const parts = value.subtasks ?? []
-  const independent = flow ? inspectFlow(flow, parts).independent : parts
+  const state = flow && inspectFlow(flow, parts)
+  const independent = state?.independent ?? parts
+  const [review, setReview] = useState<ReviewDraft>()
+  const original = review && undoReview(value, review)
+  const before = original && progressLabel(original, t)
+  const impact =
+    detach && state?.skipped.size
+      ? {
+          from: metrics(parts, flow).percent,
+          to: metrics(parts).percent,
+        }
+      : null
+  const undo = useRef<HTMLButtonElement>(null)
+  const add = useRef<HTMLButtonElement>(null)
+  const keep = useRef<HTMLButtonElement>(null)
+  const ask = useRef<HTMLButtonElement>(null)
+  const pane = useRef<HTMLDivElement>(null)
+  const focusAfter = useRef<'add' | 'undo' | 'keep' | 'ask' | 'mode' | null>(null)
+  function warnDetach(enabled: boolean, next: 'ask' | 'keep' | 'mode') {
+    focusAfter.current = next
+    onWarning(enabled)
+    confirm(enabled)
+  }
+  useLayoutEffect(() => {
+    const target = focusAfter.current
+    if (!target) return
+    const btn =
+      target === 'mode'
+        ? pane.current?.querySelector<HTMLButtonElement>('.pt-mode-buttons [aria-pressed="true"]')
+        : { add, undo, ask, keep }[target].current
+    focusAfter.current = null
+    btn?.focus({ preventScroll: true })
+    const notice = btn?.closest('.pg-review-added, .wf-warning') ?? btn
+    notice?.scrollIntoView({ block: 'nearest' })
+  }, [review, detach])
   const assigned = flow ? parts.filter((part) => !independent.includes(part)) : []
   const recipe = flow ? { workflow: flow, subtasks: assigned } : null
   function merge(f: Procedure | null, free: Subtask[]) {
@@ -413,9 +461,12 @@ export default function TaskProcedure({
     }
   }
   return (
-    <div className="wf-task">
+    <div className="wf-task" ref={pane}>
       {(!flow || !!independent.length) && (
         <TrackingEditor
+          key={flow ? 'independent' : 'task'}
+          paused={detach}
+          focused={focused}
           hint={!flow && value.status !== 'done' ? countHint(value.title) : undefined}
           title={value.title}
           items={independent}
@@ -425,36 +476,96 @@ export default function TaskProcedure({
       )}
       {recipe && (
         <>
+          {original && review && (
+            <div className="pg-review-added">
+              <div role="status">
+                <strong>{before ? before.text : t('Đã thêm bước duyệt và bàn giao.')}</strong>
+                {before && (
+                  <div>
+                    {t('Bước đầu vẫn giữ tiến độ cũ.')}{' '}
+                    {review.from !== review.to &&
+                      t(
+                        'Tính cả các bước mới, tiến độ chung đổi từ {0}% thành {1}%.',
+                        review.from,
+                        review.to,
+                      )}
+                  </div>
+                )}
+              </div>
+              <button
+                className="pt-quiet"
+                type="button"
+                ref={undo}
+                disabled={detach}
+                onClick={() => {
+                  focusAfter.current = 'add'
+                  change(original)
+                  setReview(undefined)
+                  confirm(false)
+                  setInfo('')
+                }}
+              >
+                <Undo2 size={15} aria-hidden />
+                {t('Hoàn tác')}
+              </button>
+            </div>
+          )}
           <ProcedureEditor
             validation={validation}
             value={recipe}
             change={(p) => merge(p, independent)}
           />
-          <div className="wf-actions">
-            <button type="button" className="pt-quiet" onClick={store}>
-              <BookmarkPlus size={15} />
-              {t('Lưu quy trình làm mẫu')}
-            </button>
-            <button type="button" className="pt-quiet" onClick={() => confirm(true)}>
-              <Unlink2 size={15} />
-              {t('Gỡ quy trình')}
-            </button>
-          </div>
+          {!detach && (
+            <div className="wf-actions">
+              <button type="button" className="pt-quiet" onClick={store}>
+                <BookmarkPlus size={15} />
+                {t('Lưu quy trình làm mẫu')}
+              </button>
+              <button
+                type="button"
+                className="pt-quiet"
+                disabled={changingParts}
+                ref={ask}
+                onClick={() => warnDetach(true, 'keep')}
+              >
+                <Unlink2 size={15} />
+                {t('Gỡ quy trình')}
+              </button>
+            </div>
+          )}
           {detach && (
-            <div className="wf-warning">
+            <div className="wf-warning pg-detach" role="group" aria-label={t('Gỡ quy trình')}>
               <p>
-                {t('Giữ các mục theo dõi và tiến độ, bỏ hướng dẫn và điều kiện giữa các bước?')}
+                {t(
+                  'Gỡ hướng dẫn và điều kiện giữa các bước? Các mục theo dõi và câu trả lời sẽ được giữ lại.',
+                )}
               </p>
+              {impact && (
+                <p role="status">
+                  {impact.from === impact.to
+                    ? t('Các bước đã bỏ qua sẽ trở thành bắt buộc.')
+                    : t(
+                        'Bạn sẽ cần làm cả những bước đã bỏ qua. Tiến độ sẽ đổi từ {0}% thành {1}%.',
+                        impact.from,
+                        impact.to,
+                      )}
+                </p>
+              )}
               <div className="wf-actions">
-                <button type="button" className="pt-ghost" onClick={() => confirm(false)}>
-                  {t('Hủy')}
+                <button
+                  type="button"
+                  className="pt-quiet"
+                  ref={keep}
+                  onClick={() => warnDetach(false, 'ask')}
+                >
+                  {t('Giữ quy trình')}
                 </button>
                 <button
                   type="button"
                   className="pt-quiet"
                   onClick={() => {
                     merge(null, parts)
-                    confirm(false)
+                    warnDetach(false, 'mode')
                   }}
                 >
                   {t('Gỡ quy trình')}
@@ -470,7 +581,11 @@ export default function TaskProcedure({
         onChange={(next) => change({ ...value, subtasks: next })}
       />
       {settings.workflows && (
-        <details className="pg-flow-add" open={flow ? true : undefined}>
+        <details
+          inert={changingParts}
+          className="pg-flow-add"
+          open={flow || showReview ? true : undefined}
+        >
           <summary>
             <GitFork size={16} />
             <span>{t('Quy trình và bàn giao')}</span>
@@ -480,7 +595,15 @@ export default function TaskProcedure({
             <button
               type="button"
               className="pg-use-review"
-              onClick={() => merge(withReview(value, t), [])}
+              ref={add}
+              disabled={changingParts}
+              onClick={() => {
+                const edit = reviewDraft(value, t)
+                focusAfter.current = 'undo'
+                change(edit.after)
+                setReview(edit)
+                setInfo('')
+              }}
             >
               <span>
                 <strong>{t('Làm, duyệt và bàn giao')}</strong>

@@ -1834,7 +1834,7 @@
   "Theo dõi từng phần bằng ô tích hoặc thanh trượt.": "用复选框或滑块跟踪每一部分。",
   "Quyết định": "决策",
   "Bỏ lựa chọn": "清除选择",
-  "Nếu {0} → {1}": "若 {0} → {1}",
+  "Nếu chọn “{1}” ở bước “{0}”": "在“{0}”中选择“{1}”时",
   "Khi nào cần làm bước này?": "何时需要这一步？",
   "Luôn thực hiện": "始终执行",
   "Đã duyệt": "已通过",
@@ -2160,5 +2160,13 @@
   "Mọi người trong ảnh đều đã đồng ý cho in.": "照片中的每个人都同意将照片印在书中。",
   "Từ 2 người xác nhận": "至少 2 人确认",
   "Xem thêm {0} lần cập nhật": "再显示 {0} 次更新",
-  "“{0}” và {1} việc khác": "“{0}”等任务，另有 {1} 项"
+  "“{0}” và {1} việc khác": "“{0}”等任务，另有 {1} 项",
+  "Đã thêm bước duyệt và bàn giao.": "已添加审核和交付步骤。",
+  "Bước đầu vẫn giữ tiến độ cũ.": "第一步的进度已保留。",
+  "Tính cả các bước mới, tiến độ chung đổi từ {0}% thành {1}%.": "计入新增步骤后，总进度从 {0}% 变为 {1}%。",
+  "Bạn sẽ cần làm cả những bước đã bỏ qua. Tiến độ sẽ đổi từ {0}% thành {1}%.": "你需要完成之前跳过的步骤。进度将从 {0}% 变为 {1}%。",
+  "Các bước đã bỏ qua sẽ trở thành bắt buộc.": "之前跳过的步骤将变为必做步骤。",
+  "Đặt tên riêng cho phần này": "为这一步单独命名",
+  "Giữ quy trình": "保留工作流",
+  "Gỡ hướng dẫn và điều kiện giữa các bước? Các mục theo dõi và câu trả lời sẽ được giữ lại.": "要移除说明和步骤之间的条件吗？已记录的进度和回答都会保留。"
 }

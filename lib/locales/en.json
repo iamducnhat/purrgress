@@ -1834,7 +1834,7 @@
   "Theo dõi từng phần bằng ô tích hoặc thanh trượt.": "Use a checkbox or a slider for each part.",
   "Quyết định": "Decision",
   "Bỏ lựa chọn": "Clear choice",
-  "Nếu {0} → {1}": "If {0} → {1}",
+  "Nếu chọn “{1}” ở bước “{0}”": "If you choose “{1}” in “{0}”",
   "Khi nào cần làm bước này?": "When is this step needed?",
   "Luôn thực hiện": "Always",
   "Đã duyệt": "Approved",
@@ -2160,5 +2160,13 @@
   "Mọi người trong ảnh đều đã đồng ý cho in.": "Everyone in the photos agreed to be in the book.",
   "Từ 2 người xác nhận": "2+ confirmations",
   "Xem thêm {0} lần cập nhật": "Show {0} more [0:update/updates]",
-  "“{0}” và {1} việc khác": "“{0}” and {1} [1:other task/other tasks]"
+  "“{0}” và {1} việc khác": "“{0}” and {1} [1:other task/other tasks]",
+  "Đã thêm bước duyệt và bàn giao.": "Review and handoff added.",
+  "Bước đầu vẫn giữ tiến độ cũ.": "You’ve kept your progress on the first step.",
+  "Tính cả các bước mới, tiến độ chung đổi từ {0}% thành {1}%.": "With the new steps, overall progress changes from {0}% to {1}%.",
+  "Bạn sẽ cần làm cả những bước đã bỏ qua. Tiến độ sẽ đổi từ {0}% thành {1}%.": "You’ll need to complete the skipped steps. Progress will change from {0}% to {1}%.",
+  "Các bước đã bỏ qua sẽ trở thành bắt buộc.": "You’ll need to complete the skipped steps.",
+  "Đặt tên riêng cho phần này": "Give this step a name",
+  "Giữ quy trình": "Keep workflow",
+  "Gỡ hướng dẫn và điều kiện giữa các bước? Các mục theo dõi và câu trả lời sẽ được giữ lại.": "Remove the instructions and conditions between steps? Your progress and answers will stay."
 }

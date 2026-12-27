@@ -232,6 +232,7 @@ export function ProcedureEditor({
             {errors.hint('chain-' + chain.id)}
             {lane.map((node, i) => {
               const show = open === node.id
+              const { rule, answer } = state.condition(node)
               const locked = state.started.has(node.id)
               const usedAsRule = flow.nodes.some((n) => n.when?.step === node.id)
               const choices = flow.nodes.filter(
@@ -263,6 +264,9 @@ export function ProcedureEditor({
                     <span className="wf-caption">
                       {node.title || t('Bước {0}', i + 1)}
                       {!show && invalid && <small>{t('Thiếu tên hoặc hướng dẫn')}</small>}
+                      {!show && !invalid && rule && answer && (
+                        <small>{t('Nếu chọn “{1}” ở bước “{0}”', rule.title, answer)}</small>
+                      )}
                       {!show && !invalid && node.dependsOn.length > 0 && (
                         <small>
                           {t('Cần xong trước')} ·{' '}
@@ -334,7 +338,7 @@ export function ProcedureEditor({
                             {choices.map((n) =>
                               state.parts(n)[0].options?.map((option, index) => (
                                 <option key={n.id + index} value={n.id + ':' + (index + 1)}>
-                                  {t('Nếu {0} → {1}', n.title, option)}
+                                  {t('Nếu chọn “{1}” ở bước “{0}”', n.title, option)}
                                 </option>
                               )),
                             )}

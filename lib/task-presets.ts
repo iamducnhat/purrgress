@@ -1,6 +1,7 @@
 import type { Translator } from './i18n.ts'
 import type { Subtask, PlanTask, Procedure, WorkflowNode } from './types.ts'
 import { flowId } from './workflow.ts'
+import { metrics, rollup } from './subtasks.ts'
 
 // Only suggest a counter when a short title contains one unambiguous count.
 // We never send titles away, parse untrusted formulas, or change a task until
@@ -72,14 +73,14 @@ const quantity = new RegExp(
   'iu',
 )
 const cjk =
-  /([1-9][0-9]{0,4})\s*(ページ|シーン|カット|枚|問|章|本|話|回|个视频|張照片|张照片|页|頁|題|题|集|项|장면|페이지|문제|단어|장|개|편|회)/u
+  /(?:^|[^0-9a-zA-Z+−第-])([1-9][0-9]{0,4})\s*(ページ|シーン|カット|枚|問|章|本|話|回|个视频|張照片|张照片|页|頁|題|题|集|项|장면|페이지|문제|단어|장|개|편|회)/u
 export type CountHint = { steps: number; unit: string }
 export function countHint(title: string): CountHint | undefined {
   const name = title.normalize('NFKC').trim()
   if (
     name.length > 240 ||
     name.match(/[0-9]+/g)?.length !== 1 ||
-    /(?:[0-9][.,:/-]|−\s*[0-9])/.test(name)
+    /(?:[0-9][.,:/-]|[−+-]\s*[0-9])/.test(name)
   )
     return
   const found = quantity.exec(name) ?? cjk.exec(name)
@@ -105,7 +106,14 @@ export function canAddReview(task: PlanTask) {
     task.status !== 'done' &&
     !task.workflow &&
     items.length <= 97 &&
-    items.every((p) => p.title.trim() && p.kind !== 'choice')
+    items.every(
+      (p) =>
+        p.title.trim() &&
+        p.kind !== 'choice' &&
+        Number.isInteger(p.steps) &&
+        p.steps >= Math.max(p.kind === 'slider' ? 2 : 1, p.value) &&
+        p.steps <= 10000,
+    )
   )
 }
 // Turn existing counters and checklists into the first step. Keep their IDs,
@@ -190,4 +198,32 @@ export function withReview(task: PlanTask, t: Translator, id = flowId): Procedur
     },
     subtasks: [...first, choice, change, end],
   }
+}
+
+// A review preset is just an edit to the current draft. The editor replaces
+// tracking arrays immutably, so undo is safe only until the next tracking edit.
+export function reviewDraft(task: PlanTask, t: Translator) {
+  const { workflow, subtasks } = withReview(task, t)
+  const after = { ...task, workflow, subtasks, status: rollup(subtasks, workflow) }
+  return {
+    before: task,
+    after,
+    from: metrics(task.subtasks ?? []).percent,
+    to: metrics(subtasks, workflow).percent,
+  }
+}
+export type ReviewDraft = ReturnType<typeof reviewDraft>
+export function undoReview(task: PlanTask, edit: ReviewDraft) {
+  if (
+    task.id !== edit.before.id ||
+    task.subtasks !== edit.after.subtasks ||
+    task.workflow !== edit.after.workflow ||
+    task.status !== edit.after.status
+  )
+    return
+  const restored = { ...task, status: edit.before.status }
+  if (edit.before.subtasks) restored.subtasks = edit.before.subtasks
+  else delete restored.subtasks
+  delete restored.workflow
+  return restored
 }

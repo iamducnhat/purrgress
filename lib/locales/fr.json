@@ -1834,7 +1834,7 @@
   "Theo dõi từng phần bằng ô tích hoặc thanh trượt.": "Choisissez une case ou un curseur pour chaque partie.",
   "Quyết định": "Décision",
   "Bỏ lựa chọn": "Effacer le choix",
-  "Nếu {0} → {1}": "Si {0} → {1}",
+  "Nếu chọn “{1}” ở bước “{0}”": "Si vous choisissez « {1} » à l’étape « {0} »",
   "Khi nào cần làm bước này?": "Quand faut-il effectuer cette étape ?",
   "Luôn thực hiện": "Toujours",
   "Đã duyệt": "Approuvé",
@@ -2160,5 +2160,13 @@
   "Mọi người trong ảnh đều đã đồng ý cho in.": "Toutes les personnes photographiées ont donné leur accord pour le livre.",
   "Từ 2 người xác nhận": "2 confirmations ou plus",
   "Xem thêm {0} lần cập nhật": "Voir {0} [0:autre mise à jour/autres mises à jour]",
-  "“{0}” và {1} việc khác": "« {0} » et {1} [1:autre tâche/autres tâches]"
+  "“{0}” và {1} việc khác": "« {0} » et {1} [1:autre tâche/autres tâches]",
+  "Đã thêm bước duyệt và bàn giao.": "La révision et la remise ont été ajoutées.",
+  "Bước đầu vẫn giữ tiến độ cũ.": "Votre progression sur la première étape est conservée.",
+  "Tính cả các bước mới, tiến độ chung đổi từ {0}% thành {1}%.": "Avec les nouvelles étapes, l’avancement global passe de {0} % à {1} %.",
+  "Bạn sẽ cần làm cả những bước đã bỏ qua. Tiến độ sẽ đổi từ {0}% thành {1}%.": "Il faudra accomplir les étapes ignorées. L’avancement passera de {0} % à {1} %.",
+  "Các bước đã bỏ qua sẽ trở thành bắt buộc.": "Les étapes ignorées deviendront obligatoires.",
+  "Đặt tên riêng cho phần này": "Nommer cette étape",
+  "Giữ quy trình": "Garder le processus",
+  "Gỡ hướng dẫn và điều kiện giữa các bước? Các mục theo dõi và câu trả lời sẽ được giữ lại.": "Retirer les consignes et les conditions entre les étapes ? Votre progression et vos réponses seront conservées."
 }

@@ -79,6 +79,11 @@ export function inspectFlow(flow: Workflow, items: Subtask[]) {
     parents,
     nodes,
     independent: items.filter((p) => !owners.has(p.id)),
+    condition(node: WorkflowNode) {
+      const rule = node.when && nodes.get(node.when.step)
+      const answer = node.when && rule && parts.get(rule.partIds[0])?.options?.[node.when.answer - 1]
+      return { rule, answer }
+    },
     parts: (node: WorkflowNode) => node.partIds.map((id) => parts.get(id)!).filter(Boolean),
     waiting: (id: string) =>
       [...required(id)]

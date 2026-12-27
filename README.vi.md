@@ -39,7 +39,9 @@ Nếu dùng bàn phím, bấm Tab để vào lịch. Các phím mũi tên sẽ b
 
 Con số cạnh mỗi tên cho biết người đó đang phụ trách bao nhiêu việc. Dấu tích ghi nhận người phụ trách lúc việc hoàn thành, kể cả khi đồng đội tích giúp.
 
-Ví dụ, bạn cần sửa 12 ảnh rồi gửi in. Khi bạn sửa xong 7 ảnh, dòng việc hiện 7/12 và thẻ dự án báo còn 5 ảnh. Nếu bấm phím mũi tên liên tiếp, bạn sẽ thấy một mốc trong **Lịch sử**. Bảng giữ tối đa 120 thay đổi của những việc còn trên bảng. Các thành viên xem chung lịch sử khi đồng bộ dự án. Tệp JSON chỉ chứa kế hoạch và tiến độ hiện tại.
+Bạn đã sửa xong 7 trong số 12 ảnh sắp gửi in. Dòng việc hiện 7/12, thẻ dự án báo còn 5 ảnh. Giờ nhà in muốn có người duyệt màu trước khi nhận file. Mở **Cách theo dõi → Làm, duyệt và bàn giao**. Bước đầu vẫn ghi nhận 7 ảnh đã sửa. Tỷ lệ chung thay đổi vì tính cả phần duyệt và bàn giao. Bạn có thể bấm **Hoàn tác** để quay về thanh trượt hoặc mở từng bước để sửa hướng dẫn.
+
+Nếu bạn dùng phím mũi tên để kéo thanh trượt qua nhiều nấc liên tiếp, **Lịch sử** ghi lại một lần chỉnh. Khi đồng bộ, cả nhóm xem chung 120 thay đổi gần nhất của những việc còn trên bảng. Tệp JSON chỉ chứa kế hoạch và tiến độ hiện tại.
 
 ### Chọn cách xem
 

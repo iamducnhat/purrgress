@@ -2,6 +2,9 @@
 
 ## Chrome, local services and invented projects
 
+- A quiz started with 3 of 10 questions written. Adding review kept the 3 answers and changed the total from 30% to 8%. Undo restored the original counter. Switching from the counter to the full editor kept an unsaved change to 12 steps. Canceling that edit left 3/10 on the board.
+- The task inspector, counter, review preview and undo result were checked in eight languages at 320, 375, 520, 760 and 1,140 CSS pixels. The label for an optional step shows the answer that triggers it.
+- Approving the quiz skipped corrections. Asking for changes blocked handoff until the correction was checked. After delivery, the decision stayed locked until the later steps were reopened. Going back to a single counter required confirmation and kept the saved 3/10 after a reload.
 - The print lesson carried 8 pages and 3 languages into a new project. Its first slider began at 0/24. Asking for corrections unlocked the revision step. First-pass approval skipped it.
 - Changing a task date on the photo book moved four dependent tasks in the preview. Restoring the pinned dates brought back the earlier schedule. A new board showed no finish forecast.
 - The tour exercises were checked in all eight interface languages at five widths between 320 and 1,472 CSS pixels. The home navigation was checked at 20 widths in each language, including 320 and 390 pixels.

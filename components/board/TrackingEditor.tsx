@@ -6,6 +6,8 @@ import {
   CheckSquare,
   ChevronDown,
   Plus,
+  Pencil,
+  ListChecks,
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react'
@@ -63,6 +65,43 @@ function ModeIcon({ mode }: { mode: Mode }) {
   )
 }
 
+function CounterPreview({ part }: { part: Subtask }) {
+  const tr = useLanguage()
+  const { steps, value } = part
+  const unit = part.unit?.trim()
+  if (!Number.isInteger(steps) || steps < Math.max(2, value) || steps > 10000) {
+    return (
+      <div role="status" className="pt-hint">
+        {tr('Chọn từ 2 đến 10.000 nấc. Tổng số nấc cần bằng hoặc lớn hơn số đã làm.')}
+      </div>
+    )
+  }
+  return (
+    <div className="pg-counter-read">
+      <div>
+        <strong>
+          {value}/{steps}
+          {unit && ' ' + unit}
+        </strong>
+        {unit && (
+          <span>{value === steps ? tr('Đã xong') : tr('Còn {0} {1}', steps - value, unit)}</span>
+        )}
+      </div>
+      <div className="pg-counter-scale" aria-hidden="true">
+        {steps <= 20 ? (
+          Array.from({ length: steps }, (_, n) => (
+            <span key={n} data-done={n < value || undefined} />
+          ))
+        ) : (
+          <span>
+            <i style={{ width: (100 * value) / steps + '%' }} />
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function PartSummary({ part, grouping }: { part: Subtask; grouping: boolean }) {
   const tr = useLanguage()
   const bits = [
@@ -93,18 +132,36 @@ function modeFor(parts: Subtask[]): Mode {
   return parts.length === 1 && parts[0].kind === 'slider' ? 'linear' : 'mixed'
 }
 type Props = {
+  focused?: boolean
+  paused?: boolean
   hint?: CountHint
   title?: string
   items: Subtask[]
   update: (parts: Subtask[]) => void
   onWarning: (on: boolean) => void
 }
-export default function TrackingEditor({ items, update, onWarning, hint, title }: Props) {
+export default function TrackingEditor({
+  items,
+  update,
+  onWarning,
+  hint,
+  title,
+  focused,
+  paused,
+}: Props) {
   const tr = useLanguage()
   const [mode, setMode] = useState(() => modeFor(items))
   const [grouping, setGrouping] = useState(() => items.some((x) => !!x.group))
   const [existing] = useState(() => new Set(items.map((p) => p.id)))
   const [startedGrouped] = useState(grouping)
+  const [naming, setNaming] = useState<string>()
+  const nameField = useRef<HTMLTextAreaElement>(null)
+  const one =
+    focused && !grouping && mode === 'linear' && items.length === 1 && items[0].kind === 'slider'
+  const sharedTitle = one && !!title && title === items[0].title && naming !== items[0].id
+  useEffect(() => {
+    if (naming) nameField.current?.focus()
+  }, [naming])
   const listId = useId()
   const [warning, setWarning] = useState<{ mode: Mode; next: Subtask[] } | null>(null)
   const warningChoice = useRef<HTMLButtonElement>(null)
@@ -164,10 +221,55 @@ export default function TrackingEditor({ items, update, onWarning, hint, title }
     setGrouping(true)
     add('check', tr('Nhóm {0}', i))
   }
+  const options = (part: Subtask, i: number) => (
+    <div className="pt-build-options">
+      {part.kind === 'slider' && (
+        <>
+          <label className="field">
+            <span>{tr('Số nấc')}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              required
+              aria-label={tr('Số nấc · việc con {0}', i + 1)}
+              min={Math.max(2, part.value)}
+              max={10000}
+              step={1}
+              value={part.steps || ''}
+              onChange={(e) => patch(i, { steps: Number(e.currentTarget.value) })}
+            />
+          </label>
+          <label className="field">
+            <span>{tr('Đơn vị')}</span>
+            <input
+              maxLength={32}
+              placeholder={tr('chương')}
+              aria-label={tr('Đơn vị · việc con {0}', i + 1)}
+              value={part.unit ?? ''}
+              onChange={(e) => patch(i, { unit: e.target.value })}
+            />
+          </label>
+        </>
+      )}
+      {grouping && (
+        <label className="field pt-group-field">
+          <span>{tr('Nhóm')}</span>
+          <input
+            maxLength={80}
+            list={listId}
+            placeholder={tr('Chọn hoặc đặt tên')}
+            aria-label={tr('Nhóm · việc con {0}', i + 1)}
+            value={part.group ?? ''}
+            onChange={(e) => patch(i, { group: e.target.value })}
+          />
+        </label>
+      )}
+    </div>
+  )
   return (
-    <section className="pt-build" aria-label={tr('Cách theo dõi')}>
+    <section className="pt-build" inert={paused} aria-label={tr('Cách theo dõi')}>
       <h4>
-        {tr('Cách theo dõi')}
+        {focused && title ? title : tr('Cách theo dõi')}
         {items.length > 1 && (
           <small>
             {' '}
@@ -201,7 +303,7 @@ export default function TrackingEditor({ items, update, onWarning, hint, title }
           <strong>0/{hint.steps}</strong>
         </button>
       )}
-      {!!items.length && (
+      {!!items.length && !one && (
         <p className="pt-build-guide">
           {mode === 'linear'
             ? hint
@@ -243,70 +345,91 @@ export default function TrackingEditor({ items, update, onWarning, hint, title }
       <div className="pt-build-list" inert={!!warning}>
         {items.map((part, i) => (
           <div key={part.id} className="pt-build-item">
-            <div className="pt-build-line">
-              {part.kind === 'check' ? (
-                <CheckSquare size={17} aria-label={tr('Ô tích')} />
-              ) : (
-                <SlidersHorizontal size={17} aria-label={tr('Thanh trượt')} />
-              )}
-              <label className="field">
-                <textarea
-                  rows={1}
-                  required
-                  maxLength={160}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                      e.preventDefault()
-                      e.currentTarget.blur()
-                    }
-                  }}
-                  aria-label={tr('Tên việc con {0}', i + 1)}
-                  placeholder={part.kind === 'check' ? tr('Việc cần làm') : tr('Đọc bản thảo')}
-                  value={part.title}
-                  onChange={(e) => patch(i, { title: e.target.value.replace(/[\n\r]+/g, ' ') })}
-                />
-              </label>
-              <div>
-                {items.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      className="pt-ghost"
-                      disabled={i === 0}
-                      aria-label={tr('Đưa việc con {0} lên', i + 1)}
-                      onClick={() => move(i, -1)}
-                    >
-                      <ArrowUp size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="pt-ghost"
-                      disabled={i === items.length - 1}
-                      aria-label={tr('Đưa việc con {0} xuống', i + 1)}
-                      onClick={() => move(i, 1)}
-                    >
-                      <ArrowDown size={15} />
-                    </button>
-                  </>
+            {one && <CounterPreview part={part} />}
+            {!sharedTitle && (
+              <div className="pt-build-line">
+                {part.kind === 'check' ? (
+                  <CheckSquare size={17} aria-label={tr('Ô tích')} />
+                ) : part.kind === 'choice' ? (
+                  <ListChecks size={17} aria-label={tr('Quyết định')} />
+                ) : (
+                  <SlidersHorizontal size={17} aria-label={tr('Thanh trượt')} />
                 )}
-                {mode !== 'linear' && (
+                <label className="field">
+                  <textarea
+                    ref={one ? nameField : undefined}
+                    rows={1}
+                    required
+                    maxLength={160}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                        e.preventDefault()
+                        e.currentTarget.blur()
+                      }
+                    }}
+                    aria-label={tr('Tên việc con {0}', i + 1)}
+                    placeholder={part.kind === 'check' ? tr('Việc cần làm') : tr('Đọc bản thảo')}
+                    value={part.title}
+                    onChange={(e) => patch(i, { title: e.target.value.replace(/[\n\r]+/g, ' ') })}
+                  />
+                </label>
+                <div>
+                  {items.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        className="pt-ghost"
+                        disabled={i === 0}
+                        aria-label={tr('Đưa việc con {0} lên', i + 1)}
+                        onClick={() => move(i, -1)}
+                      >
+                        <ArrowUp size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="pt-ghost"
+                        disabled={i === items.length - 1}
+                        aria-label={tr('Đưa việc con {0} xuống', i + 1)}
+                        onClick={() => move(i, 1)}
+                      >
+                        <ArrowDown size={15} />
+                      </button>
+                    </>
+                  )}
+                  {mode !== 'linear' && (
+                    <button
+                      type="button"
+                      className="pt-ghost pt-remove"
+                      aria-label={tr('Xóa việc con {0}', i + 1)}
+                      onClick={() =>
+                        requestChange(
+                          items.filter((x) => x !== part),
+                          mode,
+                        )
+                      }
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            {one ? (
+              <>
+                {options(part, i)}
+                {sharedTitle && (
                   <button
                     type="button"
-                    className="pt-ghost pt-remove"
-                    aria-label={tr('Xóa việc con {0}', i + 1)}
-                    onClick={() =>
-                      requestChange(
-                        items.filter((x) => x !== part),
-                        mode,
-                      )
-                    }
+                    className="pt-quiet pg-name-part"
+                    onClick={() => setNaming(part.id)}
                   >
-                    <Trash2 size={15} />
+                    <Pencil size={14} />
+                    {tr('Đặt tên riêng cho phần này')}
                   </button>
                 )}
-              </div>
-            </div>
-            {(grouping || part.kind === 'slider' || !!part.value) &&
+              </>
+            ) : (
+              (grouping || part.kind !== 'check' || !!part.value) &&
               (grouping || part.kind === 'slider' ? (
                 <details
                   className="pt-part-config"
@@ -322,53 +445,14 @@ export default function TrackingEditor({ items, update, onWarning, hint, title }
                     <PartSummary part={part} grouping={grouping} />
                     <ChevronDown size={14} />
                   </summary>
-                  <div className="pt-build-options">
-                    {part.kind === 'slider' && (
-                      <>
-                        <label className="field">
-                          <span>{tr('Số nấc')}</span>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            required
-                            aria-label={tr('Số nấc · việc con {0}', i + 1)}
-                            min={Math.max(2, part.value)}
-                            max={10000}
-                            step={1}
-                            value={part.steps || ''}
-                            onChange={(e) => patch(i, { steps: Number(e.currentTarget.value) })}
-                          />
-                        </label>
-                        <label className="field">
-                          <span>{tr('Đơn vị')}</span>
-                          <input
-                            maxLength={32}
-                            placeholder={tr('chương')}
-                            aria-label={tr('Đơn vị · việc con {0}', i + 1)}
-                            value={part.unit ?? ''}
-                            onChange={(e) => patch(i, { unit: e.target.value })}
-                          />
-                        </label>
-                      </>
-                    )}
-                    {grouping && (
-                      <label className="field pt-group-field">
-                        <span>{tr('Nhóm')}</span>
-                        <input
-                          maxLength={80}
-                          list={listId}
-                          placeholder={tr('Chọn hoặc đặt tên')}
-                          aria-label={tr('Nhóm · việc con {0}', i + 1)}
-                          value={part.group ?? ''}
-                          onChange={(e) => patch(i, { group: e.target.value })}
-                        />
-                      </label>
-                    )}
-                  </div>
+                  {options(part, i)}
                 </details>
               ) : (
-                <small className="pt-child-finished">{tr('Đã xong')}</small>
-              ))}
+                <small className="pt-child-finished">
+                  <PartSummary part={part} grouping={false} />
+                </small>
+              ))
+            )}
           </div>
         ))}
         {grouping && (

@@ -117,9 +117,7 @@ export function Steps({
                 chain.title !== t('Nhánh {0}', 1))) && <h4>{chain.title}</h4>}
             {nodes.map((node) => {
               const skipped = state.skipped.has(node.id)
-              const rule = node.when && state.nodes.get(node.when.step)
-              const answer =
-                node.when && rule && state.parts(rule)[0]?.options?.[node.when.answer - 1]
+              const { rule, answer } = state.condition(node)
               const done = state.done.has(node.id),
                 waiting = state.waiting(node.id),
                 holding = state.holding(node.id)
@@ -169,7 +167,7 @@ export function Steps({
                     </span>
                     <span className="wf-caption">
                       {node.title}
-                      {rule && answer && <small>{t('Nếu {0} → {1}', rule.title, answer)}</small>}
+                      {rule && answer && <small>{t('Nếu chọn “{1}” ở bước “{0}”', rule.title, answer)}</small>}
                       {skipped && <small>{t('Bước này được bỏ qua')}</small>}
                       {!skipped && !unresolved && blockers.length > 0 && (
                         <small>

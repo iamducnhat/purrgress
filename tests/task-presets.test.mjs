@@ -1,12 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { countHint, counter, canAddReview, withReview } from '../lib/task-presets.ts'
+import {
+  countHint,
+  counter,
+  canAddReview,
+  withReview,
+  reviewDraft,
+  undoReview,
+} from '../lib/task-presets.ts'
 import { metrics, progressUnits, advance, replaceTask } from '../lib/subtasks.ts'
 import { quickPlan } from '../lib/quick-plan.ts'
 import { translator } from '../lib/i18n.ts'
 import { LANGUAGES } from '../lib/languages.ts'
 import { validateProjectPlan } from '../lib/plan-validation.ts'
-import { flowIssue } from '../lib/workflow.ts'
+import { flowIssue, inspectFlow } from '../lib/workflow.ts'
 
 test('conservative multilingual task quantities are suggestions, not dates or ranges', () => {
   for (const [title, n] of [
@@ -17,6 +24,8 @@ test('conservative multilingual task quantities are suggestions, not dates or ra
     ['Escribir 42 páginas', 42],
     ['Escrever 4 capítulos', 4],
     ['１０ページ読む', 10],
+    ['翻訳１２ページ', 12],
+    ['12장면 촬영', 12],
     ['3장면 촬영', 3],
     ['录制5个视频', 5],
     ['Inspect 10000 items', 10000],
@@ -37,6 +46,14 @@ test('conservative multilingual task quantities are suggestions, not dates or ra
     '2-3 clips',
     '2h',
     '10001 items',
+    '1000123ページ',
+    'A23ページ',
+    '-3장면',
+    '−12장면',
+    '第12章',
+    '- 4 trang',
+    '+8页',
+    '0023ページ',
     'Tập lúc 7 giờ',
     '30/12 pages',
     'read 4 chapters9',
@@ -103,4 +120,40 @@ test('the print lesson carries only its two preset counts into a fresh workflow'
     }
   for (const value of ['2x0', '2x4a', '0x5', '16x7', '02x5', '2x9', '2x5&title=changed', null])
     assert.equal(printSizes(value), undefined)
+})
+
+test('undoing a suggested review in place preserves progress and other unsaved edits', () => {
+  const t = translator('vi')
+  const task = quickPlan('vi', 'Đố vui cuối năm', 'Soạn 10 câu hỏi\nIn phiếu trả lời').plan.tasks[0]
+  const item = counter(task.title, countHint(task.title))
+  const started = advance({ ...task, subtasks: [item] }, item.id, 3)
+  const edit = reviewDraft(started, t)
+  assert.equal(edit.after.subtasks[0].value, 3)
+  assert.equal(edit.from, 30)
+  assert.equal(edit.to, 8)
+  const { workflow, subtasks } = edit.after
+  const graph = inspectFlow(workflow, subtasks)
+  const when = graph.condition(workflow.nodes[2])
+  assert.equal(when.rule.title, 'Duyệt kết quả')
+  assert.equal(when.answer, 'Cần sửa')
+  assert.deepEqual(graph.condition(workflow.nodes[3]), { rule: undefined, answer: undefined })
+  const changed = { ...edit.after, title: 'Đố vui', description: 'Bản sửa', effortMinutes: 30 }
+  assert.deepEqual(undoReview(changed, edit), {
+    ...started,
+    title: 'Đố vui',
+    description: 'Bản sửa',
+    effortMinutes: 30,
+  })
+  assert.equal(undoReview({ ...changed, id: 'other' }, edit), undefined)
+  assert.equal(
+    undoReview({ ...changed, workflow: { ...changed.workflow, title: 'New' } }, edit),
+    undefined,
+  )
+  assert.equal(undoReview(advance(changed, item.id, 4), edit), undefined)
+  assert.equal(undoReview({ ...changed, status: 'done' }, edit), undefined)
+  assert.equal(canAddReview({ ...started, subtasks: [{ ...item, steps: 0 }] }), false)
+  assert.equal(canAddReview({ ...started, subtasks: [{ ...item, steps: 2, value: 3 }] }), false)
+  const empty = reviewDraft(task, t)
+  assert.deepEqual(undoReview(empty.after, empty), task)
+  assert.equal(JSON.stringify(undoReview(edit.after, edit)), JSON.stringify(started))
 })

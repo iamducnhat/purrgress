@@ -1834,7 +1834,7 @@
   "Theo dõi từng phần bằng ô tích hoặc thanh trượt.": "각 항목을 체크박스나 슬라이더로 기록해요.",
   "Quyết định": "결정",
   "Bỏ lựa chọn": "선택 취소",
-  "Nếu {0} → {1}": "{0} → {1}인 경우",
+  "Nếu chọn “{1}” ở bước “{0}”": "‘{0}’에서 ‘{1}’을 선택한 경우",
   "Khi nào cần làm bước này?": "이 단계가 필요한 경우",
   "Luôn thực hiện": "항상",
   "Đã duyệt": "승인",
@@ -2160,5 +2160,13 @@
   "Mọi người trong ảnh đều đã đồng ý cho in.": "사진에 나온 분들 모두 책에 실어도 된다고 하셨어요.",
   "Từ 2 người xác nhận": "2명 이상이 확인",
   "Xem thêm {0} lần cập nhật": "업데이트 {0}건 더 보기",
-  "“{0}” và {1} việc khác": "‘{0}’ 외 작업 {1}개"
+  "“{0}” và {1} việc khác": "‘{0}’ 외 작업 {1}개",
+  "Đã thêm bước duyệt và bàn giao.": "검토와 인계 단계를 추가했어요.",
+  "Bước đầu vẫn giữ tiến độ cũ.": "첫 단계의 진행 상황은 그대로예요.",
+  "Tính cả các bước mới, tiến độ chung đổi từ {0}% thành {1}%.": "새 단계를 포함하면 전체 진행률이 {0}%에서 {1}%로 바뀌어요.",
+  "Bạn sẽ cần làm cả những bước đã bỏ qua. Tiến độ sẽ đổi từ {0}% thành {1}%.": "건너뛴 단계를 완료해야 해요. 진행률이 {0}%에서 {1}%로 바뀝니다.",
+  "Các bước đã bỏ qua sẽ trở thành bắt buộc.": "건너뛴 단계를 완료해야 해요.",
+  "Đặt tên riêng cho phần này": "이 단계에 이름 지정",
+  "Giữ quy trình": "워크플로 유지",
+  "Gỡ hướng dẫn và điều kiện giữa các bước? Các mục theo dõi và câu trả lời sẽ được giữ lại.": "단계별 안내와 조건을 제거할까요? 진행 상황과 답변은 유지돼요."
 }

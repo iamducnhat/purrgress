@@ -1834,7 +1834,7 @@
   "Theo dõi từng phần bằng ô tích hoặc thanh trượt.": "Use uma caixa de seleção ou um controle deslizante para cada parte.",
   "Quyết định": "Decisão",
   "Bỏ lựa chọn": "Limpar escolha",
-  "Nếu {0} → {1}": "Se {0} → {1}",
+  "Nếu chọn “{1}” ở bước “{0}”": "Se você escolher “{1}” em “{0}”",
   "Khi nào cần làm bước này?": "Quando esta etapa é necessária?",
   "Luôn thực hiện": "Sempre",
   "Đã duyệt": "Aprovado",
@@ -2160,5 +2160,13 @@
   "Mọi người trong ảnh đều đã đồng ý cho in.": "Todas as pessoas nas fotos aceitaram aparecer no livro.",
   "Từ 2 người xác nhận": "2 ou mais confirmações",
   "Xem thêm {0} lần cập nhật": "Ver mais {0} [0:atualização/atualizações]",
-  "“{0}” và {1} việc khác": "“{0}” e mais {1} [1:tarefa/tarefas]"
+  "“{0}” và {1} việc khác": "“{0}” e mais {1} [1:tarefa/tarefas]",
+  "Đã thêm bước duyệt và bàn giao.": "Revisão e entrega adicionadas.",
+  "Bước đầu vẫn giữ tiến độ cũ.": "Seu progresso na primeira etapa foi mantido.",
+  "Tính cả các bước mới, tiến độ chung đổi từ {0}% thành {1}%.": "Com as novas etapas, o progresso geral passa de {0}% para {1}%.",
+  "Bạn sẽ cần làm cả những bước đã bỏ qua. Tiến độ sẽ đổi từ {0}% thành {1}%.": "Você terá que concluir as etapas puladas. O progresso passará de {0}% para {1}%.",
+  "Các bước đã bỏ qua sẽ trở thành bắt buộc.": "As etapas puladas serão obrigatórias.",
+  "Đặt tên riêng cho phần này": "Dar um nome a esta etapa",
+  "Giữ quy trình": "Manter o fluxo",
+  "Gỡ hướng dẫn và điều kiện giữa các bước? Các mục theo dõi và câu trả lời sẽ được giữ lại.": "Remover as instruções e condições entre as etapas? Seu progresso e suas respostas serão mantidos."
 }

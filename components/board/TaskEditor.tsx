@@ -8,7 +8,7 @@ import { hubRpc, publicId } from '@/lib/hub'
 import { useTemplateAccount } from '../templates/LibraryLink'
 import DurationField from '../DurationField'
 
-import { CalendarDays, Check, ChevronDown, Flag, GitFork, Plus, X } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, Flag, GitFork, Pencil, Plus, X } from 'lucide-react'
 import type { EditField } from './TaskRow'
 import { PriorityControls,quadrantLabels } from './PriorityControls'
 import {countHint,counter} from '@/lib/task-presets'
@@ -109,6 +109,10 @@ export default function TaskEditor({
   )
   const [match, setMatch] = useState('')
   const editing = plan.tasks.some((t) => t.id === task.id)
+  // Both views use the same draft, validation and save. Opening the rest of
+  // the task must never reset a slider, a pending edit or a picked workflow.
+  const [focused, setFocused] = useState(() => editing && focus === 'tracking')
+  const expanded = useRef(false)
   const periodNumber = plan.periods.findIndex((p) => p.id === draft.periodId)
   const position = new Map(plan.periods.map((p, i) => [p.id, i]))
   const choices = plan.tasks.filter((t) => t.id !== draft.id)
@@ -127,6 +131,13 @@ export default function TaskEditor({
   const [picking, setPicking] = useState(false)
   const form = useRef<HTMLFormElement>(null)
   useLayoutEffect(() => {
+    if(expanded.current){
+      expanded.current=false
+      const input=form.current?.querySelector<HTMLInputElement>('.pt-title-field input')
+      input?.closest('.pt-sheet')?.scrollTo({top:0})
+      input?.focus({preventScroll:true})
+      return
+    }
     if (focus === 'title') return
     const selectors = {
       tracking: '.pt-mode-buttons button[aria-pressed=true], .wf-builder',
@@ -146,9 +157,9 @@ export default function TaskEditor({
         : null) ?? form.current?.querySelector<HTMLElement>(selectors[focus])
     if (field) {
       field.dataset.startFocus = 'true'
-      field.scrollIntoView({ block: 'center' })
+      if(!focused) field.scrollIntoView({ block: 'center' })
     }
-  }, [focus])
+  }, [focus, focused])
   const workflowCheck = useRef<WorkflowCheck>(null)
   const picker = useRef<HTMLDivElement>(null)
   const returnTo = useRef<'trigger' | 'flow' | null>(null)
@@ -286,13 +297,18 @@ export default function TaskEditor({
   }
   const title = picking
     ? tr('Chọn quy trình')
-    : editing
+    : focused ? tr('Cách theo dõi') : editing
       ? tr('Sửa công việc')
       : tr('Thêm công việc')
   return (
     <BoardDialog title={title} onClose={leave} sheet>
       <div className="pt-sheet-head">
         <h3>{title}</h3>
+        {focused && !picking && <button type="button" className="pt-quiet pg-track-expand"
+          title={tr('Sửa công việc')} aria-label={tr('Sửa công việc')} disabled={saving || leaving || changingParts}
+          onClick={()=>{ expanded.current=true;setFocused(false) }}>
+          <Pencil size={15}/><span>{tr('Sửa công việc')}</span>
+        </button>}
         {picking ? (
           <button type="button" className="pt-quiet" onClick={leave}>
             {tr('Hủy')}
@@ -332,6 +348,7 @@ export default function TaskEditor({
         ref={form}
         hidden={picking}
         className="task-editor-form pt-task-form"
+        data-track-only={focused || undefined}
         onSubmit={submit}
         onKeyDown={range.extended ? reviewSchedule : undefined}
         aria-busy={saving}
@@ -345,7 +362,7 @@ export default function TaskEditor({
         }}
       >
         <div className="pt-task-fields" inert={leaving}>
-          <label className="field pt-title-field">
+          {!focused && <label className="field pt-title-field">
             <span>{tr('Tên công việc')}</span>
             <input
               data-start-focus={focus === 'title' || undefined}
@@ -356,8 +373,8 @@ export default function TaskEditor({
               value={draft.title}
               onChange={(e) => update('title', e.target.value)}
             />
-          </label>
-          <div className="pg-task-basics">
+          </label>}
+          {!focused && <div className="pg-task-basics">
             <details className="pt-edit-group pg-early-links pg-edit-priority" open={focus==='priority'||undefined}>
               <summary>
                 <Flag size={16}/><span>{tr('Ưu tiên')}</span>
@@ -530,8 +547,11 @@ export default function TaskEditor({
                 )}
               </details>
             )}
-          </div>
+          </div>}
           <TaskProcedure
+            focused={focused}
+            changingParts={changingParts}
+            showReview={focused && !!task.subtasks?.length}
             validation={workflowCheck}
             value={draft}
             change={setDraft}
@@ -549,7 +569,7 @@ export default function TaskEditor({
                 {tr('Sau khi lưu, tiến độ sẽ tính theo các mục mới và bắt đầu từ 0%.')}
               </p>
             )}
-          <details
+          {!focused && <details
             className="pg-task-extra"
             open={
               (!scheduleFocus &&
@@ -646,7 +666,7 @@ export default function TaskEditor({
                 />
               </section>
             </div>
-          </details>
+          </details>}
         </div>
         <div className="pt-sheet-foot">
           {error && !leaving && (
@@ -681,7 +701,7 @@ export default function TaskEditor({
                   ? tr('Đang lưu…')
                   : range.extended
                     ? tr('Mở rộng lịch và lưu')
-                    : tr('Lưu công việc')}
+                    : focused ? tr('Lưu') : tr('Lưu công việc')}
               </button>
             </div>
           )}
