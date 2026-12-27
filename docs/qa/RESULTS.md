@@ -1,3 +1,24 @@
+# Project overview and quick entry
+
+## Checks on 27 December 2026
+
+- The app passed 188 tests, the browser build passed 7 and the hosted worker passed 26. The Python suite passed 17. Lint, type checks, the production build and the project format checks passed.
+- PostgreSQL 17 passed 372 assertions. The four-account Auth and REST run covered role limits and existing sessions. A new project or JSON import starts without an activity record. A saved change survives reopening the project. The portable project file excludes the activity log.
+- In Chrome, a 576-task import with 36 members exposed 609 controls in its contribution grid at desktop width. One Tab entered the grid. Arrow keys navigated it, Ctrl+End reached the last populated date and Tab left it. At 320 px a long participant name and the time estimate used separate lines.
+- The import preview kept both Add task and Create project readable before and during hover at 320 and 1366 px in all eight theme and appearance combinations. The confirmation message had a single divider at nine widths in each appearance.
+
+## Replay the history regression
+
+1. Open the [photo book overview](https://purrgress.app/?lang=en&show=overview#demo) in a narrow window. Check that the sidebar and board still share the page.
+2. Open the permissions task from the first history row. Mark it done. The newest event should join the main line and every dot should still line up with a row.
+3. Reopen that task from the new event. Start it again from the handoff near the bottom of the list. The original button should keep focus even when the newest entry pushes it down to ninth place.
+4. Change the assignee to Nam. Choose **Handoffs** and check both transfers, An to Linh and Linh to Nam. Clear the filter, show more entries and resize the window. Each line should stay with its task.
+5. Choose **Tasks**. The previous period, search and filters should still be in place.
+
+These checks use sample data and desktop Chrome at different viewport sizes. They do not measure how quickly a first-time user discovers a control or how the app behaves on a physical phone.
+
+---
+
 # Accounts, connections and sharing
 
 ## Checks on 27 December 2026

@@ -1578,5 +1578,6 @@
   "Bàn giao": "引き継ぎ",
   "Đã đổi lịch": "日程を変更",
   "Đã đổi người phụ trách": "担当を変更",
-  "Không còn việc nào phải chờ.": "待機中のタスクはありません。"
+  "Không còn việc nào phải chờ.": "待機中のタスクはありません。",
+  "Dùng phím mũi tên để di chuyển. Nhấn Enter để xem chi tiết hoặc Tab để tới lịch sử.": "矢印キーで移動します。Enter で詳細を表示し、Tab で履歴に移動します。"
 }

@@ -1578,5 +1578,6 @@
   "Bàn giao": "Handoffs",
   "Đã đổi lịch": "Schedule changed",
   "Đã đổi người phụ trách": "Reassigned",
-  "Không còn việc nào phải chờ.": "No tasks are waiting."
+  "Không còn việc nào phải chờ.": "No tasks are waiting.",
+  "Dùng phím mũi tên để di chuyển. Nhấn Enter để xem chi tiết hoặc Tab để tới lịch sử.": "Use the arrow keys to move. Press Enter for details or Tab to go to history."
 }

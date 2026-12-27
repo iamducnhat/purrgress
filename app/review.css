@@ -172,11 +172,6 @@
 :root:has(main[data-stage='review']) {
   scroll-padding-bottom: 128px;
 }
-main[data-stage='review'] .pt-project-head .pt-add {
-  background: var(--surface-raised);
-  border-color: var(--pt-line);
-  color: var(--text-primary);
-}
 @media (max-width: 990px) {
   .pt-save-place > span,
   .pt-save-place > svg {

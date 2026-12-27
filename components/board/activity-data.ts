@@ -1,3 +1,5 @@
+import type { Translator } from '../../lib/i18n'
+import type { BoardIndex } from './board-logic'
 import { affected, type TaskEvent } from '../../lib/task-history.ts'
 import { todayInZone } from '../../lib/schedule.ts'
 import { offsetDate } from '../../lib/planner-tools.ts'
@@ -5,6 +7,34 @@ import type { PlanTask, PlanPeriod } from '../../lib/types.ts'
 
 export type Change = TaskEvent & { owners: string[]; day: string; task: PlanTask }
 type Day = { changes: Change[]; due: PlanTask[]; finished: number }
+
+// A day with a single change and the history row should name the same event.
+export function activityLabels(tr: Translator, lookup: BoardIndex) {
+  const names = (people: string[]) =>
+    people.length
+      ? people
+          .map((id) => lookup.people.get(id)?.name)
+          .filter(Boolean)
+          .join(', ')
+      : tr('Chưa phân công')
+  const verbs = {
+    added: tr('Đã thêm việc'),
+    logged: tr('Ghi nhận việc đã xong'),
+    done: tr('Đã xong'),
+    moved: tr('Đã đổi người phụ trách'),
+    reopened: tr('Đã mở lại'),
+    started: tr('Đã bắt đầu'),
+    progress: tr('Cập nhật tiến độ'),
+    dates: tr('Đã đổi lịch'),
+    edited: tr('Đã sửa việc'),
+  }
+  return (item: TaskEvent, compact = false) => {
+    const verb = verbs[item.kind]
+    if (!lookup.people.size || (compact && !item.from)) return verb
+    const handoff = (item.from ? names(item.from) + ' → ' : '') + names(item.people)
+    return compact ? handoff : verb + ' · ' + handoff
+  }
+}
 
 // The assignment is the unit of display. A handoff belongs to both rows, but
 // is one change in the feed. It says nothing about who clicked or hours spent.
@@ -50,6 +80,51 @@ export function activityData(tasks: PlanTask[], events: TaskEvent[], zone: strin
   return { rows, changes }
 }
 
+// A task can change assignee and finish in a single save. The two events
+// have the same task and time. Neither identity depends on its row number.
+export const eventKey = (item: TaskEvent) => item.at + '-' + item.kind + '-' + item.id
+
+// Leave the last opened row mounted so the task sheet can restore focus
+// after the edit inserts one or more changes above it.
+export function historyPage<T extends TaskEvent>(changes: T[], size: number, anchor?: string) {
+  const end = anchor ? changes.findIndex((item) => eventKey(item) === anchor) + 1 : 0
+  return changes.slice(0, Math.max(size, end))
+}
+
+// Each row lists only the available columns. Column zero is the member filter,
+// the remaining columns are dates. Empty days never become extra Tab stops.
+export function moveInCalendar(
+  rows: number[][],
+  row: number,
+  col: number,
+  key: string,
+  whole = false,
+): [number, number] | undefined {
+  const line = rows[row]
+  if (!line?.includes(col)) return
+  if (key === 'Home' || key === 'End') {
+    const atStart = key === 'Home'
+    if (whole) {
+      row = atStart ? rows.findIndex((r) => r.length > 0) : rows.findLastIndex((r) => r.length > 0)
+    }
+    return [row, atStart ? rows[row][0] : rows[row].at(-1)!]
+  }
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    const next = line[line.indexOf(col) + (key === 'ArrowLeft' ? -1 : 1)]
+    return [row, next ?? col]
+  }
+  if (key !== 'ArrowUp' && key !== 'ArrowDown') return
+  const step = key === 'ArrowUp' ? -1 : 1
+  for (let i = row + step; i >= 0 && i < rows.length; i += step) {
+    if (!rows[i].length) continue
+    if (col === 0) return [i, rows[i][0]]
+    const dates = rows[i].filter((c) => c > 0)
+    if (!dates.length) return [i, rows[i][0]]
+    return [i, dates.reduce((best, c) => (Math.abs(c - col) < Math.abs(best - col) ? c : best))]
+  }
+  return [row, col]
+}
+
 // Use real events and outstanding deadlines instead of projecting future activity.
 // When paging over gaps, land on the nearest populated week. Keep a selected day
 // visible when the number of columns changes (orientation, sidebar or zoom).
@@ -91,6 +166,18 @@ export function calendarWindow(
   if (!period && dates.length && dates[0] > start && dates[0] < today && end(dates[0]) >= today)
     start = shift(dates[0], -Math.max(1, Math.floor(count * 0.08)))
   if (future && future > end(start) && ending(future) <= (recent ?? today)) start = ending(future)
+  if (!period && dates.length) {
+    // A future-only import should not open on several weeks of empty space.
+    // Likewise, keep the last active day of a finished project on screen.
+    const from = dates[0],
+      through = dates.at(-1)!
+    if (from > end(today)) start = from
+    if (through < shift(today, -left)) start = ending(through)
+    if (end(from) >= through) {
+      if (start > from) start = from
+      if (end(start) < through) start = ending(through)
+    }
+  }
   let first = fit(requested ?? start)
   if (selected && (selected < first || selected > end(first)))
     first = fit(shift(selected, -Math.floor(count / 2)))

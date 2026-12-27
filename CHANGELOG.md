@@ -6,7 +6,8 @@
 - Click the progress ring in the sidebar to switch between the task list and overview. Pick a day to inspect changes, follow a handoff through the history or check who has time to take on another task. Each board keeps up to 120 recent changes outside the project file.
 - Edit a task’s owner, deadline or estimate from the list. Use the pencils on the board to change the project, goals, people, schedule or milestones.
 - The [roadmap](https://purrgress.app/tour?lang=en#roadmap) now separates plans for mobile apps, handoffs and integrations from features you can try today.
-
+- Preview a day with the mouse or arrow keys. History lines stay with their tasks when you save an edit, even when a new entry pushes the original row past the first eight.
+- The import preview keeps the Add task button readable in every theme. Long names and time estimates share the space on small screens.
 - Share a board by link or QR code. Pick a permission level, preview the invitation and accept once within 48 hours. You can still address an invite to one account.
 - Exchange personal QR codes to connect. Accept requests, board roles and invitations from the bell, including on the product tour. The account panel keeps your profile, contacts and plan usage together.
 - Tabby now uses quieter surfaces and a compact navigation bar. Gantt charts keep the date axis and dependency arrows aligned when the sidebar or viewport changes size.

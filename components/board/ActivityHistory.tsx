@@ -3,7 +3,14 @@ import { ArrowUpRight, CheckCheck, ChevronDown } from 'lucide-react'
 import { useLanguage } from '../Language'
 import type { BoardIndex } from './board-logic'
 import { tintFor } from './overview-data'
-import { type Change, historyLayout, type Thread } from './activity-data'
+import {
+  type Change,
+  historyLayout,
+  type Thread,
+  activityLabels,
+  eventKey,
+  historyPage,
+} from './activity-data'
 
 type Props = {
   changes: Change[]
@@ -30,14 +37,17 @@ function trace(line: Thread, x: (n: number) => number, y: (n: number) => number)
 
 export default function ActivityHistory({ changes, team, lookup, open, timeZone, date }: Props) {
   const tr = useLanguage()
-  const [count, more] = useState(8)
-  const [active, highlight] = useState<string>()
+  const [page, show] = useState<{ size: number; anchor?: string }>({ size: 8 })
+  const [pointed, point] = useState<string>()
+  const [focused, focus] = useState<string>()
+  const active = pointed ?? focused
   const ref = useRef<HTMLOListElement>(null)
   const [{ centers, narrow }, measure] = useState<{ centers: number[]; narrow: boolean }>({
     centers: [],
     narrow: false,
   })
-  const list = useMemo(() => changes.slice(0, count), [changes, count])
+  const list = useMemo(() => historyPage(changes, page.size, page.anchor), [changes, page])
+  const count = list.length
   const layout = useMemo(() => historyLayout(list, team, narrow ? 4 : 7), [list, team, narrow])
   const step = narrow ? (layout.width > 3 ? 13 : 16) : layout.width > 5 ? 17 : 22
   const color = (owner: string) =>
@@ -52,6 +62,8 @@ export default function ActivityHistory({ changes, team, lookup, open, timeZone,
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
+    // A save can replace one of the eight visible events without changing
+    // the row count. Observe the current elements, never the detached ones.
     const children = Array.from(el.children) as HTMLElement[]
     function update() {
       if (!el!.clientWidth) return
@@ -70,25 +82,8 @@ export default function ActivityHistory({ changes, team, lookup, open, timeZone,
     children.forEach((t) => observer.observe(t))
     update()
     return () => observer.disconnect()
-  }, [list.length])
-  const names = (people: string[]) =>
-    people.length
-      ? people
-          .map((id) => lookup.people.get(id)?.name)
-          .filter(Boolean)
-          .join(', ')
-      : tr('Chưa phân công')
-  const label = {
-    added: tr('Đã thêm việc'),
-    logged: tr('Ghi nhận việc đã xong'),
-    done: tr('Đã xong'),
-    moved: tr('Đã đổi người phụ trách'),
-    reopened: tr('Đã mở lại'),
-    started: tr('Đã bắt đầu'),
-    progress: tr('Cập nhật tiến độ'),
-    dates: tr('Đã đổi lịch'),
-    edited: tr('Đã sửa việc'),
-  }
+  }, [list])
+  const describe = activityLabels(tr, lookup)
   const clock = new Intl.DateTimeFormat(tr.language, {
     hour: '2-digit',
     minute: '2-digit',
@@ -146,31 +141,33 @@ export default function ActivityHistory({ changes, team, lookup, open, timeZone,
           })}
         </svg>
         <ol ref={ref}>
-          {list.map((item, i) => (
-            <li key={item.at + '-' + item.id + '-' + i}>
+          {list.map((item) => (
+            <li key={eventKey(item)}>
               <button
                 type="button"
                 className="pg-event"
                 aria-haspopup="dialog"
                 data-person-tone={color(item.people[0])}
-                onMouseEnter={() => highlight(item.id)}
-                onMouseLeave={() => highlight(undefined)}
-                onFocus={() => highlight(item.id)}
-                onBlur={() => highlight(undefined)}
-                onClick={() => open(item.id)}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'touch') point(item.id)
+                }}
+                onPointerLeave={() => point(undefined)}
+                onFocus={(event) => {
+                  if (event.currentTarget.matches(':focus-visible')) focus(item.id)
+                }}
+                onBlur={() => focus(undefined)}
+                onClick={() => {
+                  show({ size: count, anchor: eventKey(item) })
+                  point(undefined)
+                  focus(undefined)
+                  open(item.id)
+                }}
               >
                 <span className="pg-event-copy">
                   <strong>{item.task.title}</strong>
                   <small>
                     {(item.kind === 'done' || item.kind === 'logged') && <CheckCheck size={14} />}
-                    {label[item.kind]}
-                    {!!lookup.people.size && (
-                      <>
-                        {' '}
-                        · {item.from && <>{names(item.from)} → </>}
-                        {names(item.people)}
-                      </>
-                    )}
+                    {describe(item)}
                   </small>
                 </span>
                 <time dateTime={new Date(item.at).toISOString()}>
@@ -183,7 +180,11 @@ export default function ActivityHistory({ changes, team, lookup, open, timeZone,
         </ol>
       </div>
       {changes.length > count && (
-        <button type="button" className="pt-quiet pg-show-changes" onClick={() => more(count + 24)}>
+        <button
+          type="button"
+          className="pt-quiet pg-show-changes"
+          onClick={() => show({ size: count + 24 })}
+        >
           <ChevronDown size={15} />
           {tr('Xem thêm {0} thay đổi', Math.min(24, changes.length - count))}
         </button>

@@ -1578,5 +1578,6 @@
   "Bàn giao": "Transferts",
   "Đã đổi lịch": "Dates modifiées",
   "Đã đổi người phụ trách": "Tâche réattribuée",
-  "Không còn việc nào phải chờ.": "Aucune tâche en attente."
+  "Không còn việc nào phải chờ.": "Aucune tâche en attente.",
+  "Dùng phím mũi tên để di chuyển. Nhấn Enter để xem chi tiết hoặc Tab để tới lịch sử.": "Utilisez les flèches pour vous déplacer. Appuyez sur Entrée pour voir les détails ou Tab pour passer à l’historique."
 }

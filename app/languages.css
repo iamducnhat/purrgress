@@ -140,6 +140,23 @@ html:is(:lang(ja), :lang(ko), :lang(zh)) {
   }
 }
 
+/* On the smallest phones the project link is already hidden. Give its
+   separator's space back to the sample title, including in the mono theme. */
+@media (max-width: 350px) {
+  main.app-shell[data-stage='demo'] .topbar .pt-breadcrumb {
+    gap: 3px;
+  }
+  main.app-shell[data-stage='demo'] .topbar .pt-home-link + svg {
+    display: none;
+  }
+  main.app-shell[data-stage='demo'] .pt-current {
+    max-width: none;
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.25;
+  }
+}
+
 /* The Hub already names the page in its heading. At phone widths keep
    a recognisable route home instead of squeezing in a duplicate title. */
 @media (min-width: 761px) and (max-width: 960px) {

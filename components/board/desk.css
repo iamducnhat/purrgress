@@ -106,7 +106,8 @@
   flex: none;
   gap: 10px;
 }
-.pt-project-tools .pt-info {
+.pt-project-tools .pt-info,
+.pt-project-tools .pt-add {
   min-height: 40px;
 }
 .tracker-board .pt-desk {
@@ -1820,7 +1821,7 @@
   .pt-project-tools .pt-add span {
     display: none;
   }
-  .pt-project-tools button.primary-action.pt-add {
+  .tracker-board .pt-project-tools button.pt-add {
     padding: 0;
     min-width: 40px;
     min-height: 40px;

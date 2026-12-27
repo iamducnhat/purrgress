@@ -27,7 +27,9 @@ Nếu đã có kế hoạch, bạn có thể [lên lịch và phân công](https
 
 ## Xem việc nào cần làm tiếp
 
-Bấm **Tiến độ dự án** ở thanh bên. [Tổng quan](https://purrgress.app/?lang=vi&show=overview#demo) sẽ hiện ngay tại chỗ danh sách việc. Chọn một ô màu để xem hôm đó có gì thay đổi. Trong lịch sử, thử lần theo việc xin phép in ảnh từ An sang Linh. Bấm tên việc để xem những việc nào đang chờ Linh. Chọn **Bảng việc** để trở lại danh sách.
+Bấm **Tiến độ dự án** ở thanh bên. [Tổng quan](https://purrgress.app/?lang=vi&show=overview#demo) sẽ hiện ngay tại chỗ danh sách việc. Rê chuột qua một ô để xem nhanh hoặc bấm vào ô đó để xem những thay đổi trong ngày. Chọn **Bàn giao** để lần theo việc xin phép in ảnh từ An sang Linh. Mở việc đó để xem ai đang chờ Linh. Chọn **Bảng việc** để trở lại danh sách.
+
+Nếu dùng bàn phím, bấm Tab để vào lịch. Các phím mũi tên sẽ bỏ qua ngày trống. Nhấn Enter để xem chi tiết hoặc Tab lần nữa để tới lịch sử.
 
 [![Đóng góp theo ngày và lịch sử làm sách ảnh. An đã chọn 18 ảnh và chuyển việc xin phép in cho Linh.](./docs/assets/overview.jpg)](https://purrgress.app/?lang=vi&show=overview#demo)
 

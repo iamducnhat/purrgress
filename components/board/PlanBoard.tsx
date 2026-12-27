@@ -803,7 +803,7 @@ export default function PlanBoard({
               <button
                 type="button"
                 disabled={pending}
-                className="primary-action pt-add"
+                className={reviewing ? 'pt-quiet pt-add' : 'primary-action pt-add'}
                 aria-label={tr('Thêm công việc')}
                 aria-expanded={!overview && capture}
                 onClick={add}

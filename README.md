@@ -27,13 +27,15 @@ Already have a plan? [Set dates and assign people](https://purrgress.app/?lang=e
 
 ## Find the next step
 
-Click **Project progress** in the sidebar. The [overview](https://purrgress.app/?lang=en&show=overview#demo) takes the place of the task list. Pick a square to see what changed that day. Follow the line for the permissions task from An to Linh, then open the task to see which work depends on it. Click **Tasks** to return to your list.
+Click **Project progress** in the sidebar. The [overview](https://purrgress.app/?lang=en&show=overview#demo) takes the place of the task list. Hover over a square for a preview or select it to see what changed that day. Choose **Handoffs** to follow the permissions task from An to Linh. Open the task to see who’s waiting. Click **Tasks** to return to your list.
+
+Using a keyboard? Tab into the calendar once. The arrow keys skip empty days. Press Enter for details or Tab again to reach the history.
 
 [![Daily contributions and the history of the photo book. An finished selecting 18 photos and handed the permissions task to Linh.](./docs/assets/overview.jpg)](https://purrgress.app/?lang=en&show=overview#demo)
 
 [Workload](https://purrgress.app/?lang=en&show=workload#demo) compares planned hours with each person’s availability. Select a cell to see the tasks behind the number. A joint task counts once for the project and splits its estimated hours equally between assignees. Tasks without estimates appear separately.
 
-The daily grid groups changes by assignee, whoever edited the task. A board keeps up to 120 changes to tasks still on it. Project members share that history on a synced board. Local history stays in this browser. JSON exports include the plan and its current progress only.
+The grid shows changes under the person responsible for the task, even when a teammate made the edit. A board keeps up to 120 changes to tasks still on it. Project members share that history on a synced board. Local history stays in this browser. JSON exports include the plan and its current progress only.
 
 ## Try the photo book
 

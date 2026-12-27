@@ -120,27 +120,29 @@ export default function Workload({
                 <span className="pt-avatar" aria-hidden="true">
                   {name ? initials(name) : '–'}
                 </span>
-                <span className="pg-load-name">
-                  <strong>{label}</strong>
-                  {person && <small>{person.role}</small>}
+                <span className="pg-load-copy">
+                  <span className="pg-load-name">
+                    <strong>{label}</strong>
+                    {person && <small>{person.role}</small>}
+                  </span>
+                  <span className="pg-load-numbers">
+                    {!tasks.length ? (
+                      tr('Chưa có việc')
+                    ) : effort && !knownTasks ? (
+                      tr('Chưa ước lượng')
+                    ) : (
+                      <>
+                        <b>{effort ? fmt(completed) : completed}</b>{' '}
+                        <span>/ {effort ? fmt(total) : total}</span>
+                      </>
+                    )}
+                  </span>
                 </span>
                 <span className="pg-load-meter">
                   <span className="pg-load-bars" aria-hidden="true">
                     <i style={{ width: (completed * 100) / scale + '%' }} />
                     <i style={{ width: ((total - completed) * 100) / scale + '%' }} />
                   </span>
-                </span>
-                <span className="pg-load-numbers">
-                  {!tasks.length ? (
-                    tr('Chưa có việc')
-                  ) : effort && !knownTasks ? (
-                    tr('Chưa ước lượng')
-                  ) : (
-                    <>
-                      <b>{effort ? fmt(completed) : completed}</b>{' '}
-                      <span>/ {effort ? fmt(total) : total}</span>
-                    </>
-                  )}
                 </span>
                 <ChevronDown size={15} aria-hidden="true" />
               </button>

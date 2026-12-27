@@ -1,7 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { indexPlan } from '../components/board/board-logic.ts'
-import { activityData, calendarWindow, historyLayout } from '../components/board/activity-data.ts'
+import {
+  activityData,
+  activityLabels,
+  calendarWindow,
+  eventKey,
+  historyLayout,
+  historyPage,
+  moveInCalendar,
+} from '../components/board/activity-data.ts'
 import { branches, nextActions, share } from '../components/board/overview-data.ts'
 import { matches } from '../components/board/view.ts'
 import { SAMPLE_PLAN } from '../lib/sample-plan.ts'
@@ -10,6 +18,7 @@ import { assessWorkload } from '../lib/workload.ts'
 import { affected, keepHistory, recordTasks } from '../lib/task-history.ts'
 import { saveEntry, readLibrary } from '../lib/library.ts'
 import { quickPlan, appendTasks } from '../lib/quick-plan.ts'
+import { translator } from '../lib/i18n.ts'
 import { example } from '../lib/hosted/usage.ts'
 import { roadmapPlan } from '../web/tour/data.ts'
 import { blankMember, blankMilestone, briefForEditing, revisePlan } from '../lib/intake.ts'
@@ -19,6 +28,61 @@ const photoBook = () => structuredClone(SAMPLE_PLAN)
 const sum = (list, field) => list.reduce((total, item) => total + item[field], 0)
 const task = (plan, id) => plan.tasks.find((t) => t.id === id)
 const totals = (plan, tasks = plan.tasks) => branches(plan, tasks, indexPlan(plan), today)
+
+test('history preserves the opened row across a save even at the fold, then pages from that row', () => {
+  const old = Array.from({ length: 40 }, (_, i) => ({
+    at: 100 - i,
+    id: 'job',
+    kind: 'progress',
+    people: ['an'],
+  }))
+  const visible = historyPage(old, 8)
+  const saved = [
+    { at: 101, id: 'job', kind: 'done', people: ['nam'] },
+    { at: 101, id: 'job', kind: 'moved', people: ['nam'], from: ['an'] },
+    ...old,
+  ]
+  assert.equal(visible.length, 8)
+  assert.notEqual(eventKey(saved[0]), eventKey(saved[1]))
+  assert.equal(historyPage(saved, 8, eventKey(old[0])).length, 8)
+  const kept = historyPage(saved, 8, eventKey(visible.at(-1)))
+  assert.equal(kept.length, 10)
+  assert.deepEqual(kept.slice(2).map(eventKey), visible.map(eventKey))
+  assert.equal(historyPage(saved, kept.length + 24).length, 34)
+  assert.equal(historyPage(saved, 8, 'removed').length, 8)
+})
+
+test('keyboard navigation uses populated days, keeps the same date when possible and stops at a boundary', () => {
+  const rows = [[0, 2, 7, 8], [0, 4, 7], [0], [], [0, 3, 5]]
+  assert.deepEqual(moveInCalendar(rows, 0, 2, 'ArrowRight'), [0, 7])
+  assert.deepEqual(moveInCalendar(rows, 0, 2, 'ArrowLeft'), [0, 0])
+  assert.deepEqual(moveInCalendar(rows, 0, 7, 'ArrowDown'), [1, 7])
+  assert.deepEqual(moveInCalendar(rows, 0, 2, 'ArrowDown'), [1, 4])
+  assert.deepEqual(moveInCalendar(rows, 1, 4, 'ArrowDown'), [2, 0])
+  assert.deepEqual(moveInCalendar(rows, 4, 0, 'ArrowUp'), [2, 0])
+  assert.deepEqual(moveInCalendar(rows, 4, 5, 'ArrowRight'), [4, 5])
+  assert.deepEqual(moveInCalendar(rows, 1, 4, 'Home'), [1, 0])
+  assert.deepEqual(moveInCalendar(rows, 1, 4, 'End'), [1, 7])
+  assert.deepEqual(moveInCalendar(rows, 1, 7, 'Home', true), [0, 0])
+  assert.deepEqual(moveInCalendar(rows, 1, 7, 'End', true), [4, 5])
+  assert.deepEqual(moveInCalendar([[4, 5, 12]], 0, 4, 'ArrowLeft'), [0, 4])
+  assert.equal(moveInCalendar(rows, 1, 7, 'Tab'), undefined)
+  assert.equal(moveInCalendar(rows, 3, 0, 'ArrowLeft'), undefined)
+})
+
+test('a day preview and a history row describe the same handoff without naming an actor', () => {
+  const index = indexPlan(photoBook())
+  const transfer = { kind: 'moved', from: ['an'], people: ['linh'] }
+  const labels = activityLabels(translator('vi'), index)
+  assert.equal(labels(transfer), 'Đã đổi người phụ trách · An → Linh')
+  assert.equal(labels(transfer, true), 'An → Linh')
+  assert.equal(labels({ ...transfer, from: [] }, true), 'Chưa phân công → Linh')
+  assert.equal(labels({ ...transfer, from: undefined }, true), 'Đã đổi người phụ trách')
+  assert.equal(
+    activityLabels(translator('en'), index)({ kind: 'done', people: ['an'] }, true),
+    'Done',
+  )
+})
 
 test('shared assignments show up for everyone but their hours add up to one project', () => {
   const plan = photoBook()
@@ -389,6 +453,39 @@ test('calendar includes an upcoming deadline, keeps selected days on resize and 
   assert.equal(end.last, '9999-12-31')
   assert.equal(end.next, undefined)
   assert.equal(end.previous, begin.first)
+})
+
+test('the window includes all known dates when they fit and respects deliberate paging', () => {
+  const project = photoBook()
+  const jobs = Array.from({ length: 28 }, (_, i) => ({
+    ...project.tasks[0],
+    id: 'copy' + i,
+    status: 'todo',
+    dueDate: '2027-03-' + String(i + 1).padStart(2, '0'),
+  }))
+  const { rows } = activityData(jobs, [], 'UTC')
+  for (const now of [
+    '2026-12-27',
+    '2027-02-24',
+    '2027-03-02',
+    '2027-03-18',
+    '2027-03-29',
+    '2033-05-05',
+  ]) {
+    for (const size of [28, 35, 56]) {
+      const win = calendarWindow(now, size, undefined, rows)
+      assert.ok(win.first <= '2027-03-01' && win.last >= '2027-03-28')
+      assert.equal(win.previous, undefined)
+      assert.equal(win.next, undefined)
+    }
+  }
+  const firstWeek = calendarWindow('2026-12-27', 7, undefined, rows)
+  assert.deepEqual(
+    [firstWeek.first, firstWeek.last, firstWeek.next],
+    ['2027-03-01', '2027-03-07', '2027-03-08'],
+  )
+  const nextWeek = calendarWindow('2026-12-27', 7, undefined, rows, firstWeek.next)
+  assert.deepEqual([nextWeek.first, nextWeek.last], ['2027-03-08', '2027-03-14'])
 })
 
 test('calendar honors the chosen period without inventing work on imported projects', () => {

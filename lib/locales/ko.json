@@ -1578,5 +1578,6 @@
   "Bàn giao": "인계",
   "Đã đổi lịch": "일정 변경",
   "Đã đổi người phụ trách": "담당자 변경",
-  "Không còn việc nào phải chờ.": "대기 중인 작업이 없습니다."
+  "Không còn việc nào phải chờ.": "대기 중인 작업이 없습니다.",
+  "Dùng phím mũi tên để di chuyển. Nhấn Enter để xem chi tiết hoặc Tab để tới lịch sử.": "방향키로 이동하세요. Enter 키로 세부 정보를 보고 Tab 키로 기록으로 이동할 수 있어요."
 }
