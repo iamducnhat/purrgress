@@ -50,6 +50,7 @@ import { enabled } from '@/lib/cloud/client'
 import AccountNav from '@/components/cloud/AccountNav'
 import CloudLibrary from '@/components/cloud/Library'
 import {printSizes} from '@/lib/print-trial'
+import { trialReview, trialParameters } from '@/lib/report-trial'
 import { CheckTrial, PrintTrial } from './tour/Lessons'
 import './tour.css'
 
@@ -255,6 +256,7 @@ function Tour() {
   const [lesson, pickLesson] = useState(
     () => lessons.find(([key]) => key === query.get('lesson'))?.[0] ?? 'paper',
   )
+  const [review, setReview] = useState(() => trialReview(query))
   const [printSize,choosePrintSize]=useState(()=>{const v=printSizes(query.get('samplePrint'));return v?v.pages+'x'+v.languages:'2x2'})
   const practice = query.get('view') === 'roadmap'
   const options = '?lang=' + tr.language + '&theme=' + cat.id + '&mode=' + appearance
@@ -291,7 +293,8 @@ function Tour() {
     (!triedCat && previewMode === 'light' ? '?lang=' + tr.language : options) +
     (steps === defaultSteps ? '' : '&paper=' + steps) +
     (approved ? '&permission=1' : '') +
-    (lesson === 'paper' ? '' : '&lesson=' + lesson)+(printSize==='2x2'?'':'&samplePrint='+printSize)
+    (lesson === 'paper' ? '' : '&lesson=' + lesson)+(printSize==='2x2'?'':'&samplePrint='+printSize) +
+    (lesson === 'proof' ? trialParameters(review) : '')
 
   // Back from a demo should restore this trial without touching any saved board.
   useLayoutEffect(() => {
@@ -598,7 +601,7 @@ function Tour() {
           </section>
         </div>
         <div id="lesson-proof" hidden={lesson !== 'proof'}>
-          <CheckTrial key={tr.language} reset={t.reset} />
+          <CheckTrial reset={t.reset} trial={review} onChange={setReview} />
         </div>
       </div>
       {sections.map(({ id, title, intro, rows }) => (

@@ -470,7 +470,7 @@
 }
 .pg-report-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.12fr) repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 .pg-report-stats > div {
@@ -485,6 +485,11 @@
   border: 0;
 }
 .pg-report-stats strong {
+  display: flex;
+  align-items: baseline;
+  gap: 0.18em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   font-size: clamp(21px, 3cqi, 30px);
   font-weight: 630;
   line-height: 1.2;
@@ -493,7 +498,8 @@
   font-size: 13px;
   align-self: start;
 }
-.pg-report-stats strong small {
+.pg-report-stats strong span {
+  color: var(--pt-muted);
   font-size: 0.67em;
   font-weight: 500;
 }
@@ -753,17 +759,18 @@
 .pg-reports {
   gap: 18px;
 }
-.pg-reports :is(h3, p, .field) {
+/* Keep controls outside the preview from overriding the reader's typography. */
+.pg-reports :is(h3, p, .field):not(:where(.pg-public-report *)) {
   margin: 0;
 }
-.pg-reports h3 {
+.pg-reports h3:not(:where(.pg-public-report *)) {
   font-size: 16px;
   font-weight: var(--pt-weight);
 }
 .pg-reports > .pg-log-head h3 {
   flex: 1;
 }
-.pg-reports small {
+.pg-reports small:not(:where(.pg-public-report *)) {
   display: block;
   font-size: 13px;
   color: var(--pt-muted);
@@ -931,10 +938,28 @@
 }
 @container project-overview (max-width:480px) {
   .pg-report-stats {
-    gap: 14px 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
-  .pg-report-stats > div {
-    padding-inline: 7px;
+  .pg-report-stats > div:first-child {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--pt-hair);
+  }
+  .pg-report-stats > div:first-child > small {
+    align-self: center;
+    font-size: 13px;
+  }
+  .pg-report-stats > div:nth-child(even) {
+    padding-inline: 0;
+    border: 0;
+  }
+  .pg-report-stats > div:not(:first-child):nth-child(odd) {
+    padding-inline: 12px 0;
   }
   .pg-report-stats > div > small {
     font-size: 12px;

@@ -493,7 +493,7 @@ export default function ReportView({ report: raw }: { report: Report }) {
                   {t('Đã xác nhận')}
                 </small>
                 <strong>
-                  {summary.confirmed} <small>/ {summary.entries}</small>
+                  {summary.confirmed} <span>/ {summary.entries}</span>
                 </strong>
               </div>
               <div>

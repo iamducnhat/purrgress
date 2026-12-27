@@ -131,6 +131,8 @@ The account menu also shows your display name, plan and usage. You can replace o
 
 ## Show your instructor who did what
 
+[See what an instructor sees](https://purrgress.app/tour?lang=en&lesson=proof&votes=yq&sampleReport=masked#practice). One teammate confirmed the caption change. Another asked a question. Switch to the full report to see why it still needs a reply. The sample uses fictional work and creates no share link.
+
 [Try peer review](https://purrgress.app/tour?lang=en&lesson=proof#practice). In a shared project, open **Project progress → Proof and peer review**. The owner can require a note whenever someone changes a task. A single save counts once even if it touches a whole list. The record distinguishes the editor from the people assigned to the task.
 
 Another teammate with a linked role can confirm the work or ask a question. The report shows how many people confirmed each update. An open question takes precedence. Replacing proof calls for fresh confirmations.

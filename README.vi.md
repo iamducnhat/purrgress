@@ -131,6 +131,8 @@ Trong tài khoản, bạn có thể sửa tên hiển thị, xem hạn mức, đ
 
 ## Để giảng viên xem ai đã làm gì
 
+[Xem thử báo cáo dành cho giảng viên](https://purrgress.app/tour?lang=vi&lesson=proof&votes=yq&sampleReport=masked#practice). Một người đã xác nhận phần sửa chú thích, một người còn thắc mắc. Chuyển sang bản đầy đủ để đọc câu hỏi. Bạn có thể thử trên dữ liệu mẫu mà không cần tạo liên kết chia sẻ.
+
 [Thử xác nhận minh chứng](https://purrgress.app/tour?lang=vi&lesson=proof#practice). Trong dự án chung, chọn **Tiến độ dự án → Minh chứng và xác nhận**. Chủ dự án có thể yêu cầu ghi lại phần đã làm mỗi khi sửa việc. Sửa mười việc trong một lần lưu vẫn tính là một lần cập nhật. Báo cáo phân biệt người sửa với người được giao việc.
 
 Đồng đội đã nhận vai trò có thể xác nhận hoặc yêu cầu làm rõ. Báo cáo hiện số người xác nhận từng lần cập nhật. Nếu vẫn còn thắc mắc, mục đó sẽ được đánh dấu **Cần làm rõ**. Khi thay minh chứng, cả nhóm cần xem lại bản mới.
