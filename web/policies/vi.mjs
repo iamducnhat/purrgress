@@ -81,8 +81,8 @@ const messages = {
       ],
       [
         'Thống kê và thanh toán',
-        'Dữ liệu sử dụng mặc định tắt. Bạn có thể đổi trong mục Dữ liệu sử dụng. Global Privacy Control và Do Not Track cũng tắt thống kê tùy chọn. Khi bật, ứng dụng gửi tên sự kiện kèm nhãn định sẵn, chẳng hạn chế độ xem bạn mở. Tổng theo ngày không chứa nội dung dự án, mã tài khoản hay mã báo cáo. Bộ đếm vận hành ghi công cụ và kết quả để kiểm tra độ ổn định. Số liệu tổng hợp ẩn danh có thể còn lại sau khi bạn tắt.',
-        'Khi bạn mở trang thanh toán, Polar xử lý thông tin thanh toán. Purrgress dùng mã tham chiếu tài khoản, đơn hàng, trạng thái và gói hoặc dự án bạn chọn để mở quyền, xử lý hoàn tiền và lưu chứng từ bắt buộc. Thông tin thẻ được gửi cho bên xử lý thanh toán.',
+        'Dữ liệu sử dụng mặc định tắt. Bạn có thể đổi trong mục Dữ liệu sử dụng. Global Privacy Control và Do Not Track cũng tắt thống kê tùy chọn. Nếu bạn đồng ý, chúng tôi đếm các thao tác như tìm lệnh, mời người, chia sẻ báo cáo đầy đủ hoặc đã ẩn chi tiết, chạm giới hạn và chọn gói. Bộ đếm chỉ nhận tên sự kiện và nhãn có sẵn. Từ khóa, nội dung dự án, mã tài khoản, đường dẫn và thông tin thanh toán đều được loại ra. Bộ đếm vận hành ghi công cụ và kết quả để kiểm tra độ ổn định. Số liệu tổng hợp ẩn danh có thể còn lại sau khi bạn tắt.',
+        'Khi bạn mở trang thanh toán, Polar xử lý thông tin thanh toán. Purrgress dùng mã tham chiếu tài khoản, đơn hàng, trạng thái và gói bạn chọn để mở quyền, xử lý hoàn tiền và lưu chứng từ bắt buộc. Thông tin thẻ được gửi cho bên xử lý thanh toán. Chúng tôi thống kê riêng các phiên thanh toán, thuê bao, đơn đã trả tiền và khoản hoàn tiền.',
       ],
       [
         'Nhà cung cấp và biện pháp bảo vệ',
@@ -128,7 +128,7 @@ const messages = {
     sections: [
       [
         'Bạn mua gì',
-        'Khi mở thanh toán thật, Pro có giá 4 USD mỗi tháng và Team có giá 10 USD mỗi tháng. Gói tự gia hạn hằng tháng cho đến khi bạn hủy. Khoản 1 USD trả một lần mở báo cáo ẩn nội dung cho đúng một dự án. Khoản này không đăng ký thuê bao, không cấp lượt AI vô hạn và không áp dụng sang dự án khác. Kiểm tra giá cuối, tiền tệ, thuế và giới hạn trên trang thanh toán.',
+        'Pro có giá 4 USD mỗi tháng và Team có giá 10 USD mỗi tháng. Gói tự gia hạn hằng tháng cho đến khi bạn hủy. Cả báo cáo đầy đủ lẫn báo cáo ẩn nội dung đều miễn phí. Free có một liên kết đang hoạt động cho mỗi dự án. Pro và Team có tối đa mười. Trước khi trả tiền, hãy kiểm tra số tiền cuối cùng, thuế và ngày gia hạn trên Polar.',
       ],
       [
         'Trước ngày gia hạn',
@@ -137,7 +137,7 @@ const messages = {
       [
         'Yêu cầu hoàn tiền',
         'Nếu bị tính sai, thu trùng hoặc chưa nhận được quyền đã mua, hãy [gửi yêu cầu về thanh toán](/help?topic=billing) hoặc liên hệ bên bán trên biên nhận. Nêu mã đơn hàng, ngày và vấn đề bạn gặp. Đừng gửi số thẻ hay mật khẩu. Yêu cầu được xem xét theo [điều khoản dành cho người mua của Polar](https://polar.sh/legal/checkout-buyer-terms) và luật bảo vệ người tiêu dùng áp dụng.',
-        'Khi hoàn tiền, quyền đã mua có thể bị gỡ. Hãy xuất bản sao và kiểm tra các liên kết phụ thuộc vào quyền đó. Bạn vẫn có quyền hủy, rút lại, yêu cầu khắc phục hoặc khiếu nại giao dịch theo luật.',
+        'Khi kết thúc gói trả phí, bạn vẫn giữ dự án và quyền truy cập hiện có. Các liên kết báo cáo giữ ngày hết hạn cũ. Hãy thu hồi bớt hoặc đợi các liên kết hết hạn để cập nhật theo hạn mức Free. Khi hoàn tiền, các quyền của gói trả phí có thể kết thúc sớm. Bạn vẫn có quyền hủy, rút lại, yêu cầu khắc phục hoặc khiếu nại giao dịch theo luật.',
       ],
     ],
   },

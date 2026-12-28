@@ -42,11 +42,8 @@ The link is a snapshot. Normal edits leave its contents unchanged. Preview and r
 
 Anyone with a copy of a working URL can read the snapshot. Revocation prevents subsequent reads. It cannot recall screenshots, saved copies or external files. An open tab rechecks access periodically and when it becomes visible. Revoke any link you sent to the wrong person and check the permissions on linked files too.
 
-Free projects have one active link. A paid plan allows up to ten active links per project. Where checkout is available, masking is a separate one-time USD 1 unlock per project and also raises that project’s limit to ten links. The AI allowance is limited and manual masking stays available when the allowance runs out. A sandbox checkout uses test orders only.
+Both versions are free. New reports start with member names and task titles hidden. Free includes one active link per project. Pro and Team include ten. A report reader does not use a project seat. When a subscription ends, existing reports keep their expiry dates. To refresh a report on Free, keep one active link and revoke any others or let them expire.
+
+AI checks are optional. One check covers up to 12 eligible titles. A project can use up to 12 checks a day and 60 in total, subject to a service-wide daily limit. You can still choose which titles to reveal if the service is unavailable or you run out of checks.
 
 [Privacy](https://www.purrgress.app/privacy) · [Security](https://www.purrgress.app/security) · [Request help](https://www.purrgress.app/help?topic=report)
-
-
-## If you leave checkout
-
-Open **Share report** on the same project. An open checkout has a **Resume checkout** button. If you already paid, choose **Check order**. If the status is still unclear, [request help](https://www.purrgress.app/help?topic=billing). Keep the receipt. Leave out payment card details, passwords and private report links.

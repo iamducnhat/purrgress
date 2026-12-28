@@ -56,7 +56,7 @@ test('only changes on a different UTC date send a bucket, including year boundar
 
 test('a previous opt-in never enables the new scopes and opting out disables old tabs', () => {
   const existing = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
-  const store = new Map([['purrgress:usage:v2', 'yes']])
+  const store = new Map([['purrgress:usage:v2', 'yes'], ['purrgress:usage:v3', 'yes']])
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
     value: {

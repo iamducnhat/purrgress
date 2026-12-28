@@ -154,7 +154,7 @@ The account menu also shows your display name, plan and usage. You can replace o
 
 Another teammate with a linked role can confirm the work or ask a question. The report shows how many people confirmed each update. An open question takes precedence. Replacing proof calls for fresh confirmations.
 
-**Share report** creates a read-only snapshot that opens on the contribution calendar. Preview it before sharing. Anyone with the link can read it until it expires or you revoke it. A masked copy can hide names and task details. Masking and automated suggestions need a separate project unlock on the hosted service. [Report access, limitations and privacy](docs/REPORTS.md)
+**Share report** creates a read-only snapshot that opens on the contribution calendar. Preview it before sharing. Anyone with the link can read it until it expires or you revoke it. Names and task titles start hidden. Choose what to show, or switch to the full report. Both versions are free. If you opt in, AI can check the titles you select. You can always hide details yourself. [Report access, limitations and privacy](docs/REPORTS.md)
 
 ## Choose a language
 
@@ -181,7 +181,19 @@ Only the owner can move a board out of an account. If the board has other member
 
 For several local boards at once, choose **Copy to account** in the project list. To work across devices, open the board under **In your account**. Anyone who uses the same browser profile can open a local board even after you sign out.
 
-A free account holds three active projects and two people, including you. Local boards don’t count toward that limit. [Compare plans and check availability](https://purrgress.app/pricing?lang=en).
+### What fits on Free?
+
+You can keep three active projects in your account. Invite three classmates to one project, including the people doing the work and the person reviewing it. The other two projects can have two people each. Your account has four seats in all, including yours. A person on several projects counts once. Anyone who only reads a report uses no seat.
+
+The first project to reach three people gets the larger group automatically. When you archive that project or its group shrinks to two, another project can use the extra seats. Projects in your browser are unlimited.
+
+| [Account plan](https://purrgress.app/pricing?lang=en) | Per month | Active projects | People including you | Active report links per project |
+| --- | ---: | ---: | --- | ---: |
+| Free | $0 | 3 | 4 on one project, 2 on each other project | 1 |
+| Pro | $4 | 15 | 4 across all projects | 10 |
+| Team | $10 | 40 | 12 across all projects | 10 |
+
+Prices are in USD. Pro and Team renew monthly until canceled. [Manage a plan](https://purrgress.app/pricing?lang=en) · [Billing and refunds](https://www.purrgress.app/refunds)
 
 **Today** lists overdue tasks and tasks due today. In the task list, click a column heading to sort, click again to reverse the order and once more to reset it. On a phone, use **Sort by**. Open a task to set a daily or weekly repeat. **Undo** restores a task you just deleted, including its subtasks. Comments on a shared task are deleted permanently. Click the progress ring to open **Project overview**. From there, you can start a fresh copy on a new date or export a snapshot of deadlines and milestones as an .ics file.
 

@@ -957,6 +957,8 @@ export default function PlanBoard({
           <div className="pt-project-tools">
             {!reviewing && (
               <ActionFinder
+                track={process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !isSample && !sampleBoard(plan)
+                  ? (signal) => measure('finder_action', signal) : undefined}
                 role={role}
                 canExportCalendar={!!tools}
                 plan={plan}

@@ -1,6 +1,7 @@
 'use client'
 import { PolicyLinks } from '@/components/Policy'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { measure } from '@/lib/hosted/usage'
 import {
   ArrowRight,
   Check,
@@ -16,7 +17,7 @@ import type { Tier, State } from '@/lib/cloud/billing'
 import { useLanguage } from '../Language'
 
 const offers = [
-  ['free', 'Free', 0, 3, 2, 1],
+  ['free', 'Free', 0, 3, 4, 1],
   ['pro', 'Pro', 4, 15, 4, 10],
   ['team', 'Team', 10, 40, 12, 10],
 ] as const
@@ -96,13 +97,14 @@ export default function Billing({
   onDetails,
 }: Props) {
   const tr = useLanguage()
-  const [status, setStatus] = useState<State>()
+  const [loaded, setStatus] = useState<{ subject?: string; state: State }>()
   const [tick, check] = useState(0)
   const [busy, setBusy] = useState(false)
   const [issue, setIssue] = useState('')
   const [failed, fail] = useState(false)
   const [checking, setChecking] = useState(billingReturn === 'return')
   const account = cloud.account?.id
+  const status = loaded?.subject === account ? loaded?.state : undefined
   const refresh = cloud.refresh
   useEffect(() => {
     if (!connect || compact || !cloud.hydrated) return
@@ -120,7 +122,7 @@ export default function Billing({
           : await client.availability()
         if (!alive) return
         fail(false)
-        setStatus(state)
+        setStatus({ subject: account, state })
         if (state.enabled && state.mode === 'live') void refresh()
         if (
           billingReturn === 'return' &&
@@ -128,6 +130,7 @@ export default function Billing({
           account &&
           state.enabled &&
           state.tier === 'free' &&
+          (!state.pending || state.pending === 'processing') &&
           attempt < 2
         ) {
           timer = setTimeout(() => void read(attempt + 1), attempt === 0 ? 1800 : 4500)
@@ -136,7 +139,7 @@ export default function Billing({
         setChecking(false)
       } catch {
         if (!alive) return
-        setStatus({ enabled: false })
+        setStatus({ subject: account, state: { enabled: false } })
         fail(true)
         setChecking(false)
       }
@@ -147,6 +150,12 @@ export default function Billing({
       clearTimeout(timer)
     }
   }, [account, compact, cloud.hydrated, tick, refresh, billingReturn])
+  const seen = useRef(false)
+  useEffect(() => {
+    if (!hosted || !status?.enabled || compact || status.mode === 'sandbox' || seen.current) return
+    seen.current = true
+    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('billing_action', 'pricing')
+  }, [status,compact])
   const test = status?.mode === 'sandbox'
   const visible =
     !!status?.enabled && (!test || billingReturn === 'sandbox' || billingReturn === 'return')
@@ -156,11 +165,13 @@ export default function Billing({
   const manage =
     status?.customer &&
     (status.tier !== 'free' ||
-      ['incomplete', 'paused', 'unpaid', 'past_due'].includes(status.state ?? ''))
+      ['active', 'trialing', 'incomplete', 'paused', 'unpaid', 'past_due'].includes(status.state ?? ''))
   async function visit(tier?: Tier) {
     if (!connect || !account || !active || busy || checking) return
     setIssue('')
     setBusy(true)
+    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !test && tier && !status?.pending)
+      measure('billing_action', tier === 'team' ? 'choose_team' : 'choose_pro')
     try {
       const link = await (await connect()).request(account, tier ? 'checkout' : 'portal', tier)
       const url = new URL(link.url ?? '')
@@ -170,8 +181,11 @@ export default function Billing({
         url.password
       )
         throw new Error('origin')
+      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !test)
+        measure('billing_action', !tier ? 'portal' : status?.pending ? 'resume' : tier === 'team' ? 'open_team' : 'open_pro')
       location.assign(url.href)
     } catch (error) {
+      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !test) measure('billing_action','failure')
       setIssue(
         error instanceof Error && error.message === 'pending'
           ? 'Đang chờ Polar cập nhật. Hãy làm mới trước khi thử lại.'
@@ -195,7 +209,7 @@ export default function Billing({
           <Title id="pg-plans-title">{heading}</Title>
           <p>
             {tr(
-              'Dự án lưu trên máy luôn miễn phí. Khi làm việc chung, hãy chọn gói theo quy mô nhóm.',
+              'Bạn luôn có thể tạo dự án trên máy, chia sẻ báo cáo và ẩn thông tin miễn phí.',
             )}
           </p>
         </div>
@@ -231,7 +245,9 @@ export default function Billing({
               </li>
               <li>
                 <Users size={16} />
-                {tr('{0} thành viên', people)}
+                {tier === 'free'
+                  ? tr('Tổng cộng 4 người. Một dự án có thể có cả 4, hai dự án còn lại tối đa 2 người mỗi dự án.')
+                  : tr('Cả {0} người có thể cùng làm mọi dự án.', people)}
               </li>
               <li>
                 <Link2 size={16} />
@@ -266,12 +282,16 @@ export default function Billing({
                   <button
                     type="button"
                     className="primary-action"
-                    disabled={busy || checking}
+                    disabled={busy || checking || (!!status?.pending && status.pending !== tier)}
                     onClick={() => void visit(tier)}
                   >
-                    {tr('Chọn gói {0}', label)} <ExternalLink size={15} />
+                    {status?.pending === tier ? tr('Tiếp tục thanh toán gói {0}', label) : tr('Chọn gói {0}', label)} <ExternalLink size={15} />
                   </button>
-                ) : !visible && (!hosted || status) && !failed ? (
+                ) : !hosted ? (
+                  <a className="pt-quiet" href="https://www.purrgress.app/pricing">
+                    {tr('Xem bảng giá')} <ExternalLink size={15} />
+                  </a>
+                ) : !visible && status && !failed ? (
                   <span className="pg-not-open">{tr('Chưa mở bán')}</span>
                 ) : null}
               </div>
@@ -280,7 +300,7 @@ export default function Billing({
         ))}
       </div>
       <p className="pg-tier-note">
-        {tr('Số thành viên tính cả bạn. Dự án trên máy không tính vào hạn mức.')}
+        {tr('Tính cả bạn, mỗi người chỉ chiếm một chỗ dù tham gia nhiều dự án. Dự án trên máy và người đọc báo cáo không tính vào hạn mức.')}
       </p>
       {!compact && (
         <>
@@ -305,6 +325,13 @@ export default function Billing({
                   {tr(
                     'Gói trả phí tự gia hạn hằng tháng. Bạn có thể hủy trước kỳ tiếp theo trong Polar.',
                   )}
+                </p>
+              )}
+              {active && !checking && status?.pending && (
+                <p role="status">
+                  {status.pending === 'processing'
+                    ? tr('Polar đang xác nhận thanh toán. Hãy làm mới sau vài phút. Bạn không cần thanh toán lại.')
+                    : tr('Bạn đang chọn gói {0}. Hãy tiếp tục đơn hiện tại hoặc chờ đơn hết hạn để chọn gói khác.', status.pending === 'pro' ? 'Pro' : 'Team')}
                 </p>
               )}
               {active && status?.cancelAtEnd && status.until && (
@@ -348,34 +375,28 @@ export default function Billing({
                   {tr('Làm mới')}
                 </button>
               )}
-              {!hosted && (
-                <a href="https://www.purrgress.app/pricing" className="pt-link">
-                  {tr('Xem bảng giá')}
-                  <ExternalLink size={15} />
-                </a>
-              )}
             </div>
           </div>
-          <section className="pg-project-unlock">
-            <div className="pg-unlock-icon">
+          <section className="pg-report-plans">
+            <div className="pg-privacy-icon">
               <ShieldCheck size={24} />
             </div>
             <div>
               <h2>{tr('Ẩn thông tin trong báo cáo')}</h2>
               <p>
                 {tr(
-                  'Chọn nội dung cần ẩn trước khi gửi báo cáo. Mỗi dự án mua riêng một lần, kể cả khi dùng Pro hoặc Team.',
+                  'Bạn có thể gửi báo cáo đầy đủ hoặc chỉ cho người nhận xem tiến độ và đóng góp của từng thành viên. Xem trước để kiểm tra những gì họ sẽ thấy.',
                 )}
               </p>
               <p>
                 {tr(
-                  'Tối đa 10 liên kết cho dự án này. AI có thể gợi ý ẩn tên công việc trong 60 lượt, tối đa 12 lượt mỗi ngày.',
+                  'Mỗi dự án có tối đa 60 lượt gợi ý ẩn tên công việc, mỗi ngày tối đa 12 lượt. Bạn luôn có thể tự chọn nội dung cần ẩn.',
                 )}
               </p>
             </div>
-            <div className="pg-once">
-              <strong>{tr('1 USD mỗi dự án')}</strong>
-              {active && (
+            <div className="pg-included">
+              <strong>{tr('Miễn phí ở mọi gói')}</strong>
+              {account && (
                 <button type="button" className="pt-link" onClick={onProjects}>
                   {tr('Chọn dự án')} <ArrowRight size={15} />
                 </button>

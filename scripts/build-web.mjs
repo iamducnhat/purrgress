@@ -243,7 +243,7 @@ function page(title, script, guide = false, templates = false, report=false, sec
     '</head>',
     '<body><div id="purrgress">',
     section==='pricing'
-      ? '<main><h1>Purrgress pricing</h1><p>You can keep projects in your browser for free. Account plans count active projects and members, including you.</p><ul><li>Free · $0 · 3 projects · 2 members</li><li>Pro · $4 USD per month · 15 projects · 4 members</li><li>Team · $10 USD per month · 40 projects · 12 members</li></ul><p>Redacting reports costs $1 USD per project, paid once. Open this page with JavaScript to check availability.</p><a href="./">Purrgress</a></main>'
+      ? '<main><h1>Purrgress pricing</h1><p>You can keep projects in your browser for free. Account plans count active projects and distinct members, including you. Free and Pro each allow 4 people in total. Team allows 12.</p><ul><li>Free · $0 · 3 projects · up to 4 people in one project, 2 in each of the others · 1 report link per project</li><li>Pro · $4 USD per month · 15 projects · 4 members</li><li>Team · $10 USD per month · 40 projects · 12 members</li></ul><p>Full and redacted reports are free on all plans. Pro and Team include up to 10 active report links per project. Paid plans renew monthly until canceled. Open this page with JavaScript to manage a subscription.</p><a href="./">Purrgress</a></main>'
       : section==='projects'
       ? '<main><h1>Your projects</h1><p>Enable JavaScript to open projects in this browser.</p><a href="./">Purrgress</a></main>'
       : report?'<main><h1>Purrgress</h1><noscript>Enable JavaScript to load this report.</noscript></main>':templates

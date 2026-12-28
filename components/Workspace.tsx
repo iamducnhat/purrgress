@@ -130,7 +130,7 @@ import {
 } from './Navigation'
 
 import {ReviewContext,ProofPrompt,useProofRequest} from './evidence/Entry'
-import {hasReports,paymentKey} from '@/lib/cloud/reports'
+import {hasReports} from '@/lib/cloud/reports'
 const SharePanel=lazy(()=>import('./evidence/SharePanel'))
 const WorkPanel=lazy(()=>import('./evidence/WorkPanel'))
 const Discovery = lazy(() => import('@/web/tour/Discovery'))
@@ -345,19 +345,6 @@ function Editor({ prompts }: PromptProps) {
       const billingLanding =
         process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && enabled && planReturn(landing)
       const scanned = enabled ? fragment(landing.hash) : null
-      if(hasReports&&!landing.hash&&landing.searchParams.get('reportPayment')==='return'){
-        landing.searchParams.delete('reportPayment')
-        window.history.replaceState(window.history.state,'',landing)
-        try{
-          const ticket=JSON.parse(sessionStorage.getItem(paymentKey)??'null')
-          sessionStorage.removeItem(paymentKey)
-          if(ticket&&typeof ticket.account==='string'&&typeof ticket.id==='string'&&/^[a-f0-9-]{36}$/.test(ticket.id)){
-            setEvidence({id:ticket.id,account:ticket.account,share:true})
-            setReopen(ticket.id)
-            return
-          }
-        }catch{/* If storage is unavailable the owner can reopen the project manually. */}
-      }
       if (!billingLanding && !scanned && landing.hash.startsWith('#display=')) {
         setDisplayPanel(landing.hash)
         landing.hash = ''

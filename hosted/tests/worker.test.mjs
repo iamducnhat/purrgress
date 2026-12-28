@@ -257,6 +257,15 @@ test('D1 stores only one daily counter per allowed pair, rejecting unexpected fi
       ['view_changed', 'eisenhower'],
     ],
   )
+  const journeys = db.prepare('SELECT * FROM journey_totals').all()
+  assert.equal(journeys.length, 34)
+  assert.deepEqual(Object.keys(journeys[0]), ['day', 'event', 'label', 'total'])
+  for (const data of [
+    { event: 'finder_action', label: 'private text' },
+    { event: 'billing_action', label: 'open_pro', session: 'private' },
+    { event: 'report_action', label: 'copied', url: 'secret' },
+  ]) assert.equal((await tally(data)).status, 400)
+  assert.throws(() => db.prepare("INSERT INTO journey_totals VALUES (date('now'),'finder_action','free text',1)").run())
   const signals = db.prepare('SELECT * FROM followup_totals').all()
   assert.equal(signals.length, 11)
   assert.deepEqual(Object.keys(signals[0]), ['day', 'event', 'label', 'total'])

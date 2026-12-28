@@ -34,20 +34,27 @@ for (const [i, db] of [owner, reader, extra].entries()) {
   assert.ifError((await db.auth.signUp(identity[i])).error)
   const { usage } = await rpc(db, 'overview')
   assert.equal(usage.projectLimit, 3)
-  assert.equal(usage.seatLimit, 2)
+  assert.equal(usage.seatLimit, 4)
+  assert.equal(usage.regularSeats, 2)
 }
 const personal = (await rpc(owner, 'overview')).personal
 const create = () =>
   rpc(owner, 'create', { requestId: randomUUID(), workspaceId: personal, plan: solo })
 const { id } = await create()
-await create()
+const second = await create()
 await create()
 await assert.rejects(create(), /project_limit/)
 const invite = async (i) =>
   (await rpc(owner, 'invite', { id, role: 'viewer', email: identity[i].email, person: null })).code
 await rpc(reader, 'join', { code: await invite(1) })
 const next = await invite(2)
-await assert.rejects(rpc(extra, 'join', { code: next }), /seat_limit/)
+await rpc(extra, 'join', { code: next })
+assert.deepEqual((await rpc(owner,'overview')).usage.groupProjects, [id])
+const secondInvite = async (i) =>
+  (await rpc(owner, 'invite', { id:second.id, role:'viewer', email:identity[i].email })).code
+await rpc(reader,'join',{code:await secondInvite(1)})
+const pending = await secondInvite(2)
+await assert.rejects(rpc(extra, 'join', { code: pending }), /group_limit/)
 await tier(reader, 'team')
 assert.equal((await rpc(reader, 'get', { id })).role, 'viewer')
 assert.equal((await rpc(owner, 'overview')).usage.projectLimit, 3)
@@ -56,11 +63,11 @@ await assert.rejects(
   /forbidden/,
 )
 await tier(owner, 'pro')
-await rpc(extra, 'join', { code: next })
+await rpc(extra, 'join', { code: pending })
 await create()
 await tier(owner, 'free')
 const ok = await rpc(owner, 'overview')
-assert.deepEqual([ok.usage.projects, ok.usage.seats], [4, 3])
+assert.deepEqual([ok.usage.projects, ok.usage.seats, ok.usage.groupProjects.length], [4, 3, 2])
 assert.equal((await rpc(extra, 'get', { id })).role, 'viewer')
 await assert.rejects(create(), /project_limit/)
 await assert.rejects(tier(owner, 'invalid'), /invalid_tier/)

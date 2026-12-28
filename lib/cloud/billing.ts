@@ -8,6 +8,7 @@ export type State = {
   customer?: boolean
   until?: string
   state?: string
+  pending?: 'pro' | 'team' | 'processing'
   cancelAtEnd?: boolean
   url?: string
 }

@@ -1,3 +1,4 @@
+import { measure } from '../hosted/usage.ts'
 import type { Evidence,Policy } from '../evidence.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ProjectPlan, TaskStatus } from '../types'
@@ -138,12 +139,17 @@ export type Overview = {
     seats: number
     projectLimit: number | null
     seatLimit: number | null
+    regularSeats?: number | null
+    groupProjects?: string[]
     monthlyAiLimit: number
     aiUsed: number
   }
   projects: SharedEntry[]
 }
 export type ProjectAccess = {
+  regularSeats?: number | null
+  seatLimit?: number | null
+  groupElsewhere?: boolean
   members: Array<{ userId: string; name: string; role: Role; person: string | null }>
   pending: Array<{
     id: string
@@ -280,6 +286,7 @@ const errors: Record<string, string> = {
     'Đã đủ số dự án đang theo dõi. Lưu trữ một dự án trước khi thêm hoặc khôi phục dự án khác.',
   archived: 'Dự án đã được lưu trữ. Chủ dự án có thể khôi phục từ danh sách dự án.',
   seat_limit: 'Nhóm đã hết chỗ cho thành viên mới.',
+  group_limit: 'Đã có một dự án trên 2 người. Chủ dự án có thể giảm nhóm đó còn 2 người, lưu trữ dự án hoặc nâng gói.',
   idempotency_conflict: 'Yêu cầu trước có nội dung khác. Hãy mở lại danh sách dự án.',
 }
 export const UNCONFIRMED = 'Chưa nhận được xác nhận từ máy chủ. Hãy kiểm tra kết nối và thử lại.'
@@ -292,8 +299,19 @@ export async function rpc<T>(op: RpcName, body: object = {}): Promise<T> {
   const { data, error } = await db
     .rpc('tracker_v1', { op, body })
     .abortSignal(AbortSignal.timeout(20000))
-  if (error) throw new Error(error.message)
+  if (error) {
+    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') {
+      if (error.message === 'seat_limit') measure('limit_hit', 'seats')
+      if (error.message === 'group_limit') measure('limit_hit', 'group')
+      if (error.message === 'project_limit') measure('limit_hit', 'projects')
+    }
+    throw new Error(error.message)
+  }
   if (!data || typeof data !== 'object') throw new Error('invalid')
+  if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') {
+    if (op === 'invite' || op === 'invite_link' || op === 'invite_contact') measure('collaboration', 'invited')
+    if (op === 'accept' || op === 'join') measure('collaboration', data.person ? 'paired' : 'joined')
+  }
   return data as T
 }
 export async function fetchBoard(

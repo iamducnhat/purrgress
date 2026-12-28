@@ -1,4 +1,4 @@
-import { accepts, featureLabels, followupLabels } from '../lib/hosted/events.ts'
+import { accepts, featureLabels, followupLabels, journeyLabels } from '../lib/hosted/events.ts'
 import { help } from './help.mjs'
 import { reports } from './reports.mjs'
 import { billing } from './billing.mjs'
@@ -59,7 +59,9 @@ async function aggregate(db, data) {
   const display =
     (data.event === 'plan_imported' && data.label === '1.3') ||
     (data.event === 'view_changed' && data.label === 'eisenhower')
-  const table = data.event === 'plan_imported' && data.label === '1.4'
+  const table = Object.hasOwn(journeyLabels, data.event)
+    ? 'journey_totals'
+    : data.event === 'plan_imported' && data.label === '1.4'
     ? 'tracking_totals'
     : display
     ? 'display_totals'

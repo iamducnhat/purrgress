@@ -198,6 +198,24 @@ export default function Sharing({
       </div>
       <div className="pt-share">
         <h2>{board.plan.project.name}</h2>
+        {!board.archived && access?.seatLimit && (
+          <p className="pt-hint" role="status">
+            {access.members.length > (access.regularSeats && access.groupElsewhere
+              ? access.regularSeats : access.seatLimit) ? (
+              tr('Đã vượt hạn mức của gói này. Dự án và quyền hiện có vẫn được giữ nguyên.')
+            ) : (
+              <>
+                {tr('{0}/{1} thành viên, tính cả bạn.', access.members.length,
+                  access.regularSeats && access.groupElsewhere ? access.regularSeats : access.seatLimit)}
+                {!!access.regularSeats && (' ' + (access.groupElsewhere
+                  ? tr('Một dự án khác đang dùng suất nhóm 4 người.')
+                  : access.members.length > access.regularSeats
+                    ? tr('Khi nhóm này còn 2 người hoặc bạn lưu trữ dự án, một dự án khác có thể có 4 người.')
+                    : tr('Suất nhóm 4 người tự áp dụng khi người thứ ba tham gia.')))}
+              </>
+            )}
+          </p>
+        )}
         {board.archived ? (
           <p className="pt-hint">
             {tr(

@@ -1,9 +1,8 @@
 import { Webhook } from 'standardwebhooks'
-import { readOrder, projectCheckout } from './project-checkout.mjs'
 
 const origin = 'https://www.purrgress.app'
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-const actions = ['status', 'checkout', 'portal', 'redaction', 'redaction-state', 'webhook']
+const actions = ['status', 'checkout', 'portal', 'webhook']
 const prices = { pro: 400, team: 1000 }
 const response = (status, body = {}) =>
   Response.json(body, {
@@ -37,11 +36,6 @@ export function config(env) {
     base: mode === 'sandbox' ? 'https://sandbox-api.polar.sh' : 'https://api.polar.sh',
     portal: mode === 'sandbox' ? 'https://sandbox.polar.sh' : 'https://polar.sh',
     product: { pro: env.POLAR_PRO, team: env.POLAR_TEAM },
-    redaction:
-      uuid.test(env.POLAR_REDACTION) &&
-      ![env.POLAR_PRO, env.POLAR_TEAM].includes(env.POLAR_REDACTION)
-        ? env.POLAR_REDACTION
-        : null,
   }
 }
 
@@ -90,52 +84,13 @@ async function route(request, env, action, cfg, transport) {
       sb,
       post({ proof: env.BILLING_PROOF, op, body: { ...data, mode: cfg.mode } }),
     )
-  const purchase = (op, data) =>
-    getJson(
-      env.SUPABASE_URL + '/rest/v1/rpc/tracker_report_order_v1',
-      sb,
-      post({ proof: env.BILLING_PROOF, op, body: { ...data, mode: cfg.mode } }),
-    )
   const polar = (path, body) =>
     getJson(
       cfg.base + '/v1/' + path,
       { Authorization: 'Bearer ' + env.POLAR_ACCESS_TOKEN, 'Polar-Version': '2026-10' },
       body ? post(body) : {},
     )
-  const productOptions = { org: env.POLAR_ORG, product: cfg.redaction, prefix: prefix(cfg) }
-  if (action === 'webhook') {
-    const bytes = await raw(request, 128 * 1024)
-    const id = request.headers.get('webhook-id')
-    if (!id || id.length > 160) return response(403)
-    let event
-    try {
-      event = new Webhook(env.POLAR_WEBHOOK_SECRET).verify(
-        bytes,
-        Object.fromEntries(request.headers),
-      )
-    } catch {
-      return response(403)
-    }
-    if (cfg.redaction && ['order.paid', 'order.refunded'].includes(event?.type)) {
-      if (!uuid.test(event?.data?.id)) return response(400)
-      if (event.data.product_id && event.data.product_id !== cfg.redaction)
-        return response(200, { ignored: true })
-      // Only Polar can supply the latest payment, refund, product, customer
-      // and checkout state. The checkout lease was bound to a project by SQL.
-      const order = await polar('orders/' + event.data.id)
-      const buy = readOrder(order, event.data.id, productOptions)
-      if (!buy) return response(200, { ignored: true })
-      if (!buy.settled || (event.type === 'order.refunded' && buy.record.paid)) throw 502
-      const { record } = buy
-      const saved = await purchase('apply', { ...record, event: id })
-      return response(200, { ok: true, ...(saved.ignored && { ignored: true }) })
-    }
-    if (!/^subscription\.[a-z_]+$/.test(event?.type)) return response(200, { ignored: true })
-    const subscription = event?.data?.id
-    if (!uuid.test(subscription)) return response(400)
-    // The signed event is a wake-up signal. Re-read current state so a delayed
-    // cancellation, stale copy or user-supplied checkout field can't set a tier.
-    const sub = await polar('subscriptions/' + subscription)
+  const applySubscription = async (sub, subscription, id, expected) => {
     const customer = sub.customer?.external_id
     const workspace =
       typeof customer === 'string' && customer.startsWith(prefix(cfg))
@@ -145,6 +100,7 @@ async function route(request, env, action, cfg, transport) {
     if (
       !uuid.test(workspace) ||
       !tier ||
+      (expected && (workspace !== expected.workspace || tier !== expected.tier || sub.checkout_id !== expected.checkout)) ||
       sub.id !== subscription ||
       sub.customer.organization_id !== env.POLAR_ORG ||
       sub.product?.organization_id !== env.POLAR_ORG ||
@@ -154,7 +110,7 @@ async function route(request, env, action, cfg, transport) {
       sub.recurring_interval !== 'month' ||
       sub.recurring_interval_count !== 1
     )
-      return response(200, { ignored: true })
+      return false
     const end = [sub.current_period_end, sub.ends_at, sub.ended_at]
       .filter(Boolean)
       .map((x) => Date.parse(x))
@@ -175,6 +131,45 @@ async function route(request, env, action, cfg, transport) {
       modified,
       cancelAtEnd: !!sub.cancel_at_period_end,
     })
+    return true
+  }
+  // Check the exact plan, price and customer before returning any payment URL.
+  const checkCheckout = (checkout, external, tier, expectedId) => {
+    if (
+      !uuid.test(checkout.id) ||
+      (expectedId && checkout.id !== expectedId) ||
+      checkout.external_customer_id !== external ||
+      checkout.organization_id !== env.POLAR_ORG ||
+      checkout.product_id !== cfg.product[tier] ||
+      checkout.amount !== prices[tier] ||
+      checkout.currency !== 'usd' ||
+      checkout.discount_amount !== 0 ||
+      checkout.allow_trial !== false ||
+      checkout.allow_discount_codes !== false ||
+      !Number.isFinite(Date.parse(checkout.expires_at))
+    ) throw 502
+  }
+  if (action === 'webhook') {
+    const bytes = await raw(request, 128 * 1024)
+    const id = request.headers.get('webhook-id')
+    if (!id || id.length > 160) return response(403)
+    let event
+    try {
+      event = new Webhook(env.POLAR_WEBHOOK_SECRET).verify(
+        bytes,
+        Object.fromEntries(request.headers),
+      )
+    } catch {
+      return response(403)
+    }
+    if (!/^subscription\.[a-z_]+$/.test(event?.type)) return response(200, { ignored: true })
+    const subscription = event?.data?.id
+    if (!uuid.test(subscription)) return response(400)
+    // The signed event is a wake-up signal. Re-read current state so a delayed
+    // cancellation, stale copy or user-supplied checkout field can't set a tier.
+    const sub = await polar('subscriptions/' + subscription)
+    const applied = await applySubscription(sub, subscription, id)
+    if (!applied) return response(200, { ignored: true })
     return response(200, { ok: true })
   }
   const authorization = request.headers.get('authorization')
@@ -193,13 +188,8 @@ async function route(request, env, action, cfg, transport) {
   }
   if (!args || typeof args !== 'object' || Array.isArray(args)) return response(400)
   const buy = action === 'checkout'
-  const checking = action === 'redaction-state'
-  const project = action === 'redaction' || checking
-  if (project && (!cfg.redaction || !env.REPORTS_PROOF || (!checking && !env.DREX_REVIEW_KEY)))
-    return response(404)
   if (
-    Object.keys(args).length !== (buy || project ? 1 : 0) ||
-    (project && (typeof args.id !== 'string' || !uuid.test(args.id))) ||
+    Object.keys(args).length !== (buy ? 1 : 0) ||
     (buy &&
       (typeof args.tier !== 'string' ||
         !Object.hasOwn(args, 'tier') ||
@@ -212,26 +202,50 @@ async function route(request, env, action, cfg, transport) {
   })
   if (!uuid.test(user.id) || !user.email_confirmed_at || !user.email) return response(403)
   const actor = user.id
-  if (project)
-    return projectCheckout({
-      actor,
-      id: args.id,
-      email: user.email,
-      checking,
-      options: productOptions,
-      origin,
-      polar,
-      purchase,
-      response,
-      open: (url) => trustedLink(cfg, url),
-    })
-  const info = await control(buy ? 'lease' : 'status', {
+  let info = await control(buy ? 'lease' : 'status', {
     actor,
     ...(buy ? { tier: args.tier } : {}),
   })
   if (!info.enabled || !uuid.test(info.workspace))
     return response(buy || action === 'portal' ? 403 : 200, { enabled: false })
+  const external_customer_id = prefix(cfg) + info.workspace
   if (action === 'status') {
+    let pending
+    if (info.checkout && info.tier === 'free') {
+      if (!uuid.test(info.checkout) || !Object.hasOwn(prices, info.pendingTier)) throw 502
+      const latest = await polar('checkouts/' + info.checkout)
+      checkCheckout(latest, external_customer_id, info.pendingTier, info.checkout)
+      if (['expired', 'failed'].includes(latest.status)) {
+        await control('release', { actor, checkout: info.checkout })
+      } else if (latest.status === 'open') {
+        pending = info.pendingTier
+      } else {
+        pending = 'processing'
+        // Confirmed means only that Pay was clicked. Recover a late delivery
+        // only from a successful checkout AND the matching Polar subscription.
+        if (latest.status === 'succeeded') {
+          const params = new URLSearchParams({
+            organization_id: env.POLAR_ORG,
+            external_customer_id,
+            limit: '20',
+          })
+          const list = await polar('subscriptions/?' + params)
+          const match = list.items?.find((s) => s.checkout_id === info.checkout)
+          if (match && uuid.test(match.id)) {
+            const sub = await polar('subscriptions/' + match.id)
+            const modified = sub.modified_at || sub.created_at
+            const applied = await applySubscription(sub, match.id, 'recheck-' + match.id + '-' + modified, {
+              workspace: info.workspace, tier: info.pendingTier, checkout: info.checkout,
+            })
+            if (applied) {
+              info = await control('status', { actor })
+              if (!info.enabled || external_customer_id !== prefix(cfg) + info.workspace) throw 502
+              if (!info.checkout) pending = undefined
+            }
+          }
+        }
+      }
+    }
     const { tier, customer, state, until, cancelAtEnd } = info
     return response(200, {
       enabled: true,
@@ -241,9 +255,9 @@ async function route(request, env, action, cfg, transport) {
       state,
       until,
       cancelAtEnd,
+      pending,
     })
   }
-  const external_customer_id = prefix(cfg) + info.workspace
   const return_url = origin + '/?billing=return'
   if (action === 'portal') {
     if (!info.customer) return response(409)
@@ -254,7 +268,8 @@ async function route(request, env, action, cfg, transport) {
   if (info.busy) {
     if (!uuid.test(info.checkout)) return response(409, { pending: true })
     const existing = await polar('checkouts/' + info.checkout)
-    if (existing.external_customer_id !== external_customer_id) throw 502
+    if (!Object.hasOwn(prices, info.tier)) throw 502
+    checkCheckout(existing, external_customer_id, info.tier, info.checkout)
     if (existing.status === 'open' && args.tier === info.tier) return trustedLink(cfg, existing.url)
     if (['expired', 'failed'].includes(existing.status))
       await control('release', { actor, checkout: info.checkout })
@@ -270,19 +285,16 @@ async function route(request, env, action, cfg, transport) {
     success_url: origin + '/?billing=return',
     return_url,
   })
-  if (
-    !uuid.test(checkout.id) ||
-    checkout.external_customer_id !== external_customer_id ||
-    !Number.isFinite(Date.parse(checkout.expires_at))
-  )
-    throw 502
+  checkCheckout(checkout, external_customer_id, args.tier)
+  if (checkout.status !== 'open') throw 502
+  const link = trustedLink(cfg, checkout.url)
   await control('created', {
     actor,
     lease: info.lease,
     checkout: checkout.id,
     expires: checkout.expires_at,
   })
-  return trustedLink(cfg, checkout.url)
+  return link
 }
 
 export async function billing(request, env, transport = fetch) {

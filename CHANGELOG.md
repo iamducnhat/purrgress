@@ -5,11 +5,12 @@
 - Open **Progress tracking** on a task to change its counter or add a review. The editor keeps your work, explains the new percentage and lets you undo the change before saving. You can weight the steps and skip corrections if the first draft passes.
 - Pin a proposed schedule in Gantt, compare another date and review affected dependencies. Recent activity can support a finish estimate without changing the deadline.
 - A new photo book workflow in the [tour](https://purrgress.app/tour?lang=en&lesson=print#practice) and library combines formula fields with conditional steps. Authors can approve translations. People using an earlier version choose which updates to bring in.
-- Shared boards can require proof with each task change. [Read-only reports](docs/REPORTS.md) separate assignments, updates and teammate confirmations. The hosted service can also offer masking where checkout is available.
+- Shared boards can require proof with each task change. [Read-only reports](docs/REPORTS.md) separate assignments, updates and teammate confirmations. Full and masked reports are free. Newly created reports hide names and task titles until the owner chooses what to share.
 - Contribution calendars now use square cells and the same gap in both directions. Short filter labels stay together. Signed-in users reach their settings from the account menu.
 - The [terms](https://www.purrgress.app/terms), [privacy notice](https://www.purrgress.app/privacy), [security guide](https://www.purrgress.app/security) and [refund policy](https://www.purrgress.app/refunds) are available in English and Vietnamese.
 - Report history counts one save per row. Select a day and a review status together, then expand an update to see every affected task and its reviewers.
-- Project checkout now checks order access before payment. An interrupted checkout reopens the original order, and the owner can check its status if the payment notification is delayed.
+- On Free, one project can have up to four people including its owner. The two other projects can each have two people, with four seats in all. Closing the group or shrinking it to two frees the larger slot.
+- Pro and Team can keep ten active report links per project. If a payment notification is late, the pricing page can check the original checkout against the subscription.
 - Operators using accounts should apply the five [Supabase migrations](supabase/migrations) for December 28 in order after preferences. See [hosted configuration](docs/REMOTE.md) for the optional reporting, support and billing services. The stand-alone build needs none of these services.
 
 ## 27 December 2026 · Personal settings and template authors

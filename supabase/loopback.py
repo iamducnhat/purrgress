@@ -234,18 +234,28 @@ def backend(bin_dir, *, sandbox=False, persistent=None):
             )
 
         files = sorted((repo / "supabase/migrations").glob("*.sql"))
-        if sandbox:
-            files.append(repo / "supabase/preview/tiers.sql")
+        # The original preview file is part of historical upgrade hashes.
+        # Apply current hosted quotas only after the extended plan schema.
+        quota_release = "20261228000600_included.sql"
+        def extras(chain):
+            if not sandbox:
+                return []
+            tiers = [repo / "supabase/preview/tiers.sql"]
+            if any(script.name == quota_release for script in chain):
+                tiers.append(repo / "supabase/hosted/quotas.sql")
+            return tiers
+        chain = files
+        files = chain + extras(chain)
         signature = hashlib.sha256(b"\0".join(f.read_bytes() for f in files)).hexdigest()
         # Authorized upgrades are exact prefixes of this project's migration
         # chain, plus the sandbox's own tier setup. Never infer a version from
         # filenames in a user's database directory.
         upgrades = {}
         if sandbox:
-            for count in range(2, len(files)-1):
-                prior = [*files[:count], files[-1]]
+            for count in range(2, len(chain)):
+                prior = chain[:count] + extras(chain[:count])
                 prior_hash = hashlib.sha256(b"\0".join(f.read_bytes() for f in prior)).hexdigest()
-                upgrades[prior_hash] = files[count:-1]
+                upgrades[prior_hash] = chain[count:]
         fresh = not data.exists()
         pending_migrations = []
         marker = storage / "schema"
@@ -351,7 +361,10 @@ def backend(bin_dir, *, sandbox=False, persistent=None):
                 # Recording the applied hash inside the same transaction makes
                 # a power loss before the local marker replacement recoverable.
                 parts = []
-                for script in pending_migrations:
+                updates = list(pending_migrations)
+                if any(script.name == quota_release for script in updates):
+                    updates.append(repo / "supabase/hosted/quotas.sql")
+                for script in updates:
                     migration = script.read_text().strip()
                     _, separator, body = migration.partition("\nbegin;")
                     if not separator or not body.endswith("commit;"):

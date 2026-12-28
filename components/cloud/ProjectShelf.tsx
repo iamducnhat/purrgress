@@ -184,7 +184,7 @@ export default function ProjectShelf({
                   'Dự án sẽ được tính vào hạn mức của bạn. Các thành viên có thể tiếp tục làm việc theo quyền đã cấp.',
                 )
               : tr(
-                  'Cả nhóm vẫn xem và tải JSON được. Mọi người chỉ có thể sửa sau khi bạn khôi phục. Dự án sẽ ngừng tính vào hạn mức, các thành viên vẫn giữ chỗ trong nhóm.',
+                  'Cả nhóm vẫn xem và tải JSON được. Dự án sẽ ngừng tính vào hạn mức. Người chỉ được mời vào dự án này sẽ không còn chiếm chỗ. Để sửa tiếp, bạn cần khôi phục dự án.',
                 )}
           </p>
           {issue && (

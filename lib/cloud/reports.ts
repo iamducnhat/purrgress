@@ -3,13 +3,12 @@ import { validReportCode } from '../reports'
 import type { Translator } from '../i18n'
 
 export const hasReports = process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && enabled
-export const paymentKey = 'purrgress:report-return'
 export function reportURL(code: string) {
   if (!validReportCode(code)) throw Error('invalid')
   return location.origin + '/report#' + code
 }
 export async function requestReport<T>(
-  op: 'list' | 'screen' | 'publish' | 'revoke' | 'preview' | 'redaction' | 'redaction-state',
+  op: 'list' | 'screen' | 'publish' | 'revoke' | 'preview',
   data: object,
   account: string,
 ) {
@@ -22,7 +21,7 @@ export async function requestReport<T>(
   } = await db.auth.getSession()
   if (!session || session.user.id !== account) throw Error('session')
   const res = await fetch(
-    (op === 'redaction' || op === 'redaction-state' ? '/api/billing/' : '/api/reports/') + op,
+    '/api/reports/' + op,
     {
       method: 'POST',
       cache: 'no-store',
@@ -38,7 +37,6 @@ export async function requestReport<T>(
   )
   if (!res.ok) {
     const error = await res.json().catch(() => ({}))
-    if (error.pending || error.purchased) throw Error('pending')
     throw Error(error.error || String(res.status))
   }
   return (await res.json()) as T
@@ -54,9 +52,6 @@ export function reportProblem(t: Translator, err: unknown) {
     case '409':
     case 'stale':
       return t('Dự án hoặc minh chứng vừa thay đổi. Mở lại dự án và xem trước bản mới.')
-    case '402':
-    case 'payment_required':
-      return t('Dự án này chưa mở khóa tính năng ẩn nội dung.')
     case 'report_limit':
       return t('Bạn đã dùng hết số liên kết. Hãy cập nhật hoặc thu hồi một liên kết cũ.')
     case '413':
@@ -66,10 +61,6 @@ export function reportProblem(t: Translator, err: unknown) {
       return t('Đã hết lượt gợi ý. Bạn vẫn có thể tự chọn tên công việc.')
     case '429':
       return t('Bạn thao tác hơi nhanh. Thử lại sau một phút.')
-    case 'order_unavailable':
-      return t('Tạm thời chưa thể thanh toán. Hãy thử lại sau.')
-    case 'pending':
-      return t('Đang chờ Polar xác nhận. Tải lại sau ít phút, đừng thanh toán lần nữa.')
     default:
       return t('Chưa nhận được xác nhận từ máy chủ. Hãy kiểm tra kết nối và thử lại.')
   }

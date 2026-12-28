@@ -1,6 +1,6 @@
 import { makeReport, validReportCode } from '../lib/reports.ts'
 import { eligibleTitle, screenTitles, redactionClasses, maxTitles } from './drex.mjs'
-import { config, raw } from './billing.mjs'
+import { raw } from './billing.mjs'
 
 const origin = 'https://www.purrgress.app'
 const id = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
@@ -8,7 +8,6 @@ const actions = ['read', 'ping', 'list', 'screen', 'preview', 'publish', 'revoke
 const errors = {
   forbidden: 403,
   stale: 409,
-  payment_required: 402,
   report_quota: 429,
   report_limit: 409,
   report_size: 413,
@@ -54,8 +53,6 @@ async function linkCode(secret, seed) {
   )
 }
 function serve(env, auth, transport) {
-  const cfg = config(env)
-  const mode = cfg?.mode ?? 'off'
   if (
     !env.REPORTS_PROOF ||
     env.REPORTS_PROOF.length < 32 ||
@@ -74,7 +71,7 @@ function serve(env, auth, transport) {
         'Content-Type': 'application/json',
         ...(auth && { Authorization: auth }),
       },
-      body: JSON.stringify({ op, proof: env.REPORTS_PROOF, body: auth ? { ...body, mode } : body }),
+      body: JSON.stringify({ op, proof: env.REPORTS_PROOF, body }),
     })
     if (!reply.ok) {
       if (reply.status === 401 || reply.status === 403) throw reply.status
@@ -84,7 +81,7 @@ function serve(env, auth, transport) {
     }
     return reply.json()
   }
-  return { send, cfg }
+  return send
 }
 
 export async function reports(request, env, transport = fetch) {
@@ -110,7 +107,7 @@ export async function reports(request, env, transport = fetch) {
     } catch {
       return answer(400)
     }
-    const { send, cfg } = serve(env, auth, transport)
+    const send = serve(env, auth, transport)
     if (reading) {
       if (!valid(data, ['code']) || typeof data.code !== 'string' || !validReportCode(data.code))
         return answer(404)
@@ -131,7 +128,6 @@ export async function reports(request, env, transport = fetch) {
       return answer(200, {
         ...status,
         links,
-        enabled: !!(status.enabled && cfg?.redaction),
         ai: !!(status.masked && env.DREX_REVIEW_KEY),
       })
     }

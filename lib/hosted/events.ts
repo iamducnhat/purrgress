@@ -34,7 +34,18 @@ export const followupLabels = {
   board_resumed: ['next_day', 'days_2_6', 'days_7_29', 'days_30_plus'],
 } as const
 
+// Counts describe discrete actions only. There are no queries, identifiers,
+// project attributes, financial payloads or attempts to link two people.
+export const journeyLabels = {
+  finder_action: ['button', 'shortcut', 'browse', 'empty', 'suggestion', 'search', 'goal', 'task'],
+  report_action: ['opened', 'preview_full', 'preview_masked', 'publish_full', 'publish_masked', 'refreshed', 'copied', 'revoked', 'ai_checked'],
+  collaboration: ['invited', 'joined', 'paired'],
+  limit_hit: ['projects', 'seats', 'group', 'links', 'suggestions'],
+  billing_action: ['pricing', 'choose_pro', 'choose_team', 'open_pro', 'open_team', 'resume', 'portal', 'failure', 'from_report'],
+} as const
+
 export const labels = {
+  ...journeyLabels,
   ...followupLabels,
   ...featureLabels,
   product_open: referrals,

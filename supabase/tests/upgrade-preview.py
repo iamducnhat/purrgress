@@ -29,6 +29,7 @@ def run(version):
         directory = old / "supabase/migrations"
         directory.mkdir(parents=True)
         shutil.copytree(repo / "supabase/preview", old / "supabase/preview")
+        shutil.copytree(repo / "supabase/hosted", old / "supabase/hosted")
         chain = sorted(p.name for p in (repo / "supabase/migrations").glob("*.sql"))
         scripts = chain[:int(version.split(".")[-1]) - 1]
         for name in scripts:
@@ -98,5 +99,5 @@ def run(version):
 
 
 if __name__ == "__main__":
-    for version in ("0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "0.10"):
+    for version in ("0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "0.10", "0.22"):
         run(version)

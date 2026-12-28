@@ -62,6 +62,13 @@ function context() {
   const checkout = {
     id: randomUUID(),
     external_customer_id: external,
+    product_id: env.POLAR_PRO,
+    organization_id: env.POLAR_ORG,
+    currency: 'usd',
+    amount: 400,
+    discount_amount: 0,
+    allow_trial: false,
+    allow_discount_codes: false,
     url: base + '/checkout/test',
     expires_at: '2030-10-22T08:30:00Z',
     status: 'open',
@@ -77,6 +84,7 @@ function context() {
       return json(checkout)
     if (url === polar + 'customer-sessions/') return json(portal)
     if (url === polar + 'subscriptions/' + sub.id) return json(sub)
+    if (url.startsWith(polar + 'subscriptions/?')) return json({items:[sub]})
     throw new Error('unexpected external request')
   }
   const send = (action = 'status', data = {}, extra = {}, fn = transport) =>
@@ -177,6 +185,8 @@ test('sandbox cannot be turned on by a different account, a redirect or a client
 })
 test('checkout uses only the verified owner and configured product, then remembers the lease', async () => {
   const { send, calls, owner, external, env, checkout, info } = context()
+  checkout.product_id = env.POLAR_TEAM
+  checkout.amount = 1000
   const response = await send('checkout', { tier: 'team' })
   assert.deepEqual(await response.json(), { url: checkout.url })
   assert.match(response.headers.get('Cache-Control'), /no-store/)
@@ -300,4 +310,29 @@ test('pricing advertises checkout only for an approved, configured live store', 
   }
   assert.equal((await availability(live,'','POST')).status,405)
   assert.equal((await availability(live,'?id=secret')).status,404)
+})
+
+test('wrong merchant, tier, trial or amount never produces a payment URL', async () => {
+  for (const patch of [{organization_id:randomUUID()},{product_id:randomUUID()},{amount:40},
+    {currency:'eur'},{discount_amount:1},{allow_trial:true},{allow_discount_codes:true},
+    {external_customer_id:'unrelated'},{url:'https://example.org/unsafe'}]) {
+    const { checkout, send, calls } = context()
+    Object.assign(checkout,patch)
+    assert.equal((await send('checkout',{tier:'pro'})).status,502)
+    assert.ok(!calls.some(c=>c.body?.op==='created'))
+  }
+})
+test('a late subscription recovers from the exact successful checkout, never a redirect or a Pay click', async () => {
+  for (const state of ['open','confirmed','succeeded','expired','failed','different']) {
+    const { checkout, send, calls, sub, info }=context()
+    Object.assign(info,{pendingTier:'pro',checkout:checkout.id})
+    checkout.status=state==='different'?'succeeded':state
+    sub.checkout_id=state==='different'?randomUUID():checkout.id
+    const status=await (await send('status')).json()
+    assert.equal(status.pending,state==='open'?'pro':['expired','failed'].includes(state)?undefined:'processing')
+    assert.ok(!('checkout' in status || 'workspace' in status || 'pendingTier' in status))
+    assert.equal(calls.filter(c=>c.body?.op==='apply').length,state==='succeeded'?1:0)
+    assert.equal(calls.filter(c=>c.body?.op==='release').length,['expired','failed'].includes(state)?1:0)
+    assert.ok(!calls.some(c=>c.body?.op==='lease'))
+  }
 })

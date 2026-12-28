@@ -140,7 +140,9 @@ if (process.argv.includes('--check')) {
 
 function generate(name, parts) {
   const target='supabase/migrations/'+name+'.sql'
-  const title = name.endsWith('_checkout')
+  const title = name.endsWith('_included')
+    ? '-- 0.23 • Include private reports and make one larger group available on Free.'
+    : name.endsWith('_checkout')
     ? '-- 0.22 • Resume the existing checkout and reconcile delayed payment notifications.'
     : name.endsWith('_translations')
     ? '-- 0.21 • Template translations, contributor review and owner revision history.'
@@ -430,3 +432,47 @@ generate('20261228000400_translations',[sql('21-translations.sql'),listingLangua
 
 
 generate('20261228000500_checkout', [sql('22-checkout.sql')])
+
+// 0.23 • Apply the same locked quota calculation to all ways of joining,
+// starting a second group, restoring a project and displaying account usage.
+const groupSharing = sql('12-sharing.sql').split('-- Invitations are read')[0].trim()
+  .replace('  seat_limit int; removed uuid;', '  removed uuid;')
+  .replace('        if not exists(select 1 from tracker_internal.workspace_memberships',
+    '        perform tracker_internal.check_seats(target.workspace_id,pid,actor);\n        if not exists(select 1 from tracker_internal.workspace_memberships')
+  .replace(/          seat_limit:=[\s\S]+?raise exception 'seat_limit'; end if;\n/,'')
+  .replace("      'members',coalesce(",`      'regularSeats',(tracker_internal.limits(target.workspace_id)).regular_project_seats,
+      'seatLimit',(tracker_internal.limits(target.workspace_id)).seat_limit,
+      'groupElsewhere',exists(select from tracker_internal.large_projects(target.workspace_id,
+        (tracker_internal.limits(target.workspace_id)).regular_project_seats) g where g<>pid),
+      'members',coalesce(`)
+const groupWrite = receiptWrite.replace('        target.archived_at:=null;',
+  '        perform tracker_internal.check_seats(wid,pid,null);\n        target.archived_at:=null;')
+const groupOverview = unitOverview
+  .replace("'seats',(select count(*) from tracker_internal.workspace_memberships where workspace_id=personal),",
+    `'seats',tracker_internal.active_seats(personal),
+      'regularSeats',(tracker_internal.limits(personal)).regular_project_seats,
+      'groupProjects',array(select g from tracker_internal.large_projects(personal,
+        (tracker_internal.limits(personal)).regular_project_seats) g),`)
+if (!groupSharing.includes('check_seats(') || groupSharing.includes("exception 'seat_limit'") ||
+    groupSharing.includes('tracker_internal.inbox(') || !groupWrite.includes('check_seats(') ||
+    !groupOverview.includes('active_seats(personal)')) throw Error('Check membership and restore limits')
+
+// Never start a replacement checkout on the strength of a local clock.
+// Only the server proof holder sees these IDs, not the browser.
+const recoverCheckout = read('supabase/migrations/20261226000300_billing.sql')
+  .split('create function public.tracker_billing_v1(')[1].split('revoke all on function')[0].trim()
+  .replace("  if op in ('apply','status') then return latest;", `  if op='status' then
+    select * into checkout from tracker_internal.billing_checkouts c where c.mode=cfg.mode and c.workspace_id=wid;
+    if found and current_tier='free' and checkout.checkout_id is not null then
+      return latest||jsonb_build_object('checkout',checkout.checkout_id,'pendingTier',checkout.tier);
+    end if;
+    return latest;
+  elsif op='apply' then return latest;`)
+  .replace("if found and checkout.expires_at>now() then", "if found and (checkout.checkout_id is not null or checkout.expires_at>now()) then")
+  .replace("if current_tier<>'free' or sub.state in ('past_due'", "if current_tier<>'free' or sub.state in ('active','trialing','past_due'")
+if(!recoverCheckout.includes("'pendingTier'")||!recoverCheckout.includes('checkout.checkout_id is not null or checkout.expires_at>now()'))
+  throw Error('Checkout recovery source changed')
+generate('20261228000600_included', [
+  sql('23-included.sql'),groupSharing,groupWrite,groupOverview,sql('23-report-api.sql'),
+  'create or replace function public.tracker_billing_v1('+recoverCheckout
+])

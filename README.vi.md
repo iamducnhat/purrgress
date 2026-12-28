@@ -154,7 +154,7 @@ Trong tài khoản, bạn có thể sửa tên hiển thị, xem hạn mức, đ
 
 Đồng đội đã nhận vai trò có thể xác nhận hoặc yêu cầu làm rõ. Báo cáo hiện số người xác nhận từng lần cập nhật. Nếu vẫn còn thắc mắc, mục đó sẽ được đánh dấu **Cần làm rõ**. Khi thay minh chứng, cả nhóm cần xem lại bản mới.
 
-Chọn **Chia sẻ báo cáo** để tạo bản chỉ đọc, mở thẳng vào lịch đóng góp. Xem trước khi gửi. Ai có đường dẫn đều đọc được cho đến khi hết hạn hoặc bạn thu hồi. Bản ẩn chi tiết có thể giấu tên và nội dung công việc. Tính năng này và gợi ý của AI được mở riêng cho từng dự án trên bản web. [Phạm vi chia sẻ và giới hạn của báo cáo](docs/REPORTS.md)
+Chọn **Chia sẻ báo cáo** để tạo bản chỉ đọc, mở thẳng vào lịch đóng góp. Xem trước khi gửi. Ai có đường dẫn đều đọc được cho đến khi hết hạn hoặc bạn thu hồi. Tên người và tên công việc được ẩn sẵn. Bạn chọn từng tên muốn hiện hoặc chuyển sang bản đầy đủ. Cả hai đều miễn phí. Nếu bạn muốn, AI có thể rà các tên việc bạn chọn. Bạn luôn có thể tự ẩn thông tin. [Phạm vi chia sẻ và giới hạn của báo cáo](docs/REPORTS.md)
 
 ## Chọn ngôn ngữ
 
@@ -181,7 +181,19 @@ Chỉ chủ dự án mới có thể chuyển bảng từ tài khoản về trì
 
 Để chép nhiều bảng cùng lúc, vào danh sách dự án và bấm **Chép lên tài khoản**. Nếu dùng nhiều thiết bị, mở bảng trong mục **Trên tài khoản**. Ai dùng chung hồ sơ trình duyệt cũng xem được các bảng trên máy sau khi bạn đăng xuất.
 
-Gói Free cho phép ba dự án đang hoạt động và hai người, tính cả bạn. Các bảng trên máy không tính vào hạn mức. [So sánh các gói và xem gói nào đang mở bán](https://purrgress.app/pricing?lang=vi).
+### Nhóm mình dùng Free có đủ không?
+
+Bạn có thể lưu ba dự án đang hoạt động trên tài khoản. Chẳng hạn, bạn rủ ba bạn cùng lớp làm một bài nhóm. Hai dự án còn lại có thể dùng chung với một người trong nhóm. Tài khoản có tổng cộng bốn chỗ, tính cả bạn. Một người tham gia nhiều dự án cũng chỉ chiếm một chỗ. Giảng viên mở liên kết báo cáo thì không chiếm chỗ.
+
+Dự án đầu tiên có người thứ ba tham gia sẽ tự nhận suất nhóm bốn người. Khi bạn lưu trữ dự án đó hoặc nhóm còn hai người, dự án khác có thể dùng suất này. Bạn có thể tạo bao nhiêu dự án trên máy tùy thích.
+
+| [Gói](https://purrgress.app/pricing?lang=vi) | Mỗi tháng | Dự án đang hoạt động | Số người, gồm cả bạn | Liên kết báo cáo mỗi dự án |
+| --- | ---: | ---: | --- | ---: |
+| Free | 0 USD | 3 | 4 người ở một dự án, mỗi dự án khác tối đa 2 người | 1 |
+| Pro | 4 USD | 15 | 4 người trên tất cả dự án | 10 |
+| Team | 10 USD | 40 | 12 người trên tất cả dự án | 10 |
+
+Pro và Team gia hạn hằng tháng đến khi bạn hủy. [Quản lý gói](https://purrgress.app/pricing?lang=vi) · [Thanh toán và hoàn tiền](https://www.purrgress.app/refunds-vi)
 
 **Hôm nay** hiện các việc quá hạn và đến hạn trong ngày. Trong danh sách, bấm tên cột để sắp xếp, bấm lần nữa để đảo chiều và lần thứ ba để về thứ tự ban đầu. Trên điện thoại, dùng nút **Sắp xếp**. Trong phần sửa việc, bạn có thể chọn lặp theo ngày hoặc tuần. Bấm **Hoàn tác** để lấy lại việc vừa xóa cùng các việc con. Riêng bình luận trong việc đã xóa sẽ mất hẳn. Bấm vòng tiến độ để mở **Tổng quan dự án**. Tại đây bạn có thể dùng lại bảng làm mẫu với ngày bắt đầu mới hoặc tải lịch .ics gồm hạn giao và các mốc.
 

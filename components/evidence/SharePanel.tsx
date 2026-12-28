@@ -1,11 +1,10 @@
-import { policyHref } from '@/lib/policy'
+import { measure } from '@/lib/hosted/usage'
 import { PolicyLinks } from '@/components/Policy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Check,
   Copy,
-  EyeOff,
   ExternalLink,
   Link2,
   RefreshCw,
@@ -17,14 +16,14 @@ import BoardDialog from '../board/BoardDialog'
 import { SheetHeader } from '../board/ProjectInfo'
 import { searchText } from '../board/board-logic'
 import type { SharedBoard } from '@/lib/cloud/client'
-import { paymentKey, requestReport, reportProblem, reportURL } from '@/lib/cloud/reports'
+import { requestReport, reportProblem, reportURL } from '@/lib/cloud/reports'
 import type { PublishOptions, Report, ReportScope, ReportAccess, ReportLink } from '@/lib/reports'
 import ReportView from './ReportView'
 
 type Preview = { report: Report; preview: string; options: PublishOptions; request: string }
 type Props = { account: string; board: SharedBoard; close: () => void }
 type Options = Omit<PublishOptions, 'id' | 'revision' | 'version' | 'link'>
-const defaults: Options = { scope: 'full', names: true, proof: false, visible: [], days: 7 }
+const defaults: Options = { scope: 'masked', names: false, proof: false, visible: [], days: 7 }
 const replace = (list: number[], n: number) =>
   list.includes(n) ? list.filter((i) => i !== n) : [...list, n]
 const stamp = (date: string, lang: string) =>
@@ -80,6 +79,7 @@ function Titles({
           },
           account,
         )
+        if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (result.clear.length || result.skipped < selection.length)) measure('report_action', 'ai_checked')
         suggest(result)
       } finally {
         agree(false)
@@ -278,94 +278,6 @@ function Titles({
   )
 }
 
-type OrderState = 'checking' | 'pending' | 'open' | 'paid' | 'closed' | 'unavailable'
-function CheckOrder({
-  account,
-  id,
-  busy,
-  onResume,
-  onRefresh,
-}: {
-  account: string
-  id: string
-  busy: boolean
-  onResume: () => void
-  onRefresh: () => void
-}) {
-  const t = useLanguage()
-  const [status, update] = useState<OrderState>('checking')
-  const [attempt, check] = useState(0)
-  useEffect(() => {
-    let active = true,
-      timer = 0
-    const verify = async (step: number) => {
-      if (!active) return
-      try {
-        const result = await requestReport<{ state: 'open' | 'paid' | 'closed' | 'pending' }>(
-          'redaction-state',
-          { id },
-          account,
-        )
-        if (!active) return
-        if (!['open', 'paid', 'closed', 'pending'].includes(result.state)) throw Error('invalid')
-        update(result.state)
-        if (result.state === 'paid' || result.state === 'closed') {
-          onRefresh()
-          return
-        }
-        if (result.state === 'pending' && step < 3)
-          timer = window.setTimeout(() => void verify(step + 1), [2500, 5500, 12000][step])
-      } catch {
-        if (active) update('unavailable')
-      }
-    }
-    timer = window.setTimeout(() => void verify(0), 0)
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
-  }, [account, id, onRefresh, attempt])
-  return (
-    <>
-      <p role="status">
-        {status === 'open'
-          ? t('Bạn có một đơn chưa hoàn tất. Có thể tiếp tục với đơn này.')
-          : status === 'pending'
-            ? t('Đang chờ Polar xác nhận đơn. Bạn không cần thanh toán lại.')
-            : status === 'unavailable'
-              ? t('Chưa kiểm tra được đơn. Nếu đã thanh toán, đừng trả thêm lần nữa.')
-              : t('Đang kiểm tra…')}
-      </p>
-      <div className="wf-actions">
-        {status === 'open' && (
-          <button className="pt-quiet" type="button" disabled={busy} onClick={onResume}>
-            {t('Tiếp tục thanh toán')}
-          </button>
-        )}
-        <button
-          className="pt-quiet"
-          type="button"
-          disabled={busy || status === 'checking'}
-          onClick={() => {
-            update('checking')
-            check((n) => n + 1)
-          }}
-        >
-          {t('Kiểm tra đơn')}
-        </button>
-        <a
-          className="pt-link"
-          target="_blank"
-          rel="noopener noreferrer"
-          href={policyHref('help', t.language) + '?topic=billing'}
-        >
-          {t('Hỗ trợ')}
-        </a>
-      </div>
-    </>
-  )
-}
-
 export default function SharePanel({ account, board, close }: Props) {
   const t = useLanguage()
   const [access, set] = useState<ReportAccess>()
@@ -378,7 +290,6 @@ export default function SharePanel({ account, board, close }: Props) {
   const [fresh, mark] = useState('')
   const [copied, check] = useState('')
   const [fallback, manual] = useState('')
-  const [buying, ask] = useState(false)
   const [opened, begin] = useState(false)
   const lock = useRef(false)
   const err = useRef<HTMLParagraphElement>(null)
@@ -386,8 +297,13 @@ export default function SharePanel({ account, board, close }: Props) {
   const title = t('Chia sẻ báo cáo')
   const id = board.id,
     revision = board.revision
+  const counted = useRef(false)
   const refresh = useCallback(async () => {
     const info = await requestReport<ReportAccess>('list', { id }, account)
+    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !counted.current) {
+      counted.current = true
+      measure('report_action', 'opened')
+    }
     set(info)
   }, [id, account])
   const run = useCallback(
@@ -401,6 +317,10 @@ export default function SharePanel({ account, board, close }: Props) {
       try {
         await action()
       } catch (e) {
+        if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && e instanceof Error) {
+          if (e.message === 'report_limit') measure('limit_hit', 'links')
+          if (e.message === 'report_quota') measure('limit_hit', 'suggestions')
+        }
         warn(reportProblem(t, e))
       } finally {
         lock.current = false
@@ -409,7 +329,6 @@ export default function SharePanel({ account, board, close }: Props) {
     },
     [t],
   )
-  const reloadOrder = useCallback(() => void run(refresh), [run, refresh])
   useEffect(() => {
     const timer = window.setTimeout(() => void run(refresh), 0)
     return () => clearTimeout(timer)
@@ -423,18 +342,18 @@ export default function SharePanel({ account, board, close }: Props) {
     write(defaults)
     remove(undefined)
     warn('')
-    ask(false)
     begin(false)
     top.current?.closest('[role=dialog]')?.scrollTo({ top: 0 })
   }
   function chooseScope(scope: ReportScope) {
+    if (scope === options.scope) return
     write({ ...options, scope, names: scope === 'full', proof: false, visible: [] })
     warn('')
   }
   const leave = () => {
     if (lock.current) return
     if (preview) show(undefined)
-    else if (opened || revoke || buying) reset()
+    else if (opened || revoke) reset()
     else close()
   }
   function start(item?: ReportLink) {
@@ -460,6 +379,8 @@ export default function SharePanel({ account, board, close }: Props) {
         draft,
         account,
       )
+      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1')
+        measure('report_action', draft.scope === 'masked' ? 'preview_masked' : 'preview_full')
       show({ ...proposal, options: draft, request: crypto.randomUUID() })
       top.current?.closest('[role=dialog]')?.scrollTo({ top: 0 })
     })
@@ -480,6 +401,8 @@ export default function SharePanel({ account, board, close }: Props) {
         },
         account,
       )
+      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1')
+        measure('report_action', editing ? 'refreshed' : preview.options.scope === 'masked' ? 'publish_masked' : 'publish_full')
       mark(created.id)
       reset()
       set((old) =>
@@ -511,37 +434,12 @@ export default function SharePanel({ account, board, close }: Props) {
     check('')
     try {
       await navigator.clipboard.writeText(url)
+      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('report_action', 'copied')
       check(link.id)
     } catch {
       manual(link.id)
     }
   }
-  const pay = () =>
-    run(async () => {
-      if (!access?.enabled) return
-      const result = await requestReport<{ url: string }>('redaction', { id }, account).catch(
-        async (retry) => {
-          if (retry instanceof Error && retry.message === 'pending') {
-            await refresh()
-            ask(false)
-          }
-          throw retry
-        },
-      )
-      const url = new URL(result.url)
-      if (
-        url.origin !== (access.sandbox ? 'https://sandbox.polar.sh' : 'https://polar.sh') ||
-        url.username ||
-        url.password
-      )
-        throw Error('invalid')
-      try {
-        sessionStorage.setItem(paymentKey, JSON.stringify({ account, id }))
-      } catch {
-        /* This project can still be reopened from the library. */
-      }
-      location.assign(url.href)
-    })
   const stale = access?.revision !== revision
   const free = !!access && access.links.length < access.capacity
   return (
@@ -647,7 +545,7 @@ export default function SharePanel({ account, board, close }: Props) {
                     </p>
                     {access.masked && (
                       <p className="pg-report-hint" role="status">
-                        {t('Khi tạo liên kết, bạn có thể chọn “Ẩn nội dung”.')}
+                        {t('Mặc định, tên người và tên công việc đều được ẩn. Bạn có thể chọn hiện từng tên công việc trước khi chia sẻ.')}
                       </p>
                     )}
                     {free && (
@@ -664,9 +562,17 @@ export default function SharePanel({ account, board, close }: Props) {
                     {!free && (
                       <p>
                         {t(
-                          'Bạn đã dùng hết số liên kết. Hãy cập nhật hoặc thu hồi một liên kết cũ.',
+                          access.links.length > access.capacity
+                            ? 'Các liên kết cũ vẫn dùng được đến khi hết hạn. Thu hồi bớt liên kết để cập nhật báo cáo.'
+                            : 'Bạn đã dùng hết số liên kết. Hãy cập nhật hoặc thu hồi một liên kết cũ.',
                         )}
                       </p>
+                    )}
+                    {!free && access.capacity === 1 && process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
+                      <a className="pt-link" href="/pricing" target="_blank" rel="noreferrer"
+                        onClick={() => { if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('billing_action', 'from_report') }}>
+                        {t('So sánh các gói')} <ExternalLink size={14} />
+                      </a>
                     )}
                     <section className="pg-report-links">
                       <h3>
@@ -720,6 +626,7 @@ export default function SharePanel({ account, board, close }: Props) {
                                         { id, link: item.id, version: item.version },
                                         account,
                                       )
+                                      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('report_action', 'revoked')
                                       remove(undefined)
                                       set({
                                         ...access,
@@ -760,7 +667,7 @@ export default function SharePanel({ account, board, close }: Props) {
                               <button
                                 type="button"
                                 className="pt-link"
-                                disabled={pending || stale}
+                                disabled={pending || stale || access.links.length > access.capacity}
                                 onClick={() => start(item)}
                               >
                                 {t('Cập nhật liên kết')}
@@ -786,68 +693,6 @@ export default function SharePanel({ account, board, close }: Props) {
                         </div>
                       ))}
                     </section>
-                    {!access.masked && (
-                      <section className="pg-proof-guide">
-                        <h3>
-                          <EyeOff size={16} />
-                          {t('Ẩn nội dung')} · 1 USD
-                        </h3>
-                        <p>
-                          {t(
-                            'Trả một lần cho dự án này. Giữ tối đa 10 liên kết và ẩn nội dung riêng tư. Có 60 lượt gợi ý, tối đa 12 lượt mỗi ngày.',
-                          )}
-                        </p>
-                        {!access.enabled ? (
-                          <small>
-                            {t('Chưa mở bán. Bạn vẫn có thể tạo báo cáo đầy đủ miễn phí.')}
-                          </small>
-                        ) : (
-                          <>
-                            {access.sandbox && (
-                              <strong>Polar Sandbox · {t('Không thu tiền thật')}</strong>
-                            )}
-                            <PolicyLinks mode="billing" />
-                            {access.pendingOrder ? (
-                              <CheckOrder
-                                id={id}
-                                account={account}
-                                busy={pending}
-                                onRefresh={reloadOrder}
-                                onResume={() => void pay()}
-                              />
-                            ) : !buying ? (
-                              <button
-                                type="button"
-                                className="pt-quiet"
-                                disabled={pending}
-                                onClick={() => ask(true)}
-                              >
-                                {t('Mở khóa cho dự án này')}
-                              </button>
-                            ) : (
-                              <div className="wf-actions">
-                                <button
-                                  type="button"
-                                  className="pt-quiet"
-                                  disabled={pending}
-                                  onClick={() => ask(false)}
-                                >
-                                  {t('Hủy')}
-                                </button>
-                                <button
-                                  className="primary-action"
-                                  type="button"
-                                  disabled={pending}
-                                  onClick={() => void pay()}
-                                >
-                                  {t('Tiếp tục với Polar')} · 1 USD
-                                </button>
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </section>
-                    )}
                   </>
                 ) : (
                   <fieldset className="pg-choose-report" disabled={pending}>

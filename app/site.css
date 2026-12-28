@@ -260,6 +260,23 @@ main.app-shell > .pg-pricing {
   color: var(--pt-muted);
   margin-top: 0.15em;
 }
+/* Align the comparable limits even when the group rule wraps in translation. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 761px) {
+    .pg-tier {
+      display: grid;
+      grid-row: span 6;
+      grid-template-rows: subgrid;
+    }
+    .pg-pricing[data-compact='true'] .pg-tier {
+      grid-row: span 5;
+    }
+    .pg-tier ul {
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+    }
+  }
+}
 .pg-tier .pg-offer-actions {
   margin-top: auto;
 }
@@ -304,7 +321,7 @@ main.app-shell > .pg-pricing {
 .pg-billing-state .form-error {
   color: var(--pt-warn);
 }
-.pg-project-unlock {
+.pg-report-plans {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
@@ -313,29 +330,29 @@ main.app-shell > .pg-pricing {
   padding-block: 26px;
   border-block: 1px solid var(--pt-hair);
 }
-.pg-unlock-icon {
+.pg-privacy-icon {
   color: var(--pt-ink);
 }
-.pg-project-unlock h2 {
+.pg-report-plans h2 {
   margin: 0;
   font-size: 20px;
   font-weight: var(--pt-weight);
   letter-spacing: var(--pt-letter);
   line-height: 1.25;
 }
-.pg-project-unlock p {
+.pg-report-plans p {
   margin-top: 8px;
   max-width: 70ch;
 }
-.pg-project-unlock p + p {
+.pg-report-plans p + p {
   font-size: var(--pt-small);
 }
-.pg-once {
+.pg-included {
   display: grid;
   gap: 10px;
   justify-items: end;
 }
-.pg-once strong {
+.pg-included strong {
   font-weight: var(--pt-weight);
   font-size: 17px;
 }
@@ -384,11 +401,11 @@ main.app-shell > .pg-pricing {
     padding-top: 0;
     gap: 8px;
   }
-  .pg-project-unlock {
+  .pg-report-plans {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 12px;
   }
-  .pg-once {
+  .pg-included {
     grid-column: 2;
     justify-items: start;
   }

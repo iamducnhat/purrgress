@@ -2,8 +2,8 @@ import type { ProjectPlan } from '../types.ts'
 import type { Origin } from '../draft.ts'
 import { createMeasure, referrerGroup, type Measure } from './events.ts'
 
-// Older choices did not describe follow-up edits. Ask again before counting.
-const key = 'purrgress:usage:v3'
+// Renew consent before any discovery, sharing or plan events are recorded.
+const key = 'purrgress:usage:v4'
 
 export function privacySignal() {
   const browser = navigator as Navigator & { globalPrivacyControl?: boolean }
@@ -20,6 +20,7 @@ export function allowed() {
 export function setUsage(enabled: boolean) {
   try {
     localStorage.removeItem('purrgress:usage:v2')
+    localStorage.removeItem('purrgress:usage:v3')
     if (enabled && !privacySignal()) localStorage.setItem(key, 'yes')
     else localStorage.removeItem(key)
     return allowed() === enabled

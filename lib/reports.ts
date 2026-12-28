@@ -31,9 +31,6 @@ export type ReportLink = Omit<ReportFilters, 'visible'> & {
 export type ReportAccess = {
   capacity: number
   remaining: number
-  enabled: boolean
-  sandbox: boolean
-  pendingOrder?: boolean
   masked: boolean
   ai: boolean
   links: ReportLink[]

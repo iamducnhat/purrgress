@@ -132,7 +132,12 @@ test('the old tour address uses the home styles and all assets resolve under any
     assert.equal(text.match(/href="([^"]+\.css)"/)[1], html.match(/href="([^"]+\.css)"/)[1])
   }
   assert.match(read('projects.html'),/noindex,nofollow,noarchive/)
-  assert.match(read('pricing.html'),/Team · \$10 USD per month/)
+  const pricing = read('pricing.html')
+  assert.match(pricing, /Free · \$0 · 3 projects · up to 4 people in one project, 2 in each of the others/)
+  assert.match(pricing, /Pro · \$4 USD per month/)
+  assert.match(pricing, /Team · \$10 USD per month/)
+  assert.match(pricing, /Full and redacted reports are free on all plans/)
+  assert.doesNotMatch(pricing, /\$1\b|unlock|one.time purchase/i)
   assert.match(html, /id="roadmap"/)
   assert.doesNotMatch(html, /invitation\.jpg|notifications\.jpg/)
   const refs = [...tour.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])

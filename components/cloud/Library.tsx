@@ -474,7 +474,17 @@ export default function CloudLibrary({
                           limit={usage.seatLimit}
                           label={tr('Thành viên, gồm cả bạn')}
                         />
-                        {usage.monthlyAiLimit > 0 ? (
+                        {!!usage.regularSeats && (
+                          <p className="pt-hint">
+                            <Users size={16} />
+                            {(usage.groupProjects?.length ?? 0) > 1
+                              ? tr('Bạn đang vượt hạn mức Free. Mọi người vẫn giữ quyền hiện tại. Để mời thêm, hãy giảm số thành viên hoặc đổi gói.')
+                              : usage.groupProjects?.length === 1
+                              ? tr('Dự án nhóm của bạn là “{0}”. Các dự án khác có tối đa 2 người.', cloud.info?.projects.find((p) => p.id === usage.groupProjects?.[0])?.name ?? '…')
+                              : tr('Một dự án có thể có 4 người. Các dự án khác có tối đa 2 người.')}
+                          </p>
+                        )}
+                        {process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' && usage.monthlyAiLimit > 0 ? (
                           <Meter
                             value={usage.aiUsed}
                             limit={usage.monthlyAiLimit}
@@ -486,7 +496,7 @@ export default function CloudLibrary({
                             {sandbox
                               ? tr('AI trên máy và nhập JSON dùng được ở cả ba gói thử.')
                               : tr(
-                                  'Gói này chưa có lượt AI của ứng dụng. Bạn có thể nhập kế hoạch từ AI khác bằng JSON.',
+                                  'Bạn có thể nhờ AI lập kế hoạch rồi nhập tệp JSON vào Purrgress.',
                                 )}
                           </p>
                         )}
@@ -508,7 +518,8 @@ export default function CloudLibrary({
                 )}
                 {usage &&
                   ((usage.projectLimit !== null && usage.projects > usage.projectLimit) ||
-                    (usage.seatLimit !== null && usage.seats > usage.seatLimit)) && (
+                    (usage.seatLimit !== null && usage.seats > usage.seatLimit) ||
+                    (usage.groupProjects?.length ?? 0) > 1) && (
                     <p className="pt-sandbox-note" role="status">
                       {tr(
                         'Đã vượt hạn mức của gói này. Dự án và quyền hiện có vẫn được giữ nguyên.',

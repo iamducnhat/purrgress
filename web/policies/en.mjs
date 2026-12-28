@@ -41,7 +41,7 @@ const messages = {
       ],
       [
         'Plans and payments',
-        'Check the checkout for the price, taxes, renewal date and seller before paying. Sandbox purchases use test data only. See [billing, cancellation and refunds](/refunds) for what a plan or project unlock includes and how to ask for help. A purchase requires authority to pay.',
+        'Check the checkout for the price, taxes, renewal date and seller before paying. Sandbox purchases use test data only. See [billing, cancellation and refunds](/refunds) for plan details and how to ask for help. A purchase requires authority to pay.',
       ],
       [
         'Changes, access and disputes',
@@ -81,8 +81,8 @@ const messages = {
       ],
       [
         'Usage counts and payments',
-        'Optional usage counts start off. Turn them on or off under Usage data. Global Privacy Control and Do Not Track switch them off. When enabled, the app sends an event and a fixed label such as the view opened. Totals by day exclude project text, account IDs and report codes. Separate service counts record the tool and outcome to check reliability. Anonymous totals may remain after you opt out.',
-        'If you start checkout, Polar handles payment details. We use the account reference, purchase, status and selected plan or project to grant access, process refunds and keep required records. Payment card details go to the payment provider.',
+        'Optional usage counts start off. Turn them on or off under Usage data. Global Privacy Control and Do Not Track switch them off. With your permission we count actions such as looking for a command, inviting someone, publishing a full or masked report, reaching a limit and choosing a plan. Only the event name and a fixed label go to the counter. We exclude search terms, project text, account IDs, links and payment details. Separate service counts record the tool and outcome to check reliability. Anonymous totals may remain after you opt out.',
+        'If you start checkout, Polar handles payment details. We use the account reference, purchase, status and selected plan to grant access, process refunds and keep required records. Card details go to the payment provider. We count checkouts, subscriptions, paid orders and refunds separately from optional usage data.',
       ],
       [
         'Vendors, timing and safeguards',
@@ -128,7 +128,7 @@ const messages = {
     sections: [
       [
         'What you are buying',
-        'Where live checkout is available, Pro is USD 4 per month and Team is USD 10 per month. Subscriptions renew monthly until canceled. A USD 1 project unlock is a one-time purchase for masked reports on that project. It does not buy a subscription, pay for unlimited AI requests or unlock other projects. Check the final price, currency, taxes and included limits in checkout.',
+        'Pro costs USD 4 per month and Team costs USD 10 per month. Subscriptions renew monthly until you cancel. Full and masked reports are free. You can keep one report link active per project on Free, or up to ten on Pro and Team. Check the final price, taxes and renewal date on Polar before paying.',
       ],
       [
         'Before renewal',
@@ -137,7 +137,7 @@ const messages = {
       [
         'Ask for a refund',
         'If a charge looks wrong, was duplicated or did not unlock what you bought, open [billing help](/help?topic=billing) or contact the seller on the receipt. Include the order reference, date and what happened. Keep card numbers and passwords out. A request is reviewed under the [Polar buyer terms](https://polar.sh/legal/checkout-buyer-terms) and applicable consumer law.',
-        'An approved refund can remove the paid entitlement. Export work you want to keep and check any links that depend on it. Nothing here limits a statutory right to cancel, withdraw, obtain a remedy or dispute a charge.',
+        'When paid access ends, you keep your projects and current permissions. Existing report links keep their expiry dates. Revoke extra links or let them expire before refreshing a report under the Free limit. An approved refund may end paid access early. Nothing here limits a statutory right to cancel, withdraw, obtain a remedy or dispute a charge.',
       ],
     ],
   },

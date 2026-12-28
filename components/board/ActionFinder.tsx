@@ -71,7 +71,9 @@ import type { Mode } from '../planning/BoardAssist'
 import type { EditProject } from '../setup/ProjectEditor'
 import BoardDialog from './BoardDialog'
 
+type DiscoverySignal = 'button' | 'shortcut' | 'browse' | 'empty' | 'suggestion' | 'search' | 'goal' | 'task'
 type Props = {
+  track?: (signal: DiscoverySignal) => void
   plan: ProjectPlan
   current: PlanTask[]
   disabled: boolean
@@ -114,6 +116,7 @@ export default function ActionFinder(props: Props) {
   const t = useLanguage()
   const [opened, show] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
+  const track = props.track
   useEffect(() => {
     if (!props.active || props.disabled || opened) return
     function invoke(event: KeyboardEvent) {
@@ -133,11 +136,12 @@ export default function ActionFinder(props: Props) {
         return
       event.preventDefault()
       trigger.current.focus({ preventScroll: true })
+      track?.('shortcut')
       show(true)
     }
     document.addEventListener('keydown', invoke)
     return () => document.removeEventListener('keydown', invoke)
-  }, [props.active, props.disabled, opened])
+  }, [props.active, props.disabled, opened, track])
   return (
     <>
       <button
@@ -145,7 +149,7 @@ export default function ActionFinder(props: Props) {
         type="button"
         ref={trigger}
         disabled={props.disabled}
-        onClick={() => show(true)}
+        onClick={() => { track?.('button'); show(true) }}
         aria-keyshortcuts="Meta+K Control+K"
         title={t('Tìm thao tác hoặc công việc') + ' (⌘K / Ctrl+K)'}
         aria-label={t('Tìm thao tác hoặc công việc')}
@@ -161,6 +165,7 @@ export default function ActionFinder(props: Props) {
 }
 
 function Finder({
+  track,
   plan,
   current,
   disabled,
@@ -195,6 +200,7 @@ function Finder({
   const [examples, setExamples] = useState(false)
   const [limit, more] = useState(16)
   const previous = useRef('')
+  const chosenBy = useRef<DiscoverySignal>('task')
   const input = useRef<HTMLInputElement>(null)
   const results = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -707,6 +713,17 @@ function Finder({
     : []
   const choices = target ? [] : all || typed || browsing ? matched : matched.slice(0, 5)
   const count = (target ? 0 : matched.length) + hits.length
+  const missed = useRef(false)
+  useEffect(() => {
+    if (!track || !typed || count || missed.current) return
+    const timer = window.setTimeout(() => {
+      if (!document.hidden && !missed.current) {
+        missed.current = true
+        track('empty')
+      }
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [track, count, typed])
   const reset = () => {
     if (target) {
       select(undefined)
@@ -719,8 +736,9 @@ function Finder({
     more(16)
     input.current?.focus()
   }
-  function go(action?: () => void) {
+  function go(action?: () => void, signal?: DiscoverySignal) {
     if (disabled || !action) return
+    track?.(signal ?? (browsing ? 'goal' : typed ? 'search' : 'suggestion'))
     flushSync(close)
     action()
   }
@@ -733,6 +751,7 @@ function Finder({
     if (suitable.length === 1 && field !== 'saveFlow')
       return go(() => goTask(suitable[0], field, item.offerCalendar))
     previous.current = query
+    chosenBy.current = browsing ? 'goal' : typed ? 'search' : 'suggestion'
     select({ target: field, title: item.title, offerCalendar: item.offerCalendar })
     setQuery('')
     more(16)
@@ -745,9 +764,9 @@ function Finder({
         t.language,
         task.workflow.nodes[0].instructions.slice(0, 460),
       )
-      return go(() => templates.open(doc))
+      return go(() => templates.open(doc), chosenBy.current)
     }
-    go(() => goTask(task, target ?? 'progress', picked?.offerCalendar))
+    go(() => goTask(task, target ?? 'progress', picked?.offerCalendar), target ? chosenBy.current : 'task')
   }
   const emptyMessage = () => {
     if (target) return t('Không tìm thấy việc phù hợp.')
@@ -943,6 +962,7 @@ function Finder({
                 className="pt-link"
                 type="button"
                 onClick={() => {
+                  track?.('browse')
                   setExamples(true)
                   setQuery('')
                   input.current?.focus()

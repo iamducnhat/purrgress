@@ -19,6 +19,11 @@ select tests.expect('sandbox is private',public.tracker_billing_v1(repeat('x',40
 select public.tracker_billing_v1(repeat('x',40),'lease',:'tester')->>'lease' lease \gset
 select tests.expect('competing checkouts excluded',public.tracker_billing_v1(repeat('x',40),'lease',:'tester')@>'{"busy":true}'::jsonb);
 select public.tracker_billing_v1(repeat('x',40),'created',:'tester'::jsonb||jsonb_build_object('lease',:'lease','checkout',gen_random_uuid(),'expires',now()+interval '10 minutes'));
+select tests.expect('server can reconcile a late checkout',public.tracker_billing_v1(repeat('x',40),'status',:'tester')?'checkout');
+reset role;
+update tracker_internal.billing_checkouts set expires_at=now()-interval '1 day' where mode='sandbox';
+set role anon;
+select tests.expect('never replace a possibly paid checkout on local expiry alone',public.tracker_billing_v1(repeat('x',40),'lease',:'tester')@>'{"busy":true}');
 select tests.expect('sandbox billing visible only to tester',public.tracker_billing_v1(repeat('x',40),'apply',:'event')@>'{"tier":"pro","enabled":true}'::jsonb);
 select tests.expect('dedupe event',public.tracker_billing_v1(repeat('x',40),'apply',:'event')@>'{"duplicate":true}'::jsonb);
 select tests.expect('subscriber cannot create a new checkout',public.tracker_billing_v1(repeat('x',40),'lease',:'tester')@>'{"manage":true}'::jsonb);
