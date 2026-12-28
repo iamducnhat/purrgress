@@ -583,6 +583,16 @@
   }
 }
 
+/* These sheets own their body padding. Don't add the dialog's grid gap
+   between that padding and the bottom rule of the sticky header. */
+:root[data-theme] .board-dialog-layer .pt-sheet:has(> :is(.pg-account, .pg-evidence, .pg-reports)) {
+  row-gap: 0;
+}
+.pt-sheet > :is(.pg-account, .pg-evidence, .pg-reports) {
+  padding: min(22px, var(--pt-pad)) var(--pt-pad) var(--pt-pad);
+  min-width: 0;
+}
+
 /* Shared project and workload inspector */
 :root[data-theme] .board-dialog-layer .pt-sheet {
   grid-template-columns: minmax(0, 1fr);

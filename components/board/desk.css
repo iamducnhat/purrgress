@@ -525,6 +525,8 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 }
 .pt-status-tabs button {
   position: relative;
+  min-width: 32px;
+  justify-content: center;
   min-height: 46px;
   gap: 6px;
   white-space: nowrap;
@@ -836,6 +838,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 }
 .pt-task-copy .board-card-open {
   max-width: 100%;
+  min-height: 24px;
 }
 .pt-task[data-state='done'] .board-card-open {
   color: var(--pt-muted);
@@ -1108,6 +1111,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   box-shadow: 0 0 0 2px var(--pt-track);
 }
 .pt-node-title {
+  min-height: 24px;
   font-size: 14px;
   line-height: 1.5;
   font-weight: var(--pt-weight);
@@ -2358,18 +2362,20 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   color: var(--pt-muted);
   margin-top: 3px;
 }
+/* A single-list board and its sync row share a reading width. The same
+   project can switch to a wide view without leaving this page. */
 main.app-shell > .tracker-board[data-simple='true'] {
-  width: min(880px, 100%);
+  width: min(var(--pt-list-width, 880px), 100%);
   margin: clamp(24px, 6vh, 72px) auto 0;
   flex: 0 0 auto;
   grid-template-rows: auto auto;
 }
-main.app-shell:has(.tracker-board[data-simple]) .pt-local-save {
-  width: min(880px, 100%);
+main.app-shell:has(> .tracker-board[data-simple]) > :is(.pt-local-save, .shared-head) {
+  width: min(var(--pt-list-width, 880px), 100%);
   margin-inline: auto;
 }
-main.app-shell:has(.tracker-board[data-simple]) .pt-local-save + .tracker-board {
-  margin-top: 24px;
+main.app-shell > :is(.pt-local-save, .shared-head) + .tracker-board[data-simple] {
+  margin-top: 22px;
 }
 .tracker-board[data-simple] .pt-desk.control-panel {
   display: block;

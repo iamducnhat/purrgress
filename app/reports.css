@@ -203,10 +203,10 @@
   height: 14px;
 }
 .pg-strength[data-state='confirmed'] {
-  color: color-mix(in srgb, #22866b 70%, var(--text-primary));
+  color: var(--success);
 }
 .pg-strength[data-state='disputed'] {
-  color: color-mix(in srgb, #be6125 70%, var(--text-primary));
+  color: var(--warning);
 }
 .pg-strength:is([data-state='confirmed'], [data-state='disputed']) i[data-on='true'] {
   background: currentColor;
@@ -297,11 +297,6 @@
   }
 }
 
-.pt-sheet > .pg-evidence,
-.pt-sheet > .pg-reports {
-  padding: calc(var(--pt-pad) * 0.65) var(--pt-pad) var(--pt-pad);
-  min-width: 0;
-}
 .pg-reader {
   box-sizing: border-box;
   width: min(1180px, 100%);
@@ -406,7 +401,7 @@
   font-size: clamp(23px, 3.2cqi, 35px);
   line-height: 1.18;
   letter-spacing: var(--pt-title);
-  font-weight: 660;
+  font-weight: var(--pt-weight);
 }
 .pg-public-head .pt-dial {
   display: grid;
@@ -529,7 +524,11 @@
   padding: 10px 14px;
   border-radius: var(--control-radius);
 }
-.pg-public-report .pg-report-activity {
+/* Without a summary the navigation already supplies the divider. */
+.pg-public-report .pg-report-activity:first-child {
+  padding-top: 0;
+}
+.pg-public-report .pg-report-activity:not(:first-child) {
   border-top: 1px solid var(--pt-hair);
   margin-top: 22px;
   padding-top: 17px;
@@ -697,18 +696,18 @@
   border: 0;
   height: 7px;
   appearance: none;
-  border-radius: 6px;
+  border-radius: min(var(--control-radius), 6px);
   overflow: hidden;
   accent-color: var(--pt-ink);
   background: var(--pt-track);
 }
 .pg-public-report progress::-webkit-progress-bar {
   background: var(--pt-track);
-  border-radius: 6px;
+  border-radius: min(var(--control-radius), 6px);
 }
 .pg-public-report progress::-webkit-progress-value {
   background: var(--pt-ink);
-  border-radius: 6px;
+  border-radius: min(var(--control-radius), 6px);
 }
 .pg-public-report progress::-moz-progress-bar {
   background: var(--pt-ink);
@@ -1161,6 +1160,10 @@
   }
   .pg-reader :is(.pg-receipt, .pg-report-task, .pg-grid-row) {
     break-inside: avoid;
+  }
+  .pg-reader :is(.pg-square, .pg-history-graph) {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
 

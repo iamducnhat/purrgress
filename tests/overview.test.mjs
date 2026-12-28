@@ -4,6 +4,8 @@ import { indexPlan } from '../components/board/board-logic.ts'
 import {
   activityData,
   activityColumns,
+  activityLevel,
+  activityLevels,
   activityLabels,
   calendarWindow,
   eventKey,
@@ -507,6 +509,11 @@ test('calendar honors the chosen period without inventing work on imported proje
 })
 
 
+test('the same number of changes maps to the same legend bucket, including a single completion', () => {
+  assert.deepEqual(activityLevels, [1, 2, 3])
+  assert.deepEqual([0, 1, 2, 3, 4, 200].map(activityLevel), [0, 1, 2, 3, 3, 3])
+})
+
 test('report and board share whole weeks and retain enough room for a day', () => {
   let previous = 0
   for (let width = 236; width <= 3600; width += 1) {
@@ -514,6 +521,13 @@ test('report and board share whole weeks and retain enough room for a day', () =
     assert.equal(n % 7, 0)
     assert(n >= previous && n >= 7 && n <= 112, String(width))
     assert.ok((width - Math.min(180, Math.max(76, width * .17))) / n > 22, String(width))
+    if (width >= 266) {
+      // The report on a 320px phone has 266px left after page and panel insets.
+      const names = width <= 500 ? Math.min(120, width * 0.28)
+        : width <= 675 ? 104 : Math.min(180, Math.max(115, width * 0.17))
+      const step = Math.floor((width - names) / n)
+      assert.ok(step - (width <= 500 ? 3 : 4) >= 24, 'day target at ' + width)
+    }
     previous = n
   }
 })

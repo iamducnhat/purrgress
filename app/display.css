@@ -861,7 +861,7 @@
 .pg-quadrant {
   min-width: 0;
   border: 1px solid var(--pt-line);
-  border-radius: clamp(8px, var(--control-radius), 18px);
+  border-radius: var(--control-radius);
   background: color-mix(in srgb, var(--pt-paper) 54%, transparent);
   padding: 8px;
   transition:
@@ -878,7 +878,7 @@
 .pg-quadrant > header > span {
   background: var(--pt-soft);
   color: var(--pt-muted);
-  border-radius: clamp(5px, var(--control-radius), 11px);
+  border-radius: min(var(--control-radius), 11px);
   display: grid;
   place-items: center;
   flex: none;
@@ -939,7 +939,7 @@
   align-items: center;
   grid-template-columns: 30px minmax(0, 1fr) auto;
   gap: 6px;
-  border-radius: clamp(5px, calc(var(--control-radius) * 0.9), 12px);
+  border-radius: min(calc(var(--control-radius) * 0.9), 12px);
   padding: 6px 4px 6px 6px;
   transition: background-color 0.14s;
 }

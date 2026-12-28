@@ -9,8 +9,46 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
+import { Check } from 'lucide-react'
 import { useLanguage } from '../Language'
-import { activityColumns, moveInCalendar } from './activity-data'
+import { activityColumns, activityLevels, moveInCalendar } from './activity-data'
+
+// Colour encodes volume only. A tick is independent of the number of edits.
+// In the reader a tick has a different meaning, and deadlines aren't disclosed.
+export function ActivityKey({ kind }: { kind: 'project' | 'report' }) {
+  const t = useLanguage()
+  return (
+    <div className="pg-heat-key">
+      <span className="pg-heat-scale">
+        {kind === 'project' ? t('Số thay đổi') : t('Số lần lưu')}
+        <span dir="ltr">
+          {activityLevels.map((level) => (
+            <i key={level} className="pg-square" data-level={level}>
+              {level}
+              {level === activityLevels.length && '+'}
+            </i>
+          ))}
+        </span>
+      </span>
+      <span>
+        <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+        {kind === 'project' ? t('Đã xong') : t('Đã xác nhận')}
+      </span>
+      {kind === 'project' && (
+        <>
+          <span>
+            <i className="pg-square" data-due="due" />
+            {t('Đến hạn')}
+          </span>
+          <span>
+            <i className="pg-square" data-due="late" />
+            {t('Quá hạn')}
+          </span>
+        </>
+      )}
+    </div>
+  )
+}
 
 // Board and read-only report share a single sizing rule.
 export function useActivityColumns(target: RefObject<HTMLElement | null>) {

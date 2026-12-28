@@ -13,9 +13,9 @@ import type { PlanPeriod, PlanTask } from '@/lib/types'
 import type { TaskEvent } from '@/lib/task-history'
 import { offsetDate } from '@/lib/planner-tools'
 import type { BoardIndex } from './board-logic'
-import { activityData, calendarWindow, activityLabels } from './activity-data'
+import { activityData, activityLevel, calendarWindow, activityLabels } from './activity-data'
 import ActivityHistory from './ActivityHistory'
-import ActivityGrid, { useActivityColumns } from './ActivityGrid'
+import ActivityGrid, { ActivityKey, useActivityColumns } from './ActivityGrid'
 import OverviewSelect from './OverviewSelect'
 import { tintFor } from './overview-data'
 
@@ -243,7 +243,6 @@ export default function ProjectActivity({
                       role="gridcell"
                       aria-colindex={index + 2}
                       aria-label={tr('Chưa ghi nhận thay đổi nào.')}
-                      data-today={day === today}
                     />
                   )
                 const n = item.changes.length
@@ -275,7 +274,7 @@ export default function ProjectActivity({
                       data-detail={note}
                       aria-label={hint}
                       aria-pressed={active}
-                      data-level={Math.min(3, n)}
+                      data-level={activityLevel(n)}
                       data-finished={!!item.finished}
                       data-due={item.due.length ? (day < today ? 'late' : 'due') : undefined}
                       onClick={() => tab(active ? undefined : { id, day }, true)}
@@ -289,28 +288,7 @@ export default function ProjectActivity({
           )
         })}
       </ActivityGrid>
-      <div className="pg-heat-key" data-person-tone={tone(team[0])}>
-        <span>
-          <i className="pg-square" data-level="1" />
-          <i className="pg-square" data-level="2" />
-          <i className="pg-square" data-level="3" />
-          {tr('Số thay đổi')}
-        </span>
-        <span>
-          <i className="pg-square" data-finished="true">
-            <Check size={11} strokeWidth={3} />
-          </i>
-          {tr('Đã xong')}
-        </span>
-        <span>
-          <i className="pg-square" data-due="due" />
-          {tr('Đến hạn')}
-        </span>
-        <span>
-          <i className="pg-square" data-due="late" />
-          {tr('Quá hạn')}
-        </span>
-      </div>
+      <ActivityKey kind="project" />
       {lookup.people.size > 0 && (
         <p className="pt-hint pg-grid-note">
           {tr(

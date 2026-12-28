@@ -45,7 +45,7 @@
 .pg-auto-count {
   color: var(--pt-ink);
   font: inherit;
-  font-size: var(--pt-body, 0.94rem);
+  font-size: var(--pt-body);
   border: 0;
   background: transparent;
   border-radius: min(9px, var(--control-radius));
@@ -170,18 +170,18 @@
 }
 .pg-pace-days > span {
   position: relative;
-  border-radius: 3px;
+  border-radius: min(var(--control-radius), 3px);
   background: color-mix(in srgb, var(--pt-ink) 6%, transparent);
 }
 .pg-pace-days i {
   position: absolute;
   inset-inline: 0;
   display: block;
-  background: var(--pt-accent, var(--pt-ink));
-  border-radius: 3px;
+  background: var(--pt-ink);
+  border-radius: min(var(--control-radius), 3px);
 }
 .pg-pace-days [data-negative='true'] {
-  background: var(--pt-warn, #aa5025);
+  background: var(--warning);
 }
 .pg-pace-dates {
   display: flex;
@@ -192,10 +192,10 @@
   font-variant-numeric: tabular-nums;
 }
 .gt-board .gt-name[data-critical] {
-  box-shadow: inset 3px 0 var(--pt-warn, #bb572a);
+  box-shadow: inset 3px 0 var(--warning);
 }
 .gt-board .gt-bar[data-critical] {
-  outline: 2px solid var(--pt-warn, #bb572a);
+  outline: 2px solid var(--warning);
   outline-offset: 2px;
 }
 .gt-board .gt-bar[data-critical]:focus-visible {
@@ -227,7 +227,7 @@
   width: 18px;
   height: 18px;
   margin: 2px 0;
-  accent-color: var(--pt-accent, var(--pt-ink));
+  accent-color: var(--pt-ink);
 }
 .pg-ripple small,
 .pg-compare-days small {

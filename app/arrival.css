@@ -150,6 +150,7 @@
 .pt-book-title {
   display: flex;
   align-items: center;
+  min-height: 24px;
   justify-content: space-between;
   gap: 12px;
   width: 100%;

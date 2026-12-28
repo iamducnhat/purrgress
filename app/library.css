@@ -1,6 +1,6 @@
 .pt-library {
   width: min(1060px, 100%);
-  margin: clamp(36px, 7vh, 84px) auto 30px;
+  margin: var(--pt-page-offset) auto 30px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 26px;
@@ -41,8 +41,8 @@
   font-weight: var(--pt-weight);
 }
 .pt-library h1 {
-  font-size: clamp(30px, 3.2vw, 43px);
-  font-weight: 750;
+  font-size: var(--pt-page-title);
+  font-weight: var(--pt-weight);
   letter-spacing: var(--pt-letter);
   line-height: 1.18;
   margin: 0;
@@ -532,9 +532,20 @@
 .app-shell .shared-head {
   border-bottom: 1px solid var(--pt-hair);
   font-size: 13px;
-  padding: 10px 0;
+  padding: 5px 0;
   margin: 0;
   min-width: 0;
+}
+.shared-head > .pt-actions .pt-link {
+  padding-inline: 9px;
+  margin-inline-end: -9px;
+  border-radius: min(8px, var(--control-radius));
+}
+@media (hover: hover) and (pointer: fine) {
+  .shared-head > .pt-actions .pt-link:enabled:hover {
+    text-decoration: none;
+    background: var(--pt-over);
+  }
 }
 .pt-sync {
   color: var(--pt-muted);

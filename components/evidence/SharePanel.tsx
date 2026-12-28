@@ -447,7 +447,9 @@ export default function SharePanel({ account, board, close }: Props) {
       <SheetHeader
         name={preview ? t('Xem trước') : title}
         icon={Share2}
-        close={leave}
+        close={() => {
+          if (!lock.current) close()
+        }}
         pending={pending}
       />
       <div className="pg-reports" ref={top} data-preview={!!preview} aria-busy={pending}>

@@ -2,9 +2,9 @@ import { useMemo, useRef, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { indexPlan } from '../board/board-logic'
-import ActivityGrid, { useActivityColumns } from '../board/ActivityGrid'
+import ActivityGrid, { ActivityKey, useActivityColumns } from '../board/ActivityGrid'
 import ActivityHistory from '../board/ActivityHistory'
-import { calendarWindow } from '../board/activity-data'
+import { activityLevel, calendarWindow } from '../board/activity-data'
 import { tintFor } from '../board/overview-data'
 import { reviewHistory, type HistoryScope, type HistoryFilter } from '@/lib/review-history'
 import { corroboration, type Receipt, type WorkKind } from '@/lib/evidence'
@@ -288,7 +288,7 @@ export default function ReportActivity({
                           data-preview-date={date(d)}
                           data-detail={hint}
                           aria-label={name + ' · ' + date(d) + ' · ' + hint}
-                          data-level={Math.min(events.length, 3)}
+                          data-level={activityLevel(events.length)}
                           aria-pressed={focus?.id === id && focus.day === d}
                           data-finished={checked}
                           onClick={() => choose(id, d)}
@@ -302,6 +302,7 @@ export default function ReportActivity({
               )
             })}
           </ActivityGrid>
+          <ActivityKey kind="report" />
           <details className="pg-strength-help">
             <summary>
               {t('Mức xác nhận')}

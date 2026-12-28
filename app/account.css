@@ -127,7 +127,6 @@
 }
 /* Account, contacts and invitations use the same sheet geometry as the inspector. */
 .pg-account {
-  padding: var(--pt-pad);
   container: profile / inline-size;
 }
 .pg-account,

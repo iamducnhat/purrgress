@@ -884,12 +884,9 @@ main.app-shell.tour-practice .tour-sandbox-note {
   max-width: 100%;
   text-align: center;
   color: var(--pt-muted);
-  font-size: 15px;
+  font-size: var(--pt-body);
   font-weight: var(--pt-weight);
-  border-radius: var(--button-radius, 10px);
-  transition:
-    color 0.15s,
-    background 0.15s;
+  border-radius: var(--control-radius);
   text-wrap: balance;
 }
 .pg-tour-lessons .tour-sample {
@@ -898,8 +895,8 @@ main.app-shell.tour-practice .tour-sandbox-note {
 }
 .pg-lesson-choose button[aria-pressed='true'],
 .pg-tour-peer button[aria-pressed='true'] {
-  background: var(--pt-ink);
-  color: var(--pt-paper);
+  background: var(--pt-sel);
+  color: var(--pt-on);
 }
 .pg-print-trial .tour-intro small {
   display: block;
@@ -937,7 +934,7 @@ main.app-shell.tour-practice .tour-sandbox-note {
   border: 1px solid var(--pt-hair);
   background-color: var(--pt-paper);
   color: var(--pt-ink);
-  border-radius: var(--button-radius, 10px);
+  border-radius: var(--control-radius);
 }
 .pg-print-size output {
   font-size: 17px;
@@ -1137,7 +1134,7 @@ main.app-shell.tour-practice .tour-sandbox-note {
   padding: clamp(14px, 2.15vw, 32px);
   background: var(--pt-paper);
   color: var(--text-primary);
-  border-radius: var(--panel-radius, 16px);
+  border-radius: var(--surface-radius);
   margin-block: 10px var(--space);
   min-width: 0;
 }

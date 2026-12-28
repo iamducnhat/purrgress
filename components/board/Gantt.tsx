@@ -202,32 +202,41 @@ export default function Gantt({
           </strong>
         )}
         <div className="gt-actions">
-          {plan.tasks.some(r=>r.dueDate&&r.status!=='done')&&<button type="button" aria-pressed={showFloat} className="pt-quiet gt-edit" onClick={()=>analyze(!showFloat)}>
-            {t('Đường găng')}
-          </button>}
-          {commit && rows.some((r) => r.task.status !== 'done') && (
-            <button
-              type="button"
-              className="pt-quiet gt-edit"
-              aria-label={t('Chỉnh ngày')}
-              title={t('Chỉnh ngày')}
-              aria-pressed={editing}
-              disabled={pending}
-              onClick={() => chooseDates(!editing)}
-            >
-              <CalendarCog size={15} />
-              <span>{t('Chỉnh ngày')}</span>
-            </button>
-          )}
-          {now !== null && w > width && (
-            <button
-              type="button"
-              className="pt-quiet gt-go-today"
-              onClick={() => ref.current?.scrollTo({ left: Math.max(0, w * now - width / 2) })}
-            >
-              {t('Hôm nay')}
-            </button>
-          )}
+          <div className="gt-adjust">
+            {plan.tasks.some((r) => r.dueDate && r.status !== 'done') && (
+              <button
+                type="button"
+                aria-pressed={showFloat}
+                className="pt-quiet gt-edit"
+                onClick={() => analyze(!showFloat)}
+              >
+                {t('Đường găng')}
+              </button>
+            )}
+            {commit && rows.some((r) => r.task.status !== 'done') && (
+              <button
+                type="button"
+                className="pt-quiet gt-edit"
+                aria-label={t('Chỉnh ngày')}
+                title={t('Chỉnh ngày')}
+                aria-pressed={editing}
+                disabled={pending}
+                onClick={() => chooseDates(!editing)}
+              >
+                <CalendarCog size={15} />
+                <span>{t('Chỉnh ngày')}</span>
+              </button>
+            )}
+            {now !== null && w > width && (
+              <button
+                type="button"
+                className="pt-quiet gt-go-today"
+                onClick={() => ref.current?.scrollTo({ left: Math.max(0, w * now - width / 2) })}
+              >
+                {t('Hôm nay')}
+              </button>
+            )}
+          </div>
           <div className="pt-segments gt-scale" role="group" aria-label={t('Tỷ lệ thời gian')}>
             {[0, 12, 42].map((px, i) => (
               <button

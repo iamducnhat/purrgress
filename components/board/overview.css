@@ -1,34 +1,44 @@
-/* The same roster colour follows a person through the board, activity and workload. */
+/* Identity follows a person between the roster, workload and history.
+   Keep branch colours distinct from the activity scale, including on dark paper. */
 [data-person-tone] {
   --person: var(--pt-muted);
 }
 [data-person-tone='1'] {
-  --person: #3678b4;
+  --person: #b45632;
 }
 [data-person-tone='2'] {
-  --person: #bb6a29;
+  --person: #32776f;
 }
 [data-person-tone='3'] {
-  --person: #258574;
+  --person: #796090;
 }
 [data-person-tone='4'] {
-  --person: #8261ba;
+  --person: #996712;
 }
 [data-person-tone='5'] {
-  --person: #ae566e;
+  --person: #466890;
 }
 [data-person-tone='6'] {
-  --person: #587d34;
+  --person: #a94964;
 }
 [data-person-tone='7'] {
-  --person: #946c40;
+  --person: #627638;
 }
 [data-person-tone='8'] {
-  --person: #4586a2;
+  --person: #71604f;
 }
-:root:is([data-scheme='dark'], [data-theme='black-cat'], [data-theme='russian-blue'])
+:root:is([data-theme='white-pearl'], [data-theme='russian-blue']) {
+  & [data-person-tone='1'] { --person: #4766ad }
+  & [data-person-tone='2'] { --person: #8461a8 }
+  & [data-person-tone='3'] { --person: #227975 }
+  & [data-person-tone='5'] { --person: #a95139 }
+}
+:root:is([data-theme='calico-cat'][data-scheme='dark'], [data-theme='russian-blue'])
   [data-person-tone] {
-  --pg-person: color-mix(in srgb, var(--person) 64%, #fff);
+  --pg-person: color-mix(in oklab, var(--person) 58%, #fff);
+}
+:root[data-theme='black-cat'] [data-person-tone] {
+  --pg-person: color-mix(in srgb, var(--person) 28%, #e9e9e9);
 }
 :root[data-theme] :is(.pt-avatar[data-person-tone], .pg-load-wrap .pt-avatar) {
   background: color-mix(in srgb, var(--pg-person, var(--person)) 17%, var(--pt-paper));
@@ -310,7 +320,7 @@
   margin-left: auto;
 }
 .pg-ov-counters button[data-status='done']:enabled strong {
-  color: var(--status-done, var(--pt-ink));
+  color: var(--success);
 }
 .pg-ov-dates {
   color: var(--pt-muted);
@@ -990,7 +1000,55 @@
   }
 }
 
-/* Daily contributions and the project history share the roster colours. */
+/* The same count must look the same across all rows and in the reader.
+   Level zero uses the paper. Higher levels move away from it in lightness.
+   Tabby and Black Cat share a monochrome scale. */
+:root {
+  --activity-low: #b9b9b9;
+  --activity-mid: #838383;
+  --activity-high: #252525;
+  --activity-on-low: #141414;
+  --activity-on-mid: #141414;
+  --activity-on-high: #fff;
+}
+:root[data-theme='tabby-cat'][data-scheme='dark'],
+:root[data-theme='black-cat'] {
+  --activity-low: #626262;
+  --activity-mid: #a6a6a6;
+  --activity-high: #ededed;
+  --activity-on-low: #fff;
+  --activity-on-high: #141414;
+}
+:root[data-theme='calico-cat'] {
+  --activity-low: #f7b376;
+  --activity-mid: #e57439;
+  --activity-high: #ae3c17;
+}
+:root[data-theme='calico-cat'][data-scheme='dark'] {
+  --activity-low: #94512e;
+  --activity-mid: #e28049;
+  --activity-high: #ffbe91;
+  --activity-on-low: #fff;
+  --activity-on-high: #141414;
+}
+:root[data-theme='ginger-cat'] {
+  --activity-low: #efb252;
+  --activity-mid: #cf7f24;
+  --activity-high: #8b440f;
+}
+:root[data-theme='white-pearl'] {
+  --activity-low: #aec3f2;
+  --activity-mid: #7996dc;
+  --activity-high: #3a5291;
+}
+:root[data-theme='russian-blue'] {
+  --activity-low: #37756c;
+  --activity-mid: #62b899;
+  --activity-high: #bce9c1;
+  --activity-on-low: #fff;
+  --activity-on-high: #141414;
+}
+
 .pg-activity {
   padding-block: 22px 0;
   min-width: 0;
@@ -1233,7 +1291,6 @@
   opacity: 1;
 }
 .pg-square {
-  --t: var(--ink, var(--pt-ink));
   display: grid;
   place-items: center;
   justify-self: center;
@@ -1243,25 +1300,27 @@
   padding: 0;
   min-width: 0;
   max-width: 36px;
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 5%, transparent);
-  border-radius: 4px;
+  color: var(--pt-muted);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 4%, transparent);
+  border-radius: min(4px, var(--control-radius));
   position: relative;
-  transition: box-shadow 120ms ease;
-}
-.pg-square[data-today='true'] {
-  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  transition: box-shadow var(--pt-out) var(--pt-ease);
 }
 .pg-square[data-level='1'] {
-  background: color-mix(in srgb, var(--t) 39%, var(--pt-paper));
+  background: var(--activity-low);
+  color: var(--activity-on-low);
 }
 .pg-square[data-level='2'] {
-  background: color-mix(in srgb, var(--t) 68%, var(--pt-paper));
+  background: var(--activity-mid);
+  color: var(--activity-on-mid);
 }
-.pg-square[data-level='3'],
-.pg-square[data-finished='true'] {
-  background: var(--t);
-  color: var(--pt-paper);
+.pg-square[data-level='3'] {
+  background: var(--activity-high);
+  color: var(--activity-on-high);
+}
+.pg-heat button.pg-square[data-level='1']:not([data-due]) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--activity-high) 55%, var(--activity-low));
 }
 .pg-square[data-due] {
   box-shadow: none;
@@ -1270,57 +1329,95 @@
   content: '';
   position: absolute;
   inset: 0;
-  border: 1.5px dashed color-mix(in srgb, var(--t) 88%, var(--text-primary));
+  border: 1.5px dashed currentColor;
   border-radius: inherit;
 }
+.pg-square[data-due='late'] {
+  --late-mark: var(--danger);
+}
 .pg-square[data-due='late']::before {
-  border: 1.5px solid var(--danger);
+  border: 1.5px solid var(--late-mark);
 }
 .pg-square[data-due='late']::after {
   position: absolute;
   content: '';
-  background: var(--danger);
+  background: var(--late-mark);
   width: 48%;
   height: 2px;
   border-radius: 2px;
 }
-.pg-square[data-due][data-finished='true']::before {
-  inset: -1px;
-  border-color: var(--text-primary);
+/* Deadlines can coincide with another task's completion on the same day. */
+.pg-square[data-due][data-level]:not([data-level='0']) {
+  --late-mark: currentColor;
 }
 .pg-square[data-due='late'][data-finished='true']::after {
-  bottom: 1px;
+  bottom: 3px;
 }
 .pg-square[aria-pressed='true'] {
-  outline: 2px solid var(--ink);
-  outline-offset: 0;
-}
-.pg-square:focus-visible,
-.pg-heat[data-keyboard] button:focus {
   outline: 2px solid var(--text-primary);
   outline-offset: 1px;
   z-index: 1;
 }
+.pg-heat button.pg-square:focus-visible,
+.pg-heat[data-keyboard] button:focus {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+  z-index: 2;
+}
 .pg-heat-key {
   color: var(--pt-muted);
   font-size: 12px;
-  gap: 7px 19px;
+  gap: 8px 19px;
   flex-wrap: wrap;
 }
 .pg-heat-key span {
   gap: 6px;
 }
+.pg-heat-key > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pg-heat-key svg {
+  flex: none;
+}
+.pg-heat-key .pg-heat-scale {
+  flex-wrap: wrap;
+}
 .pg-heat-key .pg-square,
 .pg-due-row .pg-square {
   width: 13px;
-  border-radius: 3px;
+  border-radius: min(3px, var(--control-radius));
   flex: none;
 }
-.pg-heat-key .pg-square + .pg-square {
-  margin-left: -3px;
+.pg-heat-key .pg-heat-scale span {
+  gap: 3px;
 }
-.pg-heat-key span:first-child {
-  --ink: var(--pg-person, var(--person, #3678b4));
+.pg-heat-key .pg-heat-scale .pg-square {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 620;
+  line-height: 1;
+  width: 20px;
+  height: 18px;
+}
+@media (forced-colors: active) {
+  /* The system normally flattens all four fills to Canvas. Use its own colours
+     for both the chart and the legend, retaining the tick and deadline shapes. */
+  .pg-square {
+    forced-color-adjust: none;
+    --activity-low: color-mix(in srgb, CanvasText 25%, Canvas);
+    --activity-mid: Highlight;
+    --activity-high: CanvasText;
+    --activity-on-low: CanvasText;
+    --activity-on-mid: HighlightText;
+    --activity-on-high: Canvas;
+    --pt-muted: CanvasText;
+    --text-primary: CanvasText;
+    --danger: CanvasText;
+  }
+  .pg-heat button.pg-square[data-level='1']:not([data-due]) {
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
 }
 .pg-heat .pg-grid-row {
   min-width: 0;
@@ -1497,8 +1594,10 @@
   .pg-activity :is(.pg-week-nav button, .pg-grid-name, .pg-choice, .pg-clear):enabled:hover {
     background-color: var(--pt-hover);
   }
-  .pg-grid-row button.pg-square:hover {
-    box-shadow: inset 0 0 0 1.5px var(--text-primary);
+  .pg-grid-row button.pg-square:hover:not([aria-pressed='true']):not(:focus-visible) {
+    outline: 1.5px solid var(--text-primary);
+    outline-offset: 1px;
+    z-index: 1;
   }
 }
 @container project-overview (max-width:675px) {
@@ -1530,7 +1629,7 @@
 }
 @container project-overview (max-width:500px) {
   .pg-heat {
-    --pg-names: clamp(76px, 30cqi, 120px);
+    --pg-names: clamp(74px, 28cqi, 120px);
     --pg-gap: 3px;
   }
   .pg-grid-name {
@@ -1606,14 +1705,20 @@
     width: 12px;
   }
 }
+@container project-overview (max-width:420px) {
+  /* Keep the two deadline keys together, even with longer translations. */
+  .pg-heat-key:has([data-due]) {
+    display: grid;
+    grid-template-columns: fit-content(60%) minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+}
 @container project-overview (max-width:355px) {
   .pg-overview .pg-history-tools h3 {
     flex: 1 0 100%;
   }
-  .pg-heat-key {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 7px 15px;
+  .pg-heat .pg-grid-name:disabled i {
+    display: none;
   }
   .pg-overview .pg-history-tools .pg-ov-select {
     max-width: 69%;

@@ -8,6 +8,12 @@ import type { PlanTask, PlanPeriod } from '../../lib/types.ts'
 export type Change = TaskEvent & { owners: string[]; day: string; task: PlanTask }
 type Day = { changes: Change[]; due: PlanTask[]; finished: number }
 
+// The project's change log and the reader's saved revisions use the same scale.
+export const activityLevels = [1, 2, 3] as const
+export function activityLevel(count: number) {
+  return Math.min(count, activityLevels.length)
+}
+
 // A day with a single change and the history row should name the same event.
 export function activityLabels(tr: Translator, lookup: BoardIndex) {
   const names = (people: string[]) =>
@@ -110,10 +116,15 @@ export function historyPage<T extends TaskEvent>(changes: T[], size: number, anc
 // Leave enough space to hit a day even at high zoom. The first track absorbs
 // rounding, so each week always has seven equal, square units.
 export function activityColumns(width: number) {
-  const names = width <= 500 ? Math.min(120,Math.max(76, width * .3)) :
-    Math.min(180, Math.max(115, width * .17))
-  const pitch = width <= 500 ? 26 : 25
-  const available = Math.max(0,width - names)
+  const names =
+    width <= 500
+      ? Math.min(120, Math.max(74, width * 0.28))
+      : width <= 675
+        ? 104
+        : Math.min(180, Math.max(115, width * 0.17))
+  // Match .pg-heat in overview.css. The leading gap is part of each day's pitch.
+  const pitch = 24 + (width <= 500 ? 3 : 4)
+  const available = Math.max(0, width - names)
   return Math.min(112, Math.max(7, Math.floor(available / (pitch * 7)) * 7))
 }
 

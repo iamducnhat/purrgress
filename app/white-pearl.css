@@ -208,7 +208,8 @@
   /* Leave text and editable fields on stable surfaces, including dialogs
      opened over an existing board. Don't nest filters on every card or row. */
   & :is(.pt-entry, .pt-recent-draft, .pt-no-projects, .pt-limit-info, .pt-intake .pt-setup, .pt-intake .pt-live,
-    .pt-import-main, .pt-import-guide, .hub-use, .hub-paper, .pt-welcome .pt-book, .tour-page .tour-test) {
+    .pt-import-main, .pt-import-guide, .hub-use, .hub-paper, .pt-welcome .pt-book, .tour-page .tour-test,
+    .pg-tiers, .pg-tour-report, .pg-reader-body, .pg-report-lost) {
     background: var(--pearl-surface);
     box-shadow: var(--pearl-pane);
     border-color: var(--pearl-border);
@@ -226,8 +227,9 @@
     border: 1px solid var(--pearl-border);
     box-shadow: var(--pearl-pane);
   }
+  /* The action finder draws its focus line across the whole search header. */
   & :is(.pt-setup, .hub, .pt-sheet, .pt-task-form, .board-dialog-panel, .pt-import-main, .pa-main, .wf-edit)
-    :is(input,textarea,select):not([type='checkbox'],[type='radio'],[type='range'],[type='file'],[type='color']) {
+    :is(input,textarea,select):not([type='checkbox'],[type='radio'],[type='range'],[type='file'],[type='color'],.pg-finder-head > *) {
     color: var(--text-primary);
     background-color: var(--pearl-edit);
     border-color: var(--pt-line);
@@ -295,7 +297,7 @@
   & .tour-page .tour-plans table tr > :last-child { padding-inline-end: 0 }
   & .tour-practice .tour-sandbox-note { color: var(--text-secondary) }
   & :is(.pt-setup,.pt-import-main,.pt-sheet,.pt-task-form,.board-dialog-panel,.hub,.pg-start)
-    :is(input,textarea,select):not([type='checkbox'],[type='radio'],[type='range'],[type='file']):focus-visible,
+    :is(input,textarea,select):not([type='checkbox'],[type='radio'],[type='range'],[type='file'],.pg-finder-head > *):focus-visible,
   & :is(.pt-search,.pt-status-select,.pg-capture):focus-within {
     border-color: var(--pt-ink);
     box-shadow: 0 0 0 3px var(--focus-ring);

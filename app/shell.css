@@ -13,7 +13,10 @@
   --pt-letter: -0.039em;
   --pt-title: -0.025em;
   --pt-weight: 660;
+  --pt-body: 14px;
   --pt-small: 12px;
+  --pt-page-title: clamp(30px, 3.2vw, 43px);
+  --pt-page-offset: clamp(36px, 7svh, 84px);
   --pt-gutter: clamp(16px, 3.75vw, 56px);
   --pt-inset: clamp(16px, 2.05vw, 32px);
 }

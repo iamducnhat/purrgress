@@ -309,10 +309,8 @@
     & .pt-work .pt-task { padding-block: clamp(12px,1.7vh,20px) }
     & .pt-work .pt-task-copy h3 { font-size: 15px }
     & .pt-work .pt-task-meta { margin-top: 3px }
-    & .app-shell > .tracker-board[data-simple] {
-      margin: 26px auto 0;
-      width: min(100%,1040px);
-    }
+    & .app-shell { --pt-list-width: 1040px }
+    & .app-shell > .tracker-board[data-simple] { margin: 26px auto 0 }
     & .tracker-board[data-simple] .pt-desk {
       background: none;
       border: 0;

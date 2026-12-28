@@ -14,7 +14,7 @@
   min-height: 38px;
   padding: 8px 10px;
   margin: 12px 0 10px;
-  font: 500 13px/1.5 var(--font-mono,monospace);
+  font: 500 13px/1.5 var(--font-jetbrains-mono,monospace);
   background: var(--surface);
   color: var(--text-primary);
   border: 1px solid var(--pt-line);
@@ -84,6 +84,6 @@
 .pg-register-notice{display:grid;gap:3px;margin:0;font-size:.9rem;line-height:1.4}
 .pg-register-notice label{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
 .pg-register-notice .pg-policy-links{padding-inline-start:28px}
-.pg-register-notice input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:1px 0;accent-color:var(--pt-accent,currentColor)}
+.pg-register-notice input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:1px 0;accent-color:var(--pt-ink)}
 .pg-report-end{display:flex;justify-content:center;padding:14px 0}
 .pg-share-rights{font-size:.86rem;line-height:1.45;padding:15px 0 4px}

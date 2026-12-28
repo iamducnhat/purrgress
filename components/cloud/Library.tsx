@@ -2,6 +2,7 @@
 import {PolicyLinks} from '@/components/Policy'
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   Fingerprint,
   Settings2,
@@ -109,6 +110,13 @@ export default function CloudLibrary({
   const disabled = cloud.busy || logout || changing
   function dismiss() {
     if (!disabled) close()
+  }
+  function comparePlans() {
+    if (disabled || !onPricing) return
+    // Remove the account sheet's Back handler before the router checks
+    // for unsaved work on the page underneath.
+    flushSync(close)
+    onPricing()
   }
   async function nameProfile() {
     if (disabled || display === null) return
@@ -504,7 +512,7 @@ export default function CloudLibrary({
                     )}
                     {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
                       onPricing ? (
-                        <button type="button" className="pt-quiet pg-plans-action" onClick={onPricing}>
+                        <button type="button" className="pt-quiet pg-plans-action" disabled={disabled} onClick={comparePlans}>
                           {tr('So sánh các gói')} <ChevronRight size={15} />
                         </button>
                       ) : <a className="pt-link" href="./pricing">{tr('So sánh các gói')} <ChevronRight size={15} /></a>

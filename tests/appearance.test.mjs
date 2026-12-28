@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { parse } from 'postcss'
 import { runInNewContext } from 'node:vm'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import {
   THEMES,
@@ -199,7 +199,7 @@ test('Night swatches and text colors remain legible on the working surfaces', ()
 function flatProperties(css, selector) {
   const values = {}
   css.walkRules((rule) => {
-    if (rule.selector !== selector || rule.parent.type !== 'root') return
+    if (!rule.selectors.includes(selector) || rule.parent.type !== 'root') return
     for (const node of rule.nodes) {
       if (node.type === 'decl' && node.prop.startsWith('--'))
         values[node.prop.slice(2)] = node.value
@@ -207,6 +207,46 @@ function flatProperties(css, selector) {
   })
   return values
 }
+
+test('shared UI variables have a definition or a fallback in every build', () => {
+  const defined = new Set()
+  const required = new Set()
+  for (const directory of ['app', 'components/board', 'web']) {
+    const path = new URL('../' + directory + '/', import.meta.url)
+    for (const file of readdirSync(path).filter((name) => name.endsWith('.css'))) {
+      parse(readFileSync(new URL(file, path), 'utf8')).walkDecls(({ prop, value }) => {
+        if (prop.startsWith('--pt-')) defined.add(prop)
+        for (const [, name] of value.matchAll(/var\(\s*(--pt-[\w-]+)\s*\)/g)) required.add(name)
+      })
+    }
+    if (directory !== 'app') assert.deepEqual([...required].filter((name) => !defined.has(name)), [])
+  }
+})
+
+test('activity levels move away from the paper, with legible counts and ticks in every coat', () => {
+  const css = parse(readFileSync(new URL('../components/board/overview.css', import.meta.url), 'utf8'))
+  for (const { id } of THEMES) {
+    const theme = ":root[data-theme='" + id + "']"
+    const schemes = new Set(['light', 'dark'].map((mode) => colorScheme(id, mode, false)))
+    for (const scheme of schemes) {
+      const colors = {
+        ...flatProperties(css, ':root'),
+        ...flatProperties(css, theme),
+        ...flatProperties(css, theme + "[data-scheme='" + scheme + "']"),
+      }
+      let previous = scheme === 'dark' ? 0 : 1
+      for (const level of ['low', 'mid', 'high']) {
+        const ink = colors['activity-on-' + level]
+        const fill = colors['activity-' + level]
+        const label = [id, scheme, level, ink, fill].join(' ')
+        assert.ok(contrast(ink, fill) >= 4.5, label)
+        const current = luminance(fill)
+        assert.ok(scheme === 'dark' ? current > previous : current < previous, label)
+        previous = current
+      }
+    }
+  }
+})
 
 const baseCss = parse(readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8'))
 const lightTokens = (theme) => flatProperties(baseCss, ":root[data-theme='" + theme + "']")
