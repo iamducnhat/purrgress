@@ -167,3 +167,131 @@ test('only preselected exercises can be opened from the finder', () => {
   assert.equal(practiceForGoal(requestGoal('mời bạn')), undefined)
   assert.equal(practiceForGoal(requestGoal('lùi hạn bài của Mai')), undefined)
 })
+
+test('short questions can change pronouns and wording without needing the name of a tool', () => {
+  const cases = {
+    next: ['Em nên làm gì trước bây giờ?', 'What should I start with?'],
+    count: ['Em muốn đếm số câu đã làm', 'How do I track pages I’ve read?'],
+    wait: ['ai đang chờ em', 'Tại sao việc này bị khóa?', 'Which task is blocking me?'],
+    people: ['Em muốn chia việc cho các bạn', 'Assign the remaining tasks to a teammate'],
+    workload: ['Bạn nào đang bận quá?', 'Who has too much work?'],
+    history: ['ai đã làm phần nào', 'ai sửa việc này', 'What has everyone done?'],
+    pace: ['Nhóm em có kịp nộp không?', 'Can we finish by the deadline?'],
+    shift: ['Nếu lùi 2 ngày thì sao', 'if we slip by a day'],
+    calendar: ['Lưu vào Google Calendar', 'add to my calendar'],
+    repeat: ['Đặt việc lặp lại', 'Set up a weekly task'],
+    urgent: ['việc nào vừa gấp vừa quan trọng', 'Sort by importance and urgency'],
+    scope: ['AI chỉ sửa một vài việc', 'ask AI to revise the selected tasks'],
+    compare: ['hai hạn nộp khác nhau', 'Compare the deadline with the brief'],
+    batch: ['áp dụng quy trình cho nhiều việc', 'Use the same workflow across three tasks'],
+    updates: ['template có bản mới', 'Are there any updates to my template?'],
+    layout: ['Ẩn vài cột trên bảng', 'show just the important stuff'],
+    invite: ['Em muốn mời một bạn cùng làm', 'Share with my team'],
+    storage: ['đổi máy thì còn bài của em không', 'Can I switch computers?'],
+    proof: ['muốn thêm minh chứng cho việc này', 'Attach evidence to the work'],
+    report: ['Em muốn gửi cho cô xem cả nhóm đã làm gì', 'Give my teacher a read-only link'],
+    review: ['Thêm bước kiểm tra vào bài của em', 'add a review step to the draft'],
+    breakdown: ['Chia bài thành nhiều phần', 'Break this task down into steps'],
+    effort: ['ước lượng bao nhiêu giờ', 'Estimate task duration'],
+    criteria: ['Tạo tiêu chí nghiệm thu công việc', 'What counts as done?'],
+  }
+  for (const [goal, queries] of Object.entries(cases))
+    for (const query of queries) {
+      assert.equal(requestGoal(query), goal, query)
+      assert.equal(requestGoal(searchKey(query)), goal, query)
+    }
+})
+
+test('a dedicated tool needs evidence for both topic and intent', () => {
+  for (const query of [
+    'Tải lịch sử',
+    'Đọc câu hỏi chương 4',
+    'Lùi hạn bài của Mai',
+    'Mở bức ảnh trên điện thoại',
+    'Dự án của em',
+    'Sửa trang bìa',
+    'Chuẩn bị bài thuyết trình',
+    'the weekly meeting',
+    'meeting notes',
+    'Don’t share my report',
+    'new shoes for school',
+    'calendar art',
+    'Gửi tài liệu',
+    '3/12',
+    'work '.repeat(100) + 'who is blocked',
+  ])
+    assert.equal(requestGoal(query), undefined, query)
+
+  // A calendar export must never be proposed for an activity history search.
+  assert.equal(requestGoal('Xem lịch sử của dự án'), 'history')
+  assert.equal(requestGoal('Tải lịch sử đóng góp'), 'history')
+  const demo = new Set(['repeat', 'effort', 'criteria', 'compareDeadline', 'eisenhower', 'display'])
+  assert.equal(nextAction('calendar', demo), undefined)
+  assert.equal(nextAction('updates', demo), undefined)
+  assert.equal(nextAction('updates', new Set(['usedTemplates'])), 'usedTemplates')
+  for (const destination of ['repeat', 'effort', 'criteria'])
+    assert.equal(nextAction(destination, demo), destination)
+  assert.equal(nextAction('urgent', demo), 'eisenhower')
+  assert.equal(nextAction('layout', demo), 'display')
+  assert.equal(nextAction('compare', demo), 'compareDeadline')
+  assert.equal(nextAction('batch', new Set(['add'])), 'add')
+  assert.equal(nextAction('batch', new Set(['workflow', 'add'])), 'workflow')
+  assert.equal(nextAction('batch', new Set(['saveFlow'])), undefined)
+})
+
+test('board tools keep literal shortcuts in each supported language', () => {
+  const terms = {
+    repeat: [
+      'lặp lại',
+      'repeat',
+      '繰り返し',
+      '반복',
+      '重复',
+      'répéter',
+      'tarea recurrente',
+      'tarefa recorrente',
+    ],
+    updates: [
+      'cập nhật mẫu',
+      'template updates',
+      'テンプレートを更新',
+      '템플릿 업데이트',
+      '更新模板',
+      'mettre à jour un modèle',
+      'actualizar plantilla',
+      'atualizar modelo',
+    ],
+    compare: [
+      'so hạn',
+      'compare deadlines',
+      '期限を比較',
+      '마감일 비교',
+      '核对截止日期',
+      'comparer les échéances',
+      'comparar plazos',
+      'comparar prazos',
+    ],
+    batch: [
+      'gắn quy trình',
+      'attach workflow',
+      'ワークフローを適用',
+      '워크플로 적용',
+      '应用工作流',
+      'appliquer un processus',
+      'aplicar flujo de trabajo',
+      'aplicar fluxo de trabalho',
+    ],
+    layout: [
+      'ẩn cột',
+      'hide columns',
+      '列を非表示',
+      '열 숨기기',
+      '隐藏列',
+      'masquer les colonnes',
+      'ocultar columnas',
+      'ocultar colunas',
+    ],
+  }
+  for (const [goal, labels] of Object.entries(terms))
+    for (const value of labels) assert.equal(requestGoal(value), goal, value)
+})

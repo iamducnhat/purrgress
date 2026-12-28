@@ -32,6 +32,8 @@ Open **Find an action** or press **⌘ K** or **Ctrl K** on a board. Type a task
 
 Open the [sample board](https://purrgress.app/?lang=en#demo), choose **Find an action** and type “who did what”. Pick **Project overview** and select a day. The history shows who made the change, even if someone else had the assignment.
 
+Try “repeat” to set up a weekly task or “compare deadlines” to check your dates against a brief. When a task and an action have the same name, Enter opens the task. Search runs in your browser.
+
 ![Five suggestions for the photo book, including how to count work and see who’s waiting.](./docs/assets/finder.jpg)
 
 </details>
@@ -128,7 +130,7 @@ Choose **Plan dates and assign people** to set the schedule and team. **Plan wit
 
 ## Invite someone to a board
 
-On [purrgress.app](https://purrgress.app/?lang=en), sign in and open a project saved to your account. If the project is in your browser, choose **Change storage** on the board and move or copy it to your account.
+On [purrgress.app](https://purrgress.app/?lang=en), sign in and open a project saved to your account. For a local project, go to **Project settings → Project data → Change storage** and choose whether to move or copy it.
 
 | What you want to do | Where to go |
 | --- | --- |

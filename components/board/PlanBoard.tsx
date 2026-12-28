@@ -78,7 +78,7 @@ import ActionFinder from './ActionFinder'
 import FirstTask from './FirstTask'
 
 type DialogState =
-  | { kind: 'detail' | 'edit' | 'delete'; id: string; field?: EditField; fromInspector?: boolean; enterCount?: boolean }
+  | { kind: 'detail' | 'edit' | 'delete'; id: string; field?: EditField; fromInspector?: boolean; enterCount?: boolean; offerCalendar?: boolean }
   | { kind: 'create'; task: PlanTask; fromNote?: boolean }
   | null
 
@@ -86,8 +86,8 @@ export type ReviewBoard = { inspect: (id: string) => void }
 
 // The demo can change language while this notice is visible. Look up the
 // current title by ID and keep the original as a fallback for deleted tasks.
-function taskNotice(key: Message, { id, title }: PlanTask, count?: number) {
-  return { key, id, title, count }
+function taskNotice(key: Message, { id, title }: PlanTask, count?: number, offerCalendar = false) {
+  return { key, id, title, count, offerCalendar }
 }
 
 // Direct links to specific views of the sample never alter saved board settings.
@@ -720,6 +720,8 @@ export default function PlanBoard({
               ? 'Đã cập nhật “{0}” trên bảng mẫu.'
               : 'Đã lưu “{0}”.',
           task,
+          undefined,
+          dialog?.kind === 'edit' && dialog.offerCalendar === true && !!task.dueDate,
         ),
       )
     }
@@ -857,7 +859,11 @@ export default function PlanBoard({
     ? visible.slice(0, shown).find(task =>
         task.status === 'todo' && !task.workflow && !task.subtasks && countHint(task.title))
     : undefined
-  const announceOnly = compact && !overview && !unlockedId && typeof notice !== 'string'
+  const exportCalendar = tools && (plan.tasks.some(task => task.dueDate) || plan.milestones.some(m => m.dueDate))
+    ? () => saveDownload(calendarFile(plan, tools.id), 'purrgress.ics')
+    : undefined
+  const calendarReady = typeof notice !== 'string' && notice.offerCalendar && exportCalendar
+  const announceOnly = compact && !overview && !unlockedId && typeof notice !== 'string' && !calendarReady
   const feedback = notice && (
     <div className={announceOnly ? 'sr-only' : 'pt-board-message'} role="status">
       <span>
@@ -868,6 +874,11 @@ export default function PlanBoard({
       {deleted && editable && notice === 'Đã xóa công việc.' && (
         <button type="button" className="pt-quiet" disabled={pending} onClick={undoDelete}>
           {tr('Hoàn tác')}
+        </button>
+      )}
+      {calendarReady && (
+        <button type="button" className="pt-quiet" onClick={() => { calendarReady(); setNotice('') }}>
+          {tr('Tải lịch (.ics)')}
         </button>
       )}
       {unlockedId && lookup.byId.has(unlockedId) && (
@@ -958,8 +969,7 @@ export default function PlanBoard({
                 overload={load.overloads.length>0}
                 cloud={!!sharedProject}
                 actions={projectActions}
-                calendar={tools && (plan.tasks.some(task=>task.dueDate)||plan.milestones.some(m=>m.dueDate))
-                  ? ()=>saveDownload(calendarFile(plan, tools.id),'purrgress.ics') : undefined}
+                calendar={exportCalendar}
                 edit={edit}
                 add={add}
                 switchTo={next => {returnToTasks(); changeLayout(next)}}
@@ -971,14 +981,14 @@ export default function PlanBoard({
                   const open = current.filter(t=>t.status!=='done')
                   session({mode,scope:open.slice(0,100).map(t=>t.id)})
                 }}
-                task={(task, field)=>{
+                task={(task, field, offerCalendar)=>{
                   if (field==='schedule') {
                     previewDates(task)
                   } else if (field==='progress' || field==='saveFlow' || !editable) {
                     openTask(task.id)
                   } else {
                     setMessage('')
-                    setDialog({ kind: 'edit', id: task.id, field })
+                    setDialog({ kind: 'edit', id: task.id, field, offerCalendar })
                   }
                 }}
               />

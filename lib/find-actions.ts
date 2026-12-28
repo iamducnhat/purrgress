@@ -1,5 +1,6 @@
 import type { PlanTask } from './types.ts'
 import { canAddReview, countHint, suggestReview } from './task-presets.ts'
+import { inferGoal } from './goal-phrases.ts'
 
 // Search never leaves the tab. Match words rather than forcing people to
 // remember menu labels, English product terms or Vietnamese tone marks.
@@ -34,6 +35,9 @@ export type TaskDestination =
   | 'review'
   | 'links'
   | 'due'
+  | 'repeat'
+  | 'criteria'
+  | 'effort'
   | 'priority'
   | 'title'
   | 'people'
@@ -89,6 +93,110 @@ function question(needle: string) {
 // These are complete requests. “tải lịch” must never pick “So hạn” just
 // because one of its many aliases mentions both tài liệu and lịch.
 const questions = {
+  repeat: [
+    'lặp lại',
+    'định kỳ',
+    'repeat',
+    'recurring task',
+    '繰り返し',
+    '반복',
+    '重复',
+    'répéter',
+    'repetir',
+    'tarea recurrente',
+    'tarefa recorrente',
+  ],
+  criteria: [
+    'tiêu chí',
+    'tiêu chí hoàn thành',
+    'điều kiện hoàn thành',
+    'definition of done',
+    'acceptance criteria',
+    '完了条件',
+    '완료 조건',
+    '完成标准',
+    'critères de validation',
+    'criterios de aceptación',
+    'critérios de aceitação',
+  ],
+  effort: [
+    'ước lượng',
+    'ước tính thời gian',
+    'estimate',
+    'estimate effort',
+    '見積もり',
+    '예상 시간',
+    '预计用时',
+    'durée estimée',
+    'tiempo estimado',
+    'tempo estimado',
+  ],
+  urgent: [
+    'eisenhower',
+    'ma trận ưu tiên',
+    'việc gấp',
+    'việc nào cần làm trước',
+    'urgent vs important',
+    'priority matrix',
+    'matrice des priorités',
+    'matriz de prioridades',
+    '優先順位マトリクス',
+    '우선순위 매트릭스',
+    '优先级矩阵',
+  ],
+  scope: ['ai và mcp', 'mcp', 'ask ai', 'nhờ ai sửa kế hoạch', 'replan with ai'],
+  compare: [
+    'so hạn',
+    'so sánh hạn',
+    'compare deadlines',
+    'check deadlines',
+    '期限を比較',
+    '마감일 비교',
+    '核对截止日期',
+    'comparer les échéances',
+    'comparar plazos',
+    'comparar prazos',
+  ],
+  batch: [
+    'gắn quy trình',
+    'áp dụng quy trình',
+    'apply workflow',
+    'attach workflow',
+    'ワークフローを適用',
+    '워크플로 적용',
+    '应用工作流',
+    'appliquer un processus',
+    'aplicar flujo de trabajo',
+    'aplicar fluxo de trabalho',
+  ],
+  updates: [
+    'cập nhật mẫu',
+    'mẫu đã dùng',
+    'template updates',
+    'update template',
+    'used templates',
+    'テンプレートを更新',
+    '템플릿 업데이트',
+    '更新模板',
+    'mettre à jour un modèle',
+    'actualizar plantilla',
+    'atualizar modelo',
+  ],
+  layout: [
+    'tùy chỉnh bảng',
+    'ẩn cột',
+    'bật tắt tính năng',
+    'show columns',
+    'hide columns',
+    'simplify board',
+    'board settings',
+    '列を非表示',
+    '열 숨기기',
+    '隐藏列',
+    'masquer les colonnes',
+    'ocultar columnas',
+    'ocultar colunas',
+  ],
   add: [
     'thêm công việc',
     'thêm việc',
@@ -492,7 +600,9 @@ for (const goal of Object.keys(questions) as Goal[])
 
 export function requestGoal(query: string) {
   const raw = searchKey(query)
-  return byPhrase.get(raw) ?? byPhrase.get(question(raw))
+  const exact = byPhrase.get(raw) ?? byPhrase.get(question(raw))
+  if (exact) return exact
+  return inferGoal(raw, byPhrase)
 }
 
 // Explicit practice links are safe to open in another tab. Never put a board
@@ -507,6 +617,7 @@ export function practiceForGoal(goal?: Goal) {
       return 'paper'
     case 'reuse':
     case 'template':
+    case 'batch':
       return 'print'
     case 'history':
       return 'history'
@@ -521,6 +632,15 @@ export function practiceForGoal(goal?: Goal) {
 }
 
 export const goalRoutes = {
+  repeat: ['repeat', 'add'],
+  criteria: ['criteria', 'add'],
+  effort: ['effort', 'add'],
+  urgent: ['eisenhower', 'add'],
+  scope: ['replan', 'add'],
+  compare: ['compareDeadline', 'add'],
+  batch: ['workflow', 'add'],
+  updates: ['usedTemplates'],
+  layout: ['display'],
   add: ['add'],
   workload: ['workload', 'team'],
   template: ['projectTemplate', 'duplicate'],

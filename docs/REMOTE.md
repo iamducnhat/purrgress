@@ -24,7 +24,7 @@ Try asking your agent to turn a short plan into a board.
 | `compare_deadlines` | Locate dates and quote the source lines. Ask the person to choose the right date. |
 | `propose_changes` | Validate the edits and return them as JSON or a private link for review. |
 
-Open the link, check the dates, people and dependencies, then choose **Create project**. The default is this browser. Sign in on [purrgress.app](https://purrgress.app/) to save to your account and invite a teammate. You can also choose **Change storage** later. Your agent has no account access. It can inspect only the information you decide to share.
+Open the link, check the dates, people and dependencies, then choose **Create project**. The default is this browser. Sign in on [purrgress.app](https://purrgress.app/) to save to your account and invite a teammate. You can also choose **Project settings → Project data → Change storage** later. Your agent has no account access. It can inspect only the information you decide to share.
 
 ## Suggest a layout
 
@@ -111,7 +111,7 @@ Configure SMTP with a sending domain you control. The hosted form accepts a code
 
 For `npm run build:hosted`, provide `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` together or use the ignored file `hosted/identity.local.json` with the keys `url` and `key`. These values are public. The app allows requests to that Supabase origin. The tour needs no such connection. Rebuild when the project changes. Check the contents of `dist/hosted` before deploying.
 
-Use **Change storage** on a board to move it between this browser and your account. A move preserves recent task history. A copy starts a separate history. The account keeps the original if the project has other members, open invitations or comments. Use **Open latest version** for another member’s edits. A stale save cannot overwrite their changes. **Today** checks the date in each project’s time zone. Comments belong to the shared task. Removing a task deletes its thread, even if you use **Undo** to restore the task. JSON and calendar exports do not include discussion threads.
+Open **Project settings → Project data → Change storage** on a board to move it between this browser and your account. A move preserves recent task history. A copy starts a separate history. The account keeps the original if the project has other members, open invitations or comments. Use **Open latest version** for another member’s edits. A stale save cannot overwrite their changes. **Today** checks the date in each project’s time zone. Comments belong to the shared task. Removing a task deletes its thread, even if you use **Undo** to restore the task. JSON and calendar exports do not include discussion threads.
 
 ## Optional billing sandbox
 

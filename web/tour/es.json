@@ -64,7 +64,7 @@
   ],
   "accounts": [
     "Cuentas opcionales",
-    "Elige dónde guardar el proyecto al crearlo. Para abrirlo en otro dispositivo, selecciona «Cambiar ubicación» y muévelo a tu cuenta. Elige «Copiar» para conservar también la versión del navegador.",
+    "En purrgress.app, abre Ajustes del proyecto → Datos del proyecto → Cambiar ubicación para mover el proyecto a tu cuenta. Elige «Copiar» para conservar también el original en el navegador.",
     "Puedes abrir un tablero sincronizado en otro dispositivo. Solo se sincronizan los proyectos locales que elijas."
   ],
   "calendar": [

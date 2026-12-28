@@ -146,6 +146,7 @@ export default function TaskEditor({
       links: '[data-task-links] > summary',
       priority: '[data-task-priority]',
       due: '[data-task-due]',
+      repeat: '[data-task-repeat]',
       start: '[data-task-start]',
       goal: '[data-task-goal]',
       period: '[data-task-period]',
@@ -199,7 +200,7 @@ export default function TaskEditor({
     searchText(t.title).includes(searchText(match.trim())),
   )
   const hasLinks = plan.milestones.length > 0 || choices.length > 0
-  const scheduleFocus = ['start', 'due', 'effort', 'people'].includes(focus)
+  const scheduleFocus = ['start', 'due', 'effort', 'people', 'repeat'].includes(focus)
   const linked = [
     ...draft.dependsOn.map((id) => choices.find((t) => t.id === id)?.title),
     ...links.map((id) => plan.milestones.find((m) => m.id === id)?.name),
@@ -428,6 +429,7 @@ export default function TaskEditor({
                 <label className="field">
                   <span>{tr('Lặp lại')}</span>
                   <select
+                    data-task-repeat
                     value={draft.repeat ?? ''}
                     onChange={(e) =>
                       update('repeat', (e.target.value || undefined) as PlanTask['repeat'])

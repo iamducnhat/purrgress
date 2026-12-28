@@ -96,6 +96,7 @@ export type EditField =
   | 'effort'
   | 'people'
   | 'due'
+  | 'repeat'
   | 'start'
   | 'goal'
   | 'period'

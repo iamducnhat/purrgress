@@ -32,6 +32,8 @@ Trên bảng, bấm **Tìm thao tác** hoặc nhấn **⌘ K** hay **Ctrl K**. T
 
 Mở [bảng mẫu](https://purrgress.app/?lang=vi#demo), chọn **Tìm thao tác** rồi gõ “ai đã làm gì”. Chọn **Tổng quan dự án**, bấm vào một ngày để xem ai đã cập nhật. Người cập nhật có thể khác với người được giao việc.
 
+Tìm “lặp lại” để đặt một việc hằng tuần, hoặc “hai hạn nộp khác nhau” để so ngày trên bảng với tài liệu. Nếu tên việc trùng tên thao tác, nhấn Enter sẽ mở việc đó. Purrgress tìm ngay trong trình duyệt.
+
 ![Năm gợi ý trên bảng sách ảnh, từ cách đếm số lượng đến xem ai đang chờ.](./docs/assets/finder.jpg)
 
 </details>
@@ -128,7 +130,7 @@ Gửi [hướng dẫn lập kế hoạch](https://purrgress.app/plan.vi.txt) cho
 
 ## Mời người cùng làm
 
-Đăng nhập trên [purrgress.app](https://purrgress.app/?lang=vi) rồi mở một bảng đã lưu trong tài khoản. Nếu bảng còn ở trên máy, bấm **Đổi nơi lưu** trên bảng rồi chuyển hoặc chép dự án lên tài khoản.
+Đăng nhập trên [purrgress.app](https://purrgress.app/?lang=vi) rồi mở một bảng đã lưu trong tài khoản. Nếu dự án còn trên máy, mở **Cài đặt dự án → Dữ liệu dự án → Đổi nơi lưu** rồi chọn chuyển hoặc sao chép.
 
 | Bạn muốn làm gì? | Cách làm |
 | --- | --- |

@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
   ArrowLeft,
@@ -27,6 +27,7 @@ import {
   ListFilter,
   Pencil,
   Plus,
+  Repeat2,
   Scale,
   Search,
   Settings2,
@@ -92,7 +93,7 @@ type Props = {
   inspectReady: () => void
   settings: () => void
   assist: (mode: Mode) => void
-  task: (task: PlanTask, target: TaskDestination) => void
+  task: (task: PlanTask, target: TaskDestination, offerCalendar?: boolean) => void
 }
 
 type Entry = {
@@ -104,6 +105,7 @@ type Entry = {
   run?: () => void
   target?: TaskDestination
   hiddenBy?: Switch
+  offerCalendar?: boolean
   score?: number
   inactive?: boolean
 }
@@ -187,7 +189,8 @@ function Finder({
   const templates = useContext(TemplatesContext)
   const { settings, open, theme } = useDisplay()
   const [query, setQuery] = useState('')
-  const [target, select] = useState<TaskDestination>()
+  const [picked, select] = useState<Pick<Entry, 'target' | 'title' | 'offerCalendar'>>()
+  const target = picked?.target
   const [all, expand] = useState(false)
   const [examples, setExamples] = useState(false)
   const [limit, more] = useState(16)
@@ -278,6 +281,29 @@ function Finder({
     score: hasSchedule ? 30 : 78,
   })
   include(editable, {
+    id: 'repeat',
+    title: t('Lặp lại'),
+    subtitle: t('Hằng ngày') + ' · ' + t('Hằng tuần'),
+    aliases: 'định kỳ hàng ngày hàng tuần repeat recurring daily weekly',
+    icon: Repeat2,
+    target: 'repeat',
+  })
+  include(editable, {
+    id: 'effort',
+    title: t('Ước lượng'),
+    subtitle: t('Thời gian dự kiến cho một việc'),
+    aliases: 'thời gian thời lượng ước tính duration time estimate effort minutes hours',
+    icon: Clock3,
+    target: 'effort',
+  })
+  include(editable, {
+    id: 'criteria',
+    title: t('Khi nào việc này được tính là xong?'),
+    aliases: 'mục tiêu yêu cầu đầu ra tiêu chí nghiệm thu criteria acceptance definition of done',
+    icon: ClipboardCheck,
+    target: 'criteria',
+  })
+  include(editable, {
     title: t('Ưu tiên'),
     aliases: 'urgent important khẩn cấp quan trọng priority ưu tiên',
     icon: SignalHigh,
@@ -291,7 +317,7 @@ function Finder({
   })
   include(editable, {
     title: t('Sửa công việc'),
-    aliases: 'sửa tên lặp lại việc định kỳ edit rename repeat recurring criteria',
+    aliases: 'sửa tên edit rename',
     icon: Pencil,
     target: 'title',
   })
@@ -326,6 +352,7 @@ function Finder({
     score: overload ? 110 : 54,
   })
   include(any, {
+    id: 'eisenhower',
     title: 'Eisenhower',
     subtitle: t('Việc nào cần làm trước?'),
     aliases: 'urgency priority matrix ma trận khẩn cấp quan trọng ưu tiên',
@@ -417,6 +444,7 @@ function Finder({
     run: () => edit?.('milestones'),
   })
   include(any, {
+    id: 'replan',
     title: t('AI và MCP'),
     subtitle: t('Điều chỉnh kế hoạch'),
     aliases: 'AI agent prompt MCP JSON model replan',
@@ -448,6 +476,7 @@ function Finder({
     run: () => templates?.open(plan),
   })
   include(actions && templates?.used, {
+    id: 'usedTemplates',
     title: t('So sánh với dự án'),
     subtitle: t('Thư viện mẫu') + ' · ' + t('Đã dùng'),
     icon: FileStack,
@@ -472,6 +501,7 @@ function Finder({
     hiddenBy: 'assistant',
   })
   include(unfinished && editable, {
+    id: 'compareDeadline',
     title: t('So hạn'),
     aliases: 'so sánh lịch ngày nộp tài liệu deadline date PDF brief compare',
     icon: Clock3,
@@ -522,6 +552,7 @@ function Finder({
   include(calendar, {
     id: 'exportCalendar',
     title: t('Tải lịch (.ics)'),
+    subtitle: t('Nhập tệp vào ứng dụng lịch. Tệp không tự cập nhật.'),
     aliases: 'export calendar ics google outlook lịch mốc hạn',
     icon: CalendarDays,
     run: calendar,
@@ -560,6 +591,7 @@ function Finder({
     run: showSettings,
   })
   include(actions, {
+    id: 'display',
     title: t('Tùy chỉnh bảng'),
     aliases: 'show hide layout dark mode bật tắt tuỳ chỉnh hiển thị cột sidebar',
     icon: SlidersHorizontal,
@@ -568,7 +600,6 @@ function Finder({
 
   const periodMap = new Map(plan.periods.map((p) => [p.id, p.label]))
   const period = (task: PlanTask) => periodMap.get(task.periodId) ?? ''
-  const picked = entries.find((e) => target && e.target === target)
   const typed = query.trim()
   const isHidden = (item: Entry) => !!item.hiddenBy && !settings[item.hiddenBy]
   // Show the next usable step. A local project may need a copy in the
@@ -576,23 +607,37 @@ function Finder({
   const goals: Partial<Record<Goal, string>> = {
     next: t('Làm gì tiếp theo?'),
     count: t('Làm sao để đếm số trang?'),
-    weights: t('Chia điểm cho từng phần thế nào?'),
-    review: t('Thêm bước duyệt'),
-    history: t('Ai đã làm gì?'),
+    repeat: t('Lặp lại một việc mỗi tuần'),
+    urgent: t('Phân biệt việc gấp và việc quan trọng'),
     wait: t('Ai đang chờ mình?'),
     pace: t('Có kịp hạn không?'),
     shift: t('Trễ hạn thì sao?'),
+    compare: t('Đề bài ghi hai hạn nộp khác nhau'),
+    calendar: t('Tải lịch (.ics)'),
+    history: t('Ai đã làm gì?'),
     ...(editable
       ? { people: t('Chia lại việc cho cả nhóm') }
       : { workload: t('Xem ai đang quá tải') }),
-    calendar: t('Tải lịch (.ics)'),
     invite: t('Mời bạn vào nhóm'),
     report: t('Gửi báo cáo cho giảng viên'),
     proof: t('Minh chứng và xác nhận'),
+    weights: t('Chia điểm cho từng phần thế nào?'),
+    review: t('Thêm bước duyệt'),
+    batch: t('Dùng một quy trình cho nhiều việc'),
     reuse: t('Dùng lại quy trình'),
     duplicate: t('Dùng làm mẫu'),
+    updates: t('Mẫu đã dùng có gì mới?'),
+    scope: t('Chỉ nhờ AI sửa vài việc'),
+    layout: t('Ẩn bớt cột trên bảng'),
     storage: role === 'owner' ? t('Đổi nơi lưu') : t('Sao chép'),
   }
+  const groups: [string, Goal[]][] = [
+    [t('Bắt tay vào làm'), ['next', 'count', 'repeat', 'urgent']],
+    [t('Kế hoạch và thời hạn'), ['wait', 'pace', 'shift', 'compare', 'calendar']],
+    [t('Làm việc nhóm'), ['history', 'people', 'workload', 'invite', 'proof', 'report']],
+    [t('Quy trình và mẫu'), ['weights', 'review', 'batch', 'reuse', 'duplicate', 'updates']],
+    [t('Công cụ và cài đặt'), ['scope', 'layout', 'storage']],
+  ]
   const goalNames = Object.keys(goals) as Goal[]
   const available = new Set(entries.flatMap((item) => (item.id ? [item.id] : [])))
   const directGoal = typed
@@ -611,6 +656,9 @@ function Finder({
       subtitle = t('Thêm thành viên trong phần sửa dự án để thử phân công.')
     if (goal === 'calendar' && id !== 'exportCalendar')
       subtitle = t('Đặt hạn cho một việc hoặc một mốc để tải lịch.')
+    if (goal === 'scope' && id === 'replan') subtitle = t('Chọn những việc muốn gửi cho AI.')
+    if (goal === 'compare' && id === 'compareDeadline')
+      subtitle = t('So hạn trên bảng với ngày trong tài liệu.')
     if (id === 'upload' && (goal === 'report' || goal === 'proof'))
       subtitle = t('Lưu dự án vào tài khoản để mời nhóm xác nhận và gửi báo cáo.')
     if (id === 'tracking' && goal === 'weights')
@@ -621,20 +669,22 @@ function Finder({
       subtitle = t('Chọn một ngày để xem ai đã cập nhật việc nào.')
     if (id === 'upload' && (goal === 'report' || goal === 'invite' || goal === 'proof'))
       return { ...item, subtitle, run: () => actions?.storage?.(goal) }
-    return { ...item, subtitle }
+    return { ...item, subtitle, offerCalendar: goal === 'calendar' && id === 'due' }
   }
   const byGoal = directGoal ? resolve(directGoal) : undefined
   const browsing = examples && !typed && !target
-  const matched = browsing
-    ? goalNames.flatMap((goal) => {
-        const item = resolve(goal)
-        if (!item || isHidden(item) || item.id === 'add') return []
-        const title = goals[goal]!
-        const detail = [item.title, item.subtitle]
-          .filter((value) => value && value !== title)
-          .join(' · ')
-        return [{ item: { ...item, title, subtitle: detail }, score: 1 }]
-      })
+  const matched: { item: Entry; score: number; group?: string }[] = browsing
+    ? groups.flatMap(([group, groupGoals]) =>
+        groupGoals.flatMap((goal) => {
+          const title = goals[goal]
+          if (!title) return []
+          const item = resolve(goal)
+          if (!item || isHidden(item) || item.id === 'add') return []
+          // One explanation is enough when the question is already the label.
+          const detail = item.subtitle ?? (title === item.title ? undefined : item.title)
+          return [{ item: { ...item, title, subtitle: detail }, score: 1, group }]
+        }),
+      )
     : byGoal
       ? [{ item: byGoal, score: 7 }]
       : entries
@@ -650,6 +700,11 @@ function Finder({
           })
           .sort((a, b) => b.score - a.score)
   const hits = typed || target ? findTasks(tasks, typed, target ?? 'progress', period) : []
+  // Enter on a task named “Submit report” must still open that task.
+  const exactTitle = typed && !target ? searchKey(typed) : ''
+  const pinned = exactTitle
+    ? hits.slice(0, limit).filter((task) => searchKey(task.title) === exactTitle)
+    : []
   const choices = target ? [] : all || typed || browsing ? matched : matched.slice(0, 5)
   const count = (target ? 0 : matched.length) + hits.length
   const reset = () => {
@@ -675,9 +730,10 @@ function Finder({
     const field = item.target
     if (!field) return go(item.run)
     const suitable = tasks.filter((task) => eligibleFor(task, field))
-    if (suitable.length === 1 && field !== 'saveFlow') return go(() => goTask(suitable[0], field))
+    if (suitable.length === 1 && field !== 'saveFlow')
+      return go(() => goTask(suitable[0], field, item.offerCalendar))
     previous.current = query
-    select(field)
+    select({ target: field, title: item.title, offerCalendar: item.offerCalendar })
     setQuery('')
     more(16)
     input.current?.focus()
@@ -691,7 +747,7 @@ function Finder({
       )
       return go(() => templates.open(doc))
     }
-    go(() => goTask(task, target ?? 'progress'))
+    go(() => goTask(task, target ?? 'progress', picked?.offerCalendar))
   }
   const emptyMessage = () => {
     if (target) return t('Không tìm thấy việc phù hợp.')
@@ -700,7 +756,16 @@ function Finder({
         ? t('Chỉ chủ dự án mới có thể mời thành viên và gửi báo cáo.')
         : t('Bạn có thể mời nhóm và gửi báo cáo trên dự án lưu trong tài khoản tại purrgress.app.')
     if (directGoal === 'calendar' && !canExportCalendar)
-      return t('Bạn có thể tải lịch từ dự án của mình.')
+      return (
+        t('Bạn có thể tải lịch từ dự án của mình.') +
+        ' ' +
+        t('Nhập tệp vào ứng dụng lịch. Tệp không tự cập nhật.')
+      )
+    if (directGoal === 'updates')
+      return t(
+        'Đăng nhập trên purrgress.app rồi mở {0} để xem bản mới.',
+        t('Thư viện mẫu') + ' → ' + t('Đã dùng'),
+      )
     if (directGoal && !editable) return readOnly
     if (directGoal === 'reuse')
       return t('Gắn quy trình vào một việc trước. Sau đó, bạn có thể lưu các bước thành mẫu.')
@@ -709,6 +774,24 @@ function Finder({
   }
   const practice = !target && !hits.length ? practiceForGoal(directGoal) : undefined
   const title = t('Tìm thao tác hoặc công việc')
+  function taskButton(task: PlanTask) {
+    return (
+      <button
+        key={task.id}
+        type="button"
+        className="pg-find-result"
+        disabled={disabled}
+        onClick={() => chooseTask(task)}
+      >
+        <ClipboardList size={17} />
+        <span>
+          <strong>{task.title}</strong>
+          <small>{period(task)}</small>
+        </span>
+        <ArrowUpRight size={15} />
+      </button>
+    )
+  }
   return (
     <BoardDialog title={title} onClose={target || browsing ? reset : close}>
       <div
@@ -753,7 +836,7 @@ function Finder({
             aria-label={target ? t('Tìm theo tên việc') : title}
             autoComplete="off"
             spellCheck={false}
-            placeholder={target ? t('Tìm theo tên việc') : title}
+            placeholder={target ? t('Tìm công việc') : t('Việc hoặc thao tác')}
             aria-controls={id}
             onChange={(e) => {
               setQuery(e.target.value)
@@ -771,7 +854,9 @@ function Finder({
             {target
               ? picked?.title
               : typed
-                ? t('{0} kết quả', count)
+                ? !count && directGoal && goals[directGoal]
+                  ? goals[directGoal]
+                  : t('{0} kết quả', count)
                 : browsing
                   ? t('Bạn muốn làm gì?')
                   : all
@@ -779,27 +864,30 @@ function Finder({
                     : t('Gợi ý cho dự án này')}
           </h2>
           {!count && <p role="status">{emptyMessage()}</p>}
-          {choices.map(({ item }) => {
+          {pinned.map(taskButton)}
+          {choices.map(({ item, group }, index) => {
             const hidden = isHidden(item)
             return (
-              <button
-                type="button"
-                key={item.title}
-                className="pg-find-result"
-                disabled={disabled || item.inactive}
-                onClick={() => choose(item)}
-              >
-                <item.icon size={18} aria-hidden />
-                <span>
-                  <strong>{item.title}</strong>
-                  {hidden ? (
-                    <small>{t('Đang ẩn. Mở cài đặt để bật.')}</small>
-                  ) : (
-                    item.subtitle && <small>{item.subtitle}</small>
-                  )}
-                </span>
-                {item.target && !hidden ? <ChevronRight size={16} /> : <ArrowUpRight size={15} />}
-              </button>
+              <Fragment key={item.title}>
+                {group && choices[index - 1]?.group !== group && <h3>{group}</h3>}
+                <button
+                  type="button"
+                  className="pg-find-result"
+                  disabled={disabled || item.inactive}
+                  onClick={() => choose(item)}
+                >
+                  <item.icon size={18} aria-hidden />
+                  <span>
+                    <strong>{item.title}</strong>
+                    {hidden ? (
+                      <small>{t('Đang ẩn. Mở cài đặt để bật.')}</small>
+                    ) : (
+                      item.subtitle && <small>{item.subtitle}</small>
+                    )}
+                  </span>
+                  {item.target && !hidden ? <ChevronRight size={16} /> : <ArrowUpRight size={15} />}
+                </button>
+              </Fragment>
             )
           })}
           {!target && !typed && !all && matched.length > choices.length && (
@@ -816,23 +904,8 @@ function Finder({
               <ArrowRight size={16} />
             </button>
           )}
-          {hits.length > 0 && !target && <h2>{t('Công việc')}</h2>}
-          {hits.slice(0, limit).map((task) => (
-            <button
-              key={task.id}
-              type="button"
-              className="pg-find-result"
-              disabled={disabled}
-              onClick={() => chooseTask(task)}
-            >
-              <ClipboardList size={17} />
-              <span>
-                <strong>{task.title}</strong>
-                <small>{period(task)}</small>
-              </span>
-              <ArrowUpRight size={15} />
-            </button>
-          ))}
+          {hits.length > pinned.length && !target && <h2>{t('Công việc')}</h2>}
+          {hits.slice(pinned.length, limit).map(taskButton)}
           {hits.length > limit && (
             <button type="button" className="pt-quiet" onClick={() => more((n) => n + 32)}>
               {t('Xem thêm')}

@@ -64,7 +64,7 @@
   ],
   "accounts": [
     "Contas opcionais",
-    "Escolha onde salvar ao criar o projeto. Para abrir o quadro em outro dispositivo, selecione “Mudar local” e mova o projeto para sua conta. Escolha “Copiar” para manter também a versão do navegador.",
+    "Em purrgress.app, abra Configurações do projeto → Dados do projeto → Mudar local para mover o projeto para sua conta. Escolha “Copiar” para manter o original neste navegador.",
     "Um quadro sincronizado abre em outro dispositivo. Seus projetos locais só são sincronizados quando você escolhe."
   ],
   "calendar": [
