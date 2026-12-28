@@ -1,7 +1,7 @@
 import type { Translator } from './i18n.ts'
 import type { Subtask, PlanTask, Procedure, WorkflowNode } from './types.ts'
 import { flowId } from './workflow.ts'
-import { metrics, rollup } from './subtasks.ts'
+import { metrics, rollup, weightOf } from './subtasks.ts'
 
 // Only suggest a counter when a short title contains one unambiguous count.
 // We never send titles away, parse untrusted formulas, or change a task until
@@ -162,6 +162,22 @@ export function counter(name: string, hint: CountHint, id = flowId()): Subtask {
     value: 0,
   }
 }
+export function validCount({ value, steps }: Subtask) {
+  return Number.isInteger(value) && value >= 0 && value <= steps
+}
+
+// Saved plans have no preset ID. Recognize the four-step review by its
+// decision and conditional revision, even after changing language or labels.
+// A different branching workflow should never be offered as a review.
+export function reviewDecision(task: PlanTask) {
+  if (task.workflow?.chains.length !== 1 || task.workflow.nodes.length !== 4) return
+  const [first, review, revision, delivery] = task.workflow.nodes
+  if (first.when || review.when || delivery.when || review.partIds.length !== 1 ||
+      revision.when?.step !== review.id || revision.when.answer !== 2) return
+  const decision = task.subtasks?.find(part => part.id === review.partIds[0])
+  if (decision?.kind === 'choice' && decision.options?.length === 2) return decision.id
+}
+
 export function canAddReview(task: PlanTask) {
   const items = task.subtasks ?? []
   return (
@@ -172,8 +188,9 @@ export function canAddReview(task: PlanTask) {
       (p) =>
         p.title.trim() &&
         p.kind !== 'choice' &&
+        validCount(p) &&
         Number.isInteger(p.steps) &&
-        p.steps >= Math.max(p.kind === 'slider' ? 2 : 1, p.value) &&
+        p.steps >= (p.kind === 'slider' ? 2 : 1) &&
         p.steps <= 10000,
     )
   )
@@ -282,9 +299,12 @@ export function withReview(task: PlanTask, t: Translator, id = flowId): Procedur
 export function reviewDraft(task: PlanTask, t: Translator) {
   const { workflow, subtasks } = withReview(task, t)
   const after = { ...task, workflow, subtasks, status: rollup(subtasks, workflow) }
+  const first = new Set(workflow.nodes[0].partIds)
+  const weight = (sum: number, part: Subtask) => sum + weightOf(part)
   return {
     before: task,
     after,
+    firstShare: subtasks.filter(p => first.has(p.id)).reduce(weight, 0) / subtasks.reduce(weight, 0),
     from: metrics(task.subtasks ?? []).percent,
     to: metrics(subtasks, workflow).percent,
   }

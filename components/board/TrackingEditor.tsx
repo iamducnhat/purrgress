@@ -11,7 +11,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react'
-import { counter, type CountHint } from '@/lib/task-presets'
+import { counter, validCount, type CountHint } from '@/lib/task-presets'
 import type { Subtask } from '@/lib/types'
 
 type Mode = 'simple' | 'linear' | 'list' | 'mixed'
@@ -69,13 +69,19 @@ function CounterPreview({ part }: { part: Subtask }) {
   const tr = useLanguage()
   const { steps, value } = part
   const unit = part.unit?.trim()
-  if (!Number.isInteger(steps) || steps < Math.max(2, value) || steps > 10000) {
+  if (!Number.isInteger(steps) || steps < 2 || steps > 10000) {
     return (
       <div role="status" className="pt-hint">
         {tr('Chọn từ 2 đến 10.000 nấc. Tổng số nấc cần bằng hoặc lớn hơn số đã làm.')}
       </div>
     )
   }
+  if (!validCount(part))
+    return (
+      <p role="alert" className="pt-hint">
+        {tr('Nhập số nguyên từ 0 đến {0}.', steps)}
+      </p>
+    )
   return (
     <div className="pg-counter-read">
       <div>
@@ -133,6 +139,7 @@ function modeFor(parts: Subtask[]): Mode {
 }
 type Props = {
   focused?: boolean
+  recordFirst?: boolean
   paused?: boolean
   hint?: CountHint
   title?: string
@@ -147,10 +154,12 @@ export default function TrackingEditor({
   hint,
   title,
   focused,
+  recordFirst,
   paused,
 }: Props) {
   const tr = useLanguage()
   const [mode, setMode] = useState(() => modeFor(items))
+  const [customize, setCustomize] = useState(false)
   const [grouping, setGrouping] = useState(() => items.some((x) => !!x.group))
   const [existing] = useState(() => new Set(items.map((p) => p.id)))
   const [startedGrouped] = useState(grouping)
@@ -158,6 +167,7 @@ export default function TrackingEditor({
   const nameField = useRef<HTMLTextAreaElement>(null)
   const one =
     focused && !grouping && mode === 'linear' && items.length === 1 && items[0].kind === 'slider'
+  const first = recordFirst && one ? items[0] : undefined
   const sharedTitle = one && !!title && title === items[0].title && naming !== items[0].id
   useEffect(() => {
     if (naming) nameField.current?.focus()
@@ -266,8 +276,8 @@ export default function TrackingEditor({
       )}
     </div>
   )
-  return (
-    <section className="pt-build" inert={paused} aria-label={tr('Cách theo dõi')}>
+  const heading = (
+    <>
       <h4>
         {focused && title ? title : tr('Cách theo dõi')}
         {items.length > 1 && (
@@ -278,6 +288,39 @@ export default function TrackingEditor({
           </small>
         )}
       </h4>
+      {first && (
+        <label className="pg-record-first field">
+          <span>{tr('Đã làm')}</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={first.steps}
+            step={1}
+            placeholder="0"
+            aria-label={tr('Đã làm')}
+            aria-invalid={!validCount(first)}
+            value={first.value || ''}
+            onChange={(event) => patch(0, { value: Number(event.currentTarget.value) })}
+          />
+          <span>/ {first.steps} {first.unit}</span>
+        </label>
+      )}
+    </>
+  )
+  if (first && !customize)
+    return (
+      <section className="pt-build" inert={paused} aria-label={tr('Cách theo dõi')}>
+        {heading}
+        <CounterPreview part={first} />
+        <button className="pt-quiet pg-change-tracking" type="button" onClick={() => setCustomize(true)}>
+          <Pencil size={15} /> {tr('Đổi cách theo dõi')}
+        </button>
+      </section>
+    )
+  return (
+    <section className="pt-build" inert={paused} aria-label={tr('Cách theo dõi')}>
+      {heading}
       <div
         className="pt-mode-buttons pt-segments"
         role="group"

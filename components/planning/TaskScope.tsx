@@ -17,17 +17,25 @@ export function TaskScope({
   scope,
   pick,
   filters,
+  assigning = false,
+  candidates,
   inTemplate = false,
 }: {
   first: ProjectPlan
   scope: string[]
   pick: (ids: string[]) => void
   filters: ReturnType<typeof useScopeFilters>
+  assigning?: boolean
+  candidates?: Set<string>
   inTemplate?: boolean
 }) {
   const t = useLanguage()
   const { query, search, period, selectPeriod, limit, more, expanded, expand } = filters
-  const choices = first.tasks.filter(
+  const available = assigning
+    ? first.tasks.filter(task => task.status !== 'done' && (!candidates || candidates.has(task.id)))
+    : first.tasks
+  const periods = assigning && new Set(available.map(task => task.periodId))
+  const choices = available.filter(
     (task) =>
       (!period || task.periodId === period) &&
       task.title.toLowerCase().includes(query.toLowerCase().trim()),
@@ -43,27 +51,29 @@ export function TaskScope({
         </summary>
         <div className="pa-stack">
           <div className="pa-choose-scope">
-            <div className="pa-period">
-              <select
-                aria-label={t('Chọn việc theo kỳ')}
-                value={period}
-                onChange={(e) => {
-                  const selected = e.target.value
-                  selectPeriod(selected)
-                  pick(periodTargets(first, selected))
-                  search('')
-                  more(40)
-                }}
-              >
-                <option value="">{t('Tất cả các kỳ')}</option>
-                {first.periods.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={15} aria-hidden="true" />
-            </div>
+            {(!periods || periods.size > 1) && (
+              <div className="pa-period">
+                <select
+                  aria-label={t('Chọn việc theo kỳ')}
+                  value={period}
+                  onChange={(e) => {
+                    const selected = e.target.value
+                    selectPeriod(selected)
+                    pick(assigning ? [] : periodTargets(first, selected))
+                    search('')
+                    more(40)
+                  }}
+                >
+                  <option value="">{t('Tất cả các kỳ')}</option>
+                  {first.periods.filter(p => !periods || periods.has(p.id)).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={15} aria-hidden="true" />
+              </div>
+            )}
             <input
               type="search"
               aria-label={t('Tìm công việc')}
@@ -79,6 +89,7 @@ export function TaskScope({
             <button
               type="button"
               className="pt-link"
+              disabled={!choices.some(task => task.status !== 'done')}
               onClick={() =>
                 pick(
                   choices
@@ -88,14 +99,19 @@ export function TaskScope({
                 )
               }
             >
-              {inTemplate ? t('Chọn các việc đang hiện') : t('Chọn việc chưa xong')}
+              {assigning
+                ? choices.length > 100
+                  ? t('Chọn 100 việc đầu')
+                  : choices.length === 1 ? t('Chọn việc này') : t('Chọn cả {0} việc', choices.length)
+                : inTemplate ? t('Chọn các việc đang hiện') : t('Chọn việc chưa xong')}
             </button>
-            <button type="button" className="pt-link" onClick={() => pick([])}>
+            <button type="button" className="pt-link" disabled={!scope.length} onClick={() => pick([])}>
               {t('Bỏ chọn')}
             </button>
             <span>{t('Tối đa 100 việc')}</span>
           </div>
           <div className="pa-list">
+            {!choices.length && <p role="status">{t('Không tìm thấy việc phù hợp.')}</p>}
             {choices.slice(0, limit).map((task) => (
               <label key={task.id} className="pa-check">
                 <input

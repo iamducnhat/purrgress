@@ -88,10 +88,11 @@ export function reschedule(plan: ProjectPlan, change: PlanTask): Ripple {
   if (
     !entry ||
     !change.dueDate ||
-    !change.startDate ||
-    !validDate(change.startDate) ||
     !validDate(change.dueDate) ||
-    change.startDate > change.dueDate
+    // A deadline-only forecast can move successors without assigning a start.
+    (change.startDate === undefined
+      ? !!entry.startDate
+      : !validDate(change.startDate) || change.startDate > change.dueDate)
   )
     throw Error('invalid_date')
   const changed = new Map<string, PlanTask>([[change.id, change]])

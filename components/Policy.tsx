@@ -45,6 +45,7 @@ export function RegistrationTerms() {
   const t = useLanguage()
   return (
     <div className="pg-register-notice">
+      <span className="pg-register-age">{t('Nếu chưa đủ 16 tuổi, hãy cùng bố mẹ hoặc người giám hộ đọc điều khoản và xin phép trước khi đăng ký.')}</span>
       <label>
         <input required name="terms" type="checkbox" />
         <span>{t('Tôi đồng ý với điều khoản sử dụng và đã đọc thông báo về quyền riêng tư.')}</span>

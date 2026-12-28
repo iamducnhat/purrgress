@@ -6,6 +6,7 @@ import {
   templateIssue,
   presetValues,
   previewTemplate,
+  previewForUse,
   resolveFields,
   instantiate,
 } from '../lib/templates.ts'
@@ -138,4 +139,16 @@ test('the release waits for the recording and device tests, while the draft can 
   assert.equal(task.status, 'done')
   assert.throws(() => advance(task, 'privacy', 0), /workflow_blocked/)
   assert.ok(bundle.subtasks.every((part) => !part.value))
+})
+
+test('the end-user preview labels missing fields without modifying or publishing a template', () => {
+  const before = structuredClone(doc)
+  const options = { ...dates, values: { ...values, devices: '1' } }
+  const preview = previewForUse(doc, options)
+  assert.equal(preview.result, null)
+  assert.ok(preview.body.workflow.nodes[1].title.includes(doc.fields.find(f => f.key === 'devices').label))
+  assert.ok(!JSON.stringify(preview.body).includes('{{devices}}'))
+  assert.deepEqual(doc, before)
+  const valid = { ...dates, values: { ...values, releaseDate: '2027-02-16' } }
+  assert.deepEqual(previewForUse(doc, valid), previewTemplate(doc, valid))
 })

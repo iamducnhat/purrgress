@@ -32,6 +32,22 @@ test('the navbar leaves the page pattern visible immediately below it', () => {
   }
 })
 
+test('both desktop pricing grids use the number of benefits rendered by Billing', () => {
+  // The last two features used to share one subgrid row above the mobile
+  // breakpoint. Check the shipped CSS as well as the rendered tier markup.
+  const sheet = read(html.match(/href="([^"]+\.css)"/)[1])
+  const spans = new Map()
+  postcss.parse(sheet).walkRules(rule => {
+    if (!rule.selector.includes('.pg-tier')) return
+    rule.walkDecls('grid-row', decl => {
+      spans.set(rule.selector.replace(/['"]/g, ''), decl.value)
+    })
+  })
+  assert.equal(spans.get('.pg-tier ul'), 'span var(--pg-benefits)')
+  assert.equal(spans.get('.pg-tier'), 'span calc(var(--pg-benefits) + 3)')
+  assert.equal(spans.get('.pg-pricing[data-compact=true] .pg-tier'), 'span calc(var(--pg-benefits) + 2)')
+})
+
 test('the public home links to the repository with and without JavaScript', () => {
   assert.equal(html.split(`href="${repository}"`).length - 1, 1)
   assert.ok(html.includes(`<a href="${repository}" target="_blank" rel="noopener noreferrer">`))

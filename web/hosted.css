@@ -83,6 +83,7 @@
 .pg-policy-links .pt-link{font:inherit;font-weight:600;text-underline-offset:3px;text-decoration:underline;max-width:100%;padding:3px 0}
 .pg-register-notice{display:grid;gap:3px;margin:0;font-size:.9rem;line-height:1.4}
 .pg-register-notice label{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.pg-register-age{color:var(--pt-muted);margin-bottom:6px}
 .pg-register-notice .pg-policy-links{padding-inline-start:28px}
 .pg-register-notice input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:1px 0;accent-color:var(--pt-ink)}
 .pg-report-end{display:flex;justify-content:center;padding:14px 0}

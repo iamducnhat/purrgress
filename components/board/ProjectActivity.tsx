@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { SharedCount } from './SharedCount'
 import {
   ArrowRightLeft,
   ArrowUpRight,
@@ -291,6 +292,7 @@ export default function ProjectActivity({
       <ActivityKey kind="project" />
       {lookup.people.size > 0 && (
         <p className="pt-hint pg-grid-note">
+          <SharedCount tasks={tasks} />
           {tr(
             'Số bên tên là số việc hiện đang phụ trách. Dấu tích ghi nhận người phụ trách lúc việc hoàn tất, kể cả khi đồng đội tích giúp.',
           )}

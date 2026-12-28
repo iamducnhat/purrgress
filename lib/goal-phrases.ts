@@ -7,14 +7,14 @@ type Clues = readonly [Goal, RegExp, RegExp]
 
 // Support both “8 of 20 pages” and “page 8/20”. The finder keeps the
 // user's own label for display, including singular and plural forms.
-const countedUnits = 'trang|tu|cau hoi|cau|bai tap|bai|anh|chu thich|chuong|posters?|pages?|words?|chapters?|photos?|captions?|(?:short )?videos?|questions?|exercises?'
-const progressRatio = '(\\d{1,5}) (?:tren|trong|of|out of) (?:(?:tong )?so |the )?(\\d{1,5})'
+const countedUnits = 'trang|tu|cau hoi|cau|bai tap|bai|anh|chu thich|chuong|posters?|pages?|words?|chapters?|photos?|captions?|(?:short )?videos?|questions?|exercises?|legendes?|legendas?|pies? de foto|fotos?|paginas?'
+const progressRatio = '(\\d{1,5}) (?:tren|trong|of|out of|de|sur) (?:(?:tong )?so |the )?(\\d{1,5})'
 const amountFirst = new RegExp('\\b' + progressRatio + ' (' + countedUnits + ')\\b')
 const unitFirst = new RegExp('\\b(' + countedUnits + ') ' + progressRatio + '\\b')
-const logging = /\b(da (?:doc|viet|ve|lam|soat)|doc den|xong|duoc|ghi|nhap|cap nhat|completed|read|written|finished|done|record|log|enter|put that)\b/
+const logging = /\b(da (?:doc|viet|ve|lam|soat)|doc den|xong|duoc|ghi|nhap|cap nhat|completed|read|written|wrote|finished|done|record|log|enter|put that|escrit[oa]s?|redigees?)\b/
 
 export function unitKey(name: string) {
-  return name.replace(/\b(posters?|pages?|words?|chapters?|photos?|captions?|videos?|questions?|exercises?)$/, (unit) =>
+  return name.replace(/\b(posters?|pages?|words?|chapters?|photos?|captions?|videos?|questions?|exercises?|legendes?|legendas?|fotos?|paginas?)$/, (unit) =>
     unit.endsWith('s') ? unit.slice(0, -1) : unit,
   )
 }
@@ -28,7 +28,7 @@ export function reportedCount(raw: string) {
   const [value, total, unit] = after ? match.slice(1) : [match[2], match[3], match[1]]
   const steps = Number(total)
   if (Number(value) > steps || steps < 2 || steps > 10000) return
-  return { whole: match[0] === raw, steps, unit: unitKey(unit) }
+  return { whole: match[0] === raw, value: Number(value), steps, unit: unitKey(unit) }
 }
 
 const topics: Clues[] = [

@@ -1,4 +1,5 @@
 import { progressUnits } from '@/lib/subtasks'
+import { SharedCount } from '../board/SharedCount'
 import { useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -553,8 +554,9 @@ export default function ReportView({ report: raw }: { report: Report }) {
               <section className="pg-report-roster">
                 <h3>{t('Phân công')}</h3>
                 <p className="pg-report-hint">
+                  <SharedCount tasks={plan.tasks} />
                   {t(
-                    'Một việc có thể giao cho nhiều người. Tên người phụ trách có thể khác người cập nhật.',
+                    'Người phụ trách có thể khác người cập nhật.',
                   )}
                 </p>
                 {plan.people.map((p) => {

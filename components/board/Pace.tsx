@@ -78,8 +78,7 @@ export function PaceNote({ pace, onTryDates, pending }: {
   return (
     <div className="pg-pace-trial">
       {note}
-      <button className="pt-quiet" type="button" disabled={pending} onClick={() => onTryDates(trial)}
-        aria-haspopup="dialog">
+      <button className="pt-quiet" type="button" disabled={pending} onClick={() => onTryDates(trial)}>
         <CalendarDays size={16} aria-hidden />
         {t('Thử dời lịch')}
       </button>

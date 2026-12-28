@@ -64,6 +64,7 @@ import {
   eligibleFor,
   findTasks,
   matchingCounters,
+  progressQuery,
   matchScore,
   searchKey,
   requestGoal,
@@ -74,7 +75,7 @@ import {
   type Goal,
   type TaskDestination,
 } from '@/lib/find-actions'
-import { countHint, suggestReview } from '@/lib/task-presets'
+import { countHint, reviewDecision, suggestReview } from '@/lib/task-presets'
 import type { OverviewTab } from './ProjectInfo'
 import type { BoardLayout } from './ViewChooser'
 import type { Mode } from '../planning/BoardAssist'
@@ -747,7 +748,8 @@ function Finder({
   const matches = typed || target ? findTasks(tasks, typed, target ?? 'progress', period) : []
   // Enter on a task named “Submit report” must still open that task.
   const exactTitle = typed && !target ? searchKey(typed) : ''
-  const counters = !target && directGoal === 'count' ? matchingCounters(tasks, typed, canUpdate) : undefined
+  const countQuery = !target && progressQuery(typed)
+  const counters = countQuery ? matchingCounters(tasks, typed, canUpdate) : undefined
   const exact = exactTitle
     ? matches.slice(0, limit).filter((task) => searchKey(task.title) === exactTitle)
     : []
@@ -769,7 +771,7 @@ function Finder({
   const count = (target ? 0 : matched.length) + hits.length
   // A name lookup, task picker and unfinished IME composition are local.
   // Public intent IDs are resolved against *this* board at render time.
-  const nameLookup = !!counters?.size || (!!exactTitle && hits.some((task) => searchKey(task.title).includes(exactTitle)))
+  const nameLookup = !!countQuery || (!!exactTitle && hits.some((task) => searchKey(task.title).includes(exactTitle)))
   const drex = useActionSuggestions(finder, prefs, typed, !!target || composing || nameLookup || disabled)
   const recommended: Entry[] = []
   for (const intent of drex.suggestions ?? []) {
@@ -904,9 +906,12 @@ function Finder({
     const counter = !action && counters?.get(item)
     const ref = action ? actionRef(item.id) : taskRef(item.id)
     const hidden = action && isHidden(item)
+    const hint = counter
+      ? [counter.value + '/' + counter.steps, counter.unit].filter(Boolean).join(' ')
+      : !action && target === 'review' && reviewDecision(item) ? t('Xem bước duyệt') : undefined
     const detail = action
       ? hidden ? t('Đang ẩn. Mở cài đặt để bật.') : item.subtitle
-      : counter ? [counter.value + '/' + counter.steps + ' ' + counter.unit, period(item)].filter(Boolean).join(' · ') : period(item)
+      : [hint, period(item)].filter(Boolean).join(' · ')
     const Icon = action ? item.icon : ClipboardList
     const saved = history.stars.has(ref)
     const canStar = (action || history.hasBoard) && !hidden

@@ -230,6 +230,9 @@ main.app-shell.tour-practice .tour-sandbox-note {
 .tour-page .tour-themes h2 {
   font-size: clamp(20px, 1.8vw, 24px);
 }
+.tour-skip-cats {
+  display: none;
+}
 .tour-mode {
   display: flex;
   align-items: center;
@@ -342,6 +345,23 @@ main.app-shell.tour-practice .tour-sandbox-note {
   }
 }
 @media (max-width: 650px) {
+  .tour-theme-heading {
+    display: grid;
+    justify-items: start;
+  }
+  .tour-skip-cats {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    color: var(--pt-link, var(--pt-ink));
+    font-size: var(--pt-small);
+    font-weight: var(--pt-weight);
+    text-underline-offset: 3px;
+  }
+  .tour-skip-cats:hover {
+    text-decoration: underline;
+  }
   .tour-themes .tour-cats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 6px;

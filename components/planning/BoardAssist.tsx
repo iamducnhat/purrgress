@@ -22,7 +22,15 @@ import { attachmentEdits, repeatedAttachment } from '@/lib/batch'
 import { Batch, BatchImpact } from './Batch'
 import { hubRpc, publicId } from '@/lib/hub'
 export type Mode = 'replan' | 'assign' | 'deadline' | 'workflow'
-export type Session = { mode: Mode; scope: string[]; patch?: Proposal; demo?: boolean }
+export type Session = {
+  mode: Mode
+  scope: string[]
+  patch?: Proposal
+  demo?: boolean
+  // A selection suggested for planning isn't permission to move everyone's work.
+  suggested?: boolean
+  candidates?: string[]
+}
 type Props = {
   plan: ProjectPlan
   initial: Session
@@ -72,6 +80,7 @@ export default function BoardAssist({
   const filters = useScopeFilters(!initial.scope.length)
   const [base, digest] = useState('')
   const [scope, pick] = useState(initial.scope.slice(0, 100))
+  const [suggested, setSuggested] = useState(!!initial.suggested)
   const account = useTemplateAccount()
   const [source, remember] = useState<{
     id: string
@@ -87,6 +96,10 @@ export default function BoardAssist({
   const [busy, wait] = useState(false)
   const [accept, ok] = useState(false)
   const [first] = useState(plan)
+  const candidates = useMemo(
+    () => initial.candidates && new Set(initial.candidates),
+    [initial.candidates],
+  )
   const scroll = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLButtonElement>(null)
   const returnTo = useRef<{ trigger: HTMLElement | null; top: number } | null>(null)
@@ -263,6 +276,14 @@ export default function BoardAssist({
                 aria-pressed={mode === key}
                 onClick={() => {
                   warn('')
+                  if (key === 'assign' && key !== mode) {
+                    const selection = suggested ? [] : remaining.filter(id => !candidates || candidates.has(id))
+                    pick(selection)
+                    setSuggested(false)
+                    filters.expand(!selection.length)
+                    filters.selectPeriod('')
+                    filters.search('')
+                  }
                   choose(key)
                 }}
               >
@@ -271,7 +292,9 @@ export default function BoardAssist({
               </button>
             ))}
           </div>
-          <TaskScope first={first} scope={scope} pick={pick} filters={filters} />
+          <TaskScope first={first} scope={scope} filters={filters}
+            assigning={mode === 'assign'} candidates={candidates}
+            pick={ids => { pick(ids); setSuggested(false) }} />
           <div hidden={mode !== 'replan'}>
             {mode === 'replan' && base && scope.length > 0 && !context && (
               <div role="alert">{t('Chọn ít việc hơn rồi thử lại.')}</div>

@@ -535,7 +535,7 @@
 .pg-load-flags button,
 .pg-load-wrap,
 .pg-load-bars,
-.pg-matrix button {
+.pg-load-matrix button {
   display: flex;
   align-items: center;
 }
@@ -714,13 +714,13 @@
 .pg-timetable .pt-hint {
   margin: 6px 0;
 }
-.pg-matrix {
+.pg-load-matrix {
   overflow: auto;
   max-width: 100%;
   scrollbar-width: thin;
   overscroll-behavior-x: contain;
 }
-.pg-matrix table {
+.pg-load-matrix table {
   border-spacing: 4px;
   border-collapse: separate;
   width: 100%;
@@ -728,44 +728,44 @@
   text-align: left;
   table-layout: auto;
 }
-.pg-matrix :is(td, th) {
+.pg-load-matrix :is(td, th) {
   border: 0;
   padding: 0;
   color: var(--text-primary);
   font-size: 12.5px;
   font-weight: 540;
 }
-.pg-matrix th {
+.pg-load-matrix th {
   text-align: left;
   padding: 6px 10px;
   min-width: 132px;
   max-width: 185px;
 }
-.pg-matrix th:first-child {
+.pg-load-matrix th:first-child {
   position: sticky;
   left: 0;
   z-index: 1;
   background: var(--pt-paper);
 }
-.pg-matrix thead th {
+.pg-load-matrix thead th {
   color: var(--pt-muted);
 }
-.pg-matrix td {
+.pg-load-matrix td {
   background: var(--pt-soft);
   border-radius: 8px;
   min-width: 130px;
 }
-.pg-matrix td > span {
+.pg-load-matrix td > span {
   display: block;
   padding: 8px 10px;
   color: var(--pt-muted);
 }
-.pg-matrix th small {
+.pg-load-matrix th small {
   font-size: 11px;
   display: block;
   font-weight: 450;
 }
-.pg-matrix button {
+.pg-load-matrix button {
   padding: 8px 10px;
   min-height: 50px;
   gap: 4px;
@@ -779,13 +779,13 @@
   justify-content: center;
   text-align: left;
 }
-.pg-matrix button small {
+.pg-load-matrix button small {
   font-size: 11px;
 }
-.pg-matrix button:focus-visible {
+.pg-load-matrix button:focus-visible {
   outline-offset: -2px;
 }
-.pg-matrix button[data-over='true'] {
+.pg-load-matrix button[data-over='true'] {
   background: var(--pt-over-danger);
   color: var(--danger);
 }
@@ -802,7 +802,7 @@
   background: var(--pg-person, var(--person));
   height: 100%;
 }
-.pg-matrix button[data-over='true'] i {
+.pg-load-matrix button[data-over='true'] i {
   background: var(--danger);
 }
 
@@ -816,7 +816,7 @@
       .pg-ov-counters button,
       .pg-load-main,
       .pg-load-flags button,
-      .pg-matrix button,
+      .pg-load-matrix button,
       .pg-event,
       .pg-due-row,
       .pg-back
@@ -932,7 +932,7 @@
   .pg-overview .pg-ov-body {
     padding-block: 16px 24px;
   }
-  .pg-matrix th:first-child {
+  .pg-load-matrix th:first-child {
     min-width: 94px;
     max-width: 104px;
     padding-inline: 4px;
@@ -1429,8 +1429,14 @@
   flex: none;
 }
 .pg-overview .pg-grid-note {
+  display: block;
   margin-top: 6px;
   font-size: 12px;
+}
+.pg-grid-note > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-primary);
 }
 .pg-history-tools {
   gap: 6px 10px;

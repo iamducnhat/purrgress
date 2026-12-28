@@ -464,7 +464,7 @@ export default function TemplateHub(props: HubProps) {
                 <Upload size={16} />
                 {t('Nhập JSON')}
               </button>
-              <button className="primary-action" type="button" onClick={() => change('choose')}>
+              <button className="pt-quiet" type="button" onClick={() => change('choose')}>
                 <Plus size={18} />
                 {t('Tạo mẫu')}
               </button>

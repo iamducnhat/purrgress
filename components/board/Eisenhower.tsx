@@ -28,7 +28,7 @@ import type { PlanTask } from '@/lib/types'
 import { useLanguage } from '../Language'
 import BoardDialog from './BoardDialog'
 import { timeLabel, type BoardIndex } from './board-logic'
-import { TaskTick } from './TaskRow'
+import { TaskTick, WaitingLink } from './TaskRow'
 import { PriorityControls, quadrantLabels, rule } from './PriorityControls'
 import { isLate, waitingFor } from './view'
 
@@ -198,7 +198,7 @@ export default function Eisenhower({
     return (
       <>
         {items.slice(0, count).map((task) => {
-          const blocked = waitingFor(task, lookup).length > 0
+          const waiting = waitingFor(task, lookup)
           const person = task.assigneeIds.map((id) => lookup.people.get(id)?.name).filter(Boolean)
           const percent = task.subtasks ? metrics(task.subtasks, task.workflow).percent : null
           const Score = important(task) ? SignalHigh : SignalLow
@@ -237,7 +237,6 @@ export default function Eisenhower({
               >
                 <strong>{task.title}</strong>
                 <span>
-                  {blocked && <span>{tr('Đang chờ')}</span>}
                   {percent !== null && (
                     <span>
                       <ListChecks size={13} />
@@ -272,6 +271,7 @@ export default function Eisenhower({
                   <ArrowRightLeft size={16} />
                 </button>
               )}
+              <WaitingLink waiting={waiting} lookup={lookup} onOpen={open} />
             </article>
           )
         })}

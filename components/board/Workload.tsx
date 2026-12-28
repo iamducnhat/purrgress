@@ -7,7 +7,7 @@ import {
   ChevronDown,
   Pencil,
   UserRoundPlus,
-  WandSparkles,
+  Users,
 } from 'lucide-react'
 import type { assessWorkload } from '@/lib/workload'
 import type { ProjectPlan } from '@/lib/types'
@@ -252,20 +252,15 @@ export default function Workload({
             <h3>{tr('Khối lượng theo kỳ')}</h3>
             {assign && pending.length > 0 && (
               <button
-                disabled={pending.length > 100}
                 type="button"
                 className="pt-quiet"
+                aria-haspopup="dialog"
                 onClick={() => assign(pending.map((t) => t.id))}
               >
-                <WandSparkles size={15} /> {tr('Thử phân công')}
+                <Users size={15} /> {tr('Chọn việc để phân công')}
               </button>
             )}
           </div>
-          {assign && pending.length > 100 && (
-            <p className="pt-hint">
-              {tr('Chọn một kỳ có tối đa 100 việc chưa xong để thử phân công.')}
-            </p>
-          )}
           <p className="pt-hint">
             {tr(
               'Giờ dự kiến so với thời gian mỗi người có thể dành cho dự án. Chọn một ô để xem việc.',
@@ -286,7 +281,7 @@ export default function Workload({
               ))}
             </select>
           )}
-          <div key={current} className="pg-matrix">
+          <div key={current} className="pg-load-matrix">
             <table>
               <thead>
                 <tr>

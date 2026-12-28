@@ -388,10 +388,50 @@
   font-size: clamp(28px, 2.55vw, 36px);
 }
 .hub .hub-byline {
-  margin-block: 18px;
-  gap: 16px;
+  margin-block: 12px 0;
+  gap: 6px 14px;
+}
+.hub .hub-first-use {
+  margin-top: 16px;
+  gap: 8px 16px;
+}
+.hub .hub-first-use > .pt-quiet {
+  min-height: 42px;
+  padding-inline: 16px;
+  gap: 8px;
+}
+.hub .hub-own-copy {
+  color: var(--pt-muted);
+  font-size: var(--pt-small);
+  line-height: 1.5;
+}
+.hub .hub-tools {
+  background: transparent;
+  border: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  min-height: 36px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--pt-muted);
+  border-radius: var(--control-radius);
+}
+.hub .hub-tools:hover {
+  background: var(--pt-hover);
+  color: var(--pt-ink);
+}
+.hub-tools[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.hub-use-content :is(input,select) {
+  scroll-margin-block-start: 96px;
 }
 .hub .hub-manage {
+  flex-basis: 100%;
   gap: 8px;
 }
 .hub .hub-manage button {
@@ -860,12 +900,22 @@
   .hub .hub-detail {
     row-gap: 19px;
   }
-  .hub .hub-manage .hub-share {
+  .hub .hub-byline .hub-share {
     width: 40px;
     justify-content: center;
   }
-  .hub .hub-manage .hub-share span {
+  .hub .hub-byline .hub-share span {
     display: none;
+  }
+  .hub .hub-first-use > .pt-quiet {
+    color: var(--pt-on);
+    background: var(--pt-ink);
+  }
+  .hub .hub-first-use > .pt-quiet:hover {
+    background: color-mix(in srgb, var(--pt-ink) 90%, var(--pt-on));
+  }
+  .hub .hub-first-use > .pt-quiet svg {
+    transform: rotate(90deg);
   }
   .hub .hub-use .hub-art {
     max-height: 148px;

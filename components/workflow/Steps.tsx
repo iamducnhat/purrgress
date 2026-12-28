@@ -33,10 +33,10 @@ export function Steps({
 }: Props) {
   const t = useLanguage()
   const state = inspectFlow(workflow, subtasks)
-  const [expanded, expand] = useState<Record<string, boolean>>(() => {
-    const requested = countPartId && workflow.nodes.find((node) => node.partIds.includes(countPartId))
-    return requested ? { [requested.id]: true } : {}
-  })
+  const requested = countPartId ? workflow.nodes.find(node => node.partIds.includes(countPartId)) : undefined
+  const [expanded, expand] = useState<Record<string, boolean>>(() =>
+    requested ? { [requested.id]: true } : {},
+  )
   const preview = compact && !onProgress
   const one = workflow.chains.length === 1 ? workflow.chains[0] : null
   const heading =
@@ -49,6 +49,13 @@ export function Steps({
           : t('Quy trình')
   const parents = state.parents
   const links = useRef(new Map<string, HTMLButtonElement>())
+  // A review decision may still be locked. Show its instructions and
+  // blockers, without moving focus onto an answer or selecting it.
+  const requestedReview = requested && subtasks.some(part => part.id === countPartId && part.kind === 'choice')
+    ? requested.id : undefined
+  useLayoutEffect(() => {
+    if (requestedReview) links.current.get(requestedReview)?.scrollIntoView({ block: 'center' })
+  }, [requestedReview])
   const completing = useRef<{ step: string; control: Element } | null>(null)
   // A completed step can collapse along with the focused checkbox/slider.
   // Follow the hand-off only if that control disappeared during this edit.
@@ -151,6 +158,7 @@ export function Steps({
                 >
                   <button
                     className="wf-summary"
+                    data-start-focus={requestedReview === node.id || undefined}
                     ref={(el) => {
                       if (el) links.current.set(node.id, el)
                       else links.current.delete(node.id)

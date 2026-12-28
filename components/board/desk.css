@@ -591,6 +591,13 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 .pt-filter-summary .text-action {
   margin-left: auto;
 }
+.pt-filter-summary button.pg-assign-filtered {
+  min-height: 34px;
+  gap: 6px;
+  color: var(--pt-ink);
+  font-weight: var(--pt-weight);
+  white-space: normal;
+}
 .pt-board-message {
   gap: 8px;
   color: var(--text-primary);

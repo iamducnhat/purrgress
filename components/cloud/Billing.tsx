@@ -1,6 +1,6 @@
 'use client'
 import { PolicyLinks } from '@/components/Policy'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { measure } from '@/lib/hosted/usage'
 import {
   ArrowRight,
@@ -199,6 +199,21 @@ export default function Billing({
 
   const heading = compact ? tr('So sánh các gói') : tr('Bảng giá')
   const Title = compact ? 'h2' : 'h1'
+  const tiers = offers.map(([tier, label, price, projects, people, links]) => ({
+    tier,
+    label,
+    price,
+    benefits: [
+      [FolderClosed, tr('{0} dự án trên tài khoản', projects)],
+      [Users, tier === 'free'
+        ? tr('Tổng cộng 4 người. Một dự án có thể có cả 4, hai dự án còn lại tối đa 2 người mỗi dự án.')
+        : tr('Cả {0} người có thể cùng làm mọi dự án.', people)],
+      [Link2, tr('{0} liên kết báo cáo mỗi dự án', links)],
+      [tier === 'free' ? Search : Sparkles, tier === 'free'
+        ? tr('Tìm thao tác theo từ khóa')
+        : tr('Tìm theo từ khóa và nhận gợi ý bằng AI')],
+    ] as const,
+  }))
   return (
     <section
       id="plans"
@@ -230,8 +245,8 @@ export default function Billing({
           )}
         </p>
       )}
-      <div className="pg-tiers">
-        {offers.map(([tier, label, price, projects, people, links], index) => (
+      <div className="pg-tiers" style={{ '--pg-benefits': tiers[0].benefits.length } as CSSProperties}>
+        {tiers.map(({ tier, label, price, benefits }, index) => (
           <article className="pg-tier" key={tier} data-current={!compact && current === tier}>
             <div className="pg-tier-name">
               <h3>{label}</h3>
@@ -241,24 +256,12 @@ export default function Billing({
               <strong>{price}</strong> <span>{tr('USD/tháng')}</span>
             </div>
             <ul>
-              <li>
-                <FolderClosed size={16} />
-                {tr('{0} dự án trên tài khoản', projects)}
-              </li>
-              <li>
-                <Users size={16} />
-                {tier === 'free'
-                  ? tr('Tổng cộng 4 người. Một dự án có thể có cả 4, hai dự án còn lại tối đa 2 người mỗi dự án.')
-                  : tr('Cả {0} người có thể cùng làm mọi dự án.', people)}
-              </li>
-              <li>
-                <Link2 size={16} />
-                {tr('{0} liên kết báo cáo mỗi dự án', links)}
-              </li>
-              <li>
-                {tier === 'free' ? <Search size={16} /> : <Sparkles size={16} />}
-                {tier === 'free' ? tr('Tìm thao tác theo từ khóa') : tr('Tìm theo từ khóa và nhận gợi ý bằng AI')}
-              </li>
+              {benefits.map(([Icon, text]) => (
+                <li key={text}>
+                  <Icon size={16} />
+                  {text}
+                </li>
+              ))}
             </ul>
             {!compact && (
               <div className="pg-offer-actions">

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { applyDates, reschedule, scheduleFloat } from '../lib/ripple.ts'
-import { counterForecasts, taskPace, pace, paceTrial } from '../lib/pace.ts'
+import { counterForecasts, taskPace, pace, paceTrial, remainingSteps } from '../lib/pace.ts'
 import { countHint, counter, withReview } from '../lib/task-presets.ts'
 import { recordTasks } from '../lib/task-history.ts'
 import { advance, metrics, replaceTask } from '../lib/subtasks.ts'
@@ -61,6 +61,23 @@ test('a diamond moves once at a join, consuming slack first and retaining the or
   assert.equal(accepted.tasks.find((t) => t.id === f.id).startDate, d(20))
   assert.equal(scheduleFloat(accepted).get(f.id).days, -4)
   assert.deepEqual(plan, before)
+})
+test('deadline trials can move dependent work without fixing an inferred start', () => {
+  const { plan, a, b } = example()
+  const next = { ...a, dueDate: d(15) }
+  delete next.startDate
+  assert.throws(() => reschedule(plan, next), /invalid_date/)
+  delete a.startDate
+  assert.throws(() => reschedule(plan, { ...next, startDate: '' }), /invalid_date/)
+  const preview = reschedule(plan, next)
+  const applied = applyDates(plan, next, true)
+  assert.equal(applied.tasks.find((t) => t.id === a.id).startDate, undefined)
+  assert.equal(applied.tasks.find((t) => t.id === a.id).dueDate, d(15))
+  assert.equal(applied.tasks.find((t) => t.id === b.id).startDate, d(15))
+  assert.deepEqual(preview.changes.find((s) => s.before.id === b.id).after,
+    applied.tasks.find((t) => t.id === b.id))
+  assert.ok(validateProjectPlan(applied).plan)
+  assert.equal(a.dueDate, d(8))
 })
 test('shorter or unchanged edits never shift unrelated tasks and missing intervals are marked', () => {
   const { plan, a, b, c, f } = example()
@@ -190,8 +207,15 @@ test('adding approval keeps the March 8 reading forecast and allows independent 
   assert.equal(forecast.total, 24)
   assert.equal(forecast.finish, initial.finish)
   const trial = paceTrial(forecast)
-  assert.deepEqual(trial, { end: stamp(6), step: { title: part.title, finish: stamp(8) } })
+  assert.deepEqual(trial, { end: stamp(6), step: { part: part.id, title: part.title, finish: stamp(8) } })
   assert.equal(counterForecasts(plan.tasks, history, zone, stamp(4)).size, 0)
+  assert.deepEqual(remainingSteps(task, part.id), [
+    { title: 'Duyệt kết quả', conditional: false },
+    { title: 'Chỉnh sửa', conditional: true },
+    { title: 'Bàn giao', conditional: false },
+  ])
+  const reviewed = advance(advance(task, part.id, part.steps), task.subtasks[1].id, 1)
+  assert.deepEqual(remainingSteps(reviewed, part.id), [{ title: 'Bàn giao', conditional: false }])
   const snapshot = structuredClone(plan)
   for (const [end, moves, late] of [[8, 1, 0], [9, 3, 0], [10, 3, 1]]) {
     const scenario = reschedule(plan, { ...task, dueDate: stamp(end) })

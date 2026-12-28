@@ -136,6 +136,67 @@ const SharePanel=lazy(()=>import('./evidence/SharePanel'))
 const WorkPanel=lazy(()=>import('./evidence/WorkPanel'))
 const Discovery = lazy(() => import('@/web/tour/Discovery'))
 const Pricing = lazy(() => import('./cloud/Billing'))
+
+function PricingLoading({ compact = false }: { compact?: boolean }) {
+  const tr = useLanguage()
+  const Title = compact ? 'h2' : 'h1'
+  return (
+    <section id="plans" className="pg-pricing" aria-busy="true">
+      <header className="pg-plan-intro">
+        <Title>{compact ? tr('So sánh các gói') : tr('Bảng giá')}</Title>
+      </header>
+      <p className="pg-plans-loading" role="status">{tr('Đang tải…')}</p>
+    </section>
+  )
+}
+
+// A shared tour link can arrive before the requested section has loaded.
+// Honour it once, unless the visitor has started doing something else.
+function followHomeLinks() {
+  let cancel: (() => void) | undefined
+  function follow() {
+    cancel?.()
+    const id = homeSection(location.hash)
+    if (!id) return
+    const target = document.getElementById(id)
+    if (target) {
+      target.scrollIntoView({ block: 'start' })
+      return
+    }
+    const controller = new AbortController()
+    const observer = new MutationObserver(() => {
+      const section = document.getElementById(id)
+      if (!section) return
+      stop()
+      if (homeSection(location.hash) === id) section.scrollIntoView({ block: 'start' })
+    })
+    function stop() {
+      observer.disconnect()
+      controller.abort()
+      cancel = undefined
+    }
+    cancel = stop
+    for (const event of ['input', 'focusin', 'keydown', 'pointerdown', 'touchstart', 'wheel', 'scroll']) {
+      window.addEventListener(event, stop, { signal: controller.signal, passive: true })
+    }
+    observer.observe(document.querySelector('main') ?? document.body, { childList: true, subtree: true })
+  }
+  // Re-selecting the same fragment doesn't fire hashchange.
+  function retry(event: MouseEvent) {
+    const anchor = event.target instanceof Element && event.target.closest('a')
+    if (anchor && !event.defaultPrevented && anchor.getAttribute('href') === location.hash &&
+        !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+      follow()
+  }
+  follow()
+  window.addEventListener('hashchange', follow)
+  window.addEventListener('click', retry)
+  return () => {
+    cancel?.()
+    window.removeEventListener('hashchange', follow)
+    window.removeEventListener('click', retry)
+  }
+}
 const TemplateHub = lazy(() => import('./templates/TemplateHub'))
 function describeError(error: unknown) {
   if (error instanceof Error && error.message === 'stale')
@@ -753,6 +814,9 @@ function Editor({ prompts }: PromptProps) {
     return () => window.removeEventListener('storage', syncLibrary)
   }, [ready])
   useLayoutEffect(() => {
+    if (publicHome) return followHomeLinks()
+  }, [publicHome])
+  useLayoutEffect(() => {
     if (!ready) return
     if (document.activeElement?.matches('.pg-capture textarea')) return
     if (stage === 'import' && process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') {
@@ -766,10 +830,7 @@ function Editor({ prompts }: PromptProps) {
         return
       }
     }
-    if (stage === 'home' && homeSection(window.location.hash)) {
-      document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
-      return
-    }
+    if (stage === 'home' && homeSection(window.location.hash)) return
     window.scrollTo(0, 0)
     const title = document.querySelector<HTMLElement>('main h1')
     if (title && !title.closest('[inert]')) {
@@ -1737,7 +1798,7 @@ function Editor({ prompts }: PromptProps) {
                   />
                 )}
               {stage === 'pricing' && (
-                <Suspense fallback={<p role="status">{tr('Đang tải…')}</p>}>
+                <Suspense fallback={<PricingLoading />}>
                   <Pricing key={cloud.account?.id ?? 'guest'} cloud={cloud} returning={returning}
                     billingReturn={returnFromPolar} signIn={() => setAccountPanel('account')}
                     onProjects={showProjects} onStart={() => { navigatePage('projects'); setQuickOpen(true) }} />
@@ -1774,8 +1835,12 @@ function Editor({ prompts }: PromptProps) {
                       trialTheme={!!trying} choose={(theme, mode)=> tryCoat({theme,mode})}
                       approved={example === unlockedSample}
                       protectInput={!!(hasDraft || input.name || input.tasks)}
-                      beforeRoadmap={<Pricing compact cloud={cloud} returning={returning}
-                        onDetails={showPlans} onProjects={showProjects} onStart={()=>setQuickOpen(true)} />} />
+                      beforeRoadmap={
+                        <Suspense fallback={<PricingLoading compact />}>
+                          <Pricing compact cloud={cloud} returning={returning}
+                            onDetails={showPlans} onProjects={showProjects} onStart={()=>setQuickOpen(true)} />
+                        </Suspense>
+                      } />
                   </Suspense>
                 </>
               )}

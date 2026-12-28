@@ -19,6 +19,33 @@ async function load() {
    import {renderToStaticMarkup} from 'react-dom/server'
    import {LanguageProvider} from './components/Language'
    import {Agenda} from './components/PlannerTools'
+   import Pricing from './components/cloud/Billing'
+   import {RegistrationTerms} from './components/Policy'
+   import TrackingEditor from './components/board/TrackingEditor'
+   import {SharedCount} from './components/board/SharedCount'
+   import {TaskScope, useScopeFilters} from './components/planning/TaskScope'
+   import {Variables} from './components/templates/Fill'
+   import {libraryOriginals} from './lib/originals'
+   import {previewForUse} from './lib/templates'
+   const wrap = content => renderToStaticMarkup(<LanguageProvider>{content}</LanguageProvider>)
+   export const pricing = compact => wrap(<Pricing compact={compact} cloud={{}} />)
+   export const register = () => wrap(<RegistrationTerms />)
+   export const joint = tasks => wrap(<SharedCount tasks={tasks} />)
+   export const counter = value => wrap(
+     <TrackingEditor title="Write captions" focused recordFirst
+       items={[{id:'count',kind:'slider',title:'Write captions',value,steps:12,unit:'captions'}]} />
+   )
+   function Scope({first, candidates}) {
+     const filters=useScopeFilters(true)
+     return <TaskScope first={first} candidates={candidates} assigning scope={[]} filters={filters} />
+   }
+   export const assigning = (first, candidates) => wrap(<Scope first={first} candidates={candidates} />)
+   export function reading(pages, author=false) {
+     const book = libraryOriginals('en')['study-plan']
+     const values = {pages,book:'Fiction'}
+     const {body}=previewForUse(book,{start:'2027-01-01',today:'2027-01-01',values})
+     return wrap(<Variables doc={book} values={values} preview={author ? undefined : body} />)
+   }
    import {TaskColumns,OrderMenu} from './components/board/TaskOrder'
    import QuickStart from './components/QuickStart'
    import Eisenhower from './components/board/Eisenhower'
@@ -70,7 +97,8 @@ async function load() {
     rmSync(tmp, { recursive: true, force: true })
   }
 }
-const { render, ordering, start, preview, matrix, rank, schedule } = await load()
+const { render, ordering, start, preview, matrix, rank, schedule,
+  pricing, register, joint, counter, assigning, reading } = await load()
 const { plan } = quickPlan('en', 'Science class', 'Draw a planet')
 const entry = { id: 'only', sample: false, plan }
 
@@ -191,6 +219,8 @@ test('hidden columns leave both the heading and narrow-screen sort menu', () => 
 test('Eisenhower keeps every open task accessible without dragging and respects read-only access', () => {
   const editor = matrix(true)
   const viewer = matrix(false)
+  assert.match(editor, /Top priority/)
+  assert.match(viewer, /class="pt-waiting"/)
   for (const markup of [editor, viewer]) {
     assert.equal((markup.match(/class="pg-quadrant"/g) ?? []).length, 4)
     assert.equal((markup.match(/class="pg-matrix-main"/g) ?? []).length, 11)
@@ -213,4 +243,68 @@ test('the priority editor offers a labelled range and direct number entry, both 
   assert.equal((html.match(/value="95"/g) ?? []).length, 2)
   assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1)
   assert.equal((html.match(/step="1"/g) ?? []).length, 2)
+})
+
+test('each price column reserves one grid track for each displayed benefit', () => {
+  for (const compact of [true, false]) {
+    const html = pricing(compact)
+    const count = Number(html.match(/--pg-benefits:(\d+)/)?.[1])
+    assert.ok(count >= 4)
+    const columns = [...html.matchAll(/<article class="pg-tier"[^>]*>(.*?)<\/article>/gs)]
+    assert.equal(columns.length, 3)
+    for (const [, column] of columns) {
+      assert.equal(column.match(/<li>/g)?.length, count)
+      assert.equal(column.includes('class="pg-offer-actions"'), !compact)
+    }
+  }
+})
+
+test('a suggested counter accepts the first reading before showing advanced controls', () => {
+  const html = counter(6)
+  assert.match(html, /type="number"[^>]+max="12"[^>]+value="6"/)
+  assert.match(html, /6\/12 captions/)
+  assert.doesNotMatch(html, /pt-mode-buttons/)
+  for (const invalid of [-1, 3.5, 13]) {
+    const error = counter(invalid)
+    assert.match(error, /aria-invalid="true"/)
+    assert.match(error, /role="alert"/)
+    assert.doesNotMatch(error, /pg-counter-scale/)
+  }
+})
+
+test('using a reading template shows the resulting counter, editing it exposes variables', () => {
+  const filled = reading('24')
+  assert.match(filled, /0\/24 pages/)
+  assert.doesNotMatch(filled, /<code>|{{pages}}|role="alert"/)
+  const wrong = reading('1')
+  assert.match(wrong, /role="alert"/)
+  assert.doesNotMatch(wrong, /<code>|{{pages}}|0\/1 pages/)
+  assert.match(reading('24', true), /{{pages}}/)
+})
+
+test('assignment scopes only offer unfinished tasks within the selected workload cell', () => {
+  const {plan: first} = quickPlan('en', 'Book', 'Write pages\nSelect cover\nSend proof')
+  const [write, , proof] = first.tasks
+  proof.status = 'done'
+  const scope = assigning(first, new Set([write.id, proof.id]))
+  assert.match(scope, /Write pages/)
+  assert.doesNotMatch(scope, /Select cover|Send proof| checked=/)
+  const all = assigning(first)
+  assert.match(all, /Select cover/)
+  assert.doesNotMatch(all, /Send proof| checked=/)
+  assert.doesNotMatch(assigning(first, new Set()), /Write pages|Select cover|Send proof/)
+})
+
+test('shared completion explains the visible total only when it includes joint work', () => {
+  const task = { status: 'done', assigneeIds: ['a'] }
+  const shared = { ...task, assigneeIds: ['a', 'b'] }
+  assert.equal(joint([task, { ...shared, status: 'in_progress' }]), '')
+  assert.match(joint([task, task, shared]), /3 tasks completed, including 1 shared task\./)
+})
+
+test('the registration form includes guardian guidance beside the required terms', () => {
+  const html = register()
+  assert.match(html, /16/)
+  assert.match(html, /parent|guardian/i)
+  assert.match(html, /<input(?=[^>]*required)(?=[^>]*type="checkbox")(?=[^>]*name="terms")/)
 })

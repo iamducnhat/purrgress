@@ -5,6 +5,8 @@ import {
   matchScore,
   findTasks,
   matchingCounters,
+  matchesProgress,
+  progressQuery,
   eligibleFor,
   requestGoal,
   practiceForGoal,
@@ -12,8 +14,9 @@ import {
 } from '../lib/find-actions.ts'
 import { flowIssue } from '../lib/workflow.ts'
 import { quickPlan } from '../lib/quick-plan.ts'
-import { counter, countHint, withReview } from '../lib/task-presets.ts'
+import { canAddReview, counter, countHint, reviewDecision, withReview } from '../lib/task-presets.ts'
 import { translator } from '../lib/i18n.ts'
+import { captionExample } from '../lib/practice.ts'
 
 test('search handles questions, composed forms and labels without accents across scripts', () => {
   assert.equal(searchKey('  Đếm từng PHẦN!  '), 'dem tung phan')
@@ -59,7 +62,13 @@ test('workflow and weight shortcuts only target tasks that can perform them', ()
   const full = { ...working, workflow: flow.workflow, subtasks: flow.subtasks }
   assert.ok(eligibleFor(full, 'weights'))
   assert.ok(eligibleFor(full, 'saveFlow'))
-  assert.ok(!eligibleFor(full, 'review'))
+  assert.ok(eligibleFor(full, 'review'))
+  assert.ok(!canAddReview(full))
+  assert.equal(reviewDecision(full), full.workflow.nodes[1].partIds[0])
+  const other = structuredClone(full)
+  other.workflow.nodes[2].when.answer = 1
+  assert.equal(reviewDecision(other), undefined)
+  assert.ok(!eligibleFor(other, 'review'))
   assert.ok(!eligibleFor({ ...full, subtasks: undefined }, 'saveFlow'))
 })
 
@@ -386,6 +395,39 @@ test('logging a count offers editable, open counters with the same unit and scal
     assert.equal(matchingCounters(tasks, query, canUpdate).size, 0)
   }
   assert.deepEqual(tasks, snapshot)
+})
+
+test('the practice example, board filter and finder use the same count and caption language', () => {
+  for (const [language, phrase] of [
+    ['vi', 'Mình viết được 8/12 chú thích, ghi vào đâu?'],
+    ['vi', '6/12 chú thích'], ['vi', '6/12 ảnh'], ['vi', '6/12'],
+    ['en', 'I wrote 8 of 12 captions'], ['fr', '6/12 légendes'],
+    ['es', '6 de 12 pies de foto'], ['pt', '6 de 12 legendas'],
+    ['zh-Hans', '6/12 图注'], ['ja', '6/12 説明文'], ['ko', '6/12 설명'],
+  ]) {
+    const { task, written, plan } = captionExample(translator(language), 6, true)
+    const query = progressQuery(phrase)
+    assert.ok(query, phrase)
+    assert.ok(matchesProgress(task, query), phrase)
+    assert.equal(findTasks(plan.tasks, phrase, 'progress', () => '')[0].id, task.id, phrase)
+    const counters = matchingCounters(plan.tasks, phrase, () => true)
+    assert.equal(counters.get(task)?.id, written.id, phrase)
+    assert.equal(counters.get(task).value, 6, phrase)
+    assert.equal(matchingCounters(plan.tasks, phrase, () => false).size, 0)
+  }
+})
+
+test('a fraction is a lookup, never a guessed count or permission to pick between two sliders', () => {
+  const { task, written } = captionExample(translator('vi'), 6, false)
+  const both = { ...task, dependsOn: [], subtasks: [written, { ...written, id: 'other' }] }
+  assert.equal(matchingCounters([both], '6/12 ảnh', () => true).size, 0)
+  for (const query of ['8/12', '6/13', '06/12/2027', 'Hạn 6/12', '6/12 video', '6/12/27 ảnh']) {
+    assert.equal(matchingCounters([{ ...task, dependsOn: [] }], query, () => true).size, 0, query)
+  }
+  const locked = { ...task, dependsOn: ['later'] }
+  assert.equal(matchingCounters([locked], '6/12 chú thích', () => true).size, 0)
+  const custom = { ...task, dependsOn: [], subtasks: [{ ...written, unit: 'tranh ghép' }] }
+  assert.equal(matchingCounters([custom], '6 / 12 tranh ghép', () => true).get(custom)?.id, written.id)
 })
 
 test('a dedicated tool needs evidence for both topic and intent', () => {

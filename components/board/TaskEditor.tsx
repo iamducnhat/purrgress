@@ -11,7 +11,7 @@ import DurationField from '../DurationField'
 import { CalendarDays, Check, ChevronDown, Flag, GitFork, Pencil, Plus, X } from 'lucide-react'
 import type { EditField } from './TaskRow'
 import { PriorityControls,quadrantLabels } from './PriorityControls'
-import {countHint,counter} from '@/lib/task-presets'
+import { canAddReview, countHint, counter, reviewDraft, undoReview, validCount } from '@/lib/task-presets'
 import {quadrant,score} from '@/lib/priority'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { PlanTask, PlanTaskIO, ProjectPlan, TaskStatus } from '@/lib/types'
@@ -94,15 +94,21 @@ export default function TaskEditor({
   onSave: (task: PlanTask, milestones: string[]) => Promise<string | null>
 }) {
   const tr = useLanguage()
-  const [draft, setDraft] = useState<PlanTask>(() => {
-    const hint=focus==='tracking'&&task.status!=='done'&&!task.subtasks&&!task.workflow?countHint(task.title):undefined
-    return {
-    ...structuredClone(task),
-    ...(hint&&{subtasks:[counter(task.title,hint)],status:'todo' as const}),
-    description: task.description === task.title ? '' : task.description,
-    definitionOfDone: task.definitionOfDone === task.title ? '' : task.definitionOfDone,
+  const [initial] = useState(() => {
+    const hint = focus === 'tracking' && task.status !== 'done' && !task.subtasks && !task.workflow
+      ? countHint(task.title) : undefined
+    const base: PlanTask = {
+      ...structuredClone(task),
+      ...(hint && { subtasks: [counter(task.title, hint)], status: 'todo' as const }),
+      description: task.description === task.title ? '' : task.description,
+      definitionOfDone: task.definitionOfDone === task.title ? '' : task.definitionOfDone,
     }
+    const review = focus === 'review' && canAddReview(base) ? reviewDraft(base, tr) : undefined
+    return { base, review, hint }
   })
+  const [review, setReview] = useState(initial.review)
+  const [draft, setDraft] = useState<PlanTask>(initial.review?.after ?? initial.base)
+  const addingReview = !!review && !!undoReview(draft, review)
   const range = taskWindow(plan, draft)
   const [links, setLinks] = useState(() =>
     plan.milestones.filter((m) => m.taskIds.includes(task.id)).map((m) => m.id),
@@ -112,6 +118,11 @@ export default function TaskEditor({
   // Both views use the same draft, validation and save. Opening the rest of
   // the task must never reset a slider, a pending edit or a picked workflow.
   const [focused, setFocused] = useState(() => editing && ['tracking', 'weights', 'review'].includes(focus))
+  const firstCount = focused && focus === 'tracking' && !task.subtasks?.length && !draft.workflow
+    && draft.subtasks?.length === 1 && draft.subtasks[0].kind === 'slider'
+    && !draft.dependsOn.some(id => plan.tasks.find(item => item.id === id)?.status !== 'done')
+    ? draft.subtasks[0] : undefined
+  const invalidCount = !!firstCount && !validCount(firstCount)
   const expanded = useRef(false)
   const periodNumber = plan.periods.findIndex((p) => p.id === draft.periodId)
   const position = new Map(plan.periods.map((p, i) => [p.id, i]))
@@ -140,8 +151,8 @@ export default function TaskEditor({
     }
     if (focus === 'title') return
     const selectors = {
-      tracking: '.pt-mode-buttons button[aria-pressed=true], .wf-builder',
-      review: '.pg-use-review',
+      tracking: '.pg-record-first input, .pt-mode-buttons button[aria-pressed=true], .wf-builder',
+      review: '.pg-review-added, .pg-use-review',
       weights: '.pt-weights > summary',
       links: '[data-task-links] > summary',
       priority: '[data-task-priority]',
@@ -181,7 +192,7 @@ export default function TaskEditor({
     target?.focus({ preventScroll: true })
     target?.scrollIntoView({ block: 'nearest' })
   }, [picking])
-  const [before] = useState(() => JSON.stringify([draft, links]))
+  const [before] = useState(() => JSON.stringify([initial.base, links]))
   function leave() {
     if (picking) {
       returnTo.current = 'trigger'
@@ -193,7 +204,8 @@ export default function TaskEditor({
       setLeaving(false)
       return
     }
-    if (JSON.stringify([draft, links]) !== before) setLeaving(true)
+    // The suggested preview is ours, not an unsaved change made by the user.
+    if (JSON.stringify([draft === initial.review?.after ? initial.base : draft, links]) !== before) setLeaving(true)
     else onClose()
   }
   const filteredChoices = choices.filter((t) =>
@@ -225,7 +237,7 @@ export default function TaskEditor({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (leaving || saving || changingParts || picking) return
+    if (leaving || saving || changingParts || picking || invalidCount) return
     const prepared = taskDefaults(draft)
     if (!prepared.startDate) delete prepared.startDate
     if (range.reversed || range.invalid) return
@@ -301,6 +313,7 @@ export default function TaskEditor({
   }
   const title = picking
     ? tr('Chọn quy trình')
+    : focused && addingReview ? tr('Xem trước khi lưu')
     : focused ? tr('Cách theo dõi') : editing
       ? tr('Sửa công việc')
       : tr('Thêm công việc')
@@ -309,7 +322,7 @@ export default function TaskEditor({
       <div className="pt-sheet-head">
         <h3>{title}</h3>
         {focused && !picking && <button type="button" className="pt-quiet pg-track-expand"
-          title={tr('Sửa công việc')} aria-label={tr('Sửa công việc')} disabled={saving || leaving || changingParts}
+          title={tr('Sửa công việc')} aria-label={tr('Sửa công việc')} disabled={saving || leaving || changingParts || invalidCount}
           onClick={()=>{ expanded.current=true;setFocused(false) }}>
           <Pencil size={15}/><span>{tr('Sửa công việc')}</span>
         </button>}
@@ -555,6 +568,10 @@ export default function TaskEditor({
           </div>}
           <TaskProcedure
             focused={focused}
+            recordFirst={!!(initial.hint && firstCount)}
+            tasks={plan.tasks}
+            review={review}
+            onReview={setReview}
             changingParts={changingParts}
             showReview={focused && (focus==='review'||!!task.subtasks?.length)}
             showWeights={focused && focus==='weights'}
@@ -700,17 +717,19 @@ export default function TaskEditor({
               <button
                 className="primary-action"
                 type="submit"
-                disabled={saving || changingParts || range.reversed || range.invalid}
+                disabled={saving || changingParts || range.reversed || range.invalid || invalidCount ||
+                  (focus === 'review' && !draft.workflow && JSON.stringify([draft, links]) === before)}
               >
                 <Check size={15} />
                 {saving
                   ? tr('Đang lưu…')
                   : range.extended
                     ? tr('Mở rộng lịch và lưu')
-                    : focused && focus === 'tracking' && !task.subtasks?.length && !draft.workflow
-                      && draft.subtasks?.length === 1 && draft.subtasks[0].kind === 'slider'
-                      && !draft.dependsOn.some(id => plan.tasks.find(item=>item.id===id)?.status !== 'done')
-                      ? tr('Lưu và ghi tiến độ')
+                    : addingReview ? tr('Thêm bước duyệt')
+                    : firstCount
+                      ? firstCount.value > 0 && !invalidCount
+                        ? tr('Ghi {0}/{1}', firstCount.value, firstCount.steps)
+                        : tr('Lưu và ghi tiến độ')
                       : focused ? tr('Lưu') : tr('Lưu công việc')}
               </button>
             </div>

@@ -90,8 +90,17 @@ export default function Gantt({
   const anchor = useRef<HTMLDivElement>(null)
   const uid = useId().replace(/[^a-z0-9]/gi, '')
   const [focused, focus] = useState('')
+  const [caption, showCaption] = useState<{ id: string; wide: boolean }>()
   const selected = ghost?.task.id || active || focused
   const row = rows.find((r) => r.task.id === selected)
+  // Use the corner for two lines. Longer names get a floating label just
+  // above the chart, keeping both dates and the selected bar visible.
+  function readTitle(button: HTMLButtonElement, task: PlanTask) {
+    const label = button.querySelector('span > span')
+    if (!label || label.scrollWidth <= label.clientWidth) return showCaption(undefined)
+    showCaption({ id: task.id, wide: label.scrollWidth > (button.clientWidth - 24) * 1.65 })
+  }
+  const fullTitle = caption?.id === selected ? row?.task.title : undefined
   const arabic = dayNumber(today)
   const now = arabic >= lo && arabic <= hi ? relative(arabic + 0.5) : null
   const crossesYear = dayStamp(lo).slice(0, 4) !== dayStamp(hi).slice(0, 4)
@@ -355,6 +364,9 @@ export default function Gantt({
           )}
         </p>
       )}
+      {fullTitle && caption?.wide && (
+        <div className="gt-long-name" aria-hidden="true"><b>{fullTitle}</b></div>
+      )}
       <div
         className="gt-scroll"
         ref={ref}
@@ -366,6 +378,7 @@ export default function Gantt({
           <div className="gt-name gt-key" ref={anchor}>
             {t('Công việc')}
             <span>{rows.length}</span>
+            {fullTitle && !caption?.wide && <b className="gt-full-title" aria-hidden="true">{fullTitle}</b>}
           </div>
           <div className="gt-axis">
             {ticks.map((i) => (
@@ -397,13 +410,13 @@ export default function Gantt({
                 data-critical={critical(task)}
                 key={task.id}
                 data-active={highlight(task.id)}
-                onPointerEnter={() => pick(task.id)}
-                onPointerLeave={() => pick('')}
-                onFocus={() => focus(task.id)}
-                onBlur={() => focus('')}
+                onPointerEnter={(e) => { pick(task.id); readTitle(e.currentTarget, task) }}
+                onPointerLeave={() => { pick(''); showCaption(undefined) }}
+                onFocus={(e) => { focus(task.id); readTitle(e.currentTarget, task) }}
+                onBlur={() => { focus(''); showCaption(undefined) }}
+                onKeyDown={(e) => { if (e.key === 'Escape') showCaption(undefined) }}
                 onClick={() => choose({ task, start, end })}
                 aria-haspopup="dialog"
-                title={[task.title,float(task)].filter(Boolean).join(' · ')}
               >
                 <span>
                   <span>{task.title}</span>

@@ -570,8 +570,18 @@
   font-size: 12px;
   line-height: 1.55;
 }
-.hub-env-save {
-  justify-self: start;
+.hub-vars .hub-count-preview {
+  display: grid;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.hub-vars .hub-count-preview b {
+  font-weight: var(--pt-weight);
+  color: var(--pt-ink);
+}
+.hub-vars .hub-count-error {
+  color: var(--danger);
 }
 .hub-env-form .hub-env {
   flex-wrap: wrap;
@@ -584,6 +594,15 @@
 }
 .hub-vars .hub-env-update {
   justify-content: flex-start;
+  gap: 2px 16px;
+}
+.hub-vars .hub-env-update .pt-link {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.hub-vars .hub-env-update .pt-link:last-child {
+  margin-inline-start: auto;
+  color: var(--pt-muted);
 }
 .hub-vars input[aria-invalid='true'] {
   border-color: var(--pt-ink);

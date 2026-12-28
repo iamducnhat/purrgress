@@ -43,6 +43,7 @@ import { useDisplay } from '../Display'
 import { score } from '@/lib/priority'
 import { waitingFor } from './view'
 import BoardDialog from './BoardDialog'
+import GanttDates, { type DateEditorProps } from './GanttDates'
 import { IOList, StateMark } from './TaskRow'
 
 export function TaskReference({
@@ -74,6 +75,7 @@ export function TaskReference({
 }
 
 type Props = {
+  dates?: DateEditorProps
   forecast?:Pace|null
   onTryDates?: (trial: PaceTrial) => void
   follow: () => void
@@ -99,6 +101,7 @@ type Props = {
 }
 
 export default function Inspector({
+  dates,
   item: t,
   forecast,
   onTryDates,
@@ -132,6 +135,25 @@ export default function Inspector({
   const period = lookup.periods.get(t.periodId)
   const goal = lookup.goals.get(t.goalId)
   const returnField = useRef<HTMLButtonElement>(null)
+  const detail = useRef<HTMLDivElement>(null)
+  const returnFromDates = useRef<HTMLButtonElement>(null)
+  const previousScroll = useRef<number | null>(null)
+  const inDates = !!dates
+  useLayoutEffect(() => {
+    const sheet = detail.current?.closest<HTMLElement>('.pt-sheet')
+    if (!sheet) return
+    if (inDates) {
+      sheet.scrollTop = 0
+      returnFromDates.current?.focus({ preventScroll: true })
+    } else if (previousScroll.current !== null) {
+      sheet.scrollTop = previousScroll.current
+      previousScroll.current = null
+      const target = detail.current?.querySelector<HTMLButtonElement>('.pg-pace-trial button:enabled')
+      const destination = target ?? sheet
+      destination.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [inDates])
   useLayoutEffect(() => {
     returnField.current?.scrollIntoView({ block: 'nearest' })
   }, [resume])
@@ -157,12 +179,18 @@ export default function Inspector({
     )
   }
   const hint = !t.subtasks&&!t.workflow?countHint(t.title):undefined
-  const estimate = forecast && <PaceNote pace={forecast} pending={pending} onTryDates={onTryDates} />
+  const estimate = forecast && <PaceNote pace={forecast} pending={pending}
+    onTryDates={onTryDates && ((trial) => {
+      previousScroll.current = detail.current?.closest('.pt-sheet')?.scrollTop ?? 0
+      onTryDates(trial)
+    })} />
   const done = t.status === 'done'
   const progress = t.subtasks ? metrics(t.subtasks, t.workflow).percent : null
   return (
-    <BoardDialog title={tr('Chi tiết {0}', t.title)} onClose={close} sheet>
-      <div className="pt-sheet-head">
+    <BoardDialog title={inDates ? tr('Thử dời lịch') : tr('Chi tiết {0}', t.title)}
+      onClose={inDates ? () => returnFromDates.current?.click() : close} sheet>
+      {dates && <GanttDates {...dates} back={returnFromDates} />}
+      <div className="pt-sheet-head" hidden={inDates}>
         {previous ? (
           <button type="button" className="pt-prev" onClick={back}>
             <ArrowLeft size={15} />
@@ -209,7 +237,7 @@ export default function Inspector({
           </button>
         </div>
       </div>
-      <div className="pt-sheet-content pt-inspector">
+      <div className="pt-sheet-content pt-inspector" ref={detail} hidden={inDates}>
         <div className="pt-description">
           <div className="pt-description-state">
             <StateMark task={t} lookup={lookup} />
@@ -428,7 +456,7 @@ export default function Inspector({
           <Discussion key={sharedProject + ':' + t.id} project={sharedProject} task={t.id} />
         )}
       </div>
-      <footer className="pt-sheet-foot">
+      <footer className="pt-sheet-foot" hidden={inDates}>
         {message && (
           <p role="alert" className="form-error">
             {tr.message(message)}

@@ -400,6 +400,18 @@ export function previewTemplate(doc: Template, options: FillOptions) {
   }
 }
 
+// Unfilled tokens are useful when authoring. The person using a template
+// only needs to know which field is missing. Never alter the saved document.
+export function previewForUse(doc: Template, options: FillOptions) {
+  const preview = previewTemplate(doc, options)
+  if (preview.result) return preview
+  const labels = new Map(doc.fields.map(field => [field.key, field.label]))
+  return {
+    ...preview,
+    body: mapWords(preview.body, text => text.replace(token, (_, key: string) => labels.get(key) || '…')),
+  }
+}
+
 // A shared project starts with neutral person slots. Role links, conversations,
 // activity and account IDs belong to the workspace, never to a template.
 export function shareDraft(source: ProjectPlan, person: (index: number) => string) {

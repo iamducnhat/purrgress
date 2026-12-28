@@ -1,47 +1,66 @@
-import { useState } from 'react'
-import { CalendarDays, TriangleAlert, X } from 'lucide-react'
+import { useState, type Ref } from 'react'
+import { ArrowLeft, CalendarDays, TriangleAlert, X } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { reschedule } from '@/lib/ripple'
-import type { PaceTrial } from '@/lib/pace'
-import { dateConflicts, dayStamp } from '@/lib/timeline'
+import { remainingSteps, type PaceTrial } from '@/lib/pace'
+import { dateConflicts, dayNumber, dayStamp } from '@/lib/timeline'
 import type { PlanTask, ProjectPlan } from '@/lib/types'
 import { keepSchedule, taskWindow } from '@/lib/task-dates'
 import ScheduleChange, { reviewSchedule } from './ScheduleChange'
 import BoardDialog from './BoardDialog'
-import { periodLabel, timeLabel } from './board-logic'
+import { timeLabel } from './board-logic'
 
-export type EditSpan = { task: PlanTask; start: number; end: number; stepEstimate?: PaceTrial['step'] }
+export type EditSpan = {
+  task: PlanTask
+  start: number
+  end: number
+  forecast?: PaceTrial
+}
 export type SaveSpan = (task: PlanTask, cascade?: boolean) => Promise<string | null>
+
+export type DateEditorProps = {
+  plan: ProjectPlan
+  initial: EditSpan
+  commit: SaveSpan
+  close: () => void
+}
 
 export default function GanttDates({
   plan,
   initial,
   commit,
   close,
-}: {
-  plan: ProjectPlan
-  initial: EditSpan
-  commit: SaveSpan
-  close: () => void
-}) {
+  back,
+}: DateEditorProps & { back?: Ref<HTMLButtonElement> }) {
   const t = useLanguage()
-  const { task, stepEstimate: step } = initial
-  const [start, from] = useState(dayStamp(initial.start))
-  const [end, to] = useState(dayStamp(initial.end))
+  const { task, forecast } = initial
+  const step = forecast?.step
+  // A forecast changes the deadline. Do not silently save the Gantt chart's
+  // inferred start as an actual start date just because the deadline moved.
+  const optionalStart = !!forecast && !task.startDate
+  const [start, from] = useState(optionalStart ? '' : dayStamp(initial.start))
+  const [end, setEnd] = useState(dayStamp(initial.end))
+  const [budget, setBudget] = useState<{ value: string; invalid: boolean }>()
+  function to(date: string) {
+    setBudget(undefined)
+    setEnd(date)
+  }
   const [error, fail] = useState('')
   const [pending, lock] = useState(false)
   const [source] = useState(plan)
   const stale = source !== plan
-  const originalStart = task.startDate ?? (step ? dayStamp(initial.start) : undefined)
+  const originalStart = task.startDate ?? ''
   const unchanged = start === originalStart && end === task.dueDate
-  const window = taskWindow(plan, { startDate: start, dueDate: end })
-  const invalid = !start || !end || window.invalid || window.reversed
+  const change = { ...task, ...(start && { startDate: start }), dueDate: end }
+  const window = taskWindow(plan, change)
+  const missing = (!start && !optionalStart) || !end
+  const invalid = missing || budget?.invalid || window.invalid || window.reversed
   const [choice, select] = useState('')
   const key = start + '/' + end
   const scenario =
     invalid || stale || unchanged
       ? null
-      : reschedule(source, { ...task, startDate: start, dueDate: end })
+      : reschedule(source, change)
   const cascade = !!scenario?.changes.length && choice === key && !scenario.outside
   const range = cascade ? taskWindow(plan, { startDate: start, dueDate: scenario.end }) : window
   const [pinned, pin] = useState<{
@@ -51,7 +70,7 @@ export default function GanttDates({
     count: number
     finish: string
   }>()
-  const risk = dateConflicts(source, task.id, start, end)
+  const risk = dateConflicts(source, task.id, start || end, end)
   const groups = [
     { title: t('Trùng lịch với việc cần xong trước'), items: risk.waitingOn.map((a) => a.title) },
     {
@@ -64,7 +83,11 @@ export default function GanttDates({
     },
   ].filter((g) => g.items.length)
   const nice = (s?: string | null) => (s ? timeLabel(s, t.language, true) : '…')
-  const title = step ? t('Thử dời lịch') : t('Chỉnh ngày')
+  const rest = step && remainingSteps(task, step.part)
+  const daysAfter = step && end ? dayNumber(end) - dayNumber(step.finish) : -1
+  const maxDays = step ? dayNumber('9999-12-31') - dayNumber(step.finish) : 0
+  const showChange = !invalid && !unchanged
+  const title = step || back ? t('Thử dời lịch') : t('Chỉnh ngày')
   function leave() {
     if (!pending) close()
   }
@@ -73,7 +96,7 @@ export default function GanttDates({
     lock(true)
     fail('')
     try {
-      const problem = await commit({ ...task, startDate: start, dueDate: end }, cascade)
+      const problem = await commit(change, cascade)
       if (problem) fail(problem)
       else close()
     } catch {
@@ -82,49 +105,61 @@ export default function GanttDates({
       lock(false)
     }
   }
-  return (
-    <BoardDialog title={title} onClose={leave}>
-      <div className="pt-modal-head">
-        <h2>{title}</h2>
-        <button
-          type="button"
-          className="pt-ghost"
-          aria-label={t('Đóng')}
-          disabled={pending}
-          onClick={leave}
-        >
-          <X size={18} />
-        </button>
-      </div>
+  const body = (
+    <>
       <p className="pt-confirm-title">{task.title}</p>
-      <p className="gt-before" aria-live="polite">
+      <div className="gt-before" aria-live="polite">
         <CalendarDays size={15} />
-        <span>
-          {task.startDate && task.dueDate
-            ? periodLabel(task.startDate, task.dueDate, t.language)
-            : task.startDate
-              ? t('Bắt đầu {0}', nice(task.startDate))
-              : task.dueDate
-                ? t('Hạn {0}', nice(task.dueDate))
-                : t('Chưa đặt ngày')}
-          {!unchanged && !invalid && !range.extended && (
-            <>
-              {' '}
-              → <strong>{periodLabel(start, end, t.language)}</strong>
-            </>
+        <div>
+          <div>
+            {task.dueDate ? t('Hạn {0}', nice(task.dueDate)) : t('Chưa đặt hạn')}
+            {showChange && task.dueDate !== end && <> → <strong>{nice(end)}</strong></>}
+          </div>
+          {(task.startDate || (showChange && start !== originalStart)) && (
+            <div>
+              {t('Bắt đầu {0}', nice(task.startDate ?? start))}
+              {task.startDate && showChange && start !== originalStart && <> → <strong>{nice(start)}</strong></>}
+            </div>
           )}
-        </span>
-      </p>
+        </div>
+      </div>
       {step && (
         <div className="gt-step-estimate">
           <strong>{t('Phần “{0}” có thể xong ngày {1}.', step.title, nice(step.finish))}</strong>
-          <span>{t('Chọn hạn cho cả công việc, tính cả thời gian cho các bước còn lại.')}</span>
-          {step.finish !== task.dueDate && (
-            <button type="button" className="pt-link" disabled={pending || stale || end === step.finish}
-              onClick={() => to(step.finish)}>
-              {t('Thử hạn {0}', nice(step.finish))}
-            </button>
-          )}
+          {rest?.length ? (
+            <>
+              <span>{t('Còn lại')} · {rest.map(({ title, conditional }) =>
+                conditional ? t('{0} (nếu cần)', title) : title).join(' · ')}</span>
+              <label className="field gt-budget">
+                <span>{t('Số ngày cho các bước còn lại')}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={maxDays}
+                  step={1}
+                  aria-invalid={budget?.invalid || undefined}
+                  inputMode="numeric"
+                  placeholder="…"
+                  disabled={pending || stale}
+                  value={budget?.value ?? (daysAfter >= 0 ? daysAfter : '')}
+                  onChange={({ currentTarget: input }) => {
+                    const valid = input.validity.valid
+                    setBudget({ value: input.value, invalid: !valid })
+                    setEnd(valid && input.value ? dayStamp(dayNumber(step.finish) + input.valueAsNumber) : dayStamp(initial.end))
+                    select('')
+                    fail('')
+                  }}
+                />
+              </label>
+              {budget?.invalid && (
+                <span role="alert" className="form-error">
+                  {Number(budget.value) > maxDays
+                    ? t('Nhập số nguyên từ 0 đến {0}.', maxDays)
+                    : t('Số ngày phải là số nguyên từ 0 trở lên.')}
+                </span>
+              )}
+            </>
+          ) : <span>{t('Chọn hạn cho cả công việc, tính cả thời gian cho các bước còn lại.')}</span>}
         </div>
       )}
       <form
@@ -136,9 +171,9 @@ export default function GanttDates({
         }}
       >
         <label className="field">
-          <span>{t('Ngày bắt đầu')}</span>
+          <span>{optionalStart ? t('Ngày bắt đầu (tùy chọn)') : t('Ngày bắt đầu')}</span>
           <input
-            required
+            required={!optionalStart}
             type="date"
             value={start}
             min="0001-01-01"
@@ -148,7 +183,7 @@ export default function GanttDates({
           />
         </label>
         <label className="field">
-          <span>{t('Hạn')}</span>
+          <span>{step ? t('Hạn của cả công việc') : t('Hạn')}</span>
           <input
             required
             type="date"
@@ -203,7 +238,7 @@ export default function GanttDates({
               <div>
                 <small>{t('Đã ghim để so sánh')}</small>
                 <span>
-                  {nice(pinned.start)} → {nice(pinned.end)} · {t('{0} việc', pinned.count)} ·{' '}
+                  {t('Hạn {0}', nice(pinned.end))} · {pinned.start && <>{t('Bắt đầu {0}', nice(pinned.start))} · </>}{t('{0} việc', pinned.count)} ·{' '}
                   {t('Hạn dự án {0}', nice(pinned.finish))}
                 </span>
                 <button
@@ -225,7 +260,7 @@ export default function GanttDates({
               <div>
                 {pinned && (
                   <span>
-                    {t('{0} việc', 1 + (cascade ? scenario!.changes.length : 0))} ·{' '}
+                    {t('Hạn {0}', nice(end))} · {start && <>{t('Bắt đầu {0}', nice(start))} · </>}{t('{0} việc', 1 + (cascade ? scenario!.changes.length : 0))} ·{' '}
                     {t('Hạn dự án {0}', nice(range.end))}
                   </span>
                 )}
@@ -259,7 +294,7 @@ export default function GanttDates({
               plan,
               { startDate: start, dueDate: end },
               {
-                startDate: task.startDate ?? dayStamp(initial.start),
+                startDate: optionalStart ? undefined : task.startDate ?? dayStamp(initial.start),
                 dueDate: task.dueDate ?? dayStamp(initial.end),
               },
             )
@@ -282,12 +317,12 @@ export default function GanttDates({
             {!cascade && <small>{t('Các việc và mốc khác vẫn giữ ngày cũ.')}</small>}
           </div>
         )}
-        {(error || !start || !end || stale) && (
+        {(error || missing || stale) && (
           <p className="form-error" role="alert">
             {error ||
               (stale
                 ? t('Bảng vừa thay đổi. Mở lại lịch để chọn ngày.')
-                : t('Chọn ngày bắt đầu và hạn.'))}
+                : optionalStart ? t('Chọn ngày hợp lệ.') : t('Chọn ngày bắt đầu và hạn.'))}
           </p>
         )}
         <div className="pt-actions">
@@ -303,6 +338,28 @@ export default function GanttDates({
           </button>
         </div>
       </form>
+    </>
+  )
+  if (back) return (
+    <>
+      <div className="pt-sheet-head">
+        <button type="button" ref={back} className="pt-prev" disabled={pending} onClick={leave}>
+          <ArrowLeft size={16} />{t('Quay lại')}
+        </button>
+        <h3>{title}</h3>
+      </div>
+      <div className="gt-sheet-dates">{body}</div>
+    </>
+  )
+  return (
+    <BoardDialog title={title} onClose={leave}>
+      <div className="pt-modal-head">
+        <h2>{title}</h2>
+        <button type="button" className="pt-ghost" aria-label={t('Đóng')} disabled={pending} onClick={leave}>
+          <X size={18} />
+        </button>
+      </div>
+      {body}
     </BoardDialog>
   )
 }

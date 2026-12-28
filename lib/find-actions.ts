@@ -1,7 +1,7 @@
 import type { PlanTask, Subtask } from './types.ts'
-import { canAddReview, countHint, suggestReview } from './task-presets.ts'
+import { canAddReview, countHint, reviewDecision, suggestReview } from './task-presets.ts'
 import { inferGoal, reportedCount, unitKey } from './goal-phrases.ts'
-import { inspectFlow } from './workflow.ts'
+import { activeItems, inspectFlow } from './workflow.ts'
 
 // Keyword search stays in the tab. Match words rather than forcing people to
 // remember menu labels, English product terms or Vietnamese tone marks.
@@ -49,7 +49,7 @@ export function eligibleFor(task: PlanTask, destination: TaskDestination) {
   if (destination === 'title' || destination === 'progress') return true
   if (destination === 'saveFlow') return !!task.workflow?.nodes.length && !!task.subtasks?.length
   if (destination === 'weights') return (task.subtasks?.length ?? 0) > 1
-  if (destination === 'review') return canAddReview(task)
+  if (destination === 'review') return canAddReview(task) || !!reviewDecision(task)
   if (destination === 'tracking') return task.status !== 'done' || !!task.subtasks?.length
   return task.status !== 'done'
 }
@@ -72,10 +72,12 @@ export function findTasks(
   destination: TaskDestination,
   periodName: (task: PlanTask) => string,
 ) {
+  const count = destination === 'progress' ? progressQuery(query) : undefined
   return tasks
     .flatMap((task) => {
       if (!eligibleFor(task, destination)) return []
-      const score = matchScore(query, task.title, periodName(task))
+      const score = matchScore(query, task.title, periodName(task)) ||
+        (count && matchesProgress(task, count) ? 1 : 0)
       return score ? [{ task, score, priority: preferredTarget(task, destination) }] : []
     })
     .sort((a, b) => b.score - a.score || b.priority - a.priority)
@@ -612,33 +614,79 @@ export function requestGoal(query: string) {
   return inferGoal(raw, byPhrase)
 }
 
-// A user reporting a count usually wants the existing control. Offer up to
-// three matching tasks ahead of setup. A search never edits their values.
+// The task filter and action finder share a vocabulary. A fraction on its
+// own might be a date, so only match the exact count already on the board.
+export function progressQuery(query: string) {
+  if (query.length > 180 || !/\d/.test(query)) return
+  const raw = goalKey(query)
+  const named = reportedCount(raw)
+  if (named && (named.whole || requestGoal(query) === 'count')) return named
+  // Also support a pasted counter with a custom unit, including CJK scripts.
+  const match = /^(\d{1,5})\s*\/\s*([1-9]\d{0,4})\s*([\p{L}\p{M} \-]{0,32})$/u.exec(query.normalize('NFKC').trim())
+  if (!match) return
+  const value = Number(match[1]), steps = Number(match[2])
+  if (steps < 2 || steps > 10000 || value > steps) return
+  return { value, steps, unit: unitKey(searchKey(match[3])) }
+}
+type ProgressQuery = NonNullable<ReturnType<typeof progressQuery>>
+
+function mentions(text: string, unit: string) {
+  const name = searchKey(text)
+  if (/[^\x00-\x7F]/.test(unit)) return name.includes(unit)
+  const words = ' ' + name + ' '
+  return words.includes(' ' + unit + ' ') ||
+    (unitKey(unit + 's') === unit && words.includes(' ' + unit + 's '))
+}
+
+function counterScore(task: PlanTask, part: Subtask, target: ProgressQuery) {
+  if (part.kind !== 'slider' || part.steps !== target.steps) return 0
+  const unit = target.unit
+  if (!unit) return part.value === target.value ? 1 : 0
+  if (part.unit && unitKey(searchKey(part.unit)) === unit) return 3
+  if (mentions(part.title, unit)) return 2
+  return mentions(task.title, unit) ? 1 : 0
+}
+
+export function matchesProgress(task: PlanTask, target: ProgressQuery) {
+  return !!task.subtasks && activeItems(task.subtasks, task.workflow)
+    .some(part => counterScore(task, part, target) > 0)
+}
+
+// Only offer a shortcut to a single, editable, open counter. A title is a
+// useful fallback ("captions" are counted in "photos"), but an actual unit
+// wins. Clicking the result opens the existing value and never enters one.
 export function matchingCounters(
   tasks: PlanTask[],
   query: string,
   canUpdate: (task: PlanTask) => boolean,
 ) {
   const result = new Map<PlanTask, Subtask>()
-  const target = reportedCount(goalKey(query))
+  const target = progressQuery(query)
   if (!target) return result
+  const byName = new Map<PlanTask, Subtask>()
   const done = new Set(tasks.filter((task) => task.status === 'done').map((task) => task.id))
   for (const task of tasks) {
     const parts = task.subtasks
     if (!parts || done.has(task.id) || !canUpdate(task) || task.dependsOn.some((id) => !done.has(id))) continue
     let state: ReturnType<typeof inspectFlow> | undefined
-    const part = parts.find((p) => {
-      if (p.kind !== 'slider' || p.value === p.steps || p.steps !== target.steps) return false
-      if (!p.unit || unitKey(searchKey(p.unit)) !== target.unit) return false
+    let best = 0
+    let part: Subtask | undefined
+    for (const p of parts) {
+      const score = counterScore(task, p, target)
+      if (!score || score < best || p.value === p.steps) continue
       const node = task.workflow?.nodes.find((n) => n.partIds.includes(p.id))
-      if (!node || !task.workflow) return true
-      state ??= inspectFlow(task.workflow, parts)
-      return !state.skipped.has(node.id) && !state.waiting(node.id).length && !state.holding(node.id).length
-    })
-    if (part) result.set(task, part)
+      if (node && task.workflow) {
+        state ??= inspectFlow(task.workflow, parts)
+        if (state.skipped.has(node.id) || state.waiting(node.id).length || state.holding(node.id).length) continue
+      }
+      part = score === best ? undefined : p
+      best = score
+    }
+    if (part && (best === 3 || !target.unit)) result.set(task, part)
+    else if (part && byName.size < 3) byName.set(task, part)
     if (result.size === 3) break
   }
-  return result
+  return result.size ? result : byName
 }
 
 // Explicit practice links are safe to open in another tab. Never put a board

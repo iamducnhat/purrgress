@@ -181,6 +181,9 @@ test('undoing a suggested review in place preserves progress and other unsaved e
   assert.equal(edit.after.subtasks[0].value, 3)
   assert.equal(edit.from, 30)
   assert.equal(edit.to, 18)
+  assert.equal(edit.firstShare, 0.6)
+  const timed = reviewDraft({ ...started, subtasks: [{ ...started.subtasks[0], minutes: 10 }] }, t)
+  assert.equal(timed.firstShare, 10 / 18)
   const { workflow, subtasks } = edit.after
   const graph = inspectFlow(workflow, subtasks)
   const when = graph.condition(workflow.nodes[2])

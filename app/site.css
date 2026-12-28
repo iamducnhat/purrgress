@@ -190,6 +190,14 @@ main.app-shell > .pg-pricing {
 .pg-plan-intro .pt-quiet {
   gap: 8px;
 }
+.pg-pricing .pg-plans-loading {
+  display: grid;
+  place-items: center;
+  min-height: 22rem;
+  background: var(--pt-paper);
+  border: 1px solid var(--pt-line);
+  border-radius: var(--surface-radius);
+}
 .pg-tiers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -268,14 +276,15 @@ main.app-shell > .pg-pricing {
   @media (min-width: 761px) {
     .pg-tier {
       display: grid;
-      grid-row: span 6;
+      /* Name and rate, one row per benefit, then the account action. */
+      grid-row: span calc(var(--pg-benefits) + 3);
       grid-template-rows: subgrid;
     }
     .pg-pricing[data-compact='true'] .pg-tier {
-      grid-row: span 5;
+      grid-row: span calc(var(--pg-benefits) + 2);
     }
     .pg-tier ul {
-      grid-row: span 3;
+      grid-row: span var(--pg-benefits);
       grid-template-rows: subgrid;
     }
   }

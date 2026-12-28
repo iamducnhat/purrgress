@@ -122,7 +122,10 @@
   display: grid;
   gap: 10px;
 }
-.pt-sheet.pt-sheet:has(> .pt-inspector) {
+.pt-sheet > :is(.pt-sheet-head, .pt-inspector, .pt-sheet-foot)[hidden] {
+  display: none;
+}
+.pt-sheet.pt-sheet:has(> .pt-inspector:not([hidden])) {
   grid-template-rows: auto 1fr auto;
 }
 .pt-sheet-tools {

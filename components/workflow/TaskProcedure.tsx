@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Pencil,
   Plus,
   Unlink2,
   Undo2,
@@ -23,9 +24,10 @@ import { useLanguage } from '../Language'
 import { ProcedureEditor, newProcedure, tidyProcedure, type WorkflowCheck } from './Builder'
 import { useDisplay } from '../Display'
 import { extractProcedure, inspectFlow } from '@/lib/workflow'
-import { metrics, rollup } from '@/lib/subtasks'
+import { metrics, progressUnits, rollup } from '@/lib/subtasks'
+import { pct } from '../board/view'
 import type { PlanTask, Procedure, Subtask } from '@/lib/types'
-import { previewTemplate, procedureTemplate, type Template } from '@/lib/templates'
+import { previewForUse, procedureTemplate, type Template } from '@/lib/templates'
 import {
   deviceItems,
   starterCards,
@@ -64,7 +66,7 @@ function FlowUse({
   const doc = item.document
   const [values, change] = useState(() => defaults(doc))
   const date = todayInZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
-  const { body, result } = previewTemplate(doc, { values, today: date, start: date })
+  const { body, result } = previewForUse(doc, { values, today: date, start: date })
   const selected = result && 'workflow' in result ? result : undefined
   return (
     <div className="wf-select">
@@ -76,7 +78,7 @@ function FlowUse({
         <strong>{doc.name}</strong>
         <p>{doc.description}</p>
       </div>
-      <Variables id={item.id} doc={doc} values={values} change={change} />
+      <Variables preview={body} id={item.id} doc={doc} values={values} change={change} />
       {!selected && <p className="pt-hint">{t('Kiểm tra các giá trị trước khi dùng mẫu.')}</p>}
       {'workflow' in body && <Steps {...body} compact parentTitle={doc.name} />}
       <div className="wf-apply">
@@ -370,8 +372,38 @@ function FlowSource({
   )
 }
 
+function ReviewImpact({ edit, tasks }: { edit: ReviewDraft; tasks: PlanTask[] }) {
+  const t = useLanguage()
+  const label = progressLabel(edit.before, t)
+  const share = new Intl.NumberFormat(t.language, {
+    style: 'percent', maximumFractionDigits: 1,
+  }).format(edit.firstShare)
+  const project = (task: PlanTask) =>
+    pct(progressUnits(tasks.map(item => item.id === task.id ? task : item)), tasks.length)
+  const from = project(edit.before)
+  const to = project(edit.after)
+  return (
+    <div role="status">
+      <strong>{edit.before.title}</strong>
+      {label && <b>{label.text}</b>}
+      <p>{t('Bước đầu chiếm {0} công việc. Bạn giữ nguyên phần đã làm.', share)}</p>
+      <p>{t('Khi duyệt, chọn “Cần sửa” để thêm việc sửa. Nếu bản đã ổn, chuyển thẳng sang bàn giao.')}</p>
+      {edit.from !== edit.to && (
+        <dl>
+          <div><dt>{t('Công việc')}</dt><dd>{edit.from}% → {edit.to}%</dd></div>
+          {from !== to && <div><dt>{t('Tiến độ dự án')}</dt><dd>{from}% → {to}%</dd></div>}
+        </dl>
+      )}
+    </div>
+  )
+}
+
 export default function TaskProcedure({
   focused = false,
+  recordFirst,
+  tasks,
+  review,
+  onReview,
   showReview = false,
   showWeights = false,
   changingParts = false,
@@ -382,6 +414,10 @@ export default function TaskProcedure({
   openPicker,
 }: {
   focused?: boolean
+  recordFirst: boolean
+  tasks: PlanTask[]
+  review?: ReviewDraft
+  onReview: (edit?: ReviewDraft) => void
   showReview?: boolean
   showWeights?: boolean
   changingParts?: boolean
@@ -399,9 +435,9 @@ export default function TaskProcedure({
   const parts = value.subtasks ?? []
   const state = flow && inspectFlow(flow, parts)
   const independent = state?.independent ?? parts
-  const [review, setReview] = useState<ReviewDraft>()
+  const [customize, setCustomize] = useState(false)
   const original = review && undoReview(value, review)
-  const before = original && progressLabel(original, t)
+  const previewOnly = original && focused && !customize
   const impact =
     detach && state?.skipped.size
       ? {
@@ -414,7 +450,7 @@ export default function TaskProcedure({
   const keep = useRef<HTMLButtonElement>(null)
   const ask = useRef<HTMLButtonElement>(null)
   const pane = useRef<HTMLDivElement>(null)
-  const focusAfter = useRef<'add' | 'undo' | 'keep' | 'ask' | 'mode' | null>(null)
+  const focusAfter = useRef<'add' | 'undo' | 'keep' | 'ask' | 'mode' | 'builder' | null>(null)
   function warnDetach(enabled: boolean, next: 'ask' | 'keep' | 'mode') {
     focusAfter.current = next
     onWarning(enabled)
@@ -424,14 +460,16 @@ export default function TaskProcedure({
     const target = focusAfter.current
     if (!target) return
     const btn =
-      target === 'mode'
+      target === 'builder'
+        ? pane.current?.querySelector<HTMLElement>('.wf-builder')
+      : target === 'mode'
         ? pane.current?.querySelector<HTMLButtonElement>('.pt-mode-buttons [aria-pressed="true"]')
         : { add, undo, ask, keep }[target].current
     focusAfter.current = null
     btn?.focus({ preventScroll: true })
     const notice = btn?.closest('.pg-review-added, .wf-warning') ?? btn
     notice?.scrollIntoView({ block: 'nearest' })
-  }, [review, detach])
+  }, [review, detach, customize])
   const assigned = flow ? parts.filter((part) => !independent.includes(part)) : []
   const recipe = flow ? { workflow: flow, subtasks: assigned } : null
   function merge(f: Procedure | null, free: Subtask[]) {
@@ -469,6 +507,7 @@ export default function TaskProcedure({
           key={flow ? 'independent' : 'task'}
           paused={detach}
           focused={focused}
+          recordFirst={recordFirst}
           hint={!flow && value.status !== 'done' ? countHint(value.title) : undefined}
           title={value.title}
           items={independent}
@@ -479,21 +518,20 @@ export default function TaskProcedure({
       {recipe && (
         <>
           {original && review && (
-            <div className="pg-review-added">
-              <div role="status">
-                <strong>{before ? before.text : t('Đã thêm bước duyệt và bàn giao.')}</strong>
-                {before && (
-                  <div>
-                    {t('Bước đầu vẫn giữ tiến độ cũ.')}{' '}
-                    {review.from !== review.to &&
-                      t(
-                        'Tính cả các bước mới, tiến độ chung đổi từ {0}% thành {1}%.',
-                        review.from,
-                        review.to,
-                      )}
-                  </div>
-                )}
-              </div>
+            <div className="pg-review-added" tabIndex={-1}>
+              <ReviewImpact edit={review} tasks={tasks} />
+              {previewOnly && (
+                <button
+                  type="button"
+                  className="pt-quiet"
+                  onClick={() => {
+                    focusAfter.current = 'builder'
+                    setCustomize(true)
+                  }}
+                >
+                  <Pencil size={15} />{t('Chỉnh các bước')}
+                </button>
+              )}
               <button
                 className="pt-quiet"
                 type="button"
@@ -502,7 +540,8 @@ export default function TaskProcedure({
                 onClick={() => {
                   focusAfter.current = 'add'
                   change(original)
-                  setReview(undefined)
+                  onReview(undefined)
+                  setCustomize(false)
                   confirm(false)
                   setInfo('')
                 }}
@@ -512,12 +551,12 @@ export default function TaskProcedure({
               </button>
             </div>
           )}
-          <ProcedureEditor
+          {!previewOnly && <ProcedureEditor
             validation={validation}
             value={recipe}
             change={(p) => merge(p, independent)}
-          />
-          {!detach && (
+          />}
+          {!previewOnly && !detach && (
             <div className="wf-actions">
               <button type="button" className="pt-quiet" onClick={store}>
                 <BookmarkPlus size={15} />
@@ -577,13 +616,13 @@ export default function TaskProcedure({
           )}
         </>
       )}
-      <Weights
+      {!previewOnly && <Weights
         expanded={showWeights}
         parts={parts}
         workflow={flow}
         onChange={(next) => change({ ...value, subtasks: next })}
-      />
-      {settings.workflows && (
+      />}
+      {settings.workflows && !previewOnly && (
         <details
           inert={changingParts}
           className="pg-flow-add"
@@ -604,7 +643,8 @@ export default function TaskProcedure({
                 const edit = reviewDraft(value, t)
                 focusAfter.current = 'undo'
                 change(edit.after)
-                setReview(edit)
+                onReview(edit)
+                setCustomize(false)
                 setInfo('')
               }}
             >

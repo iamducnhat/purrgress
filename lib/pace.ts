@@ -2,7 +2,7 @@ import type { TaskEvent } from './task-history.ts'
 import type { PlanTask } from './types.ts'
 import { todayInZone } from './schedule.ts'
 import { dayNumber, dayStamp } from './timeline.ts'
-import { inspectFlow } from './workflow.ts'
+import { complete, inspectFlow } from './workflow.ts'
 
 export type Pace = {
   part?: string
@@ -96,7 +96,29 @@ export function pace(
 
 export type PaceTrial = {
   end: string
-  step?: { title: string; finish: string }
+  step?: { part: string; title: string; finish: string }
+}
+
+// A forecast covers just one counter. Keep parallel work, unmade decisions
+// and optional revisions visible without assigning them an imaginary duration.
+export function remainingSteps(task: PlanTask, estimated: string) {
+  const parts = task.subtasks ?? []
+  const flow = task.workflow
+  const state = flow && inspectFlow(flow, parts)
+  const pending = (item: typeof parts[number]) => item.id !== estimated && !complete(item)
+  const steps = (state?.independent ?? parts)
+    .filter(pending).map(part => ({ title: part.title, conditional: false }))
+  if (!flow || !state) return steps
+  for (const node of flow.nodes) {
+    if (state.skipped.has(node.id)) continue
+    const rest = state.parts(node).filter(pending)
+    if (!rest.length) continue
+    const conditional = !!node.when && !state.done.has(node.when.step)
+    if (node.partIds.includes(estimated)) {
+      steps.push(...rest.map(part => ({ title: part.title, conditional })))
+    } else steps.push({ title: node.title, conditional })
+  }
+  return steps
 }
 
 // A single counter covers the entire task. For a workflow, keep the original
@@ -107,7 +129,7 @@ export function paceTrial(forecast?: Pace | null): PaceTrial | undefined {
   if (forecast.stepTitle !== undefined) {
     return {
       end: forecast.target,
-      step: { title: forecast.stepTitle, finish: forecast.finish },
+      step: { part: forecast.part, title: forecast.stepTitle, finish: forecast.finish },
     }
   }
   if (forecast.finish > forecast.target) return { end: forecast.finish }

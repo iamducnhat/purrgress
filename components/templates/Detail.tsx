@@ -3,10 +3,10 @@ import { SuggestedLook } from './Appearance'
 import { measure } from '@/lib/hosted/usage'
 import { TemplateAgent } from '../planning/Assistant'
 import { useState, useMemo, useRef } from 'react'
-import { ArrowRight, ArrowDown, ArrowUp, Copy, Download, Link2, Pencil, Trash2 } from 'lucide-react'
+import { ArrowRight, ArrowDown, ArrowUp, ChevronDown, Copy, Download, Link2, Pencil, Trash2 } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { useBeforeLeave } from '../Navigation'
-import { previewTemplate, type Template } from '@/lib/templates'
+import { previewForUse, type Template } from '@/lib/templates'
 import type { Language } from '@/lib/languages'
 import { useEdition } from './Edition'
 import { type Listing, hubRpc, shareUrl, deleteDevice } from '@/lib/hub'
@@ -60,6 +60,18 @@ export function Detail({
     target?.focus({ preventScroll: true })
     target?.scrollIntoView({ block: 'start' })
   }
+  function fillFirst() {
+    const form = formRef.current
+    const field = form?.querySelector<HTMLElement>(
+      '.hub-vars label.field input:enabled, .hub-vars label.field select:enabled',
+    ) ?? form?.querySelector<HTMLElement>('.field input:enabled, .field select:enabled')
+    if (!field) return jump(form)
+    field.focus({ preventScroll: true })
+    const bounds = field.getBoundingClientRect()
+    if (bounds.top < 94 || bounds.bottom > window.innerHeight || matchMedia('(max-width: 760px)').matches)
+      field.scrollIntoView({ block: 'start' })
+    if (field instanceof HTMLInputElement && field.type === 'text') field.select()
+  }
   const [today] = useState(() => todayInZone(Intl.DateTimeFormat().resolvedOptions().timeZone))
   const [start, setStart] = useState(today)
   const { values, change, doc, picker, choosing, localized } = useEdition(row, preferred)
@@ -74,6 +86,7 @@ export function Detail({
   const [workspace, store] = useState('')
   const [waiting, wait] = useState(false)
   const [deleting, remove] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false)
   const Icon = Icons[row.kind]
   const signed = !!props.cloud.account
   const shareable = !row.held && (row.visibility === 'public' || row.visibility === 'link')
@@ -87,7 +100,7 @@ export function Detail({
   const tasks = destination?.plan.tasks.filter((i) => i.status !== 'done') ?? []
   useBeforeLeave(() => !busy, busy)
   const { result, issue, body } = useMemo(
-    () => previewTemplate(doc, { start, today, values, name }),
+    () => previewForUse(doc, { start, today, values, name }),
     [doc, name, start, today, values],
   )
   function used() {
@@ -183,18 +196,19 @@ export function Detail({
         <div className="hub-meta">
           <Icon size={16} />
           <span>
-            {t.message(kinds[row.kind])} · {t.message(categories[row.category])} · v{row.revision}
+            {t.message(kinds[row.kind])} · {t.message(categories[row.category])}
           </span>
-          <button
-            className="pt-link hub-jump"
-            type="button"
-            onClick={() => jump(previewRef.current)}
-          >
-            {t('Xem trước')} <ArrowDown size={15} />
-          </button>
         </div>
         <h1 lang={doc.language}>{doc.name}</h1>
         <p lang={doc.language}>{doc.description}</p>
+        <div className="wf-actions hub-first-use">
+          <button className="pt-quiet" type="button" onClick={fillFirst}>
+            {t('Dùng mẫu này')} <ArrowRight size={16} />
+          </button>
+          <button className="pt-link hub-jump" type="button" onClick={() => jump(previewRef.current)}>
+            {t('Xem trước')} <ArrowDown size={15} />
+          </button>
+        </div>
         {picker(signed ? manage : props.signIn, busy || waiting, offline, () => {
           show('')
           hint('')
@@ -203,8 +217,6 @@ export function Detail({
           <Byline row={row} visit={props.select} />
           <Stars row={row} />
           {row.uses > 0 && <span>{t('{0} người đã dùng', row.uses)}</span>}
-        </div>
-        <div className="wf-actions hub-manage">
           {shareable && (
             <button
               type="button"
@@ -225,27 +237,43 @@ export function Detail({
           )}
           <button
             type="button"
-            className="pt-quiet"
-            disabled={busy}
-            onClick={() => edit(true, doc)}
+            className="hub-tools"
+            aria-expanded={toolsOpen}
+            onClick={() => {
+              setToolsOpen(!toolsOpen)
+              remove(false)
+            }}
           >
-            <Copy size={15} />
-            {t('Sửa bản sao')}
+            {t('Tùy chọn')} <ChevronDown size={14} />
           </button>
-          <button type="button" className="pt-quiet" onClick={() => downloadDoc(doc)}>
-            <Download size={15} />
-            {t('Tải JSON')}
-          </button>
-          {row.mine && (
-            <button
-              type="button"
-              className="wf-icon"
-              aria-label={t('Xóa mẫu')}
-              disabled={busy}
-              onClick={() => remove(!deleting)}
-            >
-              <Trash2 size={15} />
-            </button>
+          {toolsOpen && (
+            <div className="wf-actions hub-manage">
+              <span>v{row.revision}</span>
+              <button
+                type="button"
+                className="pt-quiet"
+                disabled={busy}
+                onClick={() => edit(true, doc)}
+              >
+                <Copy size={15} />
+                {t('Sửa bản sao')}
+              </button>
+              <button type="button" className="pt-quiet" onClick={() => downloadDoc(doc)}>
+                <Download size={15} />
+                {t('Tải JSON')}
+              </button>
+              {row.mine && (
+                <button
+                  type="button"
+                  className="wf-icon"
+                  aria-label={t('Xóa mẫu')}
+                  disabled={busy}
+                  onClick={() => remove(!deleting)}
+                >
+                  <Trash2 size={15} />
+                </button>
+              )}
+            </div>
           )}
         </div>
         {share && (
@@ -287,7 +315,10 @@ export function Detail({
         <section className="hub-use" tabIndex={-1} ref={formRef} aria-label={t('Điền vào mẫu')}>
           <Cover item={row} />
           <div className="hub-use-content">
-            <Variables key={doc.language} doc={doc} id={row.id} values={values} change={change} />
+            {doc.kind === 'project' && (
+              <small className="hub-own-copy">{t('Bạn sẽ tạo dự án riêng. Mẫu gốc vẫn giữ nguyên.')}</small>
+            )}
+            <Variables key={doc.language} preview={body} doc={doc} id={row.id} values={values} change={change} />
             {doc.kind === 'project' ? (
               <label className="field">
                 <span>{t('Ngày bắt đầu')}</span>
@@ -408,7 +439,7 @@ export function Detail({
           <h2 ref={previewRef} tabIndex={-1}>
             {t('Xem trước')}
           </h2>
-          <button className="pt-link hub-jump" type="button" onClick={() => jump(formRef.current)}>
+          <button className="pt-link hub-jump" type="button" onClick={fillFirst}>
             {t('Điền vào mẫu')} <ArrowUp size={15} />
           </button>
         </div>

@@ -6,7 +6,7 @@ import type { Message } from '@/lib/i18n'
 import { useLanguage } from '../Language'
 
 export const quadrantLabels = {
-  now: 'Làm ngay',
+  now: 'Cần xử lý trước',
   plan: 'Lên lịch',
   help: 'Nhờ giúp',
   later: 'Để sau',

@@ -48,6 +48,7 @@ import {
   ChevronRight,
   CalendarRange,
   WandSparkles,
+  Users,
   Flag,
   Pencil,
   List,
@@ -73,7 +74,8 @@ import BoardAssist, { type Session } from '../planning/BoardAssist'
 import type { Proposal } from '@/lib/changes'
 import Inspector from './Inspector'
 import ProjectInfo, { MilestoneInfo, type OverviewTab } from './ProjectInfo'
-import { countHint } from '@/lib/task-presets'
+import { countHint, reviewDecision } from '@/lib/task-presets'
+import { matchesProgress, progressQuery } from '@/lib/find-actions'
 import TaskRow, { type EditField } from './TaskRow'
 import ActionFinder from './ActionFinder'
 import FirstTask from './FirstTask'
@@ -421,6 +423,9 @@ export default function PlanBoard({
             )
             .slice(0, initialView === 'deadline' ? 1 : 3)
             .map((t) => t.id),
+          // The assignment lesson starts with three named sample tasks.
+          // Switching from a different tool should start with no selection.
+          suggested: initialView !== 'assign',
           demo: initialView === 'deadline',
         }
       : undefined,
@@ -479,12 +484,13 @@ export default function PlanBoard({
   const periodDone = periodTasks.filter((t) => t.status === 'done').length
   const narrowed = useMemo(() => {
     const needle = searchText(query.trim())
+    const count = progressQuery(query)
     return periodTasks.filter(
       (t) =>
         (!goalId || t.goalId === goalId) &&
         (memberId === null ||
           (memberId === '' ? t.assigneeIds.length === 0 : t.assigneeIds.includes(memberId))) &&
-        (!needle || taskText(t, lookup, tr).includes(needle)),
+        (!needle || taskText(t, lookup, tr).includes(needle) || (count && matchesProgress(t, count))),
     )
   }, [periodTasks, goalId, memberId, query, lookup, tr])
   const totals = useMemo(() => {
@@ -519,6 +525,16 @@ export default function PlanBoard({
     () => counterForecasts(plan.tasks, history ?? sessionLog, plan.project.timeZone, today),
     [plan.tasks, plan.project.timeZone, history, sessionLog, today],
   )
+  const filteredWork = editable && settings.assistant && !overview && memberId !== null
+    ? visible.filter(task => task.status !== 'done').map(task => task.id)
+    : []
+  function tryAssignment(candidates: string[], selected: boolean) {
+    session({
+      mode: 'assign',
+      candidates,
+      scope: selected && candidates.length <= 100 ? candidates : [],
+    })
+  }
   const availability = useMemo(() => {
     let ready=false, blocked=false
     for (const item of plan.tasks) {
@@ -598,7 +614,7 @@ export default function PlanBoard({
     if (!editable || reviewing || !settings.gantt || pending) return
     const slot = lookup.periods.get(task.periodId) ?? period
     const [row] = timeline(plan, [task], slot).rows
-    tryDates({ task, start: row.start, end: trial ? dayNumber(trial.end) : row.end, stepEstimate: trial?.step })
+    tryDates({ task, start: row.start, end: trial ? dayNumber(trial.end) : row.end, forecast: trial })
   }
   async function saveDates(task: PlanTask, cascade?: boolean) {
     if (!editable) return tr('Bạn có quyền xem.')
@@ -725,6 +741,7 @@ export default function PlanBoard({
       const countPartId = returnToTask && dialog.field === 'tracking'
         && !selected?.subtasks?.length && !task.workflow
         && task.subtasks?.length === 1 && task.subtasks[0].kind === 'slider'
+        && task.subtasks[0].value === 0
         && !task.dependsOn.some(id => lookup.byId.get(id)?.status !== 'done')
         ? task.subtasks[0].id : undefined
       setDialog(returnToTask ? { kind: 'detail', id: task.id, field: countPartId ? undefined : dialog.field, countPartId } : null)
@@ -1023,10 +1040,18 @@ export default function PlanBoard({
                 assist={mode=>{
                   const current = overview ? overviewTasks : visible
                   const open = current.filter(t=>t.status!=='done')
-                  session({mode,scope:open.slice(0,100).map(t=>t.id)})
+                  if (mode === 'assign') tryAssignment(open.map(t => t.id), !!filteredWork.length)
+                  else session({
+                    mode, scope: open.slice(0, 100).map(t => t.id),
+                    candidates: filteredWork.length ? filteredWork : undefined,
+                    suggested: !filteredWork.length || filteredWork.length > 100,
+                  })
                 }}
                 task={(task, field, offerCalendar, countPartId)=>{
-                  if (field==='schedule') {
+                  const decision = field === 'review' && reviewDecision(task)
+                  if (decision) {
+                    openTask(task.id, decision)
+                  } else if (field==='schedule') {
                     previewDates(task)
                   } else if (field==='progress' || field==='saveFlow' || !editable) {
                     openTask(task.id, countPartId)
@@ -1048,6 +1073,8 @@ export default function PlanBoard({
                 onClick={() =>
                   session({
                     mode: 'replan',
+                    candidates: filteredWork.length ? filteredWork : undefined,
+                    suggested: !filteredWork.length || filteredWork.length > 100,
                     scope: (overview ? overviewTasks : visible)
                       .filter((t) => t.status !== 'done')
                       .slice(0, 100)
@@ -1169,7 +1196,7 @@ export default function PlanBoard({
                 close={returnToTasks}
                 assign={
                   editable && !pending && settings.assistant
-                    ? (scope) => session({ mode: 'assign', scope: scope.slice(0, 100) })
+                    ? (scope) => tryAssignment(scope, false)
                     : undefined
                 }
               />
@@ -1407,6 +1434,15 @@ export default function PlanBoard({
                         <span aria-live="polite">
                           {tr('{0} / {1} việc', visible.length, periodTasks.length)}
                         </span>
+                        {!!filteredWork.length && (
+                          <button type="button" className="pg-assign-filtered" disabled={pending}
+                            aria-haspopup="dialog" onClick={() => tryAssignment(filteredWork, true)}>
+                            <Users size={15} />
+                            {filteredWork.length <= 100
+                              ? tr('Thử phân công {0} việc', filteredWork.length)
+                              : tr('Chọn việc để phân công')}
+                          </button>
+                        )}
                         <button type="button" className="text-action" onClick={clearFilters}>
                           {tr('Xóa bộ lọc')}
                         </button>
@@ -1666,7 +1702,7 @@ export default function PlanBoard({
             }}
           />
         )}
-        {editable && dateTrial && (
+        {editable && dateTrial && !(dialog?.kind === 'detail' && dateTrial.task.id === selected?.id) && (
           <GanttDates
             plan={plan}
             initial={dateTrial}
@@ -1728,6 +1764,9 @@ export default function PlanBoard({
         )}
         {selected && dialog?.kind === 'detail' && (
           <Inspector
+            dates={editable && dateTrial?.task.id === selected.id
+              ? { plan, initial: dateTrial, commit: saveDates, close: () => tryDates(undefined) }
+              : undefined}
             forecast={forecasts.get(selected.id) ?? taskPace(selected,history??sessionLog,plan.project.timeZone,today)}
             onTryDates={editable && !reviewing && settings.gantt
               ? trial => previewDates(selected, trial)

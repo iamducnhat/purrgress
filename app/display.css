@@ -921,7 +921,9 @@
   text-align: center;
   padding: 18px 10px;
   margin: 0 5px 5px;
-  border: 1px dashed var(--pt-hair);
+}
+.pg-quadrants[data-dragging='true'] .pg-empty-quadrant {
+  outline: 1px dashed var(--pt-line);
   border-radius: var(--control-radius);
 }
 /* Text, icons and card edges must not split a cell into separate drop targets. */
@@ -953,6 +955,18 @@
 }
 .pg-matrix-row[data-dragging='true'] {
   opacity: 0.52;
+}
+.pg-matrix-row .pt-waiting {
+  grid-column: 2 / -1;
+  justify-self: start;
+  max-width: 100%;
+  min-height: 32px;
+  margin: -6px 0 0;
+  padding: 4px 6px 4px 3px;
+  border-radius: min(8px, var(--control-radius));
+}
+.pg-matrix-row .pt-waiting svg {
+  flex: none;
 }
 .pg-matrix-row .pt-tick {
   align-self: center;
@@ -1166,7 +1180,8 @@
   .pg-view-option:hover,
   .pg-view-options button.pt-link:hover,
   .pg-matrix summary:hover,
-  .pg-matrix-row:hover,
+  .pg-matrix-row:hover:not(:has(.pt-waiting:hover, .pg-matrix-move:hover, .pt-tick:hover)),
+  .pg-matrix-row .pt-waiting:hover,
   .pg-destinations button[aria-pressed='false']:hover {
     background: var(--pt-hover);
     color: var(--text-primary);

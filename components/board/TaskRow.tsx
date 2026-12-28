@@ -252,6 +252,39 @@ export function TaskTick({
   )
 }
 
+export function WaitingLink({ waiting, lookup, onOpen }: {
+  waiting: string[]
+  lookup: BoardIndex
+  onOpen: (id: string) => void
+}) {
+  const tr = useLanguage()
+  const first = lookup.byId.get(waiting[0])
+  if (!first) return null
+  const contact = first.assigneeIds.map((id) => lookup.people.get(id)?.name).filter(Boolean)
+  return (
+    <button
+      type="button"
+      className="pt-waiting"
+      aria-haspopup="dialog"
+      onClick={() => onOpen(first.id)}
+      title={[first.title, contact.join(', ')].filter(Boolean).join(' · ')}
+    >
+      <CornerDownRight size={14} />
+      <span>
+        {contact.length
+          ? tr(
+              'Chờ {0} · “{1}”',
+              contact[0] + (contact.length > 1 ? ' +' + (contact.length - 1) : ''),
+              first.title,
+            )
+          : tr('Chờ “{0}”', first.title)}
+        {waiting.length > 1 ? ' ' + tr('và {0} việc khác', waiting.length - 1) : ''}
+      </span>
+      <ArrowUpRight size={13} />
+    </button>
+  )
+}
+
 export default function TaskRow({
   task,
   lookup,
@@ -290,8 +323,6 @@ export default function TaskRow({
   const tr = useLanguage()
   const goal = lookup.goals.get(task.goalId)
   const waiting = waitingFor(task, lookup)
-  const first = lookup.byId.get(waiting[0])
-  const contact = first?.assigneeIds.map((id) => lookup.people.get(id)?.name).filter(Boolean) ?? []
   const info = task.subtasks ? metrics(task.subtasks, task.workflow) : null
   const label = progressLabel(task, tr)
   const value = score(task.priority)
@@ -448,35 +479,14 @@ export default function TaskRow({
               {effort}
             </span>
           )}
-          {!first && task.status !== 'done' && !!lookup.next.get(task.id)?.length && (
+          {!waiting.length && task.status !== 'done' && !!lookup.next.get(task.id)?.length && (
             <span className="pt-next-number" title={tr('Số việc cần đầu ra này')}>
               <CornerDownRight size={13} />{' '}
               {tr('{0} việc tiếp theo', lookup.next.get(task.id)?.length)}{' '}
             </span>
           )}
         </div>
-        {first && (
-          <button
-            type="button"
-            className="pt-waiting"
-            aria-haspopup="dialog"
-            onClick={() => onOpen(first.id)}
-            title={[first.title, contact.join(', ')].filter(Boolean).join(' · ')}
-          >
-            <CornerDownRight size={14} />
-            <span>
-              {contact.length
-                ? tr(
-                    'Chờ {0} · “{1}”',
-                    contact[0] + (contact.length > 1 ? ' +' + (contact.length - 1) : ''),
-                    first.title,
-                  )
-                : tr('Chờ “{0}”', first.title)}
-              {waiting.length > 1 ? ' ' + tr('và {0} việc khác', waiting.length - 1) : ''}
-            </span>
-            <ArrowUpRight size={13} />
-          </button>
-        )}
+        <WaitingLink waiting={waiting} lookup={lookup} onOpen={onOpen} />
       </div>
       <StateMark task={task} lookup={lookup} />
       {columns.priority && (

@@ -1,10 +1,9 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown, ArrowRight, ArrowUpRight, Download, Moon, RotateCcw, Sun } from 'lucide-react'
 import { useLanguage } from '@/components/Language'
 import { TOUR_PATH, TOUR_RESOURCES } from '@/lib/public-links'
-import { homeSection } from '@/lib/site-navigation'
 import CatSticker from '@/components/CatSticker'
 import AppearanceSwitcher from '@/components/AppearanceSwitcher'
 import { download } from '@/components/Files'
@@ -185,10 +184,6 @@ export default function Discovery({
 
   // Preserve only public sample choices on Back. Keep personal project state
   // and unrelated search parameters out of redirects to the example board.
-  useLayoutEffect(() => {
-    const hash = homeSection(location.hash)
-    if (hash) document.getElementById(hash)?.scrollIntoView({ block: 'start' })
-  }, [])
   useEffect(() => {
     const updates = new URLSearchParams(trial)
     const here = new URL(location.href)
@@ -275,7 +270,12 @@ export default function Discovery({
     >
       <section className="tour-themes" aria-labelledby="cats">
         <div className="tour-theme-settings">
-          <h2 id="cats">{t.themes}</h2>
+          <div className="tour-theme-heading">
+            <h2 id="cats">{t.themes}</h2>
+            <a className="tour-skip-cats" href="#practice">
+              {tr('Thử một việc')} <ChevronDown size={14} />
+            </a>
+          </div>
           {dualCoat(cat.id) ? (
             <AppearanceSwitcher
               mode={appearance}
