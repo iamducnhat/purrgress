@@ -2309,5 +2309,12 @@
   "Xóa danh sách gần đây": "清空最近使用记录",
   "Xóa danh sách": "清空",
   "Bạn có thể đánh sao tối đa {0} mục mỗi loại.": "每种类型最多可为 {0} 项加星标。",
-  "Cài đặt vừa thay đổi. Hãy thử lại.": "设置已更改，请重试。"
+  "Cài đặt vừa thay đổi. Hãy thử lại.": "设置已更改，请重试。",
+  "Phần “{0}” có thể xong ngày {1}.": "预计在 {1} 完成“{0}”这一步。",
+  "Chọn hạn cho cả công việc, tính cả thời gian cho các bước còn lại.": "请选择整个任务的截止日期，给剩余步骤留出时间。",
+  "Thử hạn {0}": "试把截止日期设为 {0}",
+  "Mọi liên kết báo cáo của dự án sẽ ngừng hoạt động vĩnh viễn.": "此项目的所有报告链接都将永久失效。",
+  "Chọn “Sao chép” để giữ các liên kết đang dùng.": "若要保留现有链接，请选择“复制”。",
+  "Sau khi khôi phục dự án, bạn cần tạo và gửi liên kết mới.": "恢复项目后，您需要创建并发送新链接。",
+  "Các liên kết báo cáo cũ vẫn không mở được. Hãy tạo liên kết mới để chia sẻ lại.": "旧报告链接仍然无效。请创建新链接来重新分享报告。"
 }

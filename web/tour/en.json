@@ -102,20 +102,65 @@
   "overview": "Select the progress ring in the sidebar to see who’s doing what, follow a handoff or open the waiting tasks.",
   "quick": "Start with a name. Add tasks as you go or paste a checklist, including work you’ve finished. Quick add keeps your draft if you reload this tab.",
   "quickTitle": "Add tasks as you go",
-  "mobile": [
-    "iOS and Android apps with Home Screen widgets",
-    "See what’s due today in a Home Screen widget. Add a task on your phone, even offline.",
-    "Check off a task in the widget. The board updates when your phone reconnects. If someone else edited the task, you can review both versions."
+  "workflow-forecast": [
+    "Forecast the handoff date",
+    "Compare delivery dates if the first draft passes review or needs another round of edits.",
+    "Say the deadline is January 6. At your current pace, you could deliver on January 5 with immediate approval or January 7 with revisions. Both estimates account for waiting and parallel steps. You can see which steps still lack an estimate."
+  ],
+  "recovery-options": [
+    "Ways to get back on schedule",
+    "When a deadline looks tight, compare a faster pace, a different assignment and a later due date.",
+    "Each option shows the delivery date, the tasks that would move and who might have too much work. Your schedule and assignments stay put until you confirm."
+  ],
+  "routine-templates": [
+    "Templates from repeated work",
+    "When you follow the same steps several times, get a suggestion to save them as a template.",
+    "Review past examples, choose the steps and conditions to keep, then edit the draft. You decide whether to save it or share it."
   ],
   "handoff": [
     "Task handoff requests",
-    "Ask someone to take over a task. Include what’s done, what’s left and the files they’ll need.",
-    "The original owner stays assigned until the other person accepts. Both people can see when the handoff happened."
+    "Send a specific version to a teammate. They can accept the handoff or explain what needs work.",
+    "The current assignee stays responsible until the recipient accepts. Both people can revisit each version, the feedback and the time of the handoff."
+  ],
+  "mobile": [
+    "iOS and Android apps with Home Screen widgets",
+    "See today’s tasks in a widget. Add tasks and update progress on your phone, even offline.",
+    "Check off a task in the widget. Changes sync when your phone reconnects. If someone else edited the same task, you can compare both versions before choosing one."
+  ],
+  "stalled-work": [
+    "Reminders for stalled work",
+    "Spot tasks that have gone quiet or are taking longer than your usual pace suggests.",
+    "Each reminder shows the last update and why it appeared. Open the task, snooze the reminder or mute it while you wait for someone else."
+  ],
+  "cross-project-load": [
+    "Workload across projects",
+    "Check how much time a teammate has left this week across all their projects.",
+    "See overlapping dates and assigned hours. For a private project, you see only the busy time your teammate chose to share."
+  ],
+  "daily-targets": [
+    "Daily targets",
+    "See how many pages to review today to meet your deadline. The target adjusts as you work.",
+    "With 24 pages and four workdays left, you need six pages a day. Review nine today and the target drops to five a day for the next three days."
+  ],
+  "action-search": [
+    "Follow-up questions in action search",
+    "Ask “Who has time?” and then “What about next week?” without repeating yourself.",
+    "Search understands more everyday phrasing, asks when the meaning is unclear and keeps keyword results in view. You choose an action before anything changes."
+  ],
+  "linked-evidence": [
+    "Evidence from GitHub and Google Drive",
+    "Automatically find code changes and file versions that could document a teammate’s work.",
+    "Choose which repositories or folders to connect. Each suggestion links to the original. You review each item before it goes into a report and can disconnect a source at any time."
+  ],
+  "scheduled-reports": [
+    "Scheduled reports",
+    "Automatically summarize what’s done, what’s waiting and what changed since the last report.",
+    "Set the schedule, choose recipients and preview what they can read. Reports use the latest project data and respect your redaction settings. You can pause them anytime."
   ],
   "live-calendar": [
     "Google Calendar and Outlook",
-    "When someone moves a deadline on the board, the date changes on your calendar too.",
-    "The existing event moves to the new date. Syncing again won’t create a duplicate."
+    "Sync both ways. Move a due date on your board or calendar and the other one updates.",
+    "Each task keeps a single calendar event through repeated syncs. If the dates change on both sides, you choose which one to keep."
   ],
   "github": [
     "GitHub issues and pull requests",

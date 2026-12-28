@@ -88,7 +88,7 @@ export function scheduleExample(): ProjectPlan {
 
 // The disposable photo-book demo has its own clock so its dates, deadlines
 // and example activity line up in every locale. Never seed a user's import.
-export function photoActivity(plan: ProjectPlan) {
+export function photoActivity(plan: ProjectPlan, captions = false) {
   const tasks = new Map(plan.tasks.map((task) => [task.id, task]))
   if (!tasks.has('tuyen-anh') || !tasks.has('xac-nhan') || !tasks.has('giay')) return null
   const at = (stamp: string) => Date.parse('2027-' + stamp + ':00+07:00')
@@ -124,7 +124,29 @@ export function photoActivity(plan: ProjectPlan) {
   entry('03-03T10:25', 'chot-anh', 'dates')
   entry('03-03T16:50', 'xac-nhan', 'edited')
   if (tasks.get('giay')?.status === 'in_progress') entry('03-04T08:10', 'giay', 'progress')
+  const writing = captions ? tasks.get('chuthich') : undefined
   for (const [id, task] of tasks)
-    if (task.status === 'done' && id !== 'tuyen-anh') entry('03-04T08:25', id, 'done')
-  return { events, now: () => at('03-04T10:00') + (Date.now() - start) }
+    if (task.status === 'done' && id !== 'tuyen-anh' && task !== writing)
+      entry('03-04T08:25', id, 'done')
+
+  // The captions lesson takes place in week two. Split the selected amount
+  // across three sample mornings so a visitor can try a forecast immediately.
+  const part = writing?.subtasks?.[0]
+  if (writing && part?.kind === 'slider' && part.id === 'chu-thich') {
+    let before = 0
+    for (const [i, stamp] of ['03-08', '03-09', '03-10'].entries()) {
+      const after = Math.floor((part.value * (i + 1)) / 3)
+      if (after === before) continue
+      events.unshift({
+        at: at(stamp + 'T09:30'),
+        id: writing.id,
+        kind: after === part.steps && writing.status === 'done' ? 'done' : before ? 'progress' : 'started',
+        people: writing.assigneeIds,
+        range: { partId: part.id, before, after, steps: part.steps },
+      })
+      before = after
+    }
+  }
+  const now = at(writing ? '03-10T10:00' : '03-04T10:00')
+  return { events, now: () => now + (Date.now() - start) }
 }

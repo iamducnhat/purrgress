@@ -102,20 +102,65 @@
   "overview": "Bấm vào vòng tiến độ ở thanh bên để xem ai đang làm gì, những lần bàn giao và các việc còn phải chờ.",
   "quick": "Đặt tên rồi thêm việc dần. Bạn có thể dán cả danh sách, kể cả việc đã xong. Nếu tải lại trang, bạn vẫn thấy những dòng đang gõ trong ô Thêm nhanh.",
   "quickTitle": "Làm đến đâu, thêm việc đến đó",
-  "mobile": [
-    "Ứng dụng iOS, Android và Widget",
-    "Xem việc đến hạn hôm nay ngay trên màn hình chính. Bạn vẫn thêm được việc khi điện thoại mất mạng.",
-    "Đánh dấu xong ngay trên Widget. Bảng sẽ cập nhật khi điện thoại có mạng trở lại. Nếu người khác cũng vừa sửa việc đó, bạn có thể xem cả hai phiên bản."
+  "workflow-forecast": [
+    "Dự báo ngày bàn giao",
+    "So sánh ngày giao nếu bản đầu được duyệt ngay và nếu phải sửa thêm một vòng.",
+    "Ví dụ, hạn giao là 6/1. Với tốc độ hiện tại, bạn có thể giao ngày 5/1 nếu được duyệt ngay, hoặc 7/1 nếu phải sửa. Mỗi phương án tính cả thời gian chờ và các bước làm song song. Nếu thiếu dữ liệu, bạn sẽ thấy bước nào chưa ước tính được."
+  ],
+  "recovery-options": [
+    "So sánh cách tránh trễ hạn",
+    "Khi có nguy cơ trễ, thử tăng tốc, chia lại việc hoặc dời hạn rồi so sánh kết quả.",
+    "Bạn thấy ngày giao, những việc phải dời và ai có thể quá tải trong từng phương án. Lịch và phân công chỉ thay đổi khi bạn xác nhận."
+  ],
+  "routine-templates": [
+    "Gợi ý mẫu từ cách bạn làm",
+    "Khi bạn lặp lại cùng một chuỗi bước, Purrgress gợi ý lưu thành mẫu.",
+    "Xem lại những lần đã làm, chọn bước và điều kiện cần giữ rồi sửa bản nháp. Bạn quyết định có lưu hay chia sẻ mẫu hay không."
   ],
   "handoff": [
-    "Yêu cầu bàn giao",
-    "Gửi việc đang làm dở cho đồng đội. Họ có thể xem phần còn lại và các tệp đính kèm trước khi nhận.",
-    "Bạn vẫn phụ trách cho đến khi đồng đội nhận việc. Cả hai cùng thấy thời điểm bàn giao."
+    "Duyệt và bàn giao",
+    "Gửi bản cần duyệt cho một người cụ thể. Họ có thể nhận việc hoặc ghi rõ chỗ cần sửa.",
+    "Người đang phụ trách vẫn giữ việc đến khi bên kia nhận. Cả hai xem lại được từng phiên bản, phản hồi và thời điểm bàn giao."
+  ],
+  "mobile": [
+    "Ứng dụng iOS, Android và Widget",
+    "Xem việc hôm nay trên Widget. Thêm việc và cập nhật tiến độ kể cả khi mất mạng.",
+    "Bạn có thể đánh dấu xong ngay trên Widget. Khi có mạng, ứng dụng đồng bộ các thay đổi. Nếu hai người cùng sửa một việc, bạn được xem cả hai bản trước khi chọn."
+  ],
+  "stalled-work": [
+    "Nhắc khi công việc chững lại",
+    "Biết việc nào đã lâu chưa được cập nhật hoặc đang chậm hơn nhịp thường ngày.",
+    "Lời nhắc cho biết lần cập nhật cuối và lý do. Bạn có thể mở việc, hẹn nhắc lại hoặc tắt nhắc trong lúc chờ người khác."
+  ],
+  "cross-project-load": [
+    "Lịch làm việc trên nhiều dự án",
+    "Xem một người còn bao nhiêu thời gian trong tuần khi họ làm nhiều dự án cùng lúc.",
+    "Bạn thấy những ngày trùng lịch và số giờ đã phân công. Với dự án riêng tư, chỉ thời gian bận mà người đó đồng ý chia sẻ mới hiện ra."
+  ],
+  "daily-targets": [
+    "Mục tiêu mỗi ngày",
+    "Biết hôm nay cần soát bao nhiêu trang để kịp hạn. Số trang sẽ đổi theo tiến độ thực tế.",
+    "Nếu còn 24 trang và 4 ngày làm việc, mục tiêu là 6 trang mỗi ngày. Soát được 9 trang hôm nay thì 3 ngày còn lại chỉ cần 5 trang mỗi ngày."
+  ],
+  "action-search": [
+    "Hỏi tiếp khi tìm thao tác",
+    "Hỏi “Ai còn rảnh?” rồi hỏi tiếp “Còn tuần sau?” mà không phải gõ lại cả câu.",
+    "Ô tìm kiếm hiểu thêm cách nói thường ngày, hỏi lại khi có nhiều cách hiểu và vẫn hiện kết quả theo từ khóa. Bạn chọn thao tác trước khi có thay đổi."
+  ],
+  "linked-evidence": [
+    "Minh chứng từ GitHub và Google Drive",
+    "Tự tìm các thay đổi mã nguồn và phiên bản tài liệu có thể dùng làm minh chứng.",
+    "Bạn chọn kho mã hoặc thư mục được phép đọc. Mỗi gợi ý có đường dẫn về bản gốc. Bạn duyệt từng mục trước khi đưa vào báo cáo và có thể ngắt kết nối."
+  ],
+  "scheduled-reports": [
+    "Báo cáo định kỳ",
+    "Tự tổng hợp việc đã xong, việc đang chờ và các thay đổi kể từ báo cáo trước.",
+    "Bạn đặt lịch, chọn người nhận và xem trước những gì họ được đọc. Mỗi báo cáo lấy dữ liệu mới nhất, giữ quy tắc ẩn thông tin và có thể tạm dừng."
   ],
   "live-calendar": [
     "Google Calendar và Outlook",
-    "Khi ai đó đổi hạn trên bảng, lịch của bạn cũng đổi theo.",
-    "Hạn mới được cập nhật ngay trên sự kiện cũ. Đồng bộ nhiều lần vẫn chỉ có một sự kiện."
+    "Đồng bộ hai chiều. Đổi hạn trên bảng hoặc trong lịch, bên kia sẽ cập nhật theo.",
+    "Mỗi việc chỉ có một sự kiện dù đồng bộ nhiều lần. Nếu cả hai bên cùng đổi hạn, bạn chọn ngày cần giữ."
   ],
   "github": [
     "Issue và pull request trên GitHub",

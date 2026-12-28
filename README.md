@@ -118,6 +118,8 @@ A template can calculate a target from other fields, like `pages * languages`. A
 
 Open [Gantt](https://purrgress.app/?lang=en&show=gantt#demo) to see which tasks could delay the print run. A dashed bar means Purrgress estimated a date. A forecast appears once there’s enough recent progress. Your deadlines stay as you set them.
 
+[Try a task with a review step](https://purrgress.app/?lang=en&show=captions&captions=6&withReview=1#demo). Linh has written 6 of 12 captions. The estimate covers writing only. Try a due date that leaves time for review and delivery, then check what else would move.
+
 On a phone, tap a task, then **Due** to change its deadline. Tap **Edit** to add a start date. Tasks with no dates stay in the list without a bar.
 
 On a larger screen, drag a bar to move the task or drag one end to change a single date. Choose **Edit dates** and select a task to compare schedules. Pin one option, try another and decide which dependent tasks should move. If the new date falls outside the project, choose **Extend project and save**.
@@ -197,6 +199,8 @@ You can keep three active projects in your account. Invite three classmates to o
 
 The first project to reach three people gets the larger group automatically. When you archive that project or its group shrinks to two, another project can use the extra seats. Projects in your browser are unlimited.
 
+**Already shared a report?** Archiving the project permanently closes its report links. After restoring it, create and send new links. Moving a project from your account to this browser also closes the links. Choose **Copy** to keep them working.
+
 | [Account plan](https://purrgress.app/pricing?lang=en) | Per month | Active projects | People including you | Active report links per project |
 | --- | ---: | ---: | --- | ---: |
 | Free | $0 | 3 | 4 on one project, 2 on each other project | 1 |
@@ -235,8 +239,8 @@ These features have no release dates yet. Pick one to see how it would work.
 
 | Priority | Feature |
 | --- | --- |
-| Up next | [iOS and Android apps with Home Screen widgets](https://purrgress.app/tour?lang=en&view=roadmap&idea=mobile) · [Task handoff requests](https://purrgress.app/tour?lang=en&view=roadmap&idea=handoff) |
-| Later | [Google Calendar and Outlook](https://purrgress.app/tour?lang=en&view=roadmap&idea=live-calendar) · [GitHub issues and pull requests](https://purrgress.app/tour?lang=en&view=roadmap&idea=github) |
+| Up next | [Forecast the handoff date](https://purrgress.app/tour?lang=en&view=roadmap&idea=workflow-forecast) · [Ways to get back on schedule](https://purrgress.app/tour?lang=en&view=roadmap&idea=recovery-options) · [Templates from repeated work](https://purrgress.app/tour?lang=en&view=roadmap&idea=routine-templates) · [Task handoff requests](https://purrgress.app/tour?lang=en&view=roadmap&idea=handoff) · [iOS and Android apps with Home Screen widgets](https://purrgress.app/tour?lang=en&view=roadmap&idea=mobile) |
+| Later | [Reminders for stalled work](https://purrgress.app/tour?lang=en&view=roadmap&idea=stalled-work) · [Workload across projects](https://purrgress.app/tour?lang=en&view=roadmap&idea=cross-project-load) · [Daily targets](https://purrgress.app/tour?lang=en&view=roadmap&idea=daily-targets) · [Follow-up questions in action search](https://purrgress.app/tour?lang=en&view=roadmap&idea=action-search) · [Evidence from GitHub and Google Drive](https://purrgress.app/tour?lang=en&view=roadmap&idea=linked-evidence) · [Scheduled reports](https://purrgress.app/tour?lang=en&view=roadmap&idea=scheduled-reports) · [Google Calendar and Outlook](https://purrgress.app/tour?lang=en&view=roadmap&idea=live-calendar) · [GitHub issues and pull requests](https://purrgress.app/tour?lang=en&view=roadmap&idea=github) |
 | Exploring | [Slack and Discord](https://purrgress.app/tour?lang=en&view=roadmap&idea=chat) · [Google Drive and Notion](https://purrgress.app/tour?lang=en&view=roadmap&idea=documents) |
 
 [View the roadmap](https://purrgress.app/?lang=en#roadmap) · [Try a copy of the roadmap](https://purrgress.app/tour?lang=en&view=roadmap) · [Suggest a feature](https://github.com/iamducnhat/purrgress/issues/new/choose)

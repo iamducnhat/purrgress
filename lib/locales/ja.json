@@ -2309,5 +2309,12 @@
   "Xóa danh sách gần đây": "最近使った項目を消去",
   "Xóa danh sách": "履歴を消去",
   "Bạn có thể đánh sao tối đa {0} mục mỗi loại.": "種類ごとに最大 {0} 件までスターを付けられます。",
-  "Cài đặt vừa thay đổi. Hãy thử lại.": "設定が変更されました。もう一度お試しください。"
+  "Cài đặt vừa thay đổi. Hãy thử lại.": "設定が変更されました。もう一度お試しください。",
+  "Phần “{0}” có thể xong ngày {1}.": "「{0}」のステップは{1}に終わる見込みです。",
+  "Chọn hạn cho cả công việc, tính cả thời gian cho các bước còn lại.": "残りのステップにかかる時間も考えて、タスク全体の期限を選んでください。",
+  "Thử hạn {0}": "期限を{0}にして試す",
+  "Mọi liên kết báo cáo của dự án sẽ ngừng hoạt động vĩnh viễn.": "このプロジェクトのレポートへのリンクはすべて無効になり、元に戻せません。",
+  "Chọn “Sao chép” để giữ các liên kết đang dùng.": "今のリンクを引き続き使うには「コピー」を選んでください。",
+  "Sau khi khôi phục dự án, bạn cần tạo và gửi liên kết mới.": "プロジェクトを復元したら、新しいリンクを作成して送ってください。",
+  "Các liên kết báo cáo cũ vẫn không mở được. Hãy tạo liên kết mới để chia sẻ lại.": "以前のリンクは無効なままです。レポートをもう一度共有するには、新しいリンクを作成してください。"
 }

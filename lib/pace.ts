@@ -6,6 +6,8 @@ import { inspectFlow } from './workflow.ts'
 
 export type Pace = {
   part?: string
+  // A named step has a finish estimate of its own, not a delivery date.
+  stepTitle?: string
   unit?: string
   done: number
   total: number
@@ -86,8 +88,31 @@ export function pace(
     finish,
     target,
     ...(counter ? { part, unit: counter.unit } : {}),
+    ...(counter && (task.workflow || (task.subtasks?.length ?? 0) > 1)
+      ? { stepTitle: counter.title }
+      : {}),
   }
 }
+
+export type PaceTrial = {
+  end: string
+  step?: { title: string; finish: string }
+}
+
+// A single counter covers the entire task. For a workflow, keep the original
+// deadline until the user budgets time for the other steps. A step finishing
+// on the deadline itself may already leave no time for review.
+export function paceTrial(forecast?: Pace | null): PaceTrial | undefined {
+  if (!forecast?.part || !forecast.target || forecast.finish < forecast.target) return
+  if (forecast.stepTitle !== undefined) {
+    return {
+      end: forecast.target,
+      step: { title: forecast.stepTitle, finish: forecast.finish },
+    }
+  }
+  if (forecast.finish > forecast.target) return { end: forecast.finish }
+}
+
 export function taskPace(task: PlanTask, events: TaskEvent[], zone: string, today: string) {
   if (task.status !== 'in_progress' || !task.subtasks?.length) return null
   const ids = new Set(

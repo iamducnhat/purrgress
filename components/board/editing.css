@@ -504,6 +504,8 @@
 }
 .pt-sheet .pt-detail-period:has(button) {
   min-width: 0;
+  flex: 1 1 auto;
+  overflow: visible;
 }
 .pt-sheet .pt-detail-period .pg-fact-edit span {
   overflow: hidden;

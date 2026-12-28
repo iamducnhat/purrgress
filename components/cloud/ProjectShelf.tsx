@@ -2,13 +2,14 @@
 
 import { remaining } from '@/lib/progress-label'
 import { useLanguage } from '@/components/Language'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Archive, ArchiveRestore, ArrowRight, ArrowRightLeft, ArrowUpRight, ChevronDown, Ellipsis, X } from 'lucide-react'
 import { roleText, type SharedEntry } from '@/lib/cloud/client'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import BoardDialog from '../board/BoardDialog'
 import { ProgressDial } from '../Progress'
 import { periodLabel } from '../board/board-logic'
+import ReportLinkNotice from './ReportLinkNotice'
 
 const states = { ready: 'Có thể bắt đầu', in_progress: 'Đang làm', blocked: 'Đang chờ' }
 
@@ -26,6 +27,7 @@ export default function ProjectShelf({
   onStorage: ((entry: SharedEntry) => void) | null
 }) {
   const tr = useLanguage()
+  const linkNote = useId()
   const [selected, select] = useState<string>()
   const options = projects.find(p=>p.id===selected)
   const [target, setTarget] = useState<SharedEntry | null>(null)
@@ -187,6 +189,13 @@ export default function ProjectShelf({
                   'Cả nhóm vẫn xem và tải JSON được. Dự án sẽ ngừng tính vào hạn mức. Người chỉ được mời vào dự án này sẽ không còn chiếm chỗ. Để sửa tiếp, bạn cần khôi phục dự án.',
                 )}
           </p>
+          {target.archived ? (
+            <p className="pt-hint" id={linkNote}>
+              {tr('Các liên kết báo cáo cũ vẫn không mở được. Hãy tạo liên kết mới để chia sẻ lại.')}
+            </p>
+          ) : (
+            <ReportLinkNotice id={linkNote} />
+          )}
           {issue && (
             <p className="form-error" role="alert">
               {tr.message(issue)}
@@ -199,6 +208,7 @@ export default function ProjectShelf({
             <button
               type="button"
               className="primary-action"
+              aria-describedby={linkNote}
               disabled={saving}
               onClick={() => void change()}
             >

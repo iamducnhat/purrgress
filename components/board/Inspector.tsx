@@ -37,7 +37,7 @@ import type { BoardIndex } from './board-logic'
 import { cardAction, timeLabel } from './board-logic'
 import { SlidersHorizontal,ChevronRight } from 'lucide-react'
 import {PaceNote} from './Pace'
-import type {Pace} from '@/lib/pace'
+import type { Pace, PaceTrial } from '@/lib/pace'
 import { countHint, suggestReview } from '@/lib/task-presets'
 import { useDisplay } from '../Display'
 import { score } from '@/lib/priority'
@@ -75,7 +75,7 @@ export function TaskReference({
 
 type Props = {
   forecast?:Pace|null
-  onTryDates?: (end:string)=>void
+  onTryDates?: (trial: PaceTrial) => void
   follow: () => void
   assist?: () => void
   sharedProject?: string
@@ -90,7 +90,7 @@ type Props = {
   close: () => void
   edit: (field?: EditField) => void
   resume?: EditField
-  enterCount?: boolean
+  countPartId?: string
   remove: () => void
   open: (id: string) => void
   back: () => void
@@ -115,7 +115,7 @@ export default function Inspector({
   close,
   edit,
   resume,
-  enterCount,
+  countPartId,
   remove,
   open,
   back,
@@ -157,6 +157,7 @@ export default function Inspector({
     )
   }
   const hint = !t.subtasks&&!t.workflow?countHint(t.title):undefined
+  const estimate = forecast && <PaceNote pace={forecast} pending={pending} onTryDates={onTryDates} />
   const done = t.status === 'done'
   const progress = t.subtasks ? metrics(t.subtasks, t.workflow).percent : null
   return (
@@ -240,8 +241,10 @@ export default function Inspector({
           <span>{hint?tr('Theo dõi {0} {1}',hint.steps,hint.unit):tr('Chia nhỏ công việc')}</span>
           {hint?<strong>0/{hint.steps}</strong>:<ChevronRight size={16}/>}
         </button>}
+        {forecast?.stepTitle !== undefined && estimate}
         {t.workflow && t.subtasks ? (
           <Steps
+            countPartId={countPartId}
             parentTitle={t.title}
             workflow={t.workflow}
             subtasks={t.subtasks}
@@ -252,7 +255,7 @@ export default function Inspector({
         ) : (
           t.subtasks && (
             <Tracking
-              enterCount={enterCount}
+              countPartId={countPartId}
               heading={t.title}
               parts={t.subtasks}
               locked={!!obstacle && !pending}
@@ -264,15 +267,7 @@ export default function Inspector({
         {sharedProject && t.workflow && t.subtasks?.some(part => part.kind === 'choice') && (
           <p className="wf-weight-hint">{tr('Chọn ở đây chỉ cập nhật quy trình. Đồng đội xác nhận riêng trong phần Minh chứng.')}</p>
         )}
-        {forecast&&<PaceNote pace={forecast} part={t.subtasks&&t.subtasks.length>1?t.subtasks.find(s=>s.id===forecast.part)?.title:undefined}/>}
-        {forecast?.target && forecast.finish>forecast.target && onTryDates && (
-          <button className="pg-track-shortcut pg-next-part" type="button" disabled={pending}
-            onClick={()=>onTryDates(forecast.finish)} aria-haspopup="dialog">
-            <CalendarDays size={16} aria-hidden/>
-            <span>{tr('Muộn hơn hạn {0}.', timeLabel(forecast.target,tr.language,true))} {tr('Thử dời lịch')}</span>
-            <ChevronRight size={15} aria-hidden/>
-          </button>
-        )}
+        {forecast?.stepTitle === undefined && estimate}
         {t.subtasks && <Weights parts={t.subtasks} workflow={t.workflow} />}
         {editable && !done && t.subtasks && !t.workflow && (
           t.subtasks.length>1 && !t.subtasks.some(p=>p.weight||p.minutes) ? (

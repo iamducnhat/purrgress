@@ -118,6 +118,8 @@ Mẫu có thể tự tính chỉ tiêu bằng công thức như `pages * languag
 
 Mở [biểu đồ Gantt](https://purrgress.app/?lang=vi&show=gantt#demo) để xem việc nào có thể làm trễ ngày in. Thanh nét đứt cho biết có ngày do Purrgress ước tính. Khi có đủ lịch sử cập nhật, Purrgress dự báo ngày hoàn thành và giữ nguyên hạn bạn đã đặt.
 
+[Thử dời hạn một việc có bước duyệt](https://purrgress.app/?lang=vi&show=captions&captions=6&withReview=1#demo). Linh đã viết chú thích cho 6 trong 12 ảnh. Ngày dự kiến chỉ tính phần viết. Thử chọn hạn có chừa thời gian duyệt và bàn giao, rồi xem những việc nào phải dời theo.
+
 Trên điện thoại, chạm vào một việc rồi chọn **Hạn** để đổi hạn. Bấm **Sửa** để thêm ngày bắt đầu. Việc chưa có ngày nào vẫn nằm trong danh sách và chưa có thanh thời gian.
 
 Trên màn hình rộng, kéo cả thanh để dời lịch hoặc kéo một đầu để đổi một ngày. Bấm **Chỉnh ngày** rồi chọn một việc để so sánh các phương án. Bạn có thể ghim lịch vừa thử, chọn ngày khác và quyết định dời những việc nào theo. Nếu ngày mới nằm ngoài lịch dự án, chọn **Mở rộng lịch và lưu**.
@@ -197,6 +199,8 @@ Bạn có thể lưu ba dự án đang hoạt động trên tài khoản. Chẳn
 
 Dự án đầu tiên có người thứ ba tham gia sẽ tự nhận suất nhóm bốn người. Khi bạn lưu trữ dự án đó hoặc nhóm còn hai người, dự án khác có thể dùng suất này. Bạn có thể tạo bao nhiêu dự án trên máy tùy thích.
 
+**Đã gửi báo cáo?** Khi bạn lưu trữ dự án, các liên kết báo cáo sẽ ngừng hoạt động vĩnh viễn. Nếu khôi phục dự án, bạn cần tạo và gửi liên kết mới. Chuyển hẳn dự án từ tài khoản về trình duyệt cũng làm mất liên kết. Chọn **Sao chép** để giữ các liên kết đang dùng.
+
 | [Gói](https://purrgress.app/pricing?lang=vi) | Mỗi tháng | Dự án đang hoạt động | Số người, gồm cả bạn | Liên kết báo cáo mỗi dự án |
 | --- | ---: | ---: | --- | ---: |
 | Free | 0 USD | 3 | 4 người ở một dự án, mỗi dự án khác tối đa 2 người | 1 |
@@ -235,8 +239,8 @@ Các tính năng dưới đây chưa có ngày phát hành. Chọn một mục �
 
 | Ưu tiên | Tính năng |
 | --- | --- |
-| Trước mắt | [Ứng dụng iOS, Android và Widget](https://purrgress.app/tour?lang=vi&view=roadmap&idea=mobile) · [Yêu cầu bàn giao](https://purrgress.app/tour?lang=vi&view=roadmap&idea=handoff) |
-| Tiếp theo | [Google Calendar và Outlook](https://purrgress.app/tour?lang=vi&view=roadmap&idea=live-calendar) · [Issue và pull request trên GitHub](https://purrgress.app/tour?lang=vi&view=roadmap&idea=github) |
+| Trước mắt | [Dự báo ngày bàn giao](https://purrgress.app/tour?lang=vi&view=roadmap&idea=workflow-forecast) · [So sánh cách tránh trễ hạn](https://purrgress.app/tour?lang=vi&view=roadmap&idea=recovery-options) · [Gợi ý mẫu từ cách bạn làm](https://purrgress.app/tour?lang=vi&view=roadmap&idea=routine-templates) · [Duyệt và bàn giao](https://purrgress.app/tour?lang=vi&view=roadmap&idea=handoff) · [Ứng dụng iOS, Android và Widget](https://purrgress.app/tour?lang=vi&view=roadmap&idea=mobile) |
+| Tiếp theo | [Nhắc khi công việc chững lại](https://purrgress.app/tour?lang=vi&view=roadmap&idea=stalled-work) · [Lịch làm việc trên nhiều dự án](https://purrgress.app/tour?lang=vi&view=roadmap&idea=cross-project-load) · [Mục tiêu mỗi ngày](https://purrgress.app/tour?lang=vi&view=roadmap&idea=daily-targets) · [Hỏi tiếp khi tìm thao tác](https://purrgress.app/tour?lang=vi&view=roadmap&idea=action-search) · [Minh chứng từ GitHub và Google Drive](https://purrgress.app/tour?lang=vi&view=roadmap&idea=linked-evidence) · [Báo cáo định kỳ](https://purrgress.app/tour?lang=vi&view=roadmap&idea=scheduled-reports) · [Google Calendar và Outlook](https://purrgress.app/tour?lang=vi&view=roadmap&idea=live-calendar) · [Issue và pull request trên GitHub](https://purrgress.app/tour?lang=vi&view=roadmap&idea=github) |
 | Đang cân nhắc | [Slack và Discord](https://purrgress.app/tour?lang=vi&view=roadmap&idea=chat) · [Google Drive và Notion](https://purrgress.app/tour?lang=vi&view=roadmap&idea=documents) |
 
 [Xem lộ trình](https://purrgress.app/?lang=vi#roadmap) · [Thử sửa bản sao lộ trình](https://purrgress.app/tour?lang=vi&view=roadmap) · [Đề xuất tính năng](https://github.com/iamducnhat/purrgress/issues/new/choose)

@@ -190,8 +190,22 @@ test('public HTML explains the app, storage and plan format without running Java
   assert.doesNotMatch(roadmap, /Revise a plan with AI|Check deadlines against your brief|Try a different assignment/)
   for (const feature of ['Revise a plan with AI', 'Check deadlines against your brief', 'Try a different assignment'])
     assert.ok(tour.split('<section id="roadmap">')[0].includes(feature))
-  for (const proposal of ['iOS and Android apps','Task handoff requests','Google Calendar and Outlook','GitHub issues and pull requests','Slack and Discord','Google Drive and Notion'])
-    assert.ok(roadmap.includes(proposal))
+  const ideas = [
+    'Forecast the handoff date', 'Ways to get back on schedule', 'Templates from repeated work',
+    'Task handoff requests', 'iOS and Android apps', 'Reminders for stalled work',
+    'Workload across projects', 'Daily targets', 'Follow-up questions in action search',
+    'Evidence from GitHub and Google Drive', 'Scheduled reports', 'Google Calendar and Outlook',
+    'GitHub issues and pull requests', 'Slack and Discord', 'Google Drive and Notion',
+  ]
+  const text = read('llms.txt').split('## Roadmap').at(-1)
+  for (const source of [roadmap, text, html.split('<section id="roadmap">').at(-1).split('</section>')[0]]) {
+    let prior = -1
+    for (const proposal of ideas) {
+      const position = source.indexOf(proposal)
+      assert.ok(position > prior, proposal)
+      prior = position
+    }
+  }
   assert.match(roadmap,/no release dates yet/)
 })
 

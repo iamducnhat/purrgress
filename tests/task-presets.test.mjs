@@ -49,6 +49,16 @@ test('conservative multilingual task quantities are suggestions, not dates or ra
     '12:40',
     'Từ 5 đến 30 trang',
     'Read 12.5 pages',
+    'Viết 1,500 từ',
+    'Write 1.500 words',
+    'Viết 1.50 từ',
+    'Viết 01.500 từ',
+    'Viết -1.500 từ',
+    'Viết 10.001 từ',
+    'Viết 1.500 từ và 3 chú thích',
+    'Write 1,500 words on 15/5',
+    '12 captions and 3 short videos',
+    'Edit 4 to 7 short videos by Friday',
     '30,000 pages',
     '2 photos on 4 May',
     '2-3 clips',
@@ -70,6 +80,35 @@ test('conservative multilingual task quantities are suggestions, not dates or ra
     'read 4 chapters9',
   ])
     assert.equal(countHint(s), undefined, s)
+})
+test('counter suggestions preserve compound units and local thousands separators', () => {
+  for (const [title, steps, unit] of [
+    ['Viết 12 chú thích', 12, 'chú thích'],
+    ['Write 12 captions', 12, 'captions'],
+    ['Edit 4 short videos by Friday', 4, 'short videos'],
+    ['Viết 1.500 từ', 1500, 'từ'],
+    ['Viết 1.500 từ trước ngày 15/5', 1500, 'từ'],
+    ['Viết 10.000 từ', 10000, 'từ'],
+    ['Prepare 1,500 words by May 5', 1500, 'words'],
+    ['Viết chú thích cho 12 ảnh', 12, 'ảnh'],
+    ['Dựng 4 video ngắn trước 15/5', 4, 'video ngắn'],
+    ['Làm 12 trang chiếu', 12, 'trang chiếu'],
+    ['Write 6 photo captions', 6, 'photo captions'],
+    ['Écrire 12 légendes', 12, 'légendes'],
+    ['Editar 4 videos cortos', 4, 'videos cortos'],
+    ['Escrever 12 legendas', 12, 'legendas'],
+    ['12キャプション', 12, 'キャプション'],
+    ['编辑4个短视频', 4, '个短视频'],
+    ['12개의 캡션 작성', 12, '개의 캡션'],
+  ]) {
+    const hint = countHint(title)
+    assert.deepEqual(hint, { steps, unit }, title)
+    const task = quickPlan('en', 'Workshop', title).plan.tasks[0]
+    const [part] = withReview(task, translator('en')).subtasks
+    assert.equal(part.steps, steps, title)
+    assert.equal(part.unit, unit, title)
+    assert.equal(part.value, 0, title)
+  }
 })
 test('adding a review keeps entered values, locks the handoff and never pre-approves a step', () => {
   const name = 'Quay 6 cảnh',

@@ -22,8 +22,19 @@ export const copy: Record<Language, typeof en> = {
 
 // The table and editable copy share the same priorities and order.
 export const priorities = [
-  { id: 'next', priority: 'P0', items: ['mobile', 'handoff'] },
-  { id: 'later', priority: 'P1', items: ['live-calendar', 'github'] },
+  {
+    id: 'next',
+    priority: 'P0',
+    items: ['workflow-forecast', 'recovery-options', 'routine-templates', 'handoff', 'mobile'],
+  },
+  {
+    id: 'later',
+    priority: 'P1',
+    items: [
+      'stalled-work', 'cross-project-load', 'daily-targets', 'action-search',
+      'linked-evidence', 'scheduled-reports', 'live-calendar', 'github',
+    ],
+  },
   { id: 'exploring', priority: 'P2', items: ['chat', 'documents'] },
 ] as const
 

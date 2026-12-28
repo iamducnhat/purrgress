@@ -102,20 +102,65 @@
   "overview": "Ouvrez la progression dans la barre latérale. Choisissez une personne, suivez une passation ou consultez les tâches en attente.",
   "quick": "Nommez le projet et ajoutez les tâches au fur et à mesure. Vous pouvez coller une liste, même avec des tâches terminées. Si vous rechargez cet onglet, « Ajout rapide » garde les lignes en cours.",
   "quickTitle": "Avancer au fil des tâches",
-  "mobile": [
-    "Apps iOS et Android avec widgets",
-    "Consultez les échéances du jour dans un widget sur l’écran d’accueil. Ajoutez une tâche sur votre téléphone, même hors ligne.",
-    "Cochez une tâche dans le widget. Le tableau se met à jour dès que le téléphone se reconnecte. En cas de modification simultanée, vous pouvez comparer les deux versions."
+  "workflow-forecast": [
+    "Prévision de la date de livraison",
+    "Comparez la date de livraison si le premier jet est validé et celle à prévoir s’il faut le revoir.",
+    "Pour une échéance au 6 janvier, vous pourriez livrer le 5 si le client valide tout de suite, ou le 7 après retouches. Les estimations tiennent compte du rythme de chaque étape, des attentes et du travail en parallèle. Les données manquantes sont signalées."
+  ],
+  "recovery-options": [
+    "Comment éviter un retard",
+    "Si le délai paraît trop court, comparez un rythme plus soutenu, une autre répartition et un report.",
+    "Pour chaque option, vous voyez la date de livraison, les tâches décalées et les personnes qui risquent d’être surchargées. Vous décidez ensuite des changements à appliquer."
+  ],
+  "routine-templates": [
+    "Modèles tirés de vos habitudes",
+    "Quand vous répétez les mêmes étapes, Purrgress vous propose d’en faire un modèle.",
+    "Revoyez les exemples passés, gardez les étapes et conditions utiles, puis modifiez le brouillon. Vous décidez de l’enregistrer ou de le partager."
   ],
   "handoff": [
     "Demandes de transfert",
-    "Demandez à un collègue de reprendre une tâche. Précisez ce qui est fait et ce qui reste à faire, puis joignez les fichiers.",
-    "La tâche reste à la charge de la même personne jusqu’à ce que l’autre accepte. Toutes deux peuvent consulter la date du transfert."
+    "Envoyez une version à un collègue. Il peut accepter la tâche ou préciser les corrections à faire.",
+    "La personne qui s’occupe de la tâche reste responsable jusqu’à l’acceptation. Toutes deux peuvent consulter les versions, les retours et l’heure du transfert."
+  ],
+  "mobile": [
+    "Apps iOS et Android avec widgets",
+    "Consultez les tâches du jour dans un widget. Ajoutez des tâches et notez vos progrès hors connexion.",
+    "Cochez une tâche dans le widget. Les changements se synchronisent au retour de la connexion. Si une autre personne a modifié la même tâche, comparez les deux versions avant de choisir."
+  ],
+  "stalled-work": [
+    "Rappels en cas de ralentissement",
+    "Repérez les tâches sans nouvelles depuis longtemps ou qui avancent moins vite que d’habitude.",
+    "Chaque rappel indique la dernière mise à jour et le motif du rappel. Ouvrez la tâche, repoussez le rappel ou suspendez-le en attendant une réponse."
+  ],
+  "cross-project-load": [
+    "Charge sur plusieurs projets",
+    "Voyez le temps qu’il reste à une personne cette semaine sur l’ensemble de ses projets.",
+    "Consultez les heures prévues et les créneaux qui se chevauchent. Pour un projet privé, vous ne voyez que les disponibilités que la personne accepte de partager."
+  ],
+  "daily-targets": [
+    "Objectifs quotidiens",
+    "Voyez combien de pages relire aujourd’hui pour tenir le délai. Le calcul suit vos progrès.",
+    "Avec 24 pages à relire en quatre jours ouvrés, il faut en faire six par jour. Si vous en relisez neuf aujourd’hui, il en reste cinq par jour pour les trois jours suivants."
+  ],
+  "action-search": [
+    "Recherche avec questions de suivi",
+    "Demandez « Qui est disponible ? », puis « Et la semaine prochaine ? » sans répéter la question.",
+    "La recherche comprend davantage de formulations courantes et demande une précision en cas de doute. Les résultats par mots-clés restent visibles. Vous choisissez l’action avant toute modification."
+  ],
+  "linked-evidence": [
+    "Justificatifs GitHub et Google Drive",
+    "Repérez automatiquement les modifications de code et les versions de fichiers utiles comme justificatifs.",
+    "Choisissez les dépôts et dossiers accessibles. Chaque suggestion renvoie à l’original. Vous validez chaque élément avant son ajout au rapport et pouvez déconnecter une source à tout moment."
+  ],
+  "scheduled-reports": [
+    "Rapports périodiques",
+    "Résumez automatiquement les tâches terminées, les blocages et les changements depuis le dernier rapport.",
+    "Choisissez la fréquence et les destinataires, puis vérifiez ce qu’ils verront. Les rapports respectent vos règles de masquage et utilisent les dernières données du projet. Vous pouvez suspendre l’envoi."
   ],
   "live-calendar": [
     "Google Agenda et Outlook",
-    "Si une échéance change, la nouvelle date apparaît dans votre agenda.",
-    "L’événement existant est mis à jour. Une nouvelle synchronisation ne crée pas de doublon."
+    "La synchronisation fonctionne dans les deux sens. Déplacez une échéance dans l’agenda ou sur le tableau.",
+    "Chaque tâche garde un seul événement. Si la date change des deux côtés avant la synchronisation, vous choisissez celle à garder."
   ],
   "github": [
     "Issues et pull requests GitHub",

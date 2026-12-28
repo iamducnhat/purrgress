@@ -1,9 +1,13 @@
-import { ChartNoAxesCombined, ChevronDown } from 'lucide-react'
+import { CalendarDays, ChartNoAxesCombined, ChevronDown } from 'lucide-react'
 import { useLanguage } from '../Language'
-import type { Pace } from '@/lib/pace'
+import { paceTrial, type Pace, type PaceTrial } from '@/lib/pace'
 import { timeLabel } from './board-logic'
 
-export function PaceNote({ pace, part }: { pace: Pace | null; part?: string }) {
+export function PaceNote({ pace, onTryDates, pending }: {
+  pace: Pace | null
+  onTryDates?: (trial: PaceTrial) => void
+  pending?: boolean
+}) {
   const t = useLanguage()
   if (!pace) return null
   const { dates, daily, remaining, days, gain, finish, target } = pace
@@ -12,13 +16,16 @@ export function PaceNote({ pace, part }: { pace: Pace | null; part?: string }) {
   const minimum = Math.min(...daily, 0)
   const span = maximum - minimum
   const late = target && target < finish
-  return (
+  const trial = onTryDates && paceTrial(pace)
+  const note = (
     <details className="pg-pace">
       <summary>
         <ChartNoAxesCombined size={16} />
         <span>
-          {part ? <strong>{part}</strong> : null}
-          {t('Với tốc độ này, có thể xong ngày {0}', date(finish))}
+          {pace.stepTitle !== undefined
+            ? t('Phần “{0}” có thể xong ngày {1}.', pace.stepTitle, date(finish))
+            : t('Với tốc độ này, có thể xong ngày {0}', date(finish))}
+          {trial && late && <strong>{t('Muộn hơn hạn {0}.', date(target))}</strong>}
         </span>
         <ChevronDown size={15} />
       </summary>
@@ -37,7 +44,7 @@ export function PaceNote({ pace, part }: { pace: Pace | null; part?: string }) {
                 days,
                 remaining,
               )}{' '}
-          {late && t('Muộn hơn hạn {0}.', date(target))}
+          {!trial && late && t('Muộn hơn hạn {0}.', date(target))}
         </p>
         <div className="pg-pace-days" role="list" aria-label={t('Thay đổi mỗi ngày')}>
           {daily.map((value, i) => {
@@ -66,5 +73,16 @@ export function PaceNote({ pace, part }: { pace: Pace | null; part?: string }) {
         </small>
       </div>
     </details>
+  )
+  if (!trial || !onTryDates) return note
+  return (
+    <div className="pg-pace-trial">
+      {note}
+      <button className="pt-quiet" type="button" disabled={pending} onClick={() => onTryDates(trial)}
+        aria-haspopup="dialog">
+        <CalendarDays size={16} aria-hidden />
+        {t('Thử dời lịch')}
+      </button>
+    </div>
   )
 }

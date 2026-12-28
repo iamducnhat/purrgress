@@ -4,11 +4,13 @@ import {
   searchKey,
   matchScore,
   findTasks,
+  matchingCounters,
   eligibleFor,
   requestGoal,
   practiceForGoal,
   nextAction,
 } from '../lib/find-actions.ts'
+import { flowIssue } from '../lib/workflow.ts'
 import { quickPlan } from '../lib/quick-plan.ts'
 import { counter, countHint, withReview } from '../lib/task-presets.ts'
 import { translator } from '../lib/i18n.ts'
@@ -202,10 +204,197 @@ test('short questions can change pronouns and wording without needing the name o
     }
 })
 
+test('casual questions use the right local action across 12 goals in Vietnamese and English', () => {
+  const cases = [
+    [
+      'next', 'ready',
+      'Mình làm gì tiếp nhỉ?',
+      'Có việc nào bắt tay vào làm luôn được không?',
+      'What can I work on right now?',
+    ],
+    [
+      'count', 'tracking',
+      'Đếm số trang đã đọc',
+      'Mình đọc được 8 trên 20 trang rồi, ghi vào đâu?',
+      'I finished 8 of 20 pages, where can I log that?',
+    ],
+    [
+      'wait', 'map',
+      'Đang bị kẹt ở đâu?',
+      'Sao mình chưa làm được phần này?',
+      'What needs to happen before I can start?',
+    ],
+    [
+      'pace', 'overview',
+      'Liệu có kịp hạn không?',
+      'Cứ làm thế này thì thứ sáu nộp kịp chứ?',
+      'At this rate will we make Friday?',
+    ],
+    [
+      'shift', 'schedule',
+      'Lùi hạn hai ngày',
+      'Nếu nộp muộn hai hôm thì những việc nào bị ảnh hưởng?',
+      'What slips if this takes two more days?',
+    ],
+    [
+      'workload', 'workload',
+      'Ai đang quá tải?',
+      'Trong nhóm còn bạn nào nhận thêm được việc không?',
+      'Who can take on one more task?',
+    ],
+    [
+      'history', 'overview',
+      'Ai vừa sửa gì?',
+      'Tuần này từng bạn trong nhóm đã làm những gì?',
+      'What changed this week and who changed it?',
+    ],
+    [
+      'report', 'report',
+      'Gửi báo cáo cho cô',
+      'Làm sao cho thầy xem kết quả mà không vào nhóm?',
+      'Can my teacher see our results without joining?',
+    ],
+    [
+      'invite', 'invite',
+      'Mời bạn vào nhóm',
+      'Mình muốn rủ thêm một đứa vào làm cùng',
+      'How can a friend join us?',
+    ],
+    [
+      'calendar', 'exportCalendar',
+      'Xuất lịch sang Google Calendar',
+      'Đưa các ngày nộp vào lịch điện thoại kiểu gì?',
+      'How do I get due dates onto my phone calendar?',
+    ],
+    [
+      'weights', 'weights',
+      'Đặt trọng số',
+      'Phần viết bài tốn gấp đôi phần sửa, chia điểm thế nào?',
+      'How can I make drafting count twice as much?',
+    ],
+    [
+      'updates', 'usedTemplates',
+      'Cập nhật mẫu',
+      'Mẫu mình dùng tháng trước có bản mới chưa?',
+      'Has my template changed since I used it?',
+    ],
+  ]
+  const available = new Set(cases.map(([, action]) => action).concat('add', 'team', 'upload'))
+  for (const [goal, action, ...phrases] of cases) {
+    for (const query of phrases) {
+      assert.equal(requestGoal(query), goal, query)
+      assert.equal(requestGoal(searchKey(query)), goal, query)
+      assert.equal(nextAction(requestGoal(query), available), action, query)
+    }
+  }
+})
+
+test('variants distinguish capacity, creating work, inviting people and moving a deadline', () => {
+  for (const [goal, ...queries] of [
+    ['workload', 'Ai trong team nhận được thêm 1 việc?', 'Còn ai nhận thêm công việc được không?', 'Can anyone pick up an extra task?'],
+    ['add', 'Tôi muốn thêm một việc cho nhóm', 'Create a task for the team'],
+    ['invite', 'Mời thêm một người vào nhóm', 'Cho bạn tham gia nhóm bằng link', 'Can I invite someone to help?'],
+    ['wait', 'Tại sao chưa bắt đầu được việc này?', 'What do I have to do first to unlock this task?'],
+    ['shift', 'Nếu dời hạn thì ai phải đợi?', 'What else moves if we push the deadline back?'],
+    ['count', 'Ghi số trang đã đọc ở đâu?', 'Tôi làm xong 7/12 câu rồi, cập nhật sao?', 'How do I keep track of my word count?', '8/20 trang', '8 of 20 pages'],
+    ['next', 'Bắt đầu từ việc nào đây?', 'Việc nào em làm được luôn?', 'Where do I even begin?'],
+    ['pace', 'Giữ tốc độ này có kịp chứ?', 'Are we on track for Monday?'],
+    ['history', 'Cho mình xem ai mới sửa', 'Who worked on what?'],
+    ['weights', 'Tôi muốn bước viết có trọng số lớn hơn', 'Can one step count double?'],
+    ['calendar', 'Cho mình đưa hạn nộp lên lịch', 'I want these due dates in my calendar app'],
+    ['report', 'Làm sao để thầy xem được tiến độ nhóm nhỉ?', 'Can my professor see our progress without an account?'],
+    ['updates', 'Mẫu tôi dùng đã thay đổi gì?', 'Has our template changed?'],
+  ]) {
+    for (const query of queries) assert.equal(requestGoal(query), goal, query)
+  }
+  const goal = requestGoal('Ai có thể ôm thêm một việc nữa?')
+  assert.equal(nextAction(goal, new Set(['workload', 'invite', 'add'])), 'workload')
+  assert.equal(nextAction(goal, new Set(['invite', 'add'])), undefined)
+})
+
+test('follow-up questions distinguish risk from moving dates, and weighting from urgency', () => {
+  for (const [goal, ...questions] of [
+    ['next', 'Xong cái này rồi làm gì nữa?', 'Tôi nên bắt đầu ở đâu?', 'What should I tackle next?', "What's next for me?"],
+    ['count', 'Ghi số từ đã viết ở đâu?', "I've read 8 of the 20 pages. How do I add that?"],
+    ['report', 'Cô xem được kết quả mà không đăng nhập không?'],
+    ['workload', 'Who has time to help out?', 'Is someone on our team free to help?'],
+    ['wait', 'Việc này cần xong cái gì trước?'],
+    ['pace', 'Nếu cứ làm thế này, có trễ hạn không?', 'Will I finish in time?'],
+    ['shift', 'Hoãn một ngày ảnh hưởng việc gì?', 'What would be affected if I moved the deadline?'],
+    ['history', 'Ai là người sửa gần nhất?', 'Xem ai đã hoàn thành những việc gì?', 'Who made the most recent changes?'],
+    ['weights', 'Công việc này quan trọng gấp đôi, tính sao?', 'How do I give one step more weight?'],
+    ['urgent', 'Việc nào vừa quan trọng vừa gấp?'],
+    ['invite', 'Can I get my teammates in here?'],
+  ]) {
+    for (const query of questions) assert.equal(requestGoal(query), goal, query)
+  }
+})
+
+test('logging a count offers editable, open counters with the same unit and scale without changing them', () => {
+  const a = quickPlan('vi', 'Báo tường', 'Soát 20 trang').plan.tasks[0]
+  const progress = { ...counter(a.title, countHint(a.title)), value: 3 }
+  const task = { ...a, status: 'in_progress', subtasks: [progress] }
+  const review = { ...task, id: 'review', ...withReview(task, translator('vi')) }
+  const waiting = structuredClone(review)
+  // A second counter belongs to the optional correction step, which only
+  // opens after the reviewer asks for changes. The draft counts drawings.
+  waiting.subtasks[0].unit = 'ảnh'
+  const revise = waiting.subtasks[2]
+  Object.assign(revise, { kind: 'slider', steps: 20, unit: 'trang' })
+  const skipped = structuredClone(waiting)
+  skipped.subtasks[0].value = 20
+  skipped.subtasks[1].value = 1
+  const active = structuredClone(skipped)
+  active.subtasks[1].value = 2
+  for (const example of [waiting, skipped, active])
+    assert.equal(flowIssue(example.workflow, example.subtasks), null)
+  const tasks = [
+    { ...task, id: 'whole', status: 'done' },
+    { ...task, id: 'part', subtasks: [{ ...progress, value: 20 }] },
+    { ...task, id: 'other', subtasks: [{ ...progress, unit: 'ảnh' }] },
+    { ...task, id: 'longer', subtasks: [{ ...progress, steps: 120 }] },
+    { ...task, id: 'locked', dependsOn: [task.id] },
+    { ...waiting, id: 'later' },
+    { ...skipped, id: 'omitted' },
+    { ...task, id: 'someone-else' },
+    review,
+    task,
+  ]
+  const snapshot = structuredClone(tasks)
+  const canUpdate = (task) => task.id !== 'someone-else'
+  assert.equal(matchingCounters([active], '8/20 trang', canUpdate).get(active)?.id, revise.id)
+  assert.equal(matchingCounters([active], '8/20 ảnh', canUpdate).size, 0)
+  for (const query of [
+    'Tôi đã soát 8/20 trang',
+    'Đọc được 8 trên 20 trang, ghi ở đâu?',
+    'Đọc đến trang 8/20 rồi, nhập đâu?',
+    'Được 8 trong số 20 trang, mình nhập số trang ở đâu?',
+  ]) {
+    assert.equal(requestGoal(query), 'count', query)
+    assert.deepEqual([...matchingCounters(tasks, query, canUpdate).keys()], [review, task])
+    assert.equal(matchingCounters(tasks, query, () => false).size, 0)
+  }
+  const english = { ...task, subtasks: [{ ...progress, unit: 'pages' }] }
+  for (const query of ['Page 8/20', 'Read 8 out of the 20 pages']) {
+    assert.equal(requestGoal(query), 'count', query)
+    assert.equal(matchingCounters([english], query, canUpdate).get(english)?.id, progress.id)
+  }
+  for (const query of [
+    '8/20', 'Đọc 8.20 trang', 'Đã xong 30 trên 20 trang', 'Ghi số trang',
+    'Đọc 8/20 trang và 3/15 chương', 'Lịch 1/8/20 trang đầu', 'Đọc 1,8/20 trang',
+  ]) {
+    assert.equal(matchingCounters(tasks, query, canUpdate).size, 0)
+  }
+  assert.deepEqual(tasks, snapshot)
+})
+
 test('a dedicated tool needs evidence for both topic and intent', () => {
   for (const query of [
     'Tải lịch sử',
     'Đọc câu hỏi chương 4',
+    'Có xem được thẻ màu không?',
+    'Tỷ số 8/20',
+    '48/20 trang',
     'Lùi hạn bài của Mai',
     'Mở bức ảnh trên điện thoại',
     'Dự án của em',
@@ -214,6 +403,15 @@ test('a dedicated tool needs evidence for both topic and intent', () => {
     'the weekly meeting',
     'meeting notes',
     'Don’t share my report',
+    'Đừng mời thêm bạn vào nhóm',
+    'Ai nhận thêm một chiếc áo?',
+    'Who can take one more photo?',
+    'Who has room for a couch?',
+    'Ghi vào trang đầu tên tác giả',
+    'My phone calendar illustration',
+    'Thiết kế lại lịch điện thoại',
+    'Already read 1.2 pages',
+    'Làm luôn đi',
     'new shoes for school',
     'calendar art',
     'Gửi tài liệu',

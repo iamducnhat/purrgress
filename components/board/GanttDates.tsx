@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CalendarDays, TriangleAlert, X } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { reschedule } from '@/lib/ripple'
+import type { PaceTrial } from '@/lib/pace'
 import { dateConflicts, dayStamp } from '@/lib/timeline'
 import type { PlanTask, ProjectPlan } from '@/lib/types'
 import { keepSchedule, taskWindow } from '@/lib/task-dates'
@@ -9,7 +10,7 @@ import ScheduleChange, { reviewSchedule } from './ScheduleChange'
 import BoardDialog from './BoardDialog'
 import { periodLabel, timeLabel } from './board-logic'
 
-export type EditSpan = { task: PlanTask; start: number; end: number }
+export type EditSpan = { task: PlanTask; start: number; end: number; stepEstimate?: PaceTrial['step'] }
 export type SaveSpan = (task: PlanTask, cascade?: boolean) => Promise<string | null>
 
 export default function GanttDates({
@@ -24,14 +25,15 @@ export default function GanttDates({
   close: () => void
 }) {
   const t = useLanguage()
-  const { task } = initial
+  const { task, stepEstimate: step } = initial
   const [start, from] = useState(dayStamp(initial.start))
   const [end, to] = useState(dayStamp(initial.end))
   const [error, fail] = useState('')
   const [pending, lock] = useState(false)
   const [source] = useState(plan)
   const stale = source !== plan
-  const unchanged = start === task.startDate && end === task.dueDate
+  const originalStart = task.startDate ?? (step ? dayStamp(initial.start) : undefined)
+  const unchanged = start === originalStart && end === task.dueDate
   const window = taskWindow(plan, { startDate: start, dueDate: end })
   const invalid = !start || !end || window.invalid || window.reversed
   const [choice, select] = useState('')
@@ -62,7 +64,7 @@ export default function GanttDates({
     },
   ].filter((g) => g.items.length)
   const nice = (s?: string | null) => (s ? timeLabel(s, t.language, true) : '…')
-  const title = t('Chỉnh ngày')
+  const title = step ? t('Thử dời lịch') : t('Chỉnh ngày')
   function leave() {
     if (!pending) close()
   }
@@ -113,6 +115,18 @@ export default function GanttDates({
           )}
         </span>
       </p>
+      {step && (
+        <div className="gt-step-estimate">
+          <strong>{t('Phần “{0}” có thể xong ngày {1}.', step.title, nice(step.finish))}</strong>
+          <span>{t('Chọn hạn cho cả công việc, tính cả thời gian cho các bước còn lại.')}</span>
+          {step.finish !== task.dueDate && (
+            <button type="button" className="pt-link" disabled={pending || stale || end === step.finish}
+              onClick={() => to(step.finish)}>
+              {t('Thử hạn {0}', nice(step.finish))}
+            </button>
+          )}
+        </div>
+      )}
       <form
         className="gt-dates"
         onKeyDown={range.extended || cascade ? reviewSchedule : undefined}

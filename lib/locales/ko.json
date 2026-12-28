@@ -2309,5 +2309,12 @@
   "Xóa danh sách gần đây": "최근 사용 기록 지우기",
   "Xóa danh sách": "지우기",
   "Bạn có thể đánh sao tối đa {0} mục mỗi loại.": "종류별로 {0}개까지 즐겨찾기에 추가할 수 있어요.",
-  "Cài đặt vừa thay đổi. Hãy thử lại.": "설정이 바뀌었어요. 다시 시도해 주세요."
+  "Cài đặt vừa thay đổi. Hãy thử lại.": "설정이 바뀌었어요. 다시 시도해 주세요.",
+  "Phần “{0}” có thể xong ngày {1}.": "‘{0}’ 단계는 {1}에 끝날 것으로 보여요.",
+  "Chọn hạn cho cả công việc, tính cả thời gian cho các bước còn lại.": "남은 단계에 필요한 시간을 고려해 전체 작업의 마감일을 정하세요.",
+  "Thử hạn {0}": "마감일을 {0}로 설정해 보기",
+  "Mọi liên kết báo cáo của dự án sẽ ngừng hoạt động vĩnh viễn.": "이 프로젝트의 모든 보고서 링크가 영구적으로 비활성화됩니다.",
+  "Chọn “Sao chép” để giữ các liên kết đang dùng.": "기존 링크를 계속 사용하려면 ‘복사’를 선택하세요.",
+  "Sau khi khôi phục dự án, bạn cần tạo và gửi liên kết mới.": "프로젝트를 복원한 후 새 링크를 만들어 보내야 합니다.",
+  "Các liên kết báo cáo cũ vẫn không mở được. Hãy tạo liên kết mới để chia sẻ lại.": "이전 보고서 링크는 복원되지 않습니다. 보고서를 다시 공유하려면 새 링크를 만드세요."
 }

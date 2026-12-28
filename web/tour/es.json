@@ -102,20 +102,65 @@
   "overview": "Abre el progreso en la barra lateral. Elige a alguien, sigue una reasignación o mira qué tareas esperan.",
   "quick": "Ponle nombre al proyecto y añade tareas sobre la marcha. Puedes pegar una lista que incluya tareas ya hechas. Si recargas esta pestaña, «Añadir rápido» conserva las líneas pendientes.",
   "quickTitle": "Añade tareas sobre la marcha",
-  "mobile": [
-    "Apps para iOS y Android con widgets",
-    "Consulta los plazos de hoy en un widget de la pantalla de inicio. Añade una tarea desde el móvil incluso sin conexión.",
-    "Marca una tarea en el widget. El tablero se actualiza al volver a conectarte. Si alguien más la editó, puedes revisar ambas versiones."
+  "workflow-forecast": [
+    "Previsión de la fecha de entrega",
+    "Compara cuándo entregarías si se aprueba el primer borrador o si hace falta otra ronda de cambios.",
+    "Si el plazo vence el 6 de enero, al ritmo actual podrías entregar el día 5 con aprobación inmediata o el 7 con cambios. El cálculo incluye las esperas y los pasos en paralelo. Verás qué pasos aún no tienen datos suficientes."
+  ],
+  "recovery-options": [
+    "Cómo evitar un retraso",
+    "Si peligra una entrega, compara qué pasaría al acelerar, repartir el trabajo de otra forma o aplazarla.",
+    "Cada opción muestra la fecha de entrega, las tareas que cambiarían de fecha y quién podría quedar con demasiado trabajo. Tú decides qué cambios aplicar."
+  ],
+  "routine-templates": [
+    "Plantillas a partir de tareas repetidas",
+    "Cuando repitas una secuencia de pasos, Purrgress te propondrá guardarla como plantilla.",
+    "Revisa los casos anteriores, elige los pasos y condiciones que quieres conservar y edita el borrador. Tú decides si guardarlo o compartirlo."
   ],
   "handoff": [
     "Solicitudes de traspaso",
-    "Pide a alguien que continúe una tarea. Incluye lo que ya hiciste, lo que falta y los archivos necesarios.",
-    "La persona responsable se mantiene hasta que la otra acepte. Ambas pueden consultar la fecha del traspaso."
+    "Envía una versión a una persona del equipo. Puede aceptar la tarea o indicar qué necesita cambios.",
+    "La tarea sigue asignada a la misma persona hasta que la otra acepte. Ambas pueden consultar las versiones, los comentarios y el momento del traspaso."
+  ],
+  "mobile": [
+    "Apps para iOS y Android con widgets",
+    "Consulta las tareas de hoy en un widget. Añade tareas y actualiza el progreso incluso sin conexión.",
+    "Marca una tarea como hecha desde el widget. Los cambios se sincronizan cuando recuperas la conexión. Si otra persona editó la misma tarea, podrás comparar las versiones antes de elegir."
+  ],
+  "stalled-work": [
+    "Avisos de tareas estancadas",
+    "Detecta tareas que llevan tiempo sin actualizarse o que avanzan más despacio de lo habitual.",
+    "Cada aviso muestra la última actualización y el motivo. Abre la tarea, pospón el aviso o siléncialo mientras esperas una respuesta."
+  ],
+  "cross-project-load": [
+    "Carga de trabajo entre proyectos",
+    "Consulta cuánto tiempo le queda libre a una persona esta semana teniendo en cuenta todos sus proyectos.",
+    "Verás las horas asignadas y los cruces de horario. En los proyectos privados solo se muestran los intervalos de tiempo que la persona haya aceptado compartir."
+  ],
+  "daily-targets": [
+    "Objetivos diarios",
+    "Consulta cuántas páginas debes revisar hoy para llegar a tiempo. La meta se ajusta a tu progreso.",
+    "Si quedan 24 páginas y cuatro días de trabajo, necesitas revisar seis al día. Si hoy revisas nueve, bastan cinco al día durante los tres días siguientes."
+  ],
+  "action-search": [
+    "Preguntas de seguimiento en el buscador",
+    "Pregunta «¿Quién tiene tiempo?» y luego «¿Y la semana que viene?» sin repetir la primera pregunta.",
+    "El buscador entiende más expresiones cotidianas y pide detalles cuando hay varias interpretaciones. Los resultados por palabras clave siguen visibles. Tú eliges la acción antes de que cambie nada."
+  ],
+  "linked-evidence": [
+    "Evidencias de GitHub y Google Drive",
+    "Encuentra automáticamente cambios en el código y versiones de archivos que documenten el trabajo.",
+    "Elige qué repositorios o carpetas conectar. Cada sugerencia enlaza al original. Revisas los elementos antes de incluirlos en el informe y puedes desconectar una fuente cuando quieras."
+  ],
+  "scheduled-reports": [
+    "Informes periódicos",
+    "Resume automáticamente las tareas terminadas, las pendientes y los cambios desde el último informe.",
+    "Elige la frecuencia y los destinatarios y comprueba qué podrán ver. Los informes usan los datos más recientes y respetan las reglas para ocultar información. Puedes pausar el envío."
   ],
   "live-calendar": [
     "Google Calendar y Outlook",
-    "Cuando alguien cambie una fecha de entrega, verás el cambio en tu calendario.",
-    "Se actualiza el evento original. Al volver a sincronizar, solo aparece un evento en la fecha correcta."
+    "La sincronización funciona en ambos sentidos. Cambia la fecha en el tablero o en el calendario.",
+    "Cada tarea conserva un único evento. Si la fecha cambia en ambos sitios antes de sincronizarse, eliges cuál mantener."
   ],
   "github": [
     "Issues y pull requests de GitHub",

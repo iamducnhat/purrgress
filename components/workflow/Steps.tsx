@@ -19,6 +19,7 @@ type Props = Procedure & {
   onProgress?: (id: string, value: number) => void
   compact?: boolean
   parentTitle?: string
+  countPartId?: string
 }
 export function Steps({
   workflow,
@@ -28,10 +29,14 @@ export function Steps({
   onProgress,
   compact = false,
   parentTitle,
+  countPartId,
 }: Props) {
   const t = useLanguage()
   const state = inspectFlow(workflow, subtasks)
-  const [expanded, expand] = useState<Record<string, boolean>>({})
+  const [expanded, expand] = useState<Record<string, boolean>>(() => {
+    const requested = countPartId && workflow.nodes.find((node) => node.partIds.includes(countPartId))
+    return requested ? { [requested.id]: true } : {}
+  })
   const preview = compact && !onProgress
   const one = workflow.chains.length === 1 ? workflow.chains[0] : null
   const heading =
@@ -231,6 +236,7 @@ export function Steps({
                       {!skipped && parts.length > 0 && (
                         <Tracking
                           parts={parts}
+                          countPartId={countPartId}
                           heading={
                             parts.length === 1 && parts[0].title === node.title
                               ? node.title
@@ -260,6 +266,7 @@ export function Steps({
       {!!state.independent.length && (
         <Tracking
           parts={state.independent}
+          countPartId={countPartId}
           locked={locked || !onProgress}
           pending={pending}
           onProgress={(id, v) => onProgress?.(id, v)}

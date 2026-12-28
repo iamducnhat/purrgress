@@ -7,6 +7,7 @@ import { metrics, rollup } from './subtasks.ts'
 // We never send titles away, parse untrusted formulas, or change a task until
 // the author asks us to. Dates, prices, durations and ambiguous ranges are out.
 const units = [
+  'trang chiếu',
   'trang',
   'posters?',
   'áp phích',
@@ -23,8 +24,10 @@ const units = [
   'tài liệu',
   'báo cáo',
   'sản phẩm',
-  'trang chiếu',
   'bản dịch',
+  'chú thích',
+  'video ngắn',
+  'clip ngắn',
   'phỏng vấn',
   'cuộc phỏng vấn',
   'flashcards?',
@@ -60,11 +63,11 @@ const units = [
   'bức tranh',
   'tấm ảnh',
   'buổi',
+  'từ vựng',
   'từ',
   'phần',
   'tập',
   'tranh',
-  'clip',
   'màn hình',
   'lần',
   'pages?',
@@ -74,6 +77,9 @@ const units = [
   'shots?',
   'scenes?',
   'slides?',
+  '(?:photo )?captions?',
+  'short (?:videos?|clips?)',
+  'v[ií]deos? cortos?',
   'videos?',
   'photos?',
   'words?',
@@ -89,6 +95,8 @@ const units = [
   'chapitres?',
   'exercices?',
   'scènes?',
+  'légendes?',
+  'vidéos? courtes?',
   'vidéos?',
   'mots',
   'leçons?',
@@ -99,7 +107,10 @@ const units = [
   'preguntas?',
   'fotos?',
   'escenas?',
+  'pies de foto',
   'palabras?',
+  'legendas?',
+  'vídeos? curtos?',
   'vídeos?',
   'diapositivas?',
   'exercícios?',
@@ -113,7 +124,7 @@ const quantity = new RegExp(
   'iu',
 )
 const cjk =
-  /(?:^|[^0-9a-zA-Z+−第-])([1-9][0-9]{0,4})\s*(ポスター|ページ|シーン|カット|枚|問|章|本|話|回|张海报|張海報|个视频|張照片|张照片|页|頁|題|题|集|项|장의 포스터|장면|페이지|문제|단어|장|개|편|회)/u
+  /(?:^|[^0-9a-zA-Z+−第-])([1-9][0-9]{0,4})\s*(ポスター|ページ|シーン|カット|キャプション|枚|問|章|本|話|回|张海报|張海報|个短?视频|条短视频|条图注|張照片|张照片|页|頁|題|题|集|项|장의 포스터|장면|페이지|문제|단어|장|개의 캡션|개|편|회)/u
 export type CountHint = { steps: number; unit: string }
 // Ignore one explicitly introduced deadline at the end, never a bare date
 // or a range. This is a quantity suggestion, not a request to schedule work.
@@ -122,7 +133,13 @@ export function countHint(title: string): CountHint | undefined {
   if (title.length > 600) return
   const normalized = title.normalize('NFKC').trim()
   if (normalized.length > 240) return
-  const name = normalized.replace(deadline, '')
+  // A project can mix languages. Only join a thousands group when the
+  // unit identifies the convention. Keep decimal quantities ambiguous.
+  const name = normalized.replace(deadline, '').replace(
+    /(^|\s)([1-9]\d?)([.,])(\d{3})(?=\s+(từ|words?|palavras?|palabras?)(?![\p{L}\p{N}]))/iu,
+    (match, space, whole, separator, group, unit) =>
+      separator === (/^words?$/i.test(unit) ? ',' : '.') ? space + whole + group : match,
+  )
   if (
     name.match(/[0-9]+/g)?.length !== 1 ||
     /(?:[0-9][.,:/-]|[−+-]\s*[0-9])/.test(name)

@@ -2309,5 +2309,12 @@
   "Xóa danh sách gần đây": "Clear recent items",
   "Xóa danh sách": "Clear",
   "Bạn có thể đánh sao tối đa {0} mục mỗi loại.": "You can star up to {0} items of each kind.",
-  "Cài đặt vừa thay đổi. Hãy thử lại.": "Your settings changed. Try again."
+  "Cài đặt vừa thay đổi. Hãy thử lại.": "Your settings changed. Try again.",
+  "Phần “{0}” có thể xong ngày {1}.": "You could finish the “{0}” step by {1}.",
+  "Chọn hạn cho cả công việc, tính cả thời gian cho các bước còn lại.": "Choose a due date for the whole task. Leave time for the remaining steps.",
+  "Thử hạn {0}": "Try {0} as the due date",
+  "Mọi liên kết báo cáo của dự án sẽ ngừng hoạt động vĩnh viễn.": "All report links for this project will stop working permanently.",
+  "Chọn “Sao chép” để giữ các liên kết đang dùng.": "Choose “Copy” to keep existing links working.",
+  "Sau khi khôi phục dự án, bạn cần tạo và gửi liên kết mới.": "After you restore the project, you’ll need to create and send new links.",
+  "Các liên kết báo cáo cũ vẫn không mở được. Hãy tạo liên kết mới để chia sẻ lại.": "Old report links will stay inactive. Create new links to share the reports again."
 }

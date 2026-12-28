@@ -138,6 +138,27 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+.pg-report-link-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--control-radius);
+  background: var(--pt-soft);
+  color: var(--pt-muted);
+  font-size: var(--pt-small);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.pg-report-link-notice svg {
+  margin-block-start: 2px;
+  flex: none;
+}
+.pg-report-link-notice strong {
+  font-weight: var(--pt-weight);
+  color: var(--pt-ink);
+}
 .pg-transfer-route {
   gap: 5px;
   padding-block: 0 15px;

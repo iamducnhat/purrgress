@@ -2309,5 +2309,12 @@
   "Xóa danh sách gần đây": "Borrar elementos recientes",
   "Xóa danh sách": "Borrar",
   "Bạn có thể đánh sao tối đa {0} mục mỗi loại.": "Puedes destacar hasta {0} elementos de cada tipo.",
-  "Cài đặt vừa thay đổi. Hãy thử lại.": "La configuración ha cambiado. Inténtalo de nuevo."
+  "Cài đặt vừa thay đổi. Hãy thử lại.": "La configuración ha cambiado. Inténtalo de nuevo.",
+  "Phần “{0}” có thể xong ngày {1}.": "Podrías terminar el paso «{0}» el {1}.",
+  "Chọn hạn cho cả công việc, tính cả thời gian cho các bước còn lại.": "Elige la fecha de entrega de la tarea completa. Deja tiempo para los pasos que faltan.",
+  "Thử hạn {0}": "Probar con el {0} como fecha de entrega",
+  "Mọi liên kết báo cáo của dự án sẽ ngừng hoạt động vĩnh viễn.": "Todos los enlaces a los informes de este proyecto dejarán de funcionar de forma permanente.",
+  "Chọn “Sao chép” để giữ các liên kết đang dùng.": "Elige «Copiar» para mantener los enlaces activos.",
+  "Sau khi khôi phục dự án, bạn cần tạo và gửi liên kết mới.": "Al restaurar el proyecto, tendrás que crear y enviar enlaces nuevos.",
+  "Các liên kết báo cáo cũ vẫn không mở được. Hãy tạo liên kết mới để chia sẻ lại.": "Los enlaces anteriores seguirán inactivos. Crea enlaces nuevos para volver a compartir los informes."
 }

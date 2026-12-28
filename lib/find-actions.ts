@@ -1,6 +1,7 @@
-import type { PlanTask } from './types.ts'
+import type { PlanTask, Subtask } from './types.ts'
 import { canAddReview, countHint, suggestReview } from './task-presets.ts'
-import { inferGoal } from './goal-phrases.ts'
+import { inferGoal, reportedCount, unitKey } from './goal-phrases.ts'
+import { inspectFlow } from './workflow.ts'
 
 // Keyword search stays in the tab. Match words rather than forcing people to
 // remember menu labels, English product terms or Vietnamese tone marks.
@@ -598,11 +599,46 @@ for (const goal of Object.keys(questions) as Goal[])
     byPhrase.set(searchKey(phrase), goal)
   }
 
+// Preserve "8/20 pages" for intent matching. Ordinary keyword and title
+// searches still treat punctuation as spaces.
+function goalKey(query: string) {
+  return searchKey(query.replace(/(\d)\s*\/\s*(?=\d)/g, '$1 of '))
+}
+
 export function requestGoal(query: string) {
-  const raw = searchKey(query)
+  const raw = goalKey(query)
   const exact = byPhrase.get(raw) ?? byPhrase.get(question(raw))
   if (exact) return exact
   return inferGoal(raw, byPhrase)
+}
+
+// A user reporting a count usually wants the existing control. Offer up to
+// three matching tasks ahead of setup. A search never edits their values.
+export function matchingCounters(
+  tasks: PlanTask[],
+  query: string,
+  canUpdate: (task: PlanTask) => boolean,
+) {
+  const result = new Map<PlanTask, Subtask>()
+  const target = reportedCount(goalKey(query))
+  if (!target) return result
+  const done = new Set(tasks.filter((task) => task.status === 'done').map((task) => task.id))
+  for (const task of tasks) {
+    const parts = task.subtasks
+    if (!parts || done.has(task.id) || !canUpdate(task) || task.dependsOn.some((id) => !done.has(id))) continue
+    let state: ReturnType<typeof inspectFlow> | undefined
+    const part = parts.find((p) => {
+      if (p.kind !== 'slider' || p.value === p.steps || p.steps !== target.steps) return false
+      if (!p.unit || unitKey(searchKey(p.unit)) !== target.unit) return false
+      const node = task.workflow?.nodes.find((n) => n.partIds.includes(p.id))
+      if (!node || !task.workflow) return true
+      state ??= inspectFlow(task.workflow, parts)
+      return !state.skipped.has(node.id) && !state.waiting(node.id).length && !state.holding(node.id).length
+    })
+    if (part) result.set(task, part)
+    if (result.size === 3) break
+  }
+  return result
 }
 
 // Explicit practice links are safe to open in another tab. Never put a board

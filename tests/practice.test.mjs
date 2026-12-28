@@ -9,7 +9,9 @@ import {
 } from '../lib/practice.ts'
 import { translator } from '../lib/i18n.ts'
 import { LANGUAGES } from '../lib/languages.ts'
-import { SAMPLE_PLAN, scheduleExample } from '../lib/sample-plan.ts'
+import { SAMPLE_PLAN, scheduleExample, photoActivity } from '../lib/sample-plan.ts'
+import { paceTrial, taskPace } from '../lib/pace.ts'
+import { todayInZone } from '../lib/schedule.ts'
 import { validateProjectPlan } from '../lib/plan-validation.ts'
 import { dayStamp } from '../lib/timeline.ts'
 
@@ -34,6 +36,24 @@ test('all eight languages open the same editable caption trial and preserve the 
   }
   assert.deepEqual(SAMPLE_PLAN, pristine)
 })
+test('only the captions demo illustrates three mornings of work, with and without review', () => {
+  for (const lang of LANGUAGES) {
+    for (const review of [false, true]) {
+      const { task, plan, written } = captionExample(translator(lang), 6, review)
+      const clock = photoActivity(plan, true)
+      const zone = plan.project.timeZone
+      const today = todayInZone(zone, new Date(clock.now()))
+      const forecast = taskPace(task, clock.events, zone, today)
+      assert.equal(today, '2027-03-10')
+      assert.equal(forecast.finish, '2027-03-13')
+      assert.equal(forecast.done, 6)
+      assert.equal(forecast.stepTitle, review ? written.title : undefined)
+      assert.equal(paceTrial(forecast).end, review ? task.dueDate : forecast.finish)
+      assert.equal(taskPace(task, photoActivity(plan).events, zone, today), null)
+    }
+  }
+})
+
 test('calendar trial previews real dependency changes and never rewrites dates', () => {
   const plan = scheduleExample(),
     original = structuredClone(plan)

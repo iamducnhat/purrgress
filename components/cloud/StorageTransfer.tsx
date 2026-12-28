@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import ReportLinkNotice from './ReportLinkNotice'
 import {
   ArrowRight,
   ArrowRightLeft,
@@ -79,6 +80,7 @@ export default function StorageTransfer({
   record: (entry: Entry) => void
 }) {
   const tr = useLanguage()
+  const linkNote = useId()
   const { user, personal, source } = choice
   const uploading = 'sample' in source
   const [ready, setReady] = useState<Preview | null>(uploading ? { source, blocker: null } : null)
@@ -332,6 +334,7 @@ export default function StorageTransfer({
             )}
           </>
         )}
+        {ready && move && !uploading && <ReportLinkNotice id={linkNote} moving />}
         {full && (
           <p role="alert" className="form-error">
             {tr(
@@ -365,6 +368,7 @@ export default function StorageTransfer({
             <button
               type="button"
               className="primary-action"
+              aria-describedby={move && !uploading ? linkNote : undefined}
               onClick={() => void submit()}
               disabled={disabled}
             >

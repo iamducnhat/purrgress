@@ -422,6 +422,26 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.gt-step-estimate {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  margin-block: 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--control-radius);
+  background: var(--pt-soft);
+  font-size: var(--pt-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--pt-muted);
+}
+.gt-step-estimate strong {
+  color: var(--pt-ink);
+  font-weight: var(--pt-weight);
+}
+.gt-step-estimate .pt-link {
+  min-height: 32px;
+}
 .gt-dates {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

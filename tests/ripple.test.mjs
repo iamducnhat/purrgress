@@ -1,7 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { applyDates, reschedule, scheduleFloat } from '../lib/ripple.ts'
-import { counterForecasts, taskPace, pace } from '../lib/pace.ts'
+import { counterForecasts, taskPace, pace, paceTrial } from '../lib/pace.ts'
+import { countHint, counter, withReview } from '../lib/task-presets.ts'
+import { recordTasks } from '../lib/task-history.ts'
+import { advance, metrics, replaceTask } from '../lib/subtasks.ts'
+import { translator } from '../lib/i18n.ts'
 import { quickPlan } from '../lib/quick-plan.ts'
 import { validateProjectPlan } from '../lib/plan-validation.ts'
 const d = (n) => '2028-02-' + String(n).padStart(2, '0')
@@ -146,10 +150,67 @@ test('slider forecasts ignore unrelated tasks, require continuous values, and ne
   )
 })
 
+test('adding approval keeps the March 8 reading forecast and allows independent delivery trials', () => {
+  const stamp = (n) => '2027-03-' + String(n).padStart(2, '0')
+  let plan = quickPlan('vi', 'In sách', 'Soát 24 trang\nDuyệt\nIn sách\nĐóng gói').plan
+  plan.schemaVersion = '1.4'
+  plan.project.startDate = plan.periods[0].startDate = stamp(1)
+  plan.project.endDate = plan.periods[0].endDate = stamp(15)
+  const zone = plan.project.timeZone
+  const [proof, review, print, pack] = plan.tasks
+  const part = counter(proof.title, countHint(proof.title))
+  Object.assign(proof, { startDate: stamp(1), dueDate: stamp(6), subtasks: [part] })
+  Object.assign(review, { startDate: stamp(7), dueDate: stamp(8), dependsOn: [proof.id] })
+  Object.assign(print, { startDate: stamp(9), dueDate: stamp(10), dependsOn: [review.id] })
+  Object.assign(pack, { startDate: stamp(10), dueDate: stamp(11), dependsOn: [print.id] })
+  plan.milestones = [{
+    id: 'ship', name: 'Bàn giao', periodId: pack.periodId, criteria: 'Đã gửi sách',
+    dueDate: stamp(12), taskIds: [pack.id],
+  }]
+  let history = []
+  function save(task, day) {
+    const next = replaceTask(plan, task)
+    history = recordTasks(plan, next, history, Date.parse(stamp(day) + 'T10:00:00Z'))
+    plan = next
+  }
+  for (const [day, value] of [[1, 4], [2, 8], [4, 12]])
+    save(advance(plan.tasks[0], part.id, value), day)
+  const draft = plan.tasks[0]
+  const initial = taskPace(draft, history, zone, stamp(4))
+  assert.equal(metrics(draft.subtasks).percent, 50)
+  assert.deepEqual(paceTrial(initial), { end: stamp(8) })
+  const readings = structuredClone(history)
+  save({ ...draft, ...withReview(draft, translator('vi')) }, 4)
+  const task = plan.tasks[0]
+  assert.ok(validateProjectPlan(plan).plan)
+  assert.equal(metrics(task.subtasks, task.workflow).percent, 30)
+  assert.deepEqual(history.filter((e) => e.range), readings)
+  const forecast = taskPace(task, history, zone, stamp(4))
+  assert.equal(forecast.done, 12)
+  assert.equal(forecast.total, 24)
+  assert.equal(forecast.finish, initial.finish)
+  const trial = paceTrial(forecast)
+  assert.deepEqual(trial, { end: stamp(6), step: { title: part.title, finish: stamp(8) } })
+  assert.equal(counterForecasts(plan.tasks, history, zone, stamp(4)).size, 0)
+  const snapshot = structuredClone(plan)
+  for (const [end, moves, late] of [[8, 1, 0], [9, 3, 0], [10, 3, 1]]) {
+    const scenario = reschedule(plan, { ...task, dueDate: stamp(end) })
+    assert.equal(scenario.changes.length, moves)
+    assert.equal(scenario.milestones.length, late)
+    assert.deepEqual(plan, snapshot)
+  }
+  const mixed = { ...task, workflow: undefined, subtasks: [task.subtasks[0], task.subtasks[2]] }
+  assert.deepEqual(paceTrial(taskPace(mixed, history, zone, stamp(4))), trial)
+  assert.equal(paceTrial({ ...forecast, target: undefined }), undefined)
+  assert.equal(paceTrial({ ...forecast, target: stamp(10) }), undefined)
+  assert.equal(paceTrial({ ...forecast, target: stamp(8) }).step.finish, stamp(8))
+  assert.equal(paceTrial(null), undefined)
+  assert.equal(paceTrial({ ...initial, target: initial.finish }), undefined)
+})
+
 import { extraCall } from '../scripts/mcp-tools.mjs'
 import { selection } from '../lib/changes.ts'
 import source from '../contracts/examples/decisions.json' with { type: 'json' }
-import { advance, replaceTask } from '../lib/subtasks.ts'
 
 async function inspect(plan, scope, extra = {}) {
   const selected = selection(plan, 'd'.repeat(64), scope)

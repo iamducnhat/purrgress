@@ -63,6 +63,7 @@ import type { Switch } from '@/lib/display'
 import {
   eligibleFor,
   findTasks,
+  matchingCounters,
   matchScore,
   searchKey,
   requestGoal,
@@ -90,6 +91,7 @@ type Props = {
   disabled: boolean
   active: boolean
   editable: boolean
+  canUpdate: (task: PlanTask) => boolean
   role: Role
   canExportCalendar: boolean
   simple: boolean
@@ -106,7 +108,7 @@ type Props = {
   inspectReady: () => void
   settings: () => void
   assist: (mode: Mode) => void
-  task: (task: PlanTask, target: TaskDestination, offerCalendar?: boolean) => void
+  task: (task: PlanTask, target: TaskDestination, offerCalendar?: boolean, countPartId?: string) => void
 }
 
 type Entry = {
@@ -188,6 +190,7 @@ function Finder({
   current,
   disabled,
   editable,
+  canUpdate,
   role,
   canExportCalendar,
   simple,
@@ -741,12 +744,15 @@ function Finder({
             return [{ item, score }]
           })
           .sort((a, b) => b.score - a.score)
-  const hits = typed || target ? findTasks(tasks, typed, target ?? 'progress', period) : []
+  const matches = typed || target ? findTasks(tasks, typed, target ?? 'progress', period) : []
   // Enter on a task named “Submit report” must still open that task.
   const exactTitle = typed && !target ? searchKey(typed) : ''
-  const pinned = exactTitle
-    ? hits.slice(0, limit).filter((task) => searchKey(task.title) === exactTitle)
+  const counters = !target && directGoal === 'count' ? matchingCounters(tasks, typed, canUpdate) : undefined
+  const exact = exactTitle
+    ? matches.slice(0, limit).filter((task) => searchKey(task.title) === exactTitle)
     : []
+  const pinned = [...new Set([...exact, ...(counters?.keys() ?? [])])].slice(0, limit)
+  const hits = counters?.size ? [...new Set([...pinned, ...matches])] : matches
   const home = !typed && !target && !browsing && !all
   const shortcuts = new Map<string, Entry | PlanTask>()
   if (home) {
@@ -763,7 +769,7 @@ function Finder({
   const count = (target ? 0 : matched.length) + hits.length
   // A name lookup, task picker and unfinished IME composition are local.
   // Public intent IDs are resolved against *this* board at render time.
-  const nameLookup = !!exactTitle && hits.some((task) => searchKey(task.title).includes(exactTitle))
+  const nameLookup = !!counters?.size || (!!exactTitle && hits.some((task) => searchKey(task.title).includes(exactTitle)))
   const drex = useActionSuggestions(finder, prefs, typed, !!target || composing || nameLookup || disabled)
   const recommended: Entry[] = []
   for (const intent of drex.suggestions ?? []) {
@@ -849,7 +855,12 @@ function Finder({
       )
       return go(() => templates.open(doc), chosenBy.current, ref)
     }
-    go(() => goTask(task, target ?? 'progress', picked?.offerCalendar), target ? chosenBy.current : 'task', ref)
+    const countPartId = exact.includes(task) ? undefined : counters?.get(task)?.id
+    go(
+      () => goTask(task, target ?? 'progress', picked?.offerCalendar, countPartId),
+      target ? chosenBy.current : 'task',
+      ref,
+    )
   }
   const emptyMessage = () => {
     if (target) return t('Không tìm thấy việc phù hợp.')
@@ -890,11 +901,12 @@ function Finder({
   }
   function resultRow(item: PlanTask | Entry, suggested = false) {
     const action = 'icon' in item
+    const counter = !action && counters?.get(item)
     const ref = action ? actionRef(item.id) : taskRef(item.id)
     const hidden = action && isHidden(item)
     const detail = action
       ? hidden ? t('Đang ẩn. Mở cài đặt để bật.') : item.subtitle
-      : period(item)
+      : counter ? [counter.value + '/' + counter.steps + ' ' + counter.unit, period(item)].filter(Boolean).join(' · ') : period(item)
     const Icon = action ? item.icon : ClipboardList
     const saved = history.stars.has(ref)
     const canStar = (action || history.hasBoard) && !hidden

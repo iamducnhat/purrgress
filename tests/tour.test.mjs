@@ -151,7 +151,11 @@ test('every tour has the same priorities and an editable, undated copy that reop
     assert.equal(board.milestones.length, 0)
     assert.deepEqual(
       board.tasks.map((task) => task.id),
-      ['mobile', 'handoff', 'live-calendar', 'github', 'chat', 'documents'],
+      [
+        'workflow-forecast', 'recovery-options', 'routine-templates', 'handoff', 'mobile',
+        'stalled-work', 'cross-project-load', 'daily-targets', 'action-search',
+        'linked-evidence', 'scheduled-reports', 'live-calendar', 'github', 'chat', 'documents',
+      ],
     )
     for (const shipped of [
       'undo',
@@ -185,6 +189,10 @@ test('every tour has the same priorities and an editable, undated copy that reop
         assert.equal(task.priority, group.priority)
         assert.deepEqual([task.title, task.description, task.definitionOfDone], t[id])
         assert.notEqual(task.definitionOfDone, task.description)
+        if (lang !== 'en') {
+          assert.notEqual(task.description, copy.en[id][1], lang + ' ' + id)
+          assert.notEqual(task.definitionOfDone, copy.en[id][2], lang + ' ' + id)
+        }
       }
     }
     board.tasks[0].status = 'done'
@@ -219,6 +227,8 @@ test('both READMEs link to hands-on examples on home, the library, pricing and t
       assert.ok(rows[i].startsWith('| ' + t[id] + ' |'))
       const first = rows[i].indexOf(t[items[0]][0])
       assert.ok(first > 0)
+      for (const key of items)
+        assert.ok(rows[i].includes('[' + t[key][0] + '](' + tour + '&view=roadmap&idea=' + key + ')'), key)
       for (let j = 1; j < items.length; j++) {
         assert.ok(rows[i].indexOf(t[items[j - 1]][0]) < rows[i].indexOf(t[items[j]][0]))
       }

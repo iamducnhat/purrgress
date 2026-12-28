@@ -1,12 +1,12 @@
 import { useLanguage } from '@/components/Language'
-import { useId, useRef, useState, type PointerEvent } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Check } from 'lucide-react'
 import type { Subtask } from '@/lib/types'
 import { metrics, sections } from '@/lib/subtasks'
 
 type Props = {
   heading?:string
-  enterCount?:boolean
+  countPartId?: string
   parts: Subtask[]
   locked: boolean
   pending: boolean
@@ -14,7 +14,7 @@ type Props = {
 }
 type Control = Omit<Props, 'parts'> & { part: Subtask }
 
-function Scale({ part, locked, pending, onProgress,heading,enterCount }: Control) {
+function Scale({ part, locked, pending, onProgress, heading, countPartId }: Control) {
   const tr = useLanguage()
   const [preview, setPreview] = useState<number | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
@@ -22,6 +22,11 @@ function Scale({ part, locked, pending, onProgress,heading,enterCount }: Control
   const gesture = useRef<'pointer' | 'key' | null>(null)
   const value = preview ?? part.value
   const busy = locked || pending
+  const count = useRef<HTMLInputElement>(null)
+  const enterCount = part.id === countPartId
+  useLayoutEffect(() => {
+    if (enterCount) count.current?.scrollIntoView({ block: 'center' })
+  }, [enterCount])
   const unit = part.unit || tr('nấc')
   const errorId = useId()
   const rangeId = useId()
@@ -66,6 +71,7 @@ function Scale({ part, locked, pending, onProgress,heading,enterCount }: Control
         <label className="pt-reading">
           <input
             type="number"
+            ref={count}
             data-start-focus={enterCount && !busy || undefined}
             enterKeyHint="done"
             inputMode="numeric"
