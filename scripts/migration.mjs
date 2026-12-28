@@ -140,7 +140,9 @@ if (process.argv.includes('--check')) {
 
 function generate(name, parts) {
   const target='supabase/migrations/'+name+'.sql'
-  const title = name.endsWith('_included')
+  const title = name.endsWith('_finder')
+    ? '-- 0.24 • Optional action suggestions for Pro and Team.'
+    : name.endsWith('_included')
     ? '-- 0.23 • Include private reports and make one larger group available on Free.'
     : name.endsWith('_checkout')
     ? '-- 0.22 • Resume the existing checkout and reconcile delayed payment notifications.'
@@ -476,3 +478,23 @@ generate('20261228000600_included', [
   sql('23-included.sql'),groupSharing,groupWrite,groupOverview,sql('23-report-api.sql'),
   'create or replace function public.tracker_billing_v1('+recoverCheckout
 ])
+
+// Preserve the existing revision guards. Action stars are personal and task
+// stars are private project preferences. No recent queries are synchronized.
+const originalCheck = sql('17-preferences.sql').split('create function tracker_internal.assert_preferences')[1]
+  .split('create function tracker_internal.preferences(')[0].trim()
+const finderCheck = ('create or replace function tracker_internal.assert_preferences' + originalCheck)
+  .replace("'mode','language']", "'mode','language','drexActions','finderStars']")
+  .replace("    or (doc ? 'language'", "    or (doc ? 'drexActions' and (not personal or jsonb_typeof(doc->'drexActions')<>'boolean'))\n    or (doc ? 'language'")
+  .replace("  if layout is null", () => `  if doc ? 'finderStars' then
+    if jsonb_typeof(doc->'finderStars')<>'array' then raise exception 'invalid_preferences'; end if;
+    if jsonb_array_length(doc->'finderStars') not between 1 and 40
+      or jsonb_array_length(doc->'finderStars')<>(select count(distinct v) from jsonb_array_elements(doc->'finderStars') s(v))
+      or exists(select from jsonb_array_elements(doc->'finderStars') s(v)
+        where jsonb_typeof(v)<>'string' or (v#>>'{}') !~ (case when personal then '^a:[a-z][a-zA-Z0-9]{0,31}$'
+                                                          else '^t:[a-z][a-z0-9_-]{0,63}$' end))
+      then raise exception 'invalid_preferences'; end if;
+  end if;
+  if layout is null`)
+if (finderCheck.split('drexActions').length !== 4 || !finderCheck.includes("doc ? 'finderStars'")) throw Error('Preference validator changed')
+generate('20261228000700_finder', [finderCheck, sql('24-finder.sql')])

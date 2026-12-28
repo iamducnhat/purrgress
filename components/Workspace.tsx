@@ -6,6 +6,7 @@ import { draftKey, writeCapture } from '@/lib/capture-draft'
 import { DisplayProvider, DisplayButton } from './Display'
 import { LanguageProvider, LanguagePicker, useLanguage, useAccountLanguage } from './Language'
 import { usePreferences } from './usePreferences'
+import { finderAccess } from '@/lib/action-suggestions'
 import { AccountSettings, preferenceError } from './SettingsPanels'
 import { overrideKey } from '@/lib/library'
 import { presets,mergeDisplay } from '@/lib/display'
@@ -2030,6 +2031,7 @@ function Editor({ prompts }: PromptProps) {
                     </Suspense>
                   )}
                   <PlanBoard
+                    finder={hostedCodes ? finderAccess(cloud.account?.id, cloud.info, remote) : undefined}
                     projectActions={
                       project
                         ? {

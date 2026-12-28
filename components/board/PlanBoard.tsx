@@ -137,6 +137,7 @@ export default function PlanBoard({
   tools,
   sharedProject,
   projectActions,
+  finder,
   draftAccount,
   undatedSample = false,
   sampleTimeline = false,
@@ -144,6 +145,7 @@ export default function PlanBoard({
   tools?: { id: string; create: import('../PlannerTools').NewCopy }
   sharedProject?: string
   projectActions?: BoardActions
+  finder?: import('@/lib/action-suggestions').FinderAccess
   draftAccount?: string
   undatedSample?: boolean
   sampleTimeline?: boolean
@@ -991,6 +993,8 @@ export default function PlanBoard({
           <div className="pt-project-tools">
             {!reviewing && (
               <ActionFinder
+                localId={!sharedProject ? tools?.id : undefined}
+                finder={finder}
                 track={process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !isSample && !sampleBoard(plan)
                   ? (signal) => measure('finder_action', signal) : undefined}
                 role={role}

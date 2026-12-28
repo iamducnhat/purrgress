@@ -29,6 +29,7 @@
       "/api/selection",
       "/api/events",
       "/api/help",
+      "/api/action-suggestions",
       "/api/billing/*",
       "/api/reports/*"
     ]

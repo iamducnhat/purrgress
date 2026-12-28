@@ -2,7 +2,7 @@ import type { PlanTask } from './types.ts'
 import { canAddReview, countHint, suggestReview } from './task-presets.ts'
 import { inferGoal } from './goal-phrases.ts'
 
-// Search never leaves the tab. Match words rather than forcing people to
+// Keyword search stays in the tab. Match words rather than forcing people to
 // remember menu labels, English product terms or Vietnamese tone marks.
 export function searchKey(value: string) {
   return value

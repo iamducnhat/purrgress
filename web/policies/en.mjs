@@ -62,6 +62,7 @@ const messages = {
       [
         'In this browser',
         'The app uses local storage for browser projects, drafts, preferences, sign-in sessions and your usage choice. Anyone with this browser profile may see local work. Clearing site data can remove it. Export a JSON copy first. A downloaded file can include names, notes and links.',
+        'Recent keeps up to eight shortcuts per project in this browser. It saves the IDs of items you opened, not what you typed. You can clear the list in Find an action. When signed in, you can sync starred actions and, for account projects, starred tasks. Stars are private to you.',
         'Opening a page still makes a network request. Cloudflare serves the app and processes connection information such as your IP address to deliver pages and limit abuse. We do not use advertising trackers.',
       ],
       [
@@ -77,6 +78,8 @@ const messages = {
       [
         'Optional AI and MCP',
         'An external AI service sees whatever you paste or upload there. The remote MCP service sees the data your tool sends for validation, revisions and proposals. Draft links include a private key. Encrypted remote drafts expire after two hours. A file imported directly into a browser project needs no AI service.',
+        'Keyword search runs on your device. AI suggestions in Find an action start off. When you turn them on, Purrgress sends what you type to Nace AI after a short pause, even before you press Enter. The service uses Drex to rank a fixed list of actions. We do not attach your board or your account details to that request. Avoid typing private information. Turn suggestions off in the same window to stop future requests. Your choice syncs with your account.',
+        'Supabase checks your plan, your choice and, for Team members, access to the current project. It keeps the latest request counts and time windows per account to limit usage, without storing your search text. Limits are 20 requests per minute and 240 per UTC day per person. A shared daily limit also applies. Keyword search remains available.',
         'If you ask for masking suggestions, only the eligible titles you select and the categories you request go to Nace AI. A title can contain personal information. Do not select sensitive titles. You can hide titles yourself and skip AI. [Nace’s privacy policy](https://www.nace.ai/policies/privacy-policy) explains its processing.',
       ],
       [

@@ -27,14 +27,20 @@ Want to see how much is left? Add **Read 20 pages** and choose **Track 20 pages*
 
 On a board, select **Find an action** or press **⌘ K** or **Ctrl K**. On a phone, tap the magnifying glass next to the project name. Type a task name, “count pages” or “move dates”. If you don’t know what to search for, pick a question under **Browse by goal**. You can reach a task from another period without changing your filters. [Preview a delay](https://purrgress.app/?lang=en&lesson=dates&shift=08#practice) to see who has to wait.
 
+Select the star beside an action or task to keep it at the top. **Recent** lists the last eight items you opened from this window on the current board. Clearing it leaves your stars in place.
+
 <details>
 <summary>What if I don’t know the name of a feature?</summary>
 
 Open the [sample board](https://purrgress.app/?lang=en#demo), choose **Find an action** and type “who did what”. Pick **Project overview** and select a day. The history shows who made the change, even if someone else had the assignment.
 
-Try “repeat” to set up a weekly task or “compare deadlines” to check your dates against a brief. When a task and an action have the same name, Enter opens the task. Search runs in your browser.
+Try “repeat” to set up a weekly task or “compare deadlines” to check your dates against a brief. When a task and an action have the same name, Enter opens the task. Keyword results appear as you type and stay in your browser.
 
-![Five suggestions for the photo book, including how to count work and see who’s waiting.](./docs/assets/finder.jpg)
+With Pro or Team, you can turn on **AI suggestions** in the same window. Try “If we delay by two days, who has to wait?” The suggested actions appear above the other matches. Choose one to see the next step. You can keep using the keyboard while you wait or turn suggestions off at any time.
+
+The switch starts off. When it’s on, the AI receives what you type after a short pause. Purrgress doesn’t attach your board. [What gets sent](https://www.purrgress.app/privacy#section-5)
+
+![Find an action with AI suggestions on, two starred items and a recent reassignment.](./docs/assets/finder.jpg)
 
 </details>
 

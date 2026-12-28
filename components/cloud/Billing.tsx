@@ -9,7 +9,9 @@ import {
   FolderClosed,
   Link2,
   RefreshCw,
+  Search,
   ShieldCheck,
+  Sparkles,
   Users,
 } from 'lucide-react'
 import type { Cloud } from '@/lib/cloud/use-cloud'
@@ -252,6 +254,10 @@ export default function Billing({
               <li>
                 <Link2 size={16} />
                 {tr('{0} liên kết báo cáo mỗi dự án', links)}
+              </li>
+              <li>
+                {tier === 'free' ? <Search size={16} /> : <Sparkles size={16} />}
+                {tier === 'free' ? tr('Tìm thao tác theo từ khóa') : tr('Tìm theo từ khóa và nhận gợi ý bằng AI')}
               </li>
             </ul>
             {!compact && (

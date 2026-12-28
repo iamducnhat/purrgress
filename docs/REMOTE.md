@@ -137,6 +137,14 @@ Apply [0.23](../supabase/migrations/20261228000600_included.sql) before [hosted 
 
 On a live store, verify the product IDs, fixed prices, renewal periods, support and policies first. Use a distinct live authorization with a null tester, separate live secrets and an approved live store. Set `POLAR_ENV=live` and `POLAR_LIVE_APPROVED=owner-approved-after-verification` only with the owner’s approval. The payment Worker uses product, subscription, checkout and order read access, checkout creation and customer portal sessions. It resumes an open checkout and reconciles a delayed delivery against the matching subscription. Neither the return URL nor local expiry grants access. Canceled plans run through the paid period when the provider reports an end date. Check that refunds, cancellation and renewal reach the correct workspace before relying on the integration.
 
+## Optional AI suggestions in Find an action
+
+Apply [migration 0.24](../supabase/migrations/20261228000700_finder.sql) after 0.23 and route `/api/action-suggestions` to the Worker. The endpoint uses the existing Worker proof and dedicated Nace credential described above. Keep both in Worker secrets. No inference key belongs in a browser build.
+
+The setting starts off. A signed-in Pro or Team owner can opt in on any board. An invited Team member can use it on that Team project. The database checks the active subscription, current membership and saved account preference before reserving a request. It receives no query. Reservations include vendor failures and timeouts. Allow 20 calls per minute, 240 per person per UTC day and 2,000 total per UTC day. These counts are separate from report screening.
+
+Only the typed query and a fixed action vocabulary go to the model. The browser resolves the returned IDs against the current board, settings and permissions. Test with invented queries and a disposable database. Confirm that a Free account, an expired plan, a revoked invitation and an opt-out never reach the classifier. Search by keyword must still work with no network.
+
 ## Adapt the hosted policies and support route
 
 Before running your own hosted instance, replace the operator, URLs, data practices, retention windows, refund policy, vulnerability contact and effective date in `web/policies`, `scripts/policies.mjs` and `lib/policy.ts`. Update any registration version identifier and review the generated headers. The published policies describe the service at purrgress.app only.

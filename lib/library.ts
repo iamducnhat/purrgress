@@ -2,6 +2,7 @@ import type { ProjectPlan } from './types'
 import { parseProjectPlanJson } from './plan-validation.ts'
 
 import { keepHistory, recordTasks, type TaskEvent } from './task-history.ts'
+import { forgetLocalFinder } from './finder-history.ts'
 
 export interface Entry {
   history?: TaskEvent[]
@@ -171,6 +172,7 @@ export function removeEntry(storage: Storage, entry: Entry) {
   storage.removeItem(key)
   try {
     storage.removeItem(overrideKey(entry.id))
+    forgetLocalFinder(storage, entry.id)
   } catch {
     // The project has already been removed. A display override alone cannot restore it.
   }

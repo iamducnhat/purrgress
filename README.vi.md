@@ -27,14 +27,20 @@ Muốn biết còn bao nhiêu trang? Thêm việc **Đọc 20 trang**, chọn **
 
 Trên bảng, bấm **Tìm thao tác** hoặc nhấn **⌘ K** hay **Ctrl K**. Trên điện thoại, chạm vào kính lúp cạnh tên dự án. Thử gõ “đếm số trang”, “dời lịch” hoặc tên một việc. Nếu chưa biết gõ gì, chọn một câu hỏi trong **Tìm theo mục đích**. Bạn tìm được cả việc ở kỳ khác mà vẫn giữ bộ lọc hiện tại. [Thử lùi hạn](https://purrgress.app/?lang=vi&lesson=dates&shift=08#practice) để xem ai phải chờ.
 
+Bấm ngôi sao cạnh một thao tác hay công việc để giữ mục đó ở đầu danh sách. **Gần đây** lưu tám mục bạn vừa mở từ ô tìm kiếm trên bảng này. Xóa danh sách này vẫn giữ nguyên các mục đã đánh sao.
+
 <details>
 <summary>Chưa biết tên tính năng thì tìm thế nào?</summary>
 
 Mở [bảng mẫu](https://purrgress.app/?lang=vi#demo), chọn **Tìm thao tác** rồi gõ “ai đã làm gì”. Chọn **Tổng quan dự án**, bấm vào một ngày để xem ai đã cập nhật. Người cập nhật có thể khác với người được giao việc.
 
-Tìm “lặp lại” để đặt một việc hằng tuần, hoặc “hai hạn nộp khác nhau” để so ngày trên bảng với tài liệu. Nếu tên việc trùng tên thao tác, nhấn Enter sẽ mở việc đó. Purrgress tìm ngay trong trình duyệt.
+Tìm “lặp lại” để đặt một việc hằng tuần, hoặc “hai hạn nộp khác nhau” để so ngày trên bảng với tài liệu. Nếu tên việc trùng tên thao tác, nhấn Enter sẽ mở việc đó. Kết quả theo từ khóa hiện ngay khi bạn gõ. Trình duyệt tự tìm trên máy.
 
-![Năm gợi ý trên bảng sách ảnh, từ cách đếm số lượng đến xem ai đang chờ.](./docs/assets/finder.jpg)
+Nếu dùng Pro hoặc Team, bạn có thể bật **Gợi ý bằng AI** ngay trong ô tìm kiếm. Thử gõ “Nếu lùi hai ngày thì ai phải chờ?” rồi chọn **Thử dời lịch**. Các thao tác AI gợi ý nằm trên những kết quả khác. Trong lúc chờ, bạn vẫn có thể chọn kết quả theo từ khóa.
+
+Tính năng này mặc định tắt. Khi bạn bật và ngừng gõ một lát, Purrgress gửi câu bạn vừa nhập cho AI, không kèm nội dung bảng. Bạn có thể tắt ngay tại đó. [Dữ liệu nào được gửi đi?](https://www.purrgress.app/privacy-vi#section-5)
+
+![Ô tìm kiếm đang bật gợi ý bằng AI. Hai mục đã đánh sao nằm trên thao tác phân công vừa mở.](./docs/assets/finder.jpg)
 
 </details>
 

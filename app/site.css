@@ -462,6 +462,9 @@ main.app-shell > .pg-pricing {
 
 /* Project actions use the existing dialog and keyboard focus boundary. */
 :root[data-theme] .board-dialog-layer .board-dialog-panel:has(> .pg-finder) {
+  /* Keep the field anchored while the result count changes. */
+  top: clamp(20px, (100dvh - 604px) / 2, 19dvh);
+  transform: translateX(-50%);
   width: min(548px, calc(100vw - 28px));
   padding: 0;
   overflow: hidden;
@@ -501,14 +504,88 @@ main.app-shell > .pg-pricing {
   text-overflow: ellipsis;
   color: var(--text-primary);
 }
-.pg-finder-head kbd {
+.pg-finder-head kbd,
+.pg-finder-trigger kbd {
   display: inline-flex;
+  align-items: center;
   white-space: nowrap;
   border: 1px solid var(--pt-hair);
   border-radius: min(var(--control-radius), 5px);
   font: inherit;
   font-size: 12px;
   padding: 2px 6px;
+}
+.pg-finder-trigger kbd {
+  vertical-align: 1px;
+  margin-inline-start: 8px;
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 1.35;
+  letter-spacing: 0;
+  background: var(--pt-paper);
+  border-color: var(--pt-line);
+  color: var(--pt-muted);
+  box-shadow: 0 1px 0 var(--pt-hair);
+}
+.pg-finder-trigger kbd:empty {
+  display: none;
+}
+.pg-finder-top {
+  min-width: 0;
+}
+.pg-finder-assist {
+  padding: 4px 20px;
+  border-bottom: 1px solid var(--pt-hair);
+  background: color-mix(in srgb, var(--pt-soft) 64%, transparent);
+}
+.pg-finder-assist .pg-display-toggle {
+  display: flex;
+  align-items: center;
+  width: calc(100% + 16px);
+  min-height: 36px;
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border: 0;
+  gap: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pg-finder-assist .pg-display-toggle svg {
+  flex: none;
+  color: var(--pt-ink);
+}
+.pg-finder-assist .pg-display-toggle i {
+  margin-inline-start: auto;
+}
+.pg-finder-hints {
+  display: block;
+  padding: 1px 0 7px;
+  color: var(--pt-muted);
+  font-size: max(12.5px, var(--pt-small));
+  line-height: 1.45;
+}
+.pg-finder-hints .pt-link {
+  margin-inline-start: 6px;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .pg-finder-assist .pg-display-toggle:hover {
+    background: var(--pt-over);
+  }
+}
+@keyframes pg-finder-spin {
+  to { transform: rotate(1turn); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pg-finder .lucide-loader-circle {
+    animation: pg-finder-spin 1s linear infinite;
+  }
 }
 .pg-finder-head button {
   flex: none;
@@ -540,7 +617,7 @@ main.app-shell > .pg-pricing {
   padding-block: 6px 3px;
   color: var(--pt-ink);
 }
-.pg-finder-list .pg-find-result + h3 {
+.pg-finder-list .pg-find-row + h3 {
   margin: 7px 12px 0;
   padding: 13px 0 3px;
   border-top: 1px solid var(--pt-hair);
@@ -598,10 +675,91 @@ main.app-shell > .pg-pricing {
   line-height: 1.45;
   margin-top: 1px;
 }
-.pg-finder .pg-find-result:focus-visible,
-.pg-finder .pg-find-result:not(:disabled):hover {
+.pg-find-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px;
+  border-radius: min(12px, var(--control-radius));
+  transition: background-color var(--pt-out) var(--pt-ease);
+}
+.pg-find-row:has(.pg-find-star) .pg-find-result {
+  padding-inline-end: 7px;
+}
+.pg-find-row .pg-find-result:not(:has(> svg:last-child)) {
+  grid-template-columns: 20px minmax(0, 1fr);
+}
+.pg-finder .pg-find-star {
+  display: grid;
+  place-items: center;
+  margin-inline-end: 4px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--pt-muted) 78%, transparent);
+  border: none;
+  border-radius: min(9px, var(--control-radius));
+  transition: color var(--pt-out) var(--pt-ease), background-color var(--pt-out) var(--pt-ease);
+}
+.pg-finder .pg-find-star[aria-pressed='true'] {
+  color: var(--pt-ink);
+}
+.pg-finder .pg-find-shortcuts-head {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding-inline-end: 4px;
+}
+.pg-find-shortcuts-head h2 {
+  margin-inline-end: auto;
+  font-weight: 620;
+}
+.pg-find-shortcuts-head button {
+  font: inherit;
+  font-size: var(--pt-small);
+  font-weight: 500;
+  color: var(--pt-muted);
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+  min-height: 32px;
+  border-radius: min(8px, var(--control-radius));
+}
+.pg-find-shortcuts + .pg-find-shortcuts,
+.pg-find-shortcuts + h2 {
+  margin-top: 5px;
+}
+.pg-finder .pg-find-issue {
+  color: var(--pt-ink);
+}
+.pg-finder .pg-find-row[data-drex] {
+  background: color-mix(in srgb, var(--pt-ink) 5%, transparent);
+}
+.pg-finder .pg-find-row[data-drex] .pg-find-result > svg {
+  color: var(--pt-ink);
+}
+.pg-finder .pg-find-row[data-drex] + .pg-find-row[data-drex] {
+  margin-top: 4px;
+}
+.pg-finder .pg-find-row[data-drex] + h2 {
+  margin-top: 5px;
+}
+.pg-finder .pg-find-result:focus-visible {
   color: var(--pt-ink);
   background: var(--pt-over);
+}
+@media (hover: hover) {
+  .pg-finder .pg-find-row:has(.pg-find-result:not(:disabled):hover),
+  .pg-finder .pg-find-all:hover,
+  .pg-finder .pg-find-star:not([aria-disabled='true']):hover,
+  .pg-find-shortcuts-head button:hover {
+    color: var(--pt-ink);
+    background: var(--pt-over);
+  }
+  .pg-finder .pg-find-result:not(:disabled):hover {
+    color: var(--pt-ink);
+  }
 }
 .pg-finder .pg-find-all {
   color: var(--pt-ink);
@@ -636,8 +794,15 @@ main.app-shell > .pg-pricing {
   font-size: var(--pt-body);
 }
 @media (max-width: 650px), (pointer: coarse) {
-  .pg-finder-head kbd {
+  .pg-finder-head kbd,
+  .pg-finder-trigger kbd {
     display: none;
+  }
+  .pg-finder-assist {
+    padding-inline: 15px;
+  }
+  .pg-finder-assist .pg-display-toggle {
+    min-height: 42px;
   }
   .pg-finder-head {
     gap: 8px;
@@ -645,6 +810,28 @@ main.app-shell > .pg-pricing {
   }
   .pg-finder .pg-find-result {
     gap: 10px;
+  }
+  .pg-finder .pg-find-star {
+    min-height: 42px;
+    min-width: 42px;
+    margin-inline-end: 1px;
+  }
+  .pg-finder .pg-find-shortcuts-head {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .pg-find-shortcuts-head button {
+    min-height: 38px;
+  }
+}
+@media (max-height: 520px) {
+  .pg-finder:has(.pg-finder-assist) {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .pg-finder:has(.pg-finder-assist) .pg-finder-list {
+    overflow: visible;
   }
 }
 @media (max-width: 430px) {

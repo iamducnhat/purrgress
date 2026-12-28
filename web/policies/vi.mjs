@@ -62,6 +62,7 @@ const messages = {
       [
         'Trên máy này',
         'Trình duyệt lưu dự án cục bộ, bản nháp, tùy chọn, phiên đăng nhập và lựa chọn chia sẻ dữ liệu sử dụng. Ai dùng cùng hồ sơ trình duyệt cũng có thể thấy công việc lưu ở đây. Xóa dữ liệu trang có thể làm mất bản cục bộ. Hãy xuất JSON trước. Tệp có thể chứa tên người, ghi chú và liên kết.',
+        'Danh sách Gần đây lưu mã của tối đa tám mục bạn đã mở trong mỗi dự án trên trình duyệt này. Danh sách không lưu câu bạn gõ. Bạn có thể xóa danh sách trong mục Tìm thao tác. Khi bạn đăng nhập, các thao tác đã đánh sao sẽ đồng bộ theo tài khoản. Với dự án trên tài khoản, các công việc đã đánh sao cũng được đồng bộ. Chỉ bạn thấy dấu sao của mình.',
         'Khi bạn mở trang, Cloudflare nhận yêu cầu và xử lý thông tin kết nối như địa chỉ IP để chuyển nội dung và hạn chế lạm dụng. Purrgress không dùng công cụ theo dõi quảng cáo.',
       ],
       [
@@ -77,6 +78,8 @@ const messages = {
       [
         'AI và MCP',
         'Dịch vụ AI bên ngoài thấy nội dung bạn dán hoặc tải lên đó. Máy chủ MCP nhận dữ liệu công cụ gửi để kiểm tra, đề xuất chỉnh sửa hoặc tạo bản nháp. Liên kết bản nháp chứa khóa riêng. Bản nháp mã hóa trên máy chủ hết hạn sau hai giờ. Nhập tệp trực tiếp vào dự án lưu trong trình duyệt không cần AI.',
+        'Trình duyệt tìm theo từ khóa ngay trên máy. Trong mục Tìm thao tác, gợi ý bằng AI mặc định tắt. Nếu bạn bật, Purrgress sẽ gửi câu bạn nhập cho Nace AI khi bạn ngừng gõ một lát, kể cả khi chưa nhấn Enter. Mô hình Drex xếp các thao tác có sẵn theo mức độ phù hợp. Yêu cầu gửi cho Nace không kèm bảng dự án hay thông tin tài khoản. Tránh nhập thông tin riêng tư. Bạn có thể tắt ngay trong ô tìm kiếm để dừng các yêu cầu tiếp theo. Lựa chọn này đồng bộ theo tài khoản.',
+        'Supabase kiểm tra gói, lựa chọn của bạn và quyền truy cập dự án nếu bạn dùng gói Team của nhóm. Để giới hạn lượt dùng, Supabase lưu số yêu cầu trong phút và ngày gần nhất của mỗi tài khoản. Bộ đếm không lưu nội dung tìm kiếm. Mỗi người có tối đa 20 lượt mỗi phút và 240 lượt mỗi ngày theo giờ UTC. Dịch vụ cũng có giới hạn chung theo ngày. Bạn luôn có thể tìm theo từ khóa.',
         'Nếu bạn nhờ AI gợi ý phần nên ẩn, Nace AI nhận những tên công việc hợp lệ bạn chọn và nhóm thông tin cần tìm. Tên việc có thể chứa dữ liệu cá nhân. Hãy bỏ qua các tên nhạy cảm. Bạn có thể tự ẩn tên và bỏ qua AI. Xem [cách Nace xử lý dữ liệu](https://www.nace.ai/policies/privacy-policy).',
       ],
       [

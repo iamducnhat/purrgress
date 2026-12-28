@@ -2,6 +2,7 @@ import { accepts, featureLabels, followupLabels, journeyLabels } from '../lib/ho
 import { help } from './help.mjs'
 import { reports } from './reports.mjs'
 import { billing } from './billing.mjs'
+import { suggestActions } from './action-suggestions.mjs'
 import { handleMcp } from './mcp.mjs'
 import { saveItem, selectionFor, catalogue } from './selection.mjs'
 import { readSelection } from '../lib/changes.ts'
@@ -99,7 +100,8 @@ export function createWorker(materials) {
       const events = path === '/api/events'
       const review = path === '/api/review'
       const selection = path === '/api/selection'
-      if (!support && !mcp && !events && !review && !selection) return env.ASSETS.fetch(request)
+      const finder = path === '/api/action-suggestions'
+      if (!support && !mcp && !events && !review && !selection && !finder) return env.ASSETS.fetch(request)
       const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
       if (!local && url.origin !== 'https://www.purrgress.app') return reply(404)
       if (request.method !== 'POST') return reply(405, { Allow: 'POST' })
@@ -138,10 +140,11 @@ export function createWorker(materials) {
         // Only the native edge limiter gets this transient key. It is never
         // sent to the metrics database, draft store or application logs.
         const client = request.headers.get('CF-Connecting-IP') || 'local'
-        const bucket = (support ? 'help:' : mcp ? 'mcp:' : events ? 'count:' : 'review:') + client
+        const bucket = (finder ? 'finder:' : support ? 'help:' : mcp ? 'mcp:' : events ? 'count:' : 'review:') + client
         if (!(await env.REQUESTS.limit({ key: bucket })).success)
           return reply(429, { 'Retry-After': '60' })
         if (support) return await help(request,env,await body(request,8192),headers)
+        if (finder) return await suggestActions(request, env, await body(request, 1536), headers)
         const data = await body(request, mcp ? 3 * 1024 * 1024 : selection ? 2 * 1024 * 1024 : 128)
         if (selection) {
           if (!(await env.PROPOSALS.limit({ key: client })).success)

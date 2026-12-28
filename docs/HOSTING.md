@@ -11,6 +11,8 @@ If your projects are still on [the original GitHub Pages site](https://iamducnha
 | Community publishing, language contributions, link sharing and ratings | — | — | Yes |
 | Weighted progress, review decisions and formula fields | Yes | Yes | Yes |
 | Account-backed proof records and teammate checks | — | — | Yes |
+| Finding actions by keyboard and keyword | Yes | Yes | Yes |
+| [Optional AI action suggestions](REMOTE.md#optional-ai-suggestions-in-find-an-action) | — | — | Hosted Worker with a paid plan and opt-in |
 | Read-only reports and optional masking | — | — | Hosted Worker with report credentials |
 | Plan in an external AI chat | Yes | Yes | Yes |
 | Local MCP proposals and the optional Mac planner | — | Loopback only | Loopback only |

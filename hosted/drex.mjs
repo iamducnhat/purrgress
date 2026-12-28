@@ -1,8 +1,10 @@
-// Only owner-selected, short task titles cross this boundary. IDs are positions
+import { eligibleText as eligibleTitle } from '../lib/action-suggestions.ts'
+
+// For report screening only owner-selected, short task titles cross this boundary. IDs are positions
 // within a single request. Never include an account, evidence, description,
 // roster, project ID or a link. Missing or ambiguous verdicts stay hidden.
-const model = 'drex-max-v2.5'
-const endpoint = 'https://console.nace.ai/v1/systemone'
+export const model = 'drex-max-v2.5'
+export const endpoint = 'https://console.nace.ai/v1/systemone'
 const limit = 12
 export const maxTitles = 120
 export const redactionClasses = ['identity', 'work', 'finance']
@@ -11,18 +13,7 @@ const extra = {
   work: 'confidential project names, internal systems, unpublished results, methods, or product specifics',
   finance: 'prices, budgets, financial information or account details',
 }
-// Omit direct contact details, credential-shaped strings, long IDs and links
-// before inference. This prefilter makes no claim to catch every identifier.
-export function eligibleTitle(title) {
-  return (
-    typeof title === 'string' &&
-    !!title.trim() &&
-    title.length <= 160 &&
-    !/[\p{Cc}\p{Cf}@\\<>]|(?:https?:|www\.|\b[\w-]+\.[a-z]{2,}(?:\b|\/))|\b(?:pass(?:word)?|secret|api[-_ ]?key|bearer|mật khẩu|token|private key)\b|(?:\d[\s()+.\-]*){6,}|[a-z\d_-]{28,}/iu.test(
-      title,
-    )
-  )
-}
+export { eligibleTitle }
 
 export function titleQuestions(titles, categories = redactionClasses) {
   if (

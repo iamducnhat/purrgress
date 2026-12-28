@@ -20,9 +20,15 @@ import {
   isThemeId,
 } from './themes.ts'
 import type { ThemeChoice } from './theme-settings.ts'
+import { starLimit, validStar } from './finder-history.ts'
 
 export type Scope = 'account' | 'project'
-export type Personal = Partial<ThemeChoice> & { language?: Language; layout?: DisplayPatch }
+export type Personal = Partial<ThemeChoice> & {
+  language?: Language
+  layout?: DisplayPatch
+  drexActions?: boolean
+  finderStars?: string[]
+}
 export type Saved = { revision: number; values: Personal }
 export type Author = {
   name: string
@@ -38,6 +44,8 @@ export type Change =
   | { kind: 'layout'; value: Display | null }
   | { kind: 'theme'; value: ThemeChoice | null }
   | { kind: 'language'; value: Language }
+  | { kind: 'drexActions'; value: boolean }
+  | { kind: 'finderStars'; value: string[] }
   | { kind: 'reset' }
 export const emptyAuthor: Author = { id: null, name: '', bio: '', revision: 0, count: 0 }
 export const signalKey = 'purrgress:preferences:changed'
@@ -64,11 +72,22 @@ export function updateValues(
   const next = { ...current }
   if (change.kind === 'reset') {
     if (scope !== 'project') throw Error('invalid_settings')
-    return {}
+    return current.finderStars?.length ? { finderStars: current.finderStars } : {}
   }
   if (change.kind === 'language') {
     if (scope !== 'account' || !isLanguage(change.value)) throw Error('invalid_settings')
     next.language = change.value
+  }
+  if (change.kind === 'drexActions') {
+    if (scope !== 'account' || typeof change.value !== 'boolean') throw Error('invalid_settings')
+    next.drexActions = change.value
+  }
+  if (change.kind === 'finderStars') {
+    const refs = change.value
+    if (!Array.isArray(refs) || refs.length > starLimit || new Set(refs).size !== refs.length ||
+      !refs.every((id) => validStar(id, scope === 'account'))) throw Error('invalid_settings')
+    if (refs.length) next.finderStars = refs.slice()
+    else delete next.finderStars
   }
   if (change.kind === 'theme') {
     if (change.value === null) {
