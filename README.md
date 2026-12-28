@@ -25,7 +25,7 @@
 
 Want to see how much is left? Add **Read 20 pages** and choose **Track 20 pages**. Enter 7. The board shows 13 pages left. [Try it with photo captions](https://purrgress.app/?lang=en&lesson=captions#practice) and add a review step. The writing you’ve finished still counts.
 
-Open **Find an action** or press **⌘ K** or **Ctrl K** on a board. Type a task name, “count pages” or “move dates”. If you don’t know what to search for, pick a question under **Browse by goal**. You can reach a task from another period without changing your filters. [Preview a delay](https://purrgress.app/?lang=en&lesson=dates&shift=08#practice) to see who has to wait.
+On a board, select **Find an action** or press **⌘ K** or **Ctrl K**. On a phone, tap the magnifying glass next to the project name. Type a task name, “count pages” or “move dates”. If you don’t know what to search for, pick a question under **Browse by goal**. You can reach a task from another period without changing your filters. [Preview a delay](https://purrgress.app/?lang=en&lesson=dates&shift=08#practice) to see who has to wait.
 
 <details>
 <summary>What if I don’t know the name of a feature?</summary>
@@ -44,7 +44,9 @@ Already have a plan? [Set dates and assign people](https://purrgress.app/?lang=e
 
 ## Find the next step
 
-Click **Project progress** in the sidebar. The [overview](https://purrgress.app/?lang=en&show=overview#demo) takes the place of the task list. Hover over a square for a preview or select it to see what changed that day. Choose **Handoffs** to follow the permissions task from An to Linh. Open the task to see who’s waiting. Click **Tasks** to return to your list.
+Select **Project progress** to open the [overview](https://purrgress.app/?lang=en&show=overview#demo) in place of the task list. The progress ring sits in the sidebar on a computer and above the tasks on a phone.
+
+Each square shows one person’s activity for a day. The three shades mean **1**, **2** or **3+** updates. A check mark means a task was finished. Select a square to see what changed, then choose **Handoffs** to follow the permissions task from An to Linh. Choose **Tasks** to return to your list.
 
 Using a keyboard? Tab into the calendar once. The arrow keys skip empty days. Press Enter for details or Tab again to reach the history.
 
@@ -108,9 +110,11 @@ A template can calculate a target from other fields, like `pages * languages`. A
 
 ## Adjust the schedule
 
-In [Gantt](https://purrgress.app/?lang=en&show=gantt#demo), pick a task and edit its dates. Pin one schedule, try another and compare which tasks would need to move. You choose whether to shift the waiting work too. A forecast appears once there’s enough recent progress. It leaves your due dates alone.
+Open [Gantt](https://purrgress.app/?lang=en&show=gantt#demo) to see which tasks could delay the print run. A dashed bar means Purrgress estimated a date. A forecast appears once there’s enough recent progress. Your deadlines stay as you set them.
 
-[Open the Gantt chart](https://purrgress.app/?lang=en&show=gantt#demo) to see when the photos go to print and which tasks could hold up the handoff. Dashed bars use estimated dates. Drag a bar to shift the work or drag an edge to adjust one date. On mobile, tap **Edit dates** and pick a task. If you need another week, enter the new due date and choose **Extend project and save**. The other tasks and milestones keep their dates.
+On a phone, tap a task, then **Due** to change its deadline. Tap **Edit** to add a start date. Tasks with no dates stay in the list without a bar.
+
+On a larger screen, drag a bar to move the task or drag one end to change a single date. Choose **Edit dates** and select a task to compare schedules. Pin one option, try another and decide which dependent tasks should move. If the new date falls outside the project, choose **Extend project and save**.
 
 ![The Gantt chart for all 11 tasks, from picking photos to sending copies. Four diamonds mark the weekly handoffs.](./docs/assets/gantt.jpg)
 
@@ -195,7 +199,7 @@ The first project to reach three people gets the larger group automatically. Whe
 
 Prices are in USD. Pro and Team renew monthly until canceled. [Manage a plan](https://purrgress.app/pricing?lang=en) · [Billing and refunds](https://www.purrgress.app/refunds)
 
-**Today** lists overdue tasks and tasks due today. In the task list, click a column heading to sort, click again to reverse the order and once more to reset it. On a phone, use **Sort by**. Open a task to set a daily or weekly repeat. **Undo** restores a task you just deleted, including its subtasks. Comments on a shared task are deleted permanently. Click the progress ring to open **Project overview**. From there, you can start a fresh copy on a new date or export a snapshot of deadlines and milestones as an .ics file.
+**Today** lists overdue tasks and tasks due today. In the task list, click a column heading to sort, click again to reverse the order and once more to reset it. On a phone, open **Filter** and tap the sort arrows. In the compact list, **Sort by** sits above the tasks. Open a task to set a daily or weekly repeat. **Undo** restores a task you just deleted, including its subtasks. Comments on a shared task are deleted permanently. Click the progress ring to open **Project overview**. From there, you can start a fresh copy on a new date or export a snapshot of deadlines and milestones as an .ics file.
 
 Back up your local boards. Clearing site data or closing a private session can erase them. Use **Export JSON** to keep a backup or move a project to another device. Sample edits reset on reload.
 

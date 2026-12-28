@@ -40,16 +40,26 @@ export default function ViewChooser({
   simple,
   change,
   demo,
+  short = false,
 }: {
   mode: BoardLayout
   simple: boolean
   change: (id: BoardLayout) => void
   demo?: View
+  short?: boolean
 }) {
   const tr = useLanguage()
   const { settings, open } = useDisplay()
   const [visible, setVisible] = useState(false)
   const selected = mode === 'compact' ? tr('Danh sách gọn') : viewName(mode, tr)
+  const shortName = short && {
+    map: tr('Sơ đồ'),
+    gantt: 'Gantt',
+    io: tr('Đầu vào, đầu ra'),
+    eisenhower: selected,
+    list: selected,
+    compact: tr('Cách xem'),
+  }[mode]
   const title = tr('Chọn cách xem')
   const options: BoardLayout[] = views.filter((v) => available(settings, v) || demo === v)
   if (simple) options.unshift('compact')
@@ -66,7 +76,7 @@ export default function ViewChooser({
         onClick={() => setVisible(true)}
       >
         <Icon size={16} />
-        <span>{mode === 'compact' ? tr('Cách xem') : selected}</span>
+        <span>{shortName || (mode === 'compact' ? tr('Cách xem') : selected)}</span>
         <ChevronDown size={14} />
       </button>
       {visible && (

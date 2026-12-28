@@ -1160,6 +1160,8 @@
 }
 @media (hover: hover) {
   :is(.pg-board-toggle, .pg-view-tools) .pg-view-trigger:hover,
+  .pg-view-tools .pg-refine:hover,
+  .pt-status-tabs[data-refine] .pg-sort:hover,
   .pg-view-tools .pg-sort:hover,
   .pg-view-option:hover,
   .pg-view-options button.pt-link:hover,
@@ -1216,5 +1218,134 @@
 @media (max-width: 440px) {
   .tracker-board .pt-work .pg-board-toggle[data-compact='false'] .pg-single-period > svg {
     display: none;
+  }
+}
+
+/* The phone toolbar keeps the view and the work visible. Filtering and
+   ordering share a disclosure, with active criteria kept outside it. */
+@media (max-width: 655px) {
+  .pt-work .pt-task-tools .pg-view-tools {
+    margin-block: 9px;
+  }
+  .pt-work .pt-task-title {
+    margin-block: 0;
+  }
+  .pg-view-tools .pg-refine,
+  .pt-status-tabs[data-refine] .pg-sort {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 9px;
+    min-height: 40px;
+    min-width: 40px;
+    color: var(--pt-muted);
+    font-size: 12px;
+    font-weight: var(--pt-weight);
+    border: 1px solid var(--pt-line);
+    border-radius: var(--control-radius);
+    background: var(--pt-paper);
+  }
+  .pg-view-tools .pg-refine:is([aria-expanded='true'],[data-active='true']),
+  .pt-status-tabs[data-refine] .pg-sort[data-active='true'] {
+    color: var(--pt-ink);
+    border-color: currentColor;
+    background: var(--pt-over);
+  }
+  .pt-work .pt-status-tabs[data-refine][hidden] {
+    display: none;
+  }
+  .pt-work .pt-status-tabs[data-refine='true'] {
+    grid-column: 1/-1;
+    justify-self: stretch;
+    gap: 7px;
+    min-width: 0;
+    padding-bottom: 10px;
+  }
+  .pt-status-tabs[data-refine] .pt-search {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    min-height: 42px;
+    padding-inline: 8px;
+  }
+  .pt-status-tabs[data-refine] .pt-status-select {
+    width: min(36%, 150px);
+    min-width: 0;
+    height: auto;
+    min-height: 42px;
+    overflow-wrap: anywhere;
+  }
+  .pt-status-tabs[data-refine] .pg-sort {
+    min-height: 42px;
+    flex: none;
+  }
+  .pt-filter-summary .pg-query-chip {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .pg-query-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 375px) {
+  .pg-refine span,
+  .pt-status-tabs[data-refine] .pt-search > svg {
+    display: none;
+  }
+}
+
+/* The period picker already offers “All periods”. Use this one control for
+   the scope and its count, alongside the view picker and the filter button. */
+@media (max-width: 655px) {
+  .tracker-board .pt-work:has(.pg-refine) > .pt-periods {
+    grid-column: 1;
+    align-self: stretch;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    margin: 0 6px 10px 0;
+  }
+  .pt-work:has(.pg-refine) > .pt-periods :is(.pt-rail-head,.pt-select-period > svg:first-child),
+  .pt-work:has(.pt-periods):has(.pg-refine) .pt-task-title {
+    display: none;
+  }
+  .tracker-board .pt-work:has(.pt-periods) .pt-task-tools .pg-view-tools {
+    grid-row: 1;
+    align-self: stretch;
+    margin: 0 0 10px;
+  }
+  .tracker-board .pt-work .pt-status-tabs[data-refine] {
+    grid-row: 2;
+  }
+  .pt-work:has(.pg-refine) .pt-select-period {
+    min-height: 48px;
+    align-self: stretch;
+    padding: 6px 9px;
+    gap: 4px;
+  }
+  .pt-work:has(.pg-refine) .pt-selected-period strong {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .pt-work:has(.pg-refine) .pt-selected-period small {
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+  }
+  .pt-work:has(.pt-periods) .pg-view-tools > button {
+    align-self: stretch;
+  }
+  .tracker-board .pt-project-tools:has(.pg-finder-trigger) .pa-open {
+    display: none;
+  }
+}
+@media (max-width: 440px) {
+  .pt-work:has(.pt-periods) .pg-view-trigger svg:first-child {
+    display: none;
+  }
+  .pt-work:has(.pt-periods) .pg-view-trigger span {
+    max-width: clamp(84px, 22vw, 100px);
   }
 }

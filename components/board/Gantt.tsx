@@ -44,6 +44,7 @@ type Props = {
   plan: ProjectPlan
   tasks: PlanTask[]
   hasScheduleHeader?: boolean
+  phone: boolean
   period: Span
   today: string
   open: (id: string) => void
@@ -53,6 +54,7 @@ export default function Gantt({
   plan,
   tasks,
   hasScheduleHeader,
+  phone,
   period,
   today,
   open,
@@ -79,6 +81,8 @@ export default function Gantt({
   const [editing, chooseDates] = useState(false)
   const [draft, edit] = useState<EditSpan>()
   const [ghost, sketch] = useState<EditSpan>()
+  // Finish any date change already open when the device rotates.
+  const reading = phone && !draft && !ghost
   const motion = useRef<Drag | undefined>(undefined)
   const skipClick = useRef(false)
   const [width, resize] = useState(600)
@@ -90,9 +94,22 @@ export default function Gantt({
   const row = rows.find((r) => r.task.id === selected)
   const arabic = dayNumber(today)
   const now = arabic >= lo && arabic <= hi ? relative(arabic + 0.5) : null
-  const label = (n: number) =>
-    timeLabel(dayStamp(n), t.language, dayStamp(lo).slice(0, 4) !== dayStamp(hi).slice(0, 4))
+  const crossesYear = dayStamp(lo).slice(0, 4) !== dayStamp(hi).slice(0, 4)
+  const label = (n: number) => timeLabel(dayStamp(n), t.language, crossesYear)
+  const statusText = (task: PlanTask, blocked: boolean, late: boolean) => {
+    if (late) return t('Trùng lịch với việc cần xong trước')
+    if (blocked) return t('Đang chờ')
+    if (task.status === 'done') return t('Đã xong')
+    return task.status === 'in_progress' ? t('Đang làm') : t('Sẵn sàng')
+  }
+  const dates = ({ task, start, end }: EditSpan) => {
+    if (task.startDate && task.dueDate)
+      return periodLabel(task.startDate, task.dueDate, t.language, crossesYear)
+    if (task.startDate) return t('Bắt đầu {0}', label(start))
+    return task.dueDate ? t('Hạn {0}', label(end)) : t('Chưa đặt ngày')
+  }
   useLayoutEffect(() => {
+    if (reading) return
     const element = ref.current
     if (!element) return
     // Discard the zero-width frame that some browsers report while moving
@@ -106,7 +123,7 @@ export default function Gantt({
     if (anchor.current) watch.observe(anchor.current)
     update()
     return () => watch.disconnect()
-  }, [])
+  }, [reading])
   const minTimeline = Math.max(100, Math.min(days * scale, 48000))
   const w = Math.max(width, minTimeline)
   const movable = (task: PlanTask) => !!commit && !pending && task.status !== 'done'
@@ -180,6 +197,82 @@ export default function Gantt({
   function choose(span: EditSpan) {
     if (editing && movable(span.task)) edit(span)
     else open(span.task.id)
+  }
+  if (reading) {
+    // One common date scale. Each task is a single, full-width target.
+    // Dependencies and date changes stay available in its detail sheet.
+    // A task with no dates would otherwise look booked for the entire period.
+    const scheduled = rows.some(({ task }) => task.startDate || task.dueDate)
+    const estimated = rows.some(({ task }) => !!task.startDate !== !!task.dueDate)
+    return (
+      <section className="gt-board gt-phone" aria-label={t('Biểu đồ Gantt')}>
+        {!scheduled && commit && (
+          <div className="gt-note">
+            <CalendarDays size={16} aria-hidden="true" />
+            {t('Chọn ngày bắt đầu và hạn cuối để xem lịch.')}
+          </div>
+        )}
+        {scheduled && days > 1 && (
+          <div className="gt-phone-axis">
+            <time dateTime={dayStamp(lo)}>{label(lo)}</time>
+            {now !== null && (
+              <span>
+                <i className="gt-dot" aria-hidden="true" />
+                {t('Hôm nay')}
+              </span>
+            )}
+            <time dateTime={dayStamp(hi)}>{label(hi)}</time>
+          </div>
+        )}
+        {rows.map((item) => {
+          const { task, start, end, blocked, late, progress } = item
+          const state = late ? 'late' : blocked ? 'blocked' : task.status
+          return (
+            <button
+              key={task.id}
+              type="button"
+              className="gt-phone-row"
+              data-state={state}
+              aria-haspopup="dialog"
+              onClick={() => open(task.id)}
+            >
+              <strong>{task.title}</strong>
+              <ChevronRight size={15} />
+              <span className="gt-phone-meta">
+                <span>{dates(item)}</span>
+                <span>
+                  {late ? <TriangleAlert size={13} /> : blocked ? <LockKeyhole size={12} /> : null}
+                  {statusText(task, blocked, late)}
+                  {task.status !== 'done' && progress > 0 && ' · ' + progress + '%'}
+                </span>
+              </span>
+              {days > 1 && (task.startDate || task.dueDate) && (
+                <span className="gt-phone-track" aria-hidden="true">
+                  <span
+                    data-estimate={!task.startDate || !task.dueDate}
+                    style={{
+                      left: 'min(' + pct(relative(start)) + ',100% - 5px)',
+                      width: 'max(5px,' + pct((end - start + 1) / days) + ')',
+                    }}
+                  >
+                    <i style={{ width: pct(progress / 100) }} />
+                  </span>
+                  {now !== null && <b style={{ left: pct(now) }} />}
+                </span>
+              )}
+            </button>
+          )
+        })}
+        {estimated && days > 1 && (
+          <div className="gt-note">
+            <span>
+              <i className="gt-estimate" />
+              {t('Nét đứt là khoảng ước tính khi thiếu ngày bắt đầu hoặc hạn.')}
+            </span>
+          </div>
+        )}
+      </section>
+    )
   }
   const stride =
     scale === 12 ? Math.max(7, Math.ceil(tickStride(days, w) / 7) * 7) : tickStride(days, w)
@@ -314,20 +407,7 @@ export default function Gantt({
               >
                 <span>
                   <span>{task.title}</span>
-                  <small>
-                    {float(task)|| (task.startDate && task.dueDate
-                      ? periodLabel(
-                          task.startDate,
-                          task.dueDate,
-                          t.language,
-                          dayStamp(lo).slice(0, 4) !== dayStamp(hi).slice(0, 4),
-                        )
-                      : task.startDate
-                        ? t('Bắt đầu {0}', label(start))
-                        : task.dueDate
-                          ? t('Hạn {0}', label(end))
-                          : t('Chưa đặt ngày'))}
-                  </small>
+                  <small>{float(task) || dates({ task, start, end })}</small>
                 </span>
                 {late ? (
                   <TriangleAlert size={14} aria-label={t('Trùng lịch với việc cần xong trước')} />
@@ -419,15 +499,7 @@ export default function Gantt({
                 ' – ' +
                 (task.dueDate ?? '…') +
                 ' · ' +
-                (late
-                  ? t('Trùng lịch với việc cần xong trước')
-                  : blocked
-                    ? t('Đang chờ')
-                    : task.status === 'done'
-                      ? t('Đã xong')
-                      : task.status === 'in_progress'
-                        ? t('Đang làm')
-                        : t('Sẵn sàng')) +
+                statusText(task, blocked, late) +
                 (task.subtasks || task.status === 'done' ? ' · ' + progress + '%' : '')
               return (
                 <div

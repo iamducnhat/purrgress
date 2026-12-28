@@ -25,7 +25,7 @@
 
 Muốn biết còn bao nhiêu trang? Thêm việc **Đọc 20 trang**, chọn **Theo dõi 20 trang** rồi nhập 7. Bảng sẽ hiện còn 13 trang. [Thử với việc viết chú thích ảnh](https://purrgress.app/?lang=vi&lesson=captions#practice) rồi thêm bước duyệt. Số ảnh đã viết chú thích vẫn được giữ nguyên.
 
-Trên bảng, bấm **Tìm thao tác** hoặc nhấn **⌘ K** hay **Ctrl K**. Thử gõ “đếm số trang”, “dời lịch” hoặc tên một việc. Nếu chưa biết gõ gì, chọn một câu hỏi trong **Tìm theo mục đích**. Bạn tìm được cả việc ở kỳ khác mà vẫn giữ bộ lọc hiện tại. [Thử lùi hạn](https://purrgress.app/?lang=vi&lesson=dates&shift=08#practice) để xem ai phải chờ.
+Trên bảng, bấm **Tìm thao tác** hoặc nhấn **⌘ K** hay **Ctrl K**. Trên điện thoại, chạm vào kính lúp cạnh tên dự án. Thử gõ “đếm số trang”, “dời lịch” hoặc tên một việc. Nếu chưa biết gõ gì, chọn một câu hỏi trong **Tìm theo mục đích**. Bạn tìm được cả việc ở kỳ khác mà vẫn giữ bộ lọc hiện tại. [Thử lùi hạn](https://purrgress.app/?lang=vi&lesson=dates&shift=08#practice) để xem ai phải chờ.
 
 <details>
 <summary>Chưa biết tên tính năng thì tìm thế nào?</summary>
@@ -44,7 +44,9 @@ Nếu đã có kế hoạch, bạn có thể [lên lịch và phân công](https
 
 ## Xem việc nào cần làm tiếp
 
-Bấm **Tiến độ dự án** ở thanh bên. [Tổng quan](https://purrgress.app/?lang=vi&show=overview#demo) sẽ hiện ngay tại chỗ danh sách việc. Rê chuột qua một ô để xem nhanh hoặc bấm vào ô đó để xem những thay đổi trong ngày. Chọn **Bàn giao** để lần theo việc xin phép in ảnh từ An sang Linh. Mở việc đó để xem ai đang chờ Linh. Chọn **Bảng việc** để trở lại danh sách.
+Bấm **Tiến độ dự án** để mở [Tổng quan](https://purrgress.app/?lang=vi&show=overview#demo) ngay tại chỗ danh sách việc. Trên máy tính, bạn sẽ thấy vòng tiến độ ở thanh bên. Trên điện thoại, vòng này nằm ngay phía trên danh sách việc.
+
+Mỗi ô cho biết hoạt động của một người trong một ngày. Ba sắc độ tương ứng với **1**, **2** hoặc **từ 3 lần cập nhật trở lên**. Dấu tích cho biết có việc đã hoàn thành. Chọn một ô để xem các thay đổi, rồi bấm **Bàn giao** để theo dõi việc xin phép in ảnh từ An sang Linh. Bấm **Bảng việc** để trở lại danh sách.
 
 Nếu dùng bàn phím, bấm Tab để vào lịch. Các phím mũi tên sẽ bỏ qua ngày trống. Nhấn Enter để xem chi tiết hoặc Tab lần nữa để tới lịch sử.
 
@@ -108,9 +110,11 @@ Mẫu có thể tự tính chỉ tiêu bằng công thức như `pages * languag
 
 ## Điều chỉnh lịch
 
-Mở [biểu đồ Gantt](https://purrgress.app/?lang=vi&show=gantt#demo), chọn một việc rồi chỉnh ngày. Ghim lịch vừa thử để so với phương án khác. Bạn sẽ thấy những việc nào phải dời theo và có thể chọn dời chúng khi lưu. Khi có đủ lịch sử gần đây, Purrgress ước tính ngày làm xong. Hạn nộp vẫn giữ nguyên.
+Mở [biểu đồ Gantt](https://purrgress.app/?lang=vi&show=gantt#demo) để xem việc nào có thể làm trễ ngày in. Thanh nét đứt cho biết có ngày do Purrgress ước tính. Khi có đủ lịch sử cập nhật, Purrgress dự báo ngày hoàn thành và giữ nguyên hạn bạn đã đặt.
 
-Mở [biểu đồ Gantt](https://purrgress.app/?lang=vi&show=gantt#demo) để xem ngày in có vướng việc nào chưa xong. Thanh nét đứt biểu thị ngày ước tính. Kéo cả thanh để dời lịch, hoặc kéo mép thanh để đổi một ngày. Trên điện thoại, bấm **Chỉnh ngày** rồi chọn việc. Nếu cần thêm một tuần, nhập hạn mới rồi chọn **Mở rộng lịch và lưu**. Những việc khác và các mốc bàn giao vẫn giữ nguyên ngày.
+Trên điện thoại, chạm vào một việc rồi chọn **Hạn** để đổi hạn. Bấm **Sửa** để thêm ngày bắt đầu. Việc chưa có ngày nào vẫn nằm trong danh sách và chưa có thanh thời gian.
+
+Trên màn hình rộng, kéo cả thanh để dời lịch hoặc kéo một đầu để đổi một ngày. Bấm **Chỉnh ngày** rồi chọn một việc để so sánh các phương án. Bạn có thể ghim lịch vừa thử, chọn ngày khác và quyết định dời những việc nào theo. Nếu ngày mới nằm ngoài lịch dự án, chọn **Mở rộng lịch và lưu**.
 
 ![Biểu đồ Gantt của 11 việc từ chọn ảnh đến gửi sách, với bốn mốc bàn giao hằng tuần.](./docs/assets/gantt.jpg)
 
@@ -195,7 +199,7 @@ Dự án đầu tiên có người thứ ba tham gia sẽ tự nhận suất nh�
 
 Pro và Team gia hạn hằng tháng đến khi bạn hủy. [Quản lý gói](https://purrgress.app/pricing?lang=vi) · [Thanh toán và hoàn tiền](https://www.purrgress.app/refunds-vi)
 
-**Hôm nay** hiện các việc quá hạn và đến hạn trong ngày. Trong danh sách, bấm tên cột để sắp xếp, bấm lần nữa để đảo chiều và lần thứ ba để về thứ tự ban đầu. Trên điện thoại, dùng nút **Sắp xếp**. Trong phần sửa việc, bạn có thể chọn lặp theo ngày hoặc tuần. Bấm **Hoàn tác** để lấy lại việc vừa xóa cùng các việc con. Riêng bình luận trong việc đã xóa sẽ mất hẳn. Bấm vòng tiến độ để mở **Tổng quan dự án**. Tại đây bạn có thể dùng lại bảng làm mẫu với ngày bắt đầu mới hoặc tải lịch .ics gồm hạn giao và các mốc.
+**Hôm nay** hiện các việc quá hạn và đến hạn trong ngày. Trong danh sách, bấm tên cột để sắp xếp, bấm lần nữa để đảo chiều và lần thứ ba để về thứ tự ban đầu. Trên điện thoại, mở **Lọc** rồi bấm biểu tượng hai mũi tên. Nếu dùng danh sách gọn, bạn sẽ thấy **Sắp xếp** ngay phía trên các việc. Trong phần sửa việc, bạn có thể chọn lặp theo ngày hoặc tuần. Bấm **Hoàn tác** để lấy lại việc vừa xóa cùng các việc con. Riêng bình luận trong việc đã xóa sẽ mất hẳn. Bấm vòng tiến độ để mở **Tổng quan dự án**. Tại đây bạn có thể dùng lại bảng làm mẫu với ngày bắt đầu mới hoặc tải lịch .ics gồm hạn giao và các mốc.
 
 Nhớ sao lưu bảng trên máy. Xóa dữ liệu trang hoặc đóng cửa sổ riêng tư có thể làm mất dự án. Bấm **Tải JSON** để sao lưu hoặc mang sang máy khác. Bảng mẫu trở về ban đầu khi tải lại trang.
 

@@ -19,6 +19,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type Ref,
 } from 'react'
 import type { ProjectPlan, PlanTask, TaskStatus } from '@/lib/types'
@@ -104,6 +105,17 @@ export type DemoView =
   | 'overview'
   | 'milestone'
   | 'details'
+
+// Use the same breakpoint as the two-column phone toolbar in desk.css.
+// Subscribe to the boundary, not every resize while the keyboard is open.
+const phoneBoard = '(max-width: 655px)'
+function subscribeToBoardWidth(change: () => void) {
+  const size = window.matchMedia(phoneBoard)
+  size.addEventListener('change', change)
+  return () => size.removeEventListener('change', change)
+}
+const isPhoneBoard = () => window.matchMedia(phoneBoard).matches
+const desktopBoard = () => false
 
 export default function PlanBoard({
   ref,
@@ -197,6 +209,10 @@ export default function PlanBoard({
           ? plan.periods[0].id
           : current.periodId),
   )
+  const phone = useSyncExternalStore(subscribeToBoardWidth, isPhoneBoard, desktopBoard)
+  const [refining, setRefining] = useState(false)
+  const refineId = useId()
+  const refineButton = useRef<HTMLButtonElement>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const { settings } = useDisplay()
   const [settingsOpen, showSettings] = useState(false)
@@ -478,7 +494,9 @@ export default function PlanBoard({
     () => compact ? plan.tasks : narrowed.filter((t) => matches(t, lookup, status, today)),
     [compact, plan.tasks, narrowed, lookup, status, today],
   )
-  const listOrder = mode === 'map' ? null : order
+  // The phone timeline is chronological. Remember the list sort when switching back.
+  const canSort = mode !== 'map' && !(phone && mode === 'gantt')
+  const listOrder = canSort ? order : null
   const ordered = useMemo(
     () => orderTasks(filtered, lookup, listOrder, tr.language),
     [filtered, lookup, listOrder, tr.language],
@@ -862,6 +880,22 @@ export default function PlanBoard({
   const exportCalendar = tools && (plan.tasks.some(task => task.dueDate) || plan.milestones.some(m => m.dueDate))
     ? () => saveDownload(calendarFile(plan, tools.id), 'purrgress.ics')
     : undefined
+  const searchField = (
+    <label className="pt-search">
+      <Search size={16} />
+      <span className="visually-hidden">{tr('Tìm công việc')}</span>
+      <input
+        type="search"
+        value={query}
+        placeholder={tr('Tìm công việc')}
+        onChange={(e) => {
+          setQuery(e.target.value)
+          setShown(60)
+        }}
+      />
+    </label>
+  )
+  const orderField = canSort && <OrderMenu columns={columns} order={order} change={sortTasks} />
   const calendarReady = typeof notice !== 'string' && notice.offerCalendar && exportCalendar
   const announceOnly = compact && !overview && !unlockedId && typeof notice !== 'string' && !calendarReady
   const feedback = notice && (
@@ -1201,6 +1235,11 @@ export default function PlanBoard({
                     plan={plan}
                     lookup={lookup}
                     period={period}
+                    phoneSummary={phone && !blank
+                      ? entire
+                        ? tr('{0} việc', periodTasks.length)
+                        : tr('{0}/{1} việc đã xong', periodDone, periodTasks.length)
+                      : undefined}
                     currentId={isSample ? plan.periods[0].id : current.periodId}
                     todayId={!isSample && !current.outside ? current.periodId : undefined}
                     choose={choosePeriod}
@@ -1240,34 +1279,48 @@ export default function PlanBoard({
                         )}
                       </div>
                       <div className="pt-task-tools">
-                        <label className="pt-search">
-                          <Search size={16} />
-                          <span className="visually-hidden">{tr('Tìm công việc')}</span>
-                          <input
-                            type="search"
-                            value={query}
-                            placeholder={tr('Tìm công việc')}
-                            onChange={(e) => {
-                              setQuery(e.target.value)
-                              setShown(60)
-                            }}
-                          />
-                        </label>
+                        {!phone && searchField}
                         <div className="pg-view-tools">
                           <ViewChooser
                             mode={mode}
                             simple={smallList}
                             change={changeLayout}
                             demo={demoView}
+                            short={phone}
                           />
-                          {mode !== 'map' && (
-                            <OrderMenu columns={columns} order={order} change={sortTasks} />
-                          )}
+                          {phone ? (
+                            <button
+                              type="button"
+                              ref={refineButton}
+                              className="pg-refine"
+                              aria-controls={refineId}
+                              aria-expanded={refining}
+                              aria-label={[tr('Lọc'), tr('Tìm công việc'), canSort && tr('Sắp xếp')]
+                                .filter(Boolean).join(' · ')}
+                              data-active={!!(query.trim() || status !== 'all' || listOrder)}
+                              onClick={() => setRefining(!refining)}
+                            >
+                              <ListFilter size={16} />
+                              <span>{tr('Lọc')}</span>
+                            </button>
+                          ) : orderField}
                         </div>
                       </div>
                     </div>
-                    <div className="pt-status-tabs">
-                      {(['all', 'in_progress', 'ready', 'blocked', 'done'] as const).map((key) => (
+                    <div
+                      id={refineId}
+                      className="pt-status-tabs"
+                      data-refine={phone ? refining : undefined}
+                      hidden={phone && !refining}
+                      onKeyDown={(e) => {
+                        if (phone && e.key === 'Escape' && !e.defaultPrevented && !query) {
+                          e.preventDefault()
+                          setRefining(false)
+                          refineButton.current?.focus()
+                        }
+                      }}
+                    >
+                      {phone ? searchField : (['all', 'in_progress', 'ready', 'blocked', 'done'] as const).map((key) => (
                         <button
                           type="button"
                           key={key}
@@ -1299,6 +1352,7 @@ export default function PlanBoard({
                         </select>
                         <ChevronDown size={14} />
                       </label>
+                      {phone && orderField}
                     </div>
                     {listOrder && (
                       <ActiveOrder
@@ -1309,7 +1363,22 @@ export default function PlanBoard({
                     )}
                     {filterCount > 0 && (
                       <div className="pt-filter-summary">
-                        {(status === 'late' || status === 'todo' || status === 'missing') && (
+                        {phone && !refining && query.trim() && (
+                          <button
+                            type="button"
+                            className="pg-query-chip"
+                            aria-label={tr('Xóa bộ lọc') + ' · ' + query.trim()}
+                            onClick={() => {
+                              setQuery('')
+                              setShown(60)
+                            }}
+                          >
+                            <span>{query.trim()}</span>
+                            <X size={13} />
+                          </button>
+                        )}
+                        {((phone && !refining && status !== 'all') ||
+                          status === 'late' || status === 'todo' || status === 'missing') && (
                           <button type="button" onClick={() => chooseStatus('all')}>
                             {tr.message(filterNames[status])}
                             <X size={13} />
@@ -1388,6 +1457,7 @@ export default function PlanBoard({
                   ) : mode === 'gantt' ? (
                     <Gantt
                       key={'timeline-' + period.id}
+                      phone={phone}
                       hasScheduleHeader={smallList}
                       plan={plan}
                       pending={pending}

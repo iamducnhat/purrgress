@@ -22,6 +22,7 @@ async function load() {
    import {TaskColumns,OrderMenu} from './components/board/TaskOrder'
    import QuickStart from './components/QuickStart'
    import Eisenhower from './components/board/Eisenhower'
+   import Gantt from './components/board/Gantt'
    import {indexPlan} from './components/board/board-logic'
    import {matrixExample} from './lib/sample-plan'
    import {PriorityControls} from './components/board/PriorityControls'
@@ -35,6 +36,13 @@ async function load() {
    export function rank() {
      const task=matrixExample().tasks.find(t=>t.priority===95)
      return renderToStaticMarkup(<LanguageProvider><PriorityControls task={task} today="2027-03-04" /></LanguageProvider>)
+   }
+   export function schedule(plan, phone, editable=true) {
+     const period=plan.periods[0]
+     return renderToStaticMarkup(<LanguageProvider><Gantt
+       plan={plan} tasks={plan.tasks} period={period} today={period.startDate}
+       phone={phone} pending={false} open={()=>{}} milestone={()=>{}}
+       commit={editable ? ()=>null : undefined} /></LanguageProvider>)
    }
    import {ReviewBar} from './components/setup/Review'
    export function start(account) {
@@ -62,9 +70,45 @@ async function load() {
     rmSync(tmp, { recursive: true, force: true })
   }
 }
-const { render, ordering, start, preview, matrix, rank } = await load()
+const { render, ordering, start, preview, matrix, rank, schedule } = await load()
 const { plan } = quickPlan('en', 'Science class', 'Draw a planet')
 const entry = { id: 'only', sample: false, plan }
+
+test('phone Gantt opens tasks without suggesting undated work occupies the whole period', () => {
+  const phone = schedule(plan, true)
+  assert.match(phone, /aria-haspopup="dialog"/)
+  assert.match(phone, /No dates set/)
+  assert.match(phone, /Ready/)
+  assert.match(phone, /Choose a start date/)
+  assert.doesNotMatch(phone, /gt-phone-track|gt-phone-axis|Edit dates|gt-scale/)
+  assert.doesNotMatch(schedule(plan, true, false), /Choose a start date/)
+})
+test('phone Gantt preserves dates and blockers while large screens keep date editing and analysis', () => {
+  const sample = structuredClone(plan)
+  const { startDate, endDate } = sample.periods[0]
+  const first = { ...sample.tasks[0], startDate, dueDate: startDate }
+  const next = {
+    ...first,
+    id: 'second',
+    title: 'Show the class',
+    startDate: null,
+    dueDate: endDate,
+    dependsOn: [first.id],
+  }
+  sample.tasks = [next, first]
+  const phone = schedule(sample, true)
+  assert.match(phone, /Draw a planet.*Show the class/s)
+  assert.equal(phone.match(/aria-haspopup="dialog"/g)?.length, 2)
+  assert.equal(phone.match(/class="gt-phone-track"/g)?.length, 2)
+  assert.equal(phone.match(/data-estimate="true"/g)?.length, 1)
+  assert.match(phone, /Waiting/)
+  assert.doesNotMatch(phone, /Critical path|Edit dates|gt-scale/)
+  const desktop = schedule(sample, false)
+  assert.match(desktop, /Critical path/)
+  assert.match(desktop, /Edit dates/)
+  assert.match(desktop, /gt-scale/)
+  assert.doesNotMatch(desktop, /gt-phone-row/)
+})
 
 test('signing in offers both destinations and never preselects the account', () => {
   assert.doesNotMatch(start(undefined), /type="radio"/)

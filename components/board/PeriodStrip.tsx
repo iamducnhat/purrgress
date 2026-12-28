@@ -18,6 +18,7 @@ type Props = {
   plan: ProjectPlan
   lookup: BoardIndex
   period: PlanPeriod
+  phoneSummary?: string
   currentId: string
   todayId: string | undefined
   edit?: () => void
@@ -29,6 +30,7 @@ export default function PeriodStrip({
   lookup,
   period,
   currentId,
+  phoneSummary,
   todayId,
   choose,
   edit,
@@ -135,15 +137,18 @@ export default function PeriodStrip({
       <label className="pt-select-period">
         <CalendarRange size={18} />
         <span className="pt-selected-period" aria-hidden="true">
-          <strong>{period.id ? i + 1 + '. ' + period.label : tr('Tất cả các kỳ')}</strong>
+          <strong>
+            {period.id ? i + 1 + '. ' + period.label
+              : phoneSummary ? tr('Mọi kỳ') : tr('Tất cả các kỳ')}
+          </strong>
           <small>
-            {period.id
+            {phoneSummary ?? (period.id
               ? periodLabel(period.startDate, period.endDate, tr.language)
               : tr(
                   '{0} kỳ · {1}',
                   periods.length,
                   periodLabel(plan.project.startDate, plan.project.endDate, tr.language),
-                )}
+                ))}
           </small>
         </span>
         <ChevronDown size={15} />
@@ -156,6 +161,7 @@ export default function PeriodStrip({
           {periods.map((p, x) => (
             <option key={p.id} value={p.id}>
               {x + 1}. {p.label} · {periodLabel(p.startDate, p.endDate, tr.language, false)}
+              {p.id === todayId ? ' ' + tr('· Hiện tại') : ''}
             </option>
           ))}
         </select>

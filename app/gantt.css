@@ -545,3 +545,132 @@
     border-color: var(--text-primary);
   }
 }
+
+/* On phones the whole row opens the task. The bar is a date range, not
+   a second target, and all rows share the same start and end points. */
+.gt-phone {
+  margin: 0;
+}
+.gt-phone > .gt-note:first-child {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 8px;
+  padding-block: 9px;
+}
+.gt-phone-axis {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  color: var(--pt-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding-block: 7px 9px;
+  border-block: 1px solid var(--pt-hair);
+}
+.gt-phone-axis span,
+.gt-phone-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.gt-phone-axis span {
+  color: var(--pt-ink);
+}
+.gt-phone-row {
+  --range-ink: var(--pt-muted);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: 3px 8px;
+  align-items: center;
+  width: 100%;
+  text-align: start;
+  padding-block: 13px 15px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  position: relative;
+}
+.gt-phone-row > strong {
+  font-weight: var(--pt-weight);
+  letter-spacing: -0.015em;
+}
+.gt-phone-row > svg {
+  color: var(--pt-muted);
+}
+.gt-phone-row[data-state='done'] { --range-ink: var(--success) }
+.gt-phone-row[data-state='blocked'] { --range-ink: var(--warning) }
+.gt-phone-row[data-state='late'] { --range-ink: var(--danger) }
+.gt-phone-row[data-state='in_progress'] { --range-ink: var(--pt-ink) }
+.gt-phone-meta {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pt-muted);
+}
+.gt-phone-meta > :last-child {
+  color: var(--range-ink);
+}
+.gt-phone-track {
+  grid-column: 1/-1;
+  position: relative;
+  display: block;
+  margin-top: 6px;
+  height: 8px;
+  border-radius: min(var(--control-radius), 3px);
+  background: var(--pt-track);
+}
+.gt-phone-track > span {
+  position: absolute;
+  inset-block: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--range-ink) 48%, transparent);
+  color: var(--range-ink);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.gt-phone-track [data-estimate='true'] {
+  background: transparent;
+  box-shadow: none;
+  outline: 1px dashed currentColor;
+  outline-offset: -1px;
+}
+.gt-phone-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+.gt-phone-track b {
+  position: absolute;
+  inset-block: -3px;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--pt-ink);
+  box-shadow: 0 0 0 1px var(--pt-paper);
+}
+@media (hover: hover) and (pointer: fine) {
+  .gt-phone-row:hover::before {
+    content: '';
+    position: absolute;
+    inset: 2px -7px;
+    border-radius: var(--control-radius);
+    pointer-events: none;
+    background: var(--pt-over);
+  }
+}
+@media (forced-colors: active) {
+  .gt-phone-track > span {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .gt-phone-track i,
+  .gt-phone-track b {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
