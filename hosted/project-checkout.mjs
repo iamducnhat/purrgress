@@ -1,14 +1,34 @@
+const uuid = (x) => typeof x === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x)
+const projectPrice = 100
+
+// Polar can include tax in the listed dollar or add it at checkout. In the
+// first case a $1 order can have a net of 91 cents and 9 cents of tax.
+function matchesProjectPrice(order) {
+  const { net_amount: net, tax_amount: tax, total_amount: total } = order
+  return (
+    order.currency === 'usd' &&
+    order.subtotal_amount === projectPrice &&
+    order.discount_amount === 0 &&
+    Number.isSafeInteger(net) &&
+    net > 0 &&
+    Number.isSafeInteger(tax) &&
+    tax >= 0 &&
+    Number.isSafeInteger(total) &&
+    total === net + tax &&
+    (net === projectPrice || total === projectPrice)
+  )
+}
+
 // Webhooks and a returning owner use the same validation. The order and its
 // customer come from Polar. Never derive a grant from a redirect or the browser.
-const uuid = (x) => typeof x === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x)
 export function readOrder(order, expected, options) {
   const { org, product, prefix } = options
   const customer = order?.customer?.external_id
   const workspace =
     typeof customer === 'string' && customer.startsWith(prefix) ? customer.slice(prefix.length) : ''
-  const lease = order.metadata?.report_lease
+  const lease = order?.metadata?.report_lease
   if (
-    !uuid(order.id) ||
+    !uuid(order?.id) ||
     order.id !== expected ||
     order.product_id !== product ||
     order.product?.id !== product ||
@@ -19,10 +39,7 @@ export function readOrder(order, expected, options) {
     !uuid(order.checkout_id) ||
     order.subscription_id != null ||
     order.product?.is_recurring !== false ||
-    order.currency !== 'usd' ||
-    order.subtotal_amount !== 100 ||
-    order.net_amount !== 100 ||
-    order.discount_amount !== 0
+    !matchesProjectPrice(order)
   )
     return null
   const modified = order.modified_at || order.created_at
@@ -108,7 +125,7 @@ export async function projectCheckout({
     checkout.metadata?.report_lease !== info.lease ||
     checkout.product_id !== options.product ||
     checkout.currency !== 'usd' ||
-    checkout.amount !== 100 ||
+    checkout.amount !== projectPrice ||
     !Number.isFinite(Date.parse(checkout.expires_at))
   )
     throw 502

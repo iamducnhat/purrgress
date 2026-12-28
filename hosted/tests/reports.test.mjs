@@ -202,6 +202,8 @@ function setup() {
     currency: 'usd',
     subtotal_amount: 100,
     net_amount: 100,
+    tax_amount: 0,
+    total_amount: 100,
     discount_amount: 0,
     refunded_amount: 0,
   }
@@ -426,6 +428,57 @@ test('a delayed notification can be recovered only by matching the original orde
   assert.deepEqual(await (await check()).json(), { state: 'paid' })
   assert.equal(calls.filter((c) => c.body?.op === 'apply').length, 1)
   assert(!calls.some((c) => c.body?.op === 'lease' || c.url.endsWith('/checkouts/')))
+})
+
+test('the fixed project price reconciles with tax included or added at checkout', async () => {
+  // Polar Orders 2026-10 returns the listed subtotal even when it includes tax.
+  for (const split of [
+    { net_amount: 91, tax_amount: 9, total_amount: 100 },
+    { net_amount: 100, tax_amount: 9, total_amount: 109 },
+  ]) {
+    const { check, order, calls, project, send } = stalledOrder()
+    Object.assign(order, split)
+    assert.deepEqual(await (await check()).json(), { state: 'paid' })
+    const retry = await send('redaction', { id: project }, {}, 'billing')
+    assert.equal(retry.status, 409)
+    assert.deepEqual(await retry.json(), { purchased: true })
+    assert.equal(calls.filter((c) => c.body?.op === 'apply').length, 1)
+    assert(!calls.some((c) => c.url.endsWith('/checkouts/') || c.body?.op === 'lease'))
+  }
+})
+
+test('webhook reconciliation accepts the same tax-inclusive order and revokes it on refund', async () => {
+  const { notify, rpc, order } = setup()
+  Object.assign(order, { net_amount: 91, tax_amount: 9, total_amount: 100 })
+  assert.deepEqual(await (await notify()).json(), { ok: true })
+  assert.equal(rpc.inspect.purchased, true)
+  Object.assign(order, { status: 'refunded', paid: false, refunded_amount: 91, refunded_tax_amount: 9 })
+  assert.deepEqual(await (await notify('order.refunded')).json(), { ok: true })
+  assert.equal(rpc.inspect.purchased, false)
+})
+
+test('neither return nor webhook accepts inconsistent taxes, discounts or a different price', async () => {
+  for (const split of [
+    { subtotal_amount: 91 },
+    { discount_amount: 1 },
+    { net_amount: 90, tax_amount: 9 },
+    { net_amount: 91, tax_amount: 9, total_amount: 109 },
+    { net_amount: 99, tax_amount: 9, total_amount: 108 },
+    { tax_amount: 10, total_amount: 100 },
+    { tax_amount: -1, total_amount: 99 },
+    { net_amount: 0, tax_amount: 100 },
+    { net_amount: 90.5, tax_amount: 9.5 },
+    { tax_amount: null },
+    { total_amount: '100' },
+    { tax_amount: 0, total_amount: undefined },
+    { tax_amount: Number.MAX_SAFE_INTEGER, total_amount: Number.MAX_SAFE_INTEGER + 100 },
+  ]) {
+    const { check, notify, order, calls } = stalledOrder()
+    Object.assign(order, split)
+    assert.equal((await check()).status, 502)
+    assert.deepEqual(await (await notify()).json(), { ignored: true })
+    assert(!calls.some((c) => c.body?.op === 'apply'))
+  }
 })
 
 test('the project check never grants access with a mismatched or unsettled order', async () => {
