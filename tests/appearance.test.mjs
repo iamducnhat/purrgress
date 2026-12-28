@@ -59,6 +59,15 @@ test('Only Calico and Tabby adapt to device appearance, and manual choices overr
   for (const value of [null, undefined, 'Dark', 'lightx', 'toString', '__proto__', ''])
     assert.equal(isAppearance(value), false)
 })
+test('A fresh or unavailable browser store starts in Calico without saving a choice', () => {
+  const empty = settings()
+  const blocked = { getItem() { throw Error('blocked') } }
+  for (const store of [empty, blocked, settings('bad', 'not-dark')]) {
+    assert.deepEqual(boot(store, true), { theme: 'calico-cat', scheme: 'light' })
+  }
+  assert.equal(empty.getItem(THEME_KEY), null)
+  assert.equal(empty.getItem(APPEARANCE_KEY), null)
+})
 test('Direct samples do not modify a user preference or recolor another route', () => {
   const p = settings('tabby-cat', 'light')
   const q = '?theme=calico-cat&mode=dark'
@@ -67,7 +76,6 @@ test('Direct samples do not modify a user preference or recolor another route', 
   assert.equal(p.getItem(THEME_KEY), 'tabby-cat')
   assert.equal(p.getItem(APPEARANCE_KEY), 'light')
   assert.deepEqual(boot(settings('tabby-cat'), true), { theme: 'tabby-cat', scheme: 'light' })
-  assert.deepEqual(boot(settings('bad', 'not-dark'), true), { theme: 'tabby-cat', scheme: 'light' })
   assert.deepEqual(
     boot(
       {

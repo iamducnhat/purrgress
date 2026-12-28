@@ -450,6 +450,9 @@ test('opt-in actions count actual changes once, skip tours, examples and identic
 
 test('the hosted build includes all languages and canonical metadata, with explicit first-party endpoints only', () => {
   const folder = '../../dist/hosted/'
+  for (const name of ['index', 'projects', 'pricing', 'tour', 'templates', 'report']) {
+    assert.match(read(folder + name + '.html'), /<html [^>]*data-theme="calico-cat" data-scheme="light"/, name)
+  }
   const page = read(folder + 'index.html')
   const all = readdirSync(new URL(folder, import.meta.url))
   const js = all

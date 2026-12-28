@@ -62,7 +62,7 @@ export const themeBootScript = `(()=>{
   const read=key=>{if(tour)return null;try{return localStorage.getItem(key)}catch{return null}}
   const pick=(options,value,fallback)=>options.includes(value)?value:fallback
   const modes=${JSON.stringify(APPEARANCES)}
-  const theme=pick(themes,search.get('theme'),tour?'calico-cat':pick(themes,read('${THEME_KEY}'),'${DEFAULT_THEME}'))
+  const theme=pick(themes,search.get('theme'),pick(themes,read('${THEME_KEY}'),'${DEFAULT_THEME}'))
   const mode=pick(modes,search.get('mode'),pick(modes,read('${APPEARANCE_KEY}'),'${DEFAULT_APPEARANCE}'))
   const follow=mode==='system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
   const dark=${JSON.stringify(Object.keys(DARK_SWATCHES))}.includes(theme)?mode==='dark'||follow:${JSON.stringify(DARK_COATS)}.includes(theme)

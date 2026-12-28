@@ -10,7 +10,7 @@ test('the picker has six distinct local portraits and four Vietnamese display fa
   assert.equal(THEMES.length, 6)
   assert.equal(new Set(THEMES.map((t) => t.avatarSrc)).size, THEMES.length)
   assert.equal(new Set(THEMES.map((t) => t.id)).size, THEMES.length)
-  assert.equal(DEFAULT_THEME, 'tabby-cat')
+  assert.equal(DEFAULT_THEME, 'calico-cat')
   for (const theme of THEMES) {
     assert.equal(isThemeId(theme.id), true)
     assert.equal(theme.id, theme.name.toLowerCase().replaceAll(' ', '-'))

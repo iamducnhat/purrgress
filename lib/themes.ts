@@ -59,7 +59,7 @@ export type ThemeId = (typeof THEMES)[number]['id']
 
 // Only the static and hosted builds generate these small menu assets.
 export const menuPortrait = (id: ThemeId) => '/theme-cats/menu/' + id + '.webp'
-export const DEFAULT_THEME: ThemeId = 'tabby-cat'
+export const DEFAULT_THEME: ThemeId = 'calico-cat'
 
 export function isThemeId(value: string | null | undefined): value is ThemeId {
   return THEMES.some((theme) => theme.id === value)

@@ -8,7 +8,7 @@ import { publicGuide, summary, guideText } from './public-guide.mjs'
 import {buildPolicies,policies} from './policies.mjs'
 import { LANGUAGES } from '../lib/languages.ts'
 import sharp from 'sharp'
-import { THEMES, menuPortrait } from '../lib/themes.ts'
+import { DEFAULT_THEME, THEMES, menuPortrait } from '../lib/themes.ts'
 import { themeBootScript } from '../lib/theme-settings.ts'
 
 const hosted = process.argv.includes('--hosted')
@@ -212,7 +212,7 @@ function page(title, script, guide = false, templates = false, report=false, sec
   return [
     '<!doctype html>',
     '<html lang="en" data-theme="' +
-      (guide ? 'calico-cat' : 'tabby-cat') +
+      DEFAULT_THEME +
       '" data-scheme="light"' +
       (guide ? ' data-page="tour"' : '') +
       '>',

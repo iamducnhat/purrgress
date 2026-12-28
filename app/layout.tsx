@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { themeBootScript } from '@/lib/theme-settings'
+import { DEFAULT_THEME } from '@/lib/themes'
 import './fonts.css'
 import './globals.css'
 import '../components/board/board-fixes.css'
@@ -48,7 +49,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-theme="tabby-cat" data-scheme="light" suppressHydrationWarning>
+    <html lang="en" data-theme={DEFAULT_THEME} data-scheme="light" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         {children}

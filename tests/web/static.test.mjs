@@ -11,6 +11,12 @@ const entries = files.filter(f => f.endsWith('.js'))
 const html = read('index.html')
 const repository = 'https://github.com/iamducnhat/purrgress'
 
+test('public entry pages start in Calico before any scripts run', () => {
+  for (const name of ['index', 'projects', 'pricing', 'tour']) {
+    assert.match(read(name + '.html'), /<html [^>]*data-theme="calico-cat" data-scheme="light"/, name)
+  }
+})
+
 test('the navbar leaves the page pattern visible immediately below it', () => {
   const sheet = read(html.match(/href="([^"]+\.css)"/)[1])
   const patterns = new Map()

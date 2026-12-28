@@ -25,8 +25,10 @@ main.app-shell .pg-roadmap-link {
   min-height: 40px;
   padding: 8px 12px;
   white-space: nowrap;
-  font-size: var(--pt-body);
   font-weight: 560;
+}
+main.app-shell .pg-roadmap-link {
+  font-size: inherit;
 }
 main.app-shell .topbar .pg-open-projects {
   min-height: 38px;

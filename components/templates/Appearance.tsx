@@ -1,11 +1,11 @@
-import { THEMES, DARK_SWATCHES, dualCoat, APPEARANCES, type ThemeId } from '@/lib/themes'
+import { DEFAULT_THEME, THEMES, DARK_SWATCHES, dualCoat, APPEARANCES, type ThemeId } from '@/lib/themes'
 import { presetNames, views } from '@/lib/display'
 import { type Template } from '@/lib/templates'
 import { useLanguage } from '../Language'
 import { layoutNames, viewName } from '../display-text'
 
 type Look = NonNullable<Template['appearance']>
-const standard: Look = { theme: 'tabby-cat', mode: 'system', preset: 'balanced', view: 'auto' }
+const standard: Look = { theme: DEFAULT_THEME, mode: 'system', preset: 'balanced', view: 'auto' }
 export function SuggestedLook({
   look,
   checked,

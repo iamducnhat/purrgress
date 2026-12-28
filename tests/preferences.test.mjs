@@ -52,11 +52,12 @@ function fixture() {
 }
 
 test('first sign-in imports only display choices, never project IDs, drafts or author names', () => {
+  assert.equal(initialPreferences(() => null, 'vi').theme, 'calico-cat')
   const allowed = [displayKey, oldSidebarKey, THEME_KEY, APPEARANCE_KEY]
   const guest = {
     [displayKey]: displayText({ owner: 'hide' }),
     [oldSidebarKey]: '1',
-    [THEME_KEY]: 'calico-cat',
+    [THEME_KEY]: 'tabby-cat',
     [APPEARANCE_KEY]: 'dark',
     [overrideKey('only-here')]: JSON.stringify({ layout: { workflows: false } }),
     name: 'Private name',
@@ -67,7 +68,7 @@ test('first sign-in imports only display choices, never project IDs, drafts or a
     return guest[k] ?? null
   }, 'vi')
   assert.deepEqual(prefs, {
-    theme: 'calico-cat',
+    theme: 'tabby-cat',
     mode: 'dark',
     language: 'vi',
     layout: { ...defaults, owner: 'hide', compactSidebar: true },
