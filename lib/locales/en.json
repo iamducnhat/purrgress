@@ -2341,5 +2341,7 @@
   "Bạn sẽ tạo dự án riêng. Mẫu gốc vẫn giữ nguyên.": "You’ll get your own project. The original template stays the same.",
   "Chọn việc này": "Select this task",
   "Ngày bắt đầu (tùy chọn)": "Start date (optional)",
-  "Số ngày phải là số nguyên từ 0 trở lên.": "Enter zero or a whole number of days."
+  "Số ngày phải là số nguyên từ 0 trở lên.": "Enter zero or a whole number of days.",
+  "“{0}” chiếm {1} công việc. Với {2}/{3} đã xong, phần này đóng góp {4} vào tiến độ chung.": "“{0}” makes up {1} of the task. At {2}/{3}, it contributes {4} to overall progress.",
+  "Tỉ lệ của mỗi phần bằng số điểm của phần đó chia cho tổng điểm.": "Each part’s share is its points divided by the total points."
 }

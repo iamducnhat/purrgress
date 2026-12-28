@@ -35,6 +35,29 @@ export function Weights({
   const active = activeItems(parts, workflow)
   const total = active.reduce((sum, p) => sum + weightOf(p), 0) || 1
   const percent = (p: Subtask) => (active.includes(p) ? (100 * weightOf(p)) / total : 0)
+  const formatPercent = new Intl.NumberFormat(t.language, { style: 'percent' })
+  function share(pct: number) {
+    if (pct > 0 && pct < 1) return '<' + formatPercent.format(0.01)
+    if (pct > 99 && pct < 100) return '>' + formatPercent.format(0.99)
+    return formatPercent.format(pct / 100)
+  }
+  function explanation() {
+    // After saving, explain the live contribution rather than showing
+    // instructions for controls that are only available in the editor.
+    const example = !onChange && active.find(p => p.kind === 'slider' && p.value > 0 && p.value < p.steps)
+    if (example) {
+      const weight = percent(example)
+      return t(
+        '“{0}” chiếm {1} công việc. Với {2}/{3} đã xong, phần này đóng góp {4} vào tiến độ chung.',
+        example.title, share(weight), example.value, example.steps, share(weight * example.value / example.steps),
+      )
+    }
+    if (mode === 'equal') return t('Mỗi việc con góp một phần bằng nhau, dù bạn dùng ô tích hay thanh trượt.')
+    if (mode === 'minutes') return t('Một việc 30 phút đóng góp gấp đôi một việc 15 phút.')
+    return onChange
+      ? t('Cho nhiều điểm hơn cho phần tốn công hơn. Tổng không cần bằng 100.')
+      : t('Tỉ lệ của mỗi phần bằng số điểm của phần đó chia cho tổng điểm.')
+  }
   const label = {
     equal: t('Chia đều từng phần'),
     minutes: t('Theo số phút'),
@@ -45,7 +68,7 @@ export function Weights({
       <summary>
         <span>{t('Cách tính tiến độ')}</span>
         <small>
-          {label[mode]} · {metrics(parts, workflow).percent}%
+          {onChange && <>{label[mode]} · </>}{metrics(parts, workflow).percent}%
         </small>
       </summary>
       <div className="pt-weights-body">
@@ -65,13 +88,7 @@ export function Weights({
             ))}
           </div>
         )}
-        <small>
-          {mode === 'equal'
-            ? t('Mỗi việc con góp một phần bằng nhau, dù bạn dùng ô tích hay thanh trượt.')
-            : mode === 'minutes'
-              ? t('Một việc 30 phút đóng góp gấp đôi một việc 15 phút.')
-              : t('Cho nhiều điểm hơn cho phần tốn công hơn. Tổng không cần bằng 100.')}
-        </small>
+        <small>{explanation()}</small>
         {mode !== 'equal' && (
           <div className="pt-weight-list">
             {parts.map((part, i) => {
@@ -114,7 +131,7 @@ export function Weights({
                     </b>
                   )}
                   <span>
-                    {pct > 0 && pct < 1 ? '<1' : pct > 99 && pct < 100 ? '>99' : Math.round(pct)}%
+                    {share(pct)}
                   </span>
                 </label>
               )

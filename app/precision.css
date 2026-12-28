@@ -53,6 +53,7 @@
 }
 .pt-weights-body {
   padding: 12px 2px 4px;
+  overflow-wrap: anywhere;
 }
 .pt-choices {
   display: flex;

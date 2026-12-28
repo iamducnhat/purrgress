@@ -24,10 +24,13 @@ async function load() {
    import TrackingEditor from './components/board/TrackingEditor'
    import {SharedCount} from './components/board/SharedCount'
    import {TaskScope, useScopeFilters} from './components/planning/TaskScope'
+   import {Weights} from './components/workflow/Weights'
    import {Variables} from './components/templates/Fill'
    import {libraryOriginals} from './lib/originals'
    import {previewForUse} from './lib/templates'
    const wrap = content => renderToStaticMarkup(<LanguageProvider>{content}</LanguageProvider>)
+   export const weights = (parts,editing=false) =>
+     wrap(<Weights parts={parts} onChange={editing ? () => {} : undefined} />)
    export const pricing = compact => wrap(<Pricing compact={compact} cloud={{}} />)
    export const register = () => wrap(<RegistrationTerms />)
    export const joint = tasks => wrap(<SharedCount tasks={tasks} />)
@@ -98,7 +101,7 @@ async function load() {
   }
 }
 const { render, ordering, start, preview, matrix, rank, schedule,
-  pricing, register, joint, counter, assigning, reading } = await load()
+  pricing, register, joint, counter, assigning, reading, weights } = await load()
 const { plan } = quickPlan('en', 'Science class', 'Draw a planet')
 const entry = { id: 'only', sample: false, plan }
 
@@ -270,6 +273,21 @@ test('a suggested counter accepts the first reading before showing advanced cont
     assert.match(error, /role="alert"/)
     assert.doesNotMatch(error, /pg-counter-scale/)
   }
+})
+
+test('saved task progress explains the actual partial contribution, with editing instructions only in the editor', () => {
+  const writing = { id: 'write', kind: 'slider', title: 'Captions', value: 6, steps: 12, weight: 6 }
+  const review = { id: 'review', kind: 'check', title: 'Proofread', value: 0, steps: 1, weight: 4 }
+  const saved = weights([writing, review])
+  assert.match(saved, /Captions.*60%.*6\/12.*30%/)
+  assert.doesNotMatch(saved, /Set points|type="number"/)
+  const editing = weights([writing, review], true)
+  assert.match(editing, /Set points/)
+  assert.match(editing, /type="number"/)
+  const timed = weights([{ ...writing, weight: undefined, minutes: 2 },
+    { ...review, weight: undefined, minutes: 8 }])
+  assert.match(timed, /Captions.*20%.*6\/12.*10%/)
+  assert.match(weights([{ ...writing, value: 0 }, review]), /total points/)
 })
 
 test('using a reading template shows the resulting counter, editing it exposes variables', () => {

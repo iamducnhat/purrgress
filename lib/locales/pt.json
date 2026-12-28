@@ -2341,5 +2341,7 @@
   "Bạn sẽ tạo dự án riêng. Mẫu gốc vẫn giữ nguyên.": "Você vai criar seu próprio projeto. O modelo original fica como está.",
   "Chọn việc này": "Selecionar esta tarefa",
   "Ngày bắt đầu (tùy chọn)": "Data de início (opcional)",
-  "Số ngày phải là số nguyên từ 0 trở lên.": "Informe um número inteiro de dias, igual ou maior que 0."
+  "Số ngày phải là số nguyên từ 0 trở lên.": "Informe um número inteiro de dias, igual ou maior que 0.",
+  "“{0}” chiếm {1} công việc. Với {2}/{3} đã xong, phần này đóng góp {4} vào tiến độ chung.": "“{0}” representa {1} da tarefa. Com {2}/{3} concluídos, essa parte contribui com {4} para o progresso total.",
+  "Tỉ lệ của mỗi phần bằng số điểm của phần đó chia cho tổng điểm.": "O peso de cada parte é a sua pontuação dividida pelo total de pontos."
 }

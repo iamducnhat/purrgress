@@ -2341,5 +2341,7 @@
   "Bạn sẽ tạo dự án riêng. Mẫu gốc vẫn giữ nguyên.": "내 프로젝트를 만듭니다. 원본 템플릿은 그대로 유지돼요.",
   "Chọn việc này": "이 작업 선택",
   "Ngày bắt đầu (tùy chọn)": "시작일(선택 사항)",
-  "Số ngày phải là số nguyên từ 0 trở lên.": "일수는 0 이상의 정수로 입력하세요."
+  "Số ngày phải là số nguyên từ 0 trở lên.": "일수는 0 이상의 정수로 입력하세요.",
+  "“{0}” chiếm {1} công việc. Với {2}/{3} đã xong, phần này đóng góp {4} vào tiến độ chung.": "‘{0}’은 전체 작업의 {1}를 차지합니다. 현재 {2}/{3}까지 진행해 전체 작업의 {4}를 완료했습니다.",
+  "Tỉ lệ của mỗi phần bằng số điểm của phần đó chia cho tổng điểm.": "각 부분의 비중은 해당 점수를 총점으로 나눈 값입니다."
 }

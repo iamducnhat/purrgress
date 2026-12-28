@@ -2341,5 +2341,7 @@
   "Bạn sẽ tạo dự án riêng. Mẫu gốc vẫn giữ nguyên.": "你将创建自己的项目。原模板不会改变。",
   "Chọn việc này": "选择此任务",
   "Ngày bắt đầu (tùy chọn)": "开始日期（可选）",
-  "Số ngày phải là số nguyên từ 0 trở lên.": "请输入大于或等于 0 的整数天数。"
+  "Số ngày phải là số nguyên từ 0 trở lên.": "请输入大于或等于 0 的整数天数。",
+  "“{0}” chiếm {1} công việc. Với {2}/{3} đã xong, phần này đóng góp {4} vào tiến độ chung.": "“{0}”占整个任务的 {1}。目前完成了 {2}/{3}，相当于整个任务的 {4}。",
+  "Tỉ lệ của mỗi phần bằng số điểm của phần đó chia cho tổng điểm.": "每一部分的占比等于该部分的分数除以总分。"
 }

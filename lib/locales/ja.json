@@ -2341,5 +2341,7 @@
   "Bạn sẽ tạo dự án riêng. Mẫu gốc vẫn giữ nguyên.": "自分用のプロジェクトを作成します。元のテンプレートは変わりません。",
   "Chọn việc này": "このタスクを選択",
   "Ngày bắt đầu (tùy chọn)": "開始日（任意）",
-  "Số ngày phải là số nguyên từ 0 trở lên.": "日数を0以上の整数で入力してください。"
+  "Số ngày phải là số nguyên từ 0 trở lên.": "日数を0以上の整数で入力してください。",
+  "“{0}” chiếm {1} công việc. Với {2}/{3} đã xong, phần này đóng góp {4} vào tiến độ chung.": "「{0}」はタスク全体の{1}を占めます。現在の進捗は{2}/{3}なので、タスク全体の{4}にあたります。",
+  "Tỉ lệ của mỗi phần bằng số điểm của phần đó chia cho tổng điểm.": "各項目の割合は、その項目の点数を合計点で割った値です。"
 }
