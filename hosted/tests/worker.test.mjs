@@ -464,7 +464,21 @@ test('the hosted build includes all languages and canonical metadata, with expli
     assert.ok(js.includes(endpoint))
     assert.match(js, /sb_publishable_[A-Za-z0-9_-]{24,}/)
   } else assert.doesNotMatch(js, /sb_publishable_[A-Za-z0-9_-]{24,}/)
-  assert.ok(read(folder + 'tour.html').includes('https://www.purrgress.app/tour'))
+  const canonical = path => '<link rel="canonical" href="https://www.purrgress.app/' + path + '">'
+  assert.ok(read(folder + 'tour.html').includes(canonical('')))
+  const pricing = read(folder + 'pricing.html')
+  assert.ok(pricing.includes(canonical('pricing')))
+  assert.ok(pricing.includes('Pro · $4 USD per month'))
+  const projects = read(folder + 'projects.html')
+  assert.ok(projects.includes('noindex,nofollow,noarchive'))
+  const sitemap = read(folder + 'sitemap.xml')
+  assert.ok(sitemap.includes('https://www.purrgress.app/pricing'))
+  assert.ok(!sitemap.includes('/projects') && !sitemap.includes('/tour'))
+  assert.ok(page.includes('id="roadmap"') && page.includes('id="plans"'))
+  for (const destination of [projects,pricing]) {
+    assert.equal(destination.match(/connect-src [^;]+;/)[0],page.match(/connect-src [^;]+;/)[0])
+    assert.equal(destination.match(/type="module" src="[^"]+"/)[0],page.match(/type="module" src="[^"]+"/)[0])
+  }
   const templates = read(folder + 'templates.html')
   assert.ok(templates.includes('https://www.purrgress.app/templates'))
   assert.equal(templates.match(/connect-src [^;]+;/)[0], page.match(/connect-src [^;]+;/)[0])

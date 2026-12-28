@@ -288,7 +288,12 @@ async function route(request, env, action, cfg, transport) {
 export async function billing(request, env, transport = fetch) {
   const url = new URL(request.url)
   const action = url.pathname.slice('/api/billing/'.length)
-  if (url.origin !== origin || !actions.includes(action) || url.search) return response(404)
+  if (url.origin !== origin || url.search) return response(404)
+  // Pricing can tell guests when checkout is open. This never exposes a
+  // tester, entitlement, product identifier or any private provider setting.
+  if (action === 'availability')
+    return request.method === 'GET' ? response(200, { enabled: config(env)?.mode === 'live' }) : response(405)
+  if (!actions.includes(action)) return response(404)
   if (request.method !== 'POST') return response(405)
   if (action !== 'webhook' && request.headers.get('Origin') !== origin) return response(403)
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || ''))

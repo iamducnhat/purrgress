@@ -3,7 +3,7 @@
 import { remaining } from '@/lib/progress-label'
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
-import { Archive, ArchiveRestore, ArrowRight, ArrowRightLeft, ArrowUpRight, ChevronDown, X } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowRight, ArrowRightLeft, ArrowUpRight, ChevronDown, Ellipsis, X } from 'lucide-react'
 import { roleText, type SharedEntry } from '@/lib/cloud/client'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import BoardDialog from '../board/BoardDialog'
@@ -26,6 +26,8 @@ export default function ProjectShelf({
   onStorage: ((entry: SharedEntry) => void) | null
 }) {
   const tr = useLanguage()
+  const [selected, select] = useState<string>()
+  const options = projects.find(p=>p.id===selected)
   const [target, setTarget] = useState<SharedEntry | null>(null)
   const [issue, setIssue] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,8 +57,6 @@ export default function ProjectShelf({
   }
   function card(p: SharedEntry) {
     const { next, role } = p
-    const action = p.archived ? tr('Khôi phục') : tr('Lưu trữ')
-    const Act = p.archived ? ArchiveRestore : Archive
     const allDone = p.total > 0 && p.done === p.total
     const note = p.archived
       ? tr('Đã lưu trữ')
@@ -103,32 +103,19 @@ export default function ProjectShelf({
             </strong>
           </button>
           <div className="pg-shelf-tools">
-            {onStorage && (
+            {(onStorage || role === 'owner') && (
               <button
                 type="button"
                 className="pt-ghost"
                 disabled={saving}
                 aria-haspopup="dialog"
-                onClick={() => onStorage(p)}
-                aria-label={tr('Đổi nơi lưu') + ' · ' + p.name}
-                title={tr('Đổi nơi lưu')}
+                onClick={() => select(p.id)}
+                aria-label={tr('Tùy chọn {0}',p.name)+' · '+tr('Trên tài khoản')}
+                title={tr('Tùy chọn dự án')}
               >
-                <ArrowRightLeft size={17} />
+                <Ellipsis size={19} />
               </button>
             )}
-          {role === 'owner' && (
-            <button
-              type="button"
-              className="pt-ghost"
-              disabled={saving}
-              onClick={() => setTarget(p)}
-              aria-label={action + ' ' + p.name}
-              title={p.archived ? tr('Khôi phục dự án') : tr('Lưu trữ dự án')}
-              aria-haspopup="dialog"
-            >
-              <Act size={18} />
-            </button>
-          )}
           </div>
         </div>
       </article>
@@ -146,6 +133,32 @@ export default function ProjectShelf({
           </summary>
           <div className="pt-shelf">{archived.map(card)}</div>
         </details>
+      )}
+      {options && (
+        <BoardDialog title={tr('Tùy chọn dự án')} onClose={()=>select(undefined)}>
+          <div className="pt-modal-head">
+            <h2>{options.name}</h2>
+            <button type="button" className="pt-ghost" aria-label={tr('Đóng')} onClick={()=>select(undefined)}>
+              <X size={18}/>
+            </button>
+          </div>
+          <p className="pt-hint">{tr('Trên tài khoản')} · {tr.message(roleText[options.role])}</p>
+          <div className="tool-line">
+            {onStorage && (
+              <button type="button" className="pt-quiet" disabled={saving} aria-haspopup="dialog"
+                onClick={()=>{select(undefined);onStorage(options)}}>
+                <ArrowRightLeft size={16} />{tr('Đổi nơi lưu')}
+              </button>
+            )}
+            {options.role==='owner' && (
+              <button className="pt-quiet" disabled={saving} type="button"
+                onClick={()=>{select(undefined);setTarget(options)}} aria-haspopup="dialog">
+                {options.archived?<ArchiveRestore size={16} />:<Archive size={16} />}
+                {options.archived ? tr('Khôi phục dự án') : tr('Lưu trữ dự án')}
+              </button>
+            )}
+          </div>
+        </BoardDialog>
       )}
       {target && (
         <BoardDialog

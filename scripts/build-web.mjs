@@ -76,7 +76,7 @@ const result = await build({
 const files = Object.entries(result.metafile.outputs)
 const entry = (path) => files.find(([, item]) => item.entryPoint === path)
 const app = basename(entry('web/entry.tsx')[0])
-const [tour, tourAssets] = entry('web/tour.tsx')
+const [tour] = entry('web/tour.tsx')
 for (const [file, item] of files) {
   if (
     Object.keys(item.inputs).some(
@@ -146,7 +146,7 @@ else {
     'sitemap.xml',
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      ['', 'tour', 'templates',...policies]
+      ['', 'pricing', 'templates',...policies]
         .map((page) => '<url><loc>https://www.purrgress.app/' + page + '</loc></url>')
         .join('\n') +
       '\n</urlset>\n',
@@ -208,7 +208,7 @@ for (const schema of ['project-plan.v1.schema.json', 'project-plan.v1.1.schema.j
 await cp('contracts/examples/tracking.json', output + '/tracking.json')
 await emit('llms.txt', guideText(example, hosted))
 
-function page(title, script, guide = false, templates = false, report=false) {
+function page(title, script, guide = false, templates = false, report=false, section='') {
   return [
     '<!doctype html>',
     '<html lang="en" data-theme="' +
@@ -223,11 +223,11 @@ function page(title, script, guide = false, templates = false, report=false) {
     "  <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob:" +
       (accounts ? ' ' + identity.url : '') +
       "; base-uri 'none'; object-src 'none'; form-action 'none'\">",
-    ...(report ? ['  <meta name="robots" content="noindex,nofollow,noarchive">'] : []),
-    ...(hosted&&!report
+    ...(report || section === 'projects' ? ['  <meta name="robots" content="noindex,nofollow,noarchive">'] : []),
+    ...(hosted&&!report&&section!=='projects'
       ? [
           '  <link rel="canonical" href="https://www.purrgress.app/' +
-            (guide ? 'tour' : templates ? 'templates' : '') +
+            (templates ? 'templates' : section) +
             '">',
         ]
       : []),
@@ -236,15 +236,18 @@ function page(title, script, guide = false, templates = false, report=false) {
     '  <link rel="icon" href="./icon.svg" type="image/svg+xml">',
     '  <script src="./' + boot + '"></script>',
     '  <link rel="stylesheet" href="./' + sheet + '">',
-    guide ? '  <link rel="stylesheet" href="./' + basename(tourAssets.cssBundle) + '">' : '',
     ...(guide
       ? THEMES.map(({ id }) => '  <link rel="preload" as="image" href=".' + menuPortrait(id) + '">')
       : []),
     '  <script type="module" src="./' + script + '"></script>',
     '</head>',
     '<body><div id="purrgress">',
-    report?'<main><h1>Purrgress</h1><noscript>Enable JavaScript to load this report.</noscript></main>':templates
-      ? '<main><h1>Purrgress Template Hub</h1><p>Find a project plan or attach a workflow to one task. Fill in the variables and check the preview. You can use the copy in this browser without an account.</p><p>Publish your own templates, send someone a private link, or review a template you have used.</p><a href="./">Projects</a> · <a href="./tour">Product tour</a></main>'
+    section==='pricing'
+      ? '<main><h1>Purrgress pricing</h1><p>You can keep projects in your browser for free. Account plans count active projects and members, including you.</p><ul><li>Free · $0 · 3 projects · 2 members</li><li>Pro · $4 USD per month · 15 projects · 4 members</li><li>Team · $10 USD per month · 40 projects · 12 members</li></ul><p>Redacting reports costs $1 USD per project, paid once. Open this page with JavaScript to check availability.</p><a href="./">Purrgress</a></main>'
+      : section==='projects'
+      ? '<main><h1>Your projects</h1><p>Enable JavaScript to open projects in this browser.</p><a href="./">Purrgress</a></main>'
+      : report?'<main><h1>Purrgress</h1><noscript>Enable JavaScript to load this report.</noscript></main>':templates
+      ? '<main><h1>Purrgress Template Hub</h1><p>Find a project plan or attach a workflow to one task. Fill in the variables and check the preview. You can use the copy in this browser without an account.</p><p>Publish your own templates, send someone a private link, or review a template you have used.</p><a href="./projects">Projects</a> · <a href="./#tour">Explore Purrgress</a></main>'
       : publicGuide(guide, example, hosted),
     '</div></body>',
     '</html>',
@@ -252,6 +255,8 @@ function page(title, script, guide = false, templates = false, report=false) {
   ].join('\n')
 }
 await emit('index.html', page('Purrgress', app))
+await emit('pricing.html', page('Purrgress · Pricing', app, false, false, false, 'pricing'))
+await emit('projects.html', page('Purrgress · Your projects', app, false, false, false, 'projects'))
 if(hosted)await emit('report.html',page('Purrgress · Project report',basename(entry('web/report.tsx')[0]),false,false,true))
 if (hosted) await emit('templates.html', page('Purrgress · Template Hub', app, false, true))
 await cp('contracts/project-plan.v1.2.schema.json', output + '/project-plan.v1.2.schema.json')

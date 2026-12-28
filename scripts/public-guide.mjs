@@ -61,7 +61,7 @@ const rules = [
 export const summary =
   'Purrgress is a free project tracker. Add tasks as you go, see who’s working on what and find out what’s blocking the next step. Start without an account.'
 const resources = [
-  ['Product tour', 'tour.html'],
+  ['Product tour', '#features'],
   ['Project Plan 1.0 schema', 'project-plan.v1.schema.json'],
   ['Project Plan 1.1 schema', 'project-plan.v1.1.schema.json'],
   ['Photo book with subtasks', 'tracking.json'],
@@ -101,12 +101,14 @@ export function guideText(example, hosted = false) {
     '## Planning prompts',
     prompts.map(mdLink).join('\n'),
     '## Public resources',
-    ...(hosted?['- [Report and proof walkthrough](tour?lang=en&lesson=proof#practice)\n- [Try a conditional review](tour?lang=en&lesson=print#practice)\n- [Terms](terms) · [Privacy](privacy) · [Security](security) · [Refunds](refunds) · [Contact support](help)']:[]),
+    '- [Count work and add a review](./?lang=en&lesson=captions#practice)',
+    '- [Try a date change](./?lang=en&lesson=dates&shift=08#practice)',
+    'On a board, open Find an action or press Ctrl K or Command K. Try “count pages”, “move dates” or a task name. A workflow decision does not verify a teammate’s work.',
+
+    '- [Pricing and availability]('+(hosted ? 'pricing' : 'pricing.html')+')',
+    ...(hosted?['- [Report and proof walkthrough](./?lang=en&lesson=proof#practice)\n- [Try a conditional review](./?lang=en&lesson=print#practice)\n- [Terms](terms) · [Privacy](privacy) · [Security](security) · [Refunds](refunds) · [Contact support](help)']:[]),
     '- [Purrgress on GitHub](' + REPOSITORY_URL + ')',
-    resources
-      .map(mdLink)
-      .join('\n')
-      .replace('tour.html)', hosted ? 'tour)' : 'tour.html)'),
+    resources.map(mdLink).join('\n'),
     '## JSON example',
     ...rules,
     '```json\n' + example.trim() + '\n```',
@@ -132,8 +134,7 @@ export function guideText(example, hosted = false) {
 }
 
 export function publicGuide(tour, example, hosted = false) {
-  const details = tour
-    ? '<section id="features"><h2>' +
+  const details = '<section id="features"><h2>' +
       t.tryIt +
       '</h2><p>' +
       escape(t.intro) +
@@ -149,9 +150,7 @@ export function publicGuide(tour, example, hosted = false) {
       '<p>Six themes — ' +
       escape(coats) +
       '. Tabby and Calico support light and dark mode.</p></section>'
-    : '<p>Track work in a list, on a board or in a dependency graph. Check off subtasks, count progress with sliders and compare assignments with each person’s available time.</p>'
-  const roadmap = tour
-    ? '<section id="roadmap"><h2>' +
+  const roadmap = '<section id="roadmap"><h2>' +
       t.roadmap +
       '</h2><p>' +
       escape(t.roadmapIntro) +
@@ -166,7 +165,6 @@ export function publicGuide(tour, example, hosted = false) {
         )
         .join('') +
       '</section>'
-    : ''
   return [
     '<main class="public-guide">',
     '<h1>Purrgress' + (tour ? ' · Product tour' : '') + '</h1>',
@@ -179,7 +177,8 @@ export function publicGuide(tour, example, hosted = false) {
       ' ' +
       escape(t.bundle) +
       '</p>',
-    tour ? '<a href="./index.html">Open Purrgress</a>' : link(resources[0]),
+    tour ? '<a href="./index.html">Open Purrgress</a>' : '<a href="./#features">Explore Purrgress</a>',
+    ' · <a href="./' + (hosted ? 'pricing' : 'pricing.html') + '">Pricing</a>',
     tour
       ? ''
       : ' · <a href="' +
@@ -221,6 +220,7 @@ export function publicGuide(tour, example, hosted = false) {
     '<p>' +
       [t.teamText, t.rolePair, t.contactText, t.agentText].map(escape).join('</p><p>') +
       '</p></section>',
+    '<section id="plans"><h2>Plans</h2><p>Projects saved in this browser are free. Account plans include Free, Pro ($4 USD a month) and Team ($10 USD a month). See pricing for availability and limits.</p></section>',
     roadmap,
     '</main>',
   ].join('\n')

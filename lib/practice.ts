@@ -1,0 +1,51 @@
+import type { Translator } from './i18n.ts'
+import type { ProjectPlan } from './types.ts'
+import { SAMPLE_PLAN, permissionExample } from './sample-plan.ts'
+import { examplePlan } from './example-language.ts'
+import { withReview } from './task-presets.ts'
+import { advance, metrics, replaceTask } from './subtasks.ts'
+import { dayNumber } from './timeline.ts'
+import { reschedule } from './ripple.ts'
+
+// All trial values refer to the bundled photo book. Never look up a real
+// task by ID, accept project text or import a procedure from the address.
+export function captionCount(value: string | null) {
+  return value && /^(?:[0-9]|1[0-2])$/.test(value) ? Number(value) : 3
+}
+
+export function captionExample(t: Translator, done: number, review: boolean) {
+  const base = permissionExample(examplePlan(SAMPLE_PLAN, t.language), true)
+  const selected = base.tasks.find((item) => item.id === 'chot-anh')!
+  const ready = replaceTask(base, { ...selected, status: 'done' })
+  const original = ready.tasks.find((item) => item.id === 'chuthich')!
+  // Configure the optional review before replaying the sample progress.
+  // Stable IDs allow the active input to keep focus while the slider moves.
+  let serial = 0
+  const configured = review
+    ? { ...original, ...withReview(original, t, () => 'trial-' + ++serial) }
+    : original
+  const part = original.subtasks![0]
+  const task = advance(configured, part.id, done)
+  const written = task.subtasks![0]
+  return {
+    plan: replaceTask(ready, task),
+    task,
+    written,
+    work: metrics([written]).percent,
+    overall: metrics(task.subtasks!, task.workflow).percent,
+  }
+}
+
+export const sampleDays = ['05', '06', '08', '10'] as const
+export function shiftDay(raw: string | null) {
+  return sampleDays.find((day) => day === raw)
+}
+
+export function scheduleTrial(plan: ProjectPlan, day: (typeof sampleDays)[number]) {
+  const task = plan.tasks.find((item) => item.id === 'xac-nhan')!
+  const dueDate = '2027-03-' + day
+  return {
+    initial: { task, start: dayNumber(task.startDate!), end: dayNumber(dueDate) },
+    result: reschedule(plan, { ...task, dueDate }),
+  }
+}

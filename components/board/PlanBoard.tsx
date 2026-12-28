@@ -29,7 +29,7 @@ import { useBeforeLeave } from '../Navigation'
 import { photoActivity } from '@/lib/sample-plan'
 import { recordTasks, type TaskEvent } from '@/lib/task-history'
 import { applyDates } from '@/lib/ripple'
-import { taskPace } from '@/lib/pace'
+import { counterForecasts, taskPace } from '@/lib/pace'
 import { extendSchedule } from '@/lib/task-dates'
 import { appendTasks, newTask, readTasks } from '@/lib/quick-plan'
 import { draftKey, readCapture, writeCapture, type CaptureNote } from '@/lib/capture-draft'
@@ -56,23 +56,29 @@ import {
   Search,
   X,
 } from 'lucide-react'
-import { byAction, filterNames, matches, orderTasks, taskText, type StatusFilter, type TaskOrder } from './view'
+import { taskState, byAction, filterNames, matches, orderTasks, taskText, type StatusFilter, type TaskOrder } from './view'
 import { ActiveOrder, OrderMenu, TaskColumns, visibleFields } from './TaskOrder'
-import { restoreDeleted, withNextOccurrence } from '@/lib/planner-tools'
+import { download as saveDownload } from '../Files'
+import { calendarFile, restoreDeleted, withNextOccurrence } from '@/lib/planner-tools'
 import { ProgressDial, ProgressLine } from '../Progress'
 import PeriodStrip from './PeriodStrip'
 import Gantt from './Gantt'
+import GanttDates, { type EditSpan } from './GanttDates'
+import { scheduleTrial, type sampleDays } from '@/lib/practice'
+import { dayNumber, timeline } from '@/lib/timeline'
 import BoardFilters from './BoardFilters'
 import Dependencies from './Dependencies'
 import BoardAssist, { type Session } from '../planning/BoardAssist'
 import type { Proposal } from '@/lib/changes'
 import Inspector from './Inspector'
 import ProjectInfo, { MilestoneInfo, type OverviewTab } from './ProjectInfo'
+import { countHint } from '@/lib/task-presets'
 import TaskRow, { type EditField } from './TaskRow'
+import ActionFinder from './ActionFinder'
 import FirstTask from './FirstTask'
 
 type DialogState =
-  | { kind: 'detail' | 'edit' | 'delete'; id: string; field?: EditField; fromInspector?: boolean }
+  | { kind: 'detail' | 'edit' | 'delete'; id: string; field?: EditField; fromInspector?: boolean; enterCount?: boolean }
   | { kind: 'create'; task: PlanTask; fromNote?: boolean }
   | null
 
@@ -113,6 +119,7 @@ export default function PlanBoard({
   initialTaskId,
   initialPeriodId,
   initialView,
+  sampleShift,
   patch,
   dismissPatch,
   tools,
@@ -129,6 +136,7 @@ export default function PlanBoard({
   undatedSample?: boolean
   sampleTimeline?: boolean
   initialView?: DemoView
+  sampleShift?: typeof sampleDays[number]
   patch?: Proposal
   dismissPatch?: () => void
   ref?: Ref<ReviewBoard>
@@ -303,6 +311,11 @@ export default function PlanBoard({
   const [shown, setShown] = useState(60)
   const [recent, setRecent] = useState<string[]>([])
   const [message, setMessage] = useState('')
+  const [dateTrial, tryDates] = useState<EditSpan|undefined>(()=>
+    isSample && initialView==='gantt' && sampleShift && sampleShift!=='05'
+      ? scheduleTrial(plan, sampleShift).initial
+      : undefined
+  )
   const [failedPart, setFailedPart] = useState<{
     task: PlanTask
     id: string
@@ -480,6 +493,20 @@ export default function PlanBoard({
           ...filtered.filter((t) => !recentlyAdded.has(t.id)),
         ]
       : ordered
+  const forecasts = useMemo(
+    () => counterForecasts(plan.tasks, history ?? sessionLog, plan.project.timeZone, today),
+    [plan.tasks, plan.project.timeZone, history, sessionLog, today],
+  )
+  const availability = useMemo(() => {
+    let ready=false, blocked=false
+    for (const item of plan.tasks) {
+      const state = taskState(item, lookup)
+      if (state === 'ready') ready=true
+      if (state === 'blocked') blocked=true
+      if (ready && blocked) break
+    }
+    return {ready, blocked}
+  }, [plan.tasks, lookup])
   function setNote(next: CaptureNote) {
     showNote(next)
     markRestored(false)
@@ -544,6 +571,23 @@ export default function PlanBoard({
     }
     setDeleted(null)
     return null
+  }
+  function previewDates(task: PlanTask, end?: string) {
+    if (!editable || !settings.gantt || pending) return
+    const slot = lookup.periods.get(task.periodId) ?? period
+    const [row] = timeline(plan, [task], slot).rows
+    tryDates({ task, start: row.start, end: end ? dayNumber(end) : row.end })
+  }
+  async function saveDates(task: PlanTask, cascade?: boolean) {
+    if (!editable) return tr('Bạn có quyền xem.')
+    const changed = applyDates(plan, task, cascade)
+    const total = changed.tasks.filter((v,i) => v !== plan.tasks[i]).length
+    const problem = await save(changed)
+    if (!problem) {
+      setMessage('')
+      setNotice(total > 1 ? tr('Đã đổi lịch {0} việc.', total) : taskNotice('Đã lưu “{0}”.', task))
+    }
+    return problem
   }
   async function undoDelete() {
     if (!deleted || pending || !editable) return
@@ -651,8 +695,16 @@ export default function PlanBoard({
         setNote(emptyNote)
         setCapture(false)
       }
-      const fromDetails = dialog?.kind === 'edit' && dialog.fromInspector
-      setDialog(fromDetails ? { kind: 'detail', id: task.id, field: dialog.field } : null)
+      const returnToTask = dialog?.kind === 'edit' && (
+        dialog.fromInspector ||
+        (dialog.field==='tracking' && !selected?.subtasks?.length && !!task.subtasks?.length) ||
+        (dialog.field==='review' && !!task.workflow)
+      )
+      const enterCount = returnToTask && dialog.field === 'tracking'
+        && !selected?.subtasks?.length && !task.workflow
+        && task.subtasks?.length === 1 && task.subtasks[0].kind === 'slider'
+        && !task.dependsOn.some(id => lookup.byId.get(id)?.status !== 'done')
+      setDialog(returnToTask ? { kind: 'detail', id: task.id, field: enterCount ? undefined : dialog.field, enterCount } : null)
       if (!overview) {
         if (!entire && (dialog?.kind === 'create' || selected?.periodId !== task.periodId))
           setPeriodId(task.periodId)
@@ -799,6 +851,12 @@ export default function PlanBoard({
       }}
     />
   )
+  // One affordance per list, even if a student pasted a hundred numbered tasks.
+  // It only opens the tracking editor. A checkbox still completes the whole task.
+  const countable = (compact || plan.tasks.length === 1) && editable && !overview
+    ? visible.slice(0, shown).find(task =>
+        task.status === 'todo' && !task.workflow && !task.subtasks && countHint(task.title))
+    : undefined
   const announceOnly = compact && !overview && !unlockedId && typeof notice !== 'string'
   const feedback = notice && (
     <div className={announceOnly ? 'sr-only' : 'pt-board-message'} role="status">
@@ -886,6 +944,45 @@ export default function PlanBoard({
             )}
           </div>
           <div className="pt-project-tools">
+            {!reviewing && (
+              <ActionFinder
+                role={role}
+                canExportCalendar={!!tools}
+                plan={plan}
+                current={overview ? overviewTasks : visible}
+                active={!editor && !dialog && !assistant && !settingsOpen && !dateTrial}
+                disabled={pending}
+                editable={editable}
+                simple={smallList}
+                {...availability}
+                overload={load.overloads.length>0}
+                cloud={!!sharedProject}
+                actions={projectActions}
+                calendar={tools && (plan.tasks.some(task=>task.dueDate)||plan.milestones.some(m=>m.dueDate))
+                  ? ()=>saveDownload(calendarFile(plan, tools.id),'purrgress.ics') : undefined}
+                edit={edit}
+                add={add}
+                switchTo={next => {returnToTasks(); changeLayout(next)}}
+                overview={tab=>{setOverviewPeriod('');visit(tab)}}
+                inspectReady={()=>inspect({status:'ready',period:''})}
+                settings={()=>showSettings(true)}
+                assist={mode=>{
+                  const current = overview ? overviewTasks : visible
+                  const open = current.filter(t=>t.status!=='done')
+                  session({mode,scope:open.slice(0,100).map(t=>t.id)})
+                }}
+                task={(task, field)=>{
+                  if (field==='schedule') {
+                    previewDates(task)
+                  } else if (field==='progress' || field==='saveFlow' || !editable) {
+                    openTask(task.id)
+                  } else {
+                    setMessage('')
+                    setDialog({ kind: 'edit', id: task.id, field })
+                  }
+                }}
+              />
+            )}
             {!blank && settings.assistant && (
               <button
                 className="pt-quiet pt-info pa-open"
@@ -1244,7 +1341,13 @@ export default function PlanBoard({
                   />
                 )}
                 {blank ? (
-                  <FirstTask theme={activeTheme} editable={editable} reviewing={reviewing} />
+                  <FirstTask theme={activeTheme} editable={editable} reviewing={reviewing}
+                    counting={editable && !reviewing && !note.done && !note.text.includes('\n') && !!countHint(note.text)}
+                    example={editable && !pending && !reviewing && !note.text && !note.done ?
+                      text => {
+                        setNote({text, done:false})
+                        add()
+                      } : undefined} />
                 ) : visible.length > 0 ? (
                   mode === 'eisenhower' ? (
                     <Eisenhower
@@ -1276,17 +1379,7 @@ export default function PlanBoard({
                       hasScheduleHeader={smallList}
                       plan={plan}
                       pending={pending}
-                      commit={
-                        editable
-                          ? async (task,cascade) => {
-                              const changed=applyDates(plan,task,cascade)
-                              const total=changed.tasks.filter((v,i)=>v!==plan.tasks[i]).length
-                              const problem = await save(changed)
-                              if (!problem) setNotice(total>1?tr('Đã đổi lịch {0} việc.',total):taskNotice('Đã lưu “{0}”.', task))
-                              return problem
-                            }
-                          : undefined
-                      }
+                      commit={editable ? saveDates : undefined}
                       tasks={visible.slice(0, shown)}
                       period={period}
                       today={today}
@@ -1328,6 +1421,8 @@ export default function PlanBoard({
                           priorityAlways={settings.priority === 'show'}
                           showPeriod={entire}
                           compact={compact}
+                          forecast={forecasts.get(t.id)}
+                          count={t === countable ? countHint(t.title) : undefined}
                           showGoal={!smallList}
                           restricted={restricted(t)}
                           onOpen={openTask}
@@ -1481,6 +1576,14 @@ export default function PlanBoard({
             }}
           />
         )}
+        {editable && dateTrial && (
+          <GanttDates
+            plan={plan}
+            initial={dateTrial}
+            commit={saveDates}
+            close={()=>tryDates(undefined)}
+          />
+        )}
         {editable && dialog?.kind === 'create' && (
           <TaskEditor
             today={today}
@@ -1535,7 +1638,10 @@ export default function PlanBoard({
         )}
         {selected && dialog?.kind === 'detail' && (
           <Inspector
-            forecast={taskPace(selected,history??sessionLog,plan.project.timeZone,today)}
+            forecast={forecasts.get(selected.id) ?? taskPace(selected,history??sessionLog,plan.project.timeZone,today)}
+            onTryDates={editable && !reviewing && settings.gantt && forecasts.has(selected.id)
+              ? end => previewDates(selected,end)
+              : undefined}
             follow={() => {
               setTrail([])
               setDialog({ kind: 'create', task: newTask(placement, selected) })
@@ -1563,6 +1669,7 @@ export default function PlanBoard({
             }
             close={close}
             resume={dialog.field}
+            enterCount={dialog.enterCount}
             edit={(field) =>
               setDialog({ kind: 'edit', id: selected.id, field, fromInspector: true })
             }

@@ -64,7 +64,7 @@ export default function StorageHint({
       <div hidden={!open} id={id}>
         <p>
           {tr(
-            'Sau khi tạo, chọn “Đổi nơi lưu” trên bảng để di chuyển dự án hoặc giữ một bản ở mỗi nơi.',
+            'Để chuyển hoặc sao chép dự án, mở Cài đặt dự án rồi chọn Đổi nơi lưu.',
           )}
         </p>
         {signIn && (

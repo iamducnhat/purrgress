@@ -1035,10 +1035,7 @@ main.app-shell.tour-practice .tour-sandbox-note {
   }
 }
 
-/* Keep the top of each lesson visible below the app header at every anchor. */
-.tour-page :is(#practice, .tour-guide, #hosting, #roadmap) {
-  scroll-margin-top: 82px;
-}
+/* The app shell already reserves space for the sticky header on the root scroller. */
 .tour-guide {
   border-top: 1px solid var(--pt-line);
 }

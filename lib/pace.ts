@@ -102,3 +102,27 @@ export function taskPace(task: PlanTask, events: TaskEvent[], zone: string, toda
   }
   return null
 }
+
+// Build once per update, not once per task on every keystroke. A forecast
+// describes a single counter. A date beside a multi-step task would sound
+// like a promise about the entire workflow, including any future review.
+export function counterForecasts(
+  tasks: PlanTask[], events: TaskEvent[], zone: string, today: string,
+) {
+  const forecasts = new Map<string, Pace>()
+  if (events.length < 3) return forecasts
+  const history = new Map<string, TaskEvent[]>()
+  for (const task of tasks) {
+    if (task.status === 'in_progress' && !task.workflow && task.subtasks?.length === 1 &&
+        task.subtasks[0].kind === 'slider') history.set(task.id, [])
+  }
+  if (!history.size) return forecasts
+  for (const event of events) if (event.range) history.get(event.id)?.push(event)
+  for (const task of tasks) {
+    const changes = history.get(task.id)
+    if (!changes || changes.length < 3) continue
+    const prediction = taskPace(task, changes, zone, today)
+    if (prediction) forecasts.set(task.id, prediction)
+  }
+  return forecasts
+}

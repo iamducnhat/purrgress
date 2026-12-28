@@ -207,7 +207,9 @@ export default function ReportActivity({
         )}
       </div>
       {!receipts.length ? (
-        <p>{t('Khi có người thêm hoặc sửa việc, lần cập nhật sẽ xuất hiện ở đây.')}</p>
+        <p className="pg-report-hint">
+          {t('Bản báo cáo này chưa có cập nhật nào để đồng đội xác nhận.')}
+        </p>
       ) : (
         <>
           <p className="pg-report-hint">

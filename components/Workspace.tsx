@@ -11,8 +11,10 @@ import { overrideKey } from '@/lib/library'
 import { presets,mergeDisplay } from '@/lib/display'
 import {saveLocalOverride, scopedWrite,type Preferences} from '@/lib/preferences'
 import type { Result, Scope } from '@/lib/preferences'
+import { captionCount, captionExample, shiftDay } from '@/lib/practice'
+import { translator } from '@/lib/i18n'
 import { browserLanguage, type Language } from '@/lib/languages'
-import { REPOSITORY_URL, TOUR_PATH } from '@/lib/public-links'
+import { REPOSITORY_URL } from '@/lib/public-links'
 import { examplePlan } from '@/lib/example-language'
 import CatSticker from '@/components/CatSticker'
 import { completion, sample, targetPeriod } from '@/brand/purrgress/sample.mjs'
@@ -20,6 +22,7 @@ import { duration } from '@/brand/purrgress/motion.mjs'
 import Brand, { type Celebration } from './Brand'
 import {
   ArrowUpRight,
+  ArrowRight, ArrowRightLeft,
   FolderPlus,
   X,
   ChevronDown,
@@ -27,8 +30,6 @@ import {
   Download,
   FolderClosed,
   CloudCheck,
-  ArrowRightLeft,
-  Laptop,
   RefreshCw,
   UserRoundPlus,
 } from 'lucide-react'
@@ -45,6 +46,7 @@ import {
   type Appearance,
 } from '@/lib/themes'
 import { carriesTourTheme, type ThemeChoice } from '@/lib/theme-settings'
+import { homeSection } from '@/lib/site-navigation'
 import { useSystemDark } from './AppearanceSwitcher'
 import {
   DRAFT_KEY,
@@ -84,7 +86,7 @@ import CloudLibrary from './cloud/Library'
 import Sharing from './cloud/Sharing'
 import LinkedRole from './cloud/LinkedRole'
 import LocalSave from './cloud/LocalSave'
-import StorageTransfer, { type StorageChoice, type TransferResult } from './cloud/StorageTransfer'
+import StorageTransfer, { type NextStep, type StorageChoice, type TransferResult } from './cloud/StorageTransfer'
 import CopyProjects, { type CopyChoice } from './cloud/CopyProjects'
 import AccountNav from './cloud/AccountNav'
 import { fragment, type Ticket } from '@/lib/cloud/links'
@@ -121,6 +123,7 @@ import {
   directScreen,
   hubEntry,
   Navigation,
+  SiteLink,
   useTrackerHistory,
   type Stage,
   type Place,
@@ -130,6 +133,8 @@ import {ReviewContext,ProofPrompt,useProofRequest} from './evidence/Entry'
 import {hasReports,paymentKey} from '@/lib/cloud/reports'
 const SharePanel=lazy(()=>import('./evidence/SharePanel'))
 const WorkPanel=lazy(()=>import('./evidence/WorkPanel'))
+const Discovery = lazy(() => import('@/web/tour/Discovery'))
+const Pricing = lazy(() => import('./cloud/Billing'))
 const TemplateHub = lazy(() => import('./templates/TemplateHub'))
 function describeError(error: unknown) {
   if (error instanceof Error && error.message === 'stale')
@@ -191,24 +196,29 @@ function Editor({ prompts }: PromptProps) {
     | 'display-name'
     | 'passkeys'
     | 'author'
-    | 'billing'
     | null
   >(null)
   const [arrival, setArrival] = useState<Ticket | null>(null)
-  const [loginHere, setLoginHere] = useState(false)
+  const [loginHere, setLoginHere] = useState<false | 'save' | {id:string;next?:NextStep}>(false)
+  const [awaitingStorage, setAwaitingStorage] = useState<{id:string;next?:NextStep}>()
+  const [resumeRequest, setResumeRequest] = useState<{board:string;account:string;next:NextStep}>()
   const [creatingLogin, setCreatingLogin] = useState(false)
   const [storage, setStorage] = useState<StorageChoice | null>(null)
   const [transferNotice, setTransferNotice] = useState('')
   useEffect(() => {
-    if (!transferNotice) return
+    if (!transferNotice || resumeRequest) return
     const timer = setTimeout(() => setTransferNotice(''), 6500)
     return () => clearTimeout(timer)
-  }, [transferNotice])
+  }, [transferNotice, resumeRequest])
   const [localNotice, setLocalNotice] = useState('')
   const [transfer, setTransfer] = useState<CopyChoice | null>(null)
   const [sharing, setSharing] = useState(false)
-  const stage = route === 'cloud' && !cloud.current ? 'home' : route
-  const publicHome = ready && stage === 'home' && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
+  const stage = route === 'cloud' && !cloud.current ? 'projects' : route
+  const publicHome = ready && stage === 'home'
+  const libraryPage = stage === 'projects'
+  const launching = stage === 'home' || libraryPage
+  const [returnFromPolar, setReturnFromPolar] = useState<'return' | 'sandbox'>()
+  const [homeCoat, tryCoat] = useState<ThemeChoice>()
   const remote = stage === 'cloud' ? cloud.current : null
   function openLog(task?:string,share=false){
     if(remote&&cloud.account)setEvidence({id:remote.id,account:cloud.account.id,task,share})
@@ -242,13 +252,14 @@ function Editor({ prompts }: PromptProps) {
   })
   useAccountLanguage(prefs.personal.language)
   const { theme, mode } = prefs.currentTheme
-  const showSave = active && (localNotice === active.id || (cloud.offerCopy && !active.sample))
+  const showSave = active && !cloud.account && localNotice === active.id
   const latest = active && entries.find((e) => e.id === active.id)
   const changed = stage === 'board' && active && active.revision !== latest?.revision
   const [generation, setGeneration] = useState(0)
   const [initialPeriod, setInitialPeriod] = useState<string>()
   const [initialTask, setInitialTask] = useState<string>()
   const [demoView, setDemoView] = useState<DemoView>()
+  const [sampleShift, setSampleShift] = useState<ReturnType<typeof shiftDay>>()
   const [restart, setRestart] = useState<{ kind: 'brief' | 'import'; file?: ImportSource } | null>(
     null,
   )
@@ -280,8 +291,9 @@ function Editor({ prompts }: PromptProps) {
     visit,
     cloud.busy,
   )
-  const activeTheme = stage === 'demo' && demoTheme ? demoTheme : theme
-  const activeMode = stage === 'demo' && demoMode ? demoMode : mode
+  const trying = stage === 'home' && homeCoat
+  const activeTheme = trying ? trying.theme : stage === 'demo' && demoTheme ? demoTheme : theme
+  const activeMode = trying ? trying.mode : stage === 'demo' && demoMode ? demoMode : mode
   const displayTheme = preview?.theme ?? activeTheme
   const scheme = colorScheme(displayTheme, preview?.mode ?? activeMode, prefersDark)
   useThemeSurface(displayTheme, scheme, ready)
@@ -314,6 +326,7 @@ function Editor({ prompts }: PromptProps) {
       setTheme(preview.theme)
       if (dualCoat(preview.theme)) setMode(preview.mode)
     }
+    tryCoat(undefined)
     setDemoTheme(null)
     setDemoMode(null)
     setPreview(null)
@@ -356,7 +369,8 @@ function Editor({ prompts }: PromptProps) {
         setAccountPanel('join')
       }
       const screen =
-        scanned || billingLanding ? 'home' : directScreen(landing.hash, landing.pathname)
+        scanned ? 'projects' : billingLanding ? 'pricing' : directScreen(landing.hash, landing.pathname)
+      if (screen === 'projects' || screen === 'pricing') setStage(screen)
       const requested = window.history.state?.pt
       let restored = false
       let returning = false
@@ -371,7 +385,7 @@ function Editor({ prompts }: PromptProps) {
         const current = library.entries.find((e) => e.id === remembered)
         setEntries(library.entries)
         returning = library.entries.length > 0
-        if (current && (!screen || screen === 'board') && requested?.screen !== 'cloud') {
+        if (current && screen === 'board' && requested?.screen !== 'cloud') {
           setActive(current)
           setStage('board')
         }
@@ -424,7 +438,7 @@ function Editor({ prompts }: PromptProps) {
                   : screen === 'review' && backup.plan
                     ? 'review'
                     : backup.mode
-            if (!screen || draftMode(screen))
+            if (screen && draftMode(screen))
               setStage((previous) => (previous === 'board' ? previous : next))
           }
         } catch {
@@ -439,16 +453,21 @@ function Editor({ prompts }: PromptProps) {
         const url = new URL(window.location.href)
         const params = url.searchParams
         const start = screen === 'home' && params.get('start') === '1'
-        if (start && (returning || restored)) setQuickOpen(true)
+        if (start && (returning || restored || enabled)) setQuickOpen(true)
         const cat = params.get('theme')
         const appearance = params.get('mode')
         if (isThemeId(cat)) {
-          setTheme(cat)
-          if (dualCoat(cat) && isAppearance(appearance)) setMode(appearance)
+          if (screen === 'home') {
+            tryCoat({theme:cat,mode:isAppearance(appearance) ? appearance : DEFAULT_APPEARANCE})
+          } else {
+            setTheme(cat)
+            if (dualCoat(cat) && isAppearance(appearance)) setMode(appearance)
+          }
         }
         for (const key of ['start', 'trial', 'theme', 'mode']) params.delete(key)
         window.history.replaceState(window.history.state, '', url)
       }
+      if (screen === 'home' && landing.searchParams.get('permission') === '1') setDemo(unlockedSample)
       if (screen === 'demo') {
         // Share only a synthetic example. Query options never modify the saved
         // preferences, account, project selection or draft in this browser.
@@ -478,7 +497,16 @@ function Editor({ prompts }: PromptProps) {
         }
         if (show === 'workflow') setInitialPeriod(SAMPLE_PLAN.periods[1].id)
         if (show === 'eisenhower') setDemo(matrixExample())
-        else if (show === 'gantt') setDemo(scheduleExample())
+        else if (show === 'gantt') {
+          setDemo(scheduleExample())
+          setSampleShift(shiftDay(url.searchParams.get('shift')))
+        } else if (show === 'captions') {
+          const trial = captionExample(translator(browserLanguage()),
+            captionCount(url.searchParams.get('captions')), url.searchParams.get('withReview')==='1')
+          setDemo(trial.plan)
+          setInitialTask(trial.task.id)
+          setInitialPeriod(trial.task.periodId)
+        }
         else if (show === 'product-hunt') {
           setDemo(LAUNCH_PLAN)
           setInitialPeriod(targetPeriod(LAUNCH_PLAN, 'project'))
@@ -567,7 +595,7 @@ function Editor({ prompts }: PromptProps) {
       if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && extra) {
         window.history.replaceState({}, '', landing.pathname + landing.search)
         setActive(null)
-        setStage('home')
+        setStage('projects')
         try {
           const kind = extra[1] === 'recipe' ? 'template' : 'changes'
           const data = await fetchItem(kind, extra[2], controller.signal)
@@ -602,7 +630,7 @@ function Editor({ prompts }: PromptProps) {
         }
       }
       if (billingLanding && !scanned) {
-        setAccountPanel('billing')
+        setReturnFromPolar(landing.searchParams.get('billing') === 'sandbox' ? 'sandbox' : 'return')
         landing.searchParams.delete('billing')
         window.history.replaceState(window.history.state, '', landing)
       }
@@ -683,7 +711,7 @@ function Editor({ prompts }: PromptProps) {
     return () => window.removeEventListener('hashchange', receive)
   }, [ready])
   useEffect(() => {
-    if (!keep || !ready || (!draftMode(stage) && stage !== 'home')) return
+    if (!keep || !ready || (!draftMode(stage) && stage !== 'home' && stage !== 'projects')) return
     let active = true
     const data = {
       mode: draftMode(stage) ? stage : lastDraftMode,
@@ -750,6 +778,10 @@ function Editor({ prompts }: PromptProps) {
         return
       }
     }
+    if (stage === 'home' && homeSection(window.location.hash)) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
+      return
+    }
     window.scrollTo(0, 0)
     const title = document.querySelector<HTMLElement>('main h1')
     if (title && !title.closest('[inert]')) {
@@ -758,6 +790,10 @@ function Editor({ prompts }: PromptProps) {
     }
   }, [ready, stage, step])
 
+  useEffect(() => {
+    if (ready) document.title = stage === 'pricing' ? tr('Bảng giá') + ' · Purrgress'
+      : stage === 'projects' ? tr('Dự án của bạn') + ' · Purrgress' : 'Purrgress'
+  }, [ready, stage, tr])
   function forgetDraft() {
     if (!keep) return
     setKeep(false)
@@ -785,6 +821,10 @@ function Editor({ prompts }: PromptProps) {
     if (stage === 'board') remember('')
     setActive(null)
     switch (place.screen) {
+      case 'projects':
+      case 'pricing':
+        go(place.screen)
+        return
       case 'templates':
         setHubId(place.entry)
         setSeed(undefined)
@@ -844,18 +884,19 @@ function Editor({ prompts }: PromptProps) {
         if (enabled) setAccountPanel('link')
         break
     }
-    go('home')
+    go(place.screen === 'board' || place.screen === 'cloud' ? 'projects' : 'home')
   }
   function go(next: Stage) {
     setTransferNotice('')
+    setResumeRequest(undefined)
     setWarning('')
     setStage(next)
   }
-  function openHub(source?: ProjectPlan | Template) {
+  function openHub(source?: ProjectPlan | Template, destination?: string) {
     if (cloud.busy || !navigation.allow()) return
     if (stage === 'board') remember('')
     if (stage === 'cloud') cloud.leave()
-    setHubId(undefined)
+    setHubId(destination)
     setSeed(source)
     setAccountPanel(null)
     setActive(null)
@@ -865,6 +906,9 @@ function Editor({ prompts }: PromptProps) {
     go('templates')
   }
   function home() {
+    navigatePage('home')
+  }
+  function navigatePage(page: 'home' | 'projects' | 'pricing') {
     if (cloud.busy || !navigation.allow()) return
     setAccountPanel(null)
     if (stage === 'cloud') {
@@ -878,7 +922,13 @@ function Editor({ prompts }: PromptProps) {
     setInitialTask(undefined)
     setInitialPeriod(undefined)
     setDemoView(undefined)
-    go('home')
+    if (page === 'home' && stage === 'home') {
+      if (homeSection(window.location.hash))
+        window.history.replaceState(window.history.state, '', location.pathname + location.search)
+      window.scrollTo(0, 0)
+    }
+    setQuickOpen(false)
+    go(page)
   }
   function resume(entry: Entry, taskId?: string, periodId?: string) {
     setInitialPeriod(periodId)
@@ -1020,16 +1070,34 @@ function Editor({ prompts }: PromptProps) {
     if (projects.length)
       setTransfer({ user: cloud.account, personal: cloud.info.personal, projects })
   }
-  function chooseStorage(source: StorageChoice['source']) {
+  function chooseStorage(source: StorageChoice['source'], next?:NextStep) {
     if (cloud.busy || changed || ('sample' in source && source.sample)) return
-    if (stage !== 'home' && !navigation.allow()) return
+    if (!launching && !navigation.allow()) return
     if (!cloud.account) {
-      setLoginHere(true)
+      setLoginHere({id:source.id,next})
       return
     }
     if (!cloud.info) return
-    setStorage({ user: cloud.account, personal: cloud.info.personal, source })
+    setStorage({ user: cloud.account, personal: cloud.info.personal, source, next })
   }
+  // A sign-in initiated by Project settings returns to the choice. It never
+  // starts a transfer and cannot attach a different project after navigation.
+  useEffect(() => {
+    if (!awaitingStorage) return
+    const account = cloud.account, info = cloud.info, busy = cloud.busy
+    const eligible = stage === 'board' && active?.id === awaitingStorage.id && !changed && !active.sample
+    if (eligible && (!account || !info || busy)) return
+    let current = true
+    queueMicrotask(() => {
+      if (!current) return
+      setAwaitingStorage(undefined)
+      if (eligible && account && info) {
+        setStorage({ user: account, personal: info.personal, source: active, next:awaitingStorage.next })
+      }
+    })
+    return () => { current = false }
+  }, [awaitingStorage, active, stage, changed, cloud.account, cloud.info, cloud.busy])
+
   function finishTransfer(result: TransferResult) {
     setStorage(null)
     setLocalNotice('')
@@ -1039,7 +1107,7 @@ function Editor({ prompts }: PromptProps) {
     setDemoView(undefined)
     setWarning('')
     cloud.dismissOffer()
-    if (result.removed && stage !== 'home') navigation.replaceNext()
+    if (result.removed && !launching) navigation.replaceNext()
     if (result.place === 'account') {
       if (result.removed) {
         writeCapture(draftKey(result.removed), null)
@@ -1054,6 +1122,9 @@ function Editor({ prompts }: PromptProps) {
       setActive(null)
       void cloud.refresh()
       go('cloud')
+      if(storage?.next && storage.user.id===cloud.account?.id && !result.retained) {
+        setResumeRequest({board:result.id,account:storage.user.id,next:storage.next})
+      }
     } else {
       if (result.removed) writeCapture(draftKey(result.removed, cloud.account?.id), null)
       cloud.leave()
@@ -1124,7 +1195,13 @@ function Editor({ prompts }: PromptProps) {
     keep ||
     (brief && (step || brief.name.trim() || brief.objective.trim() || brief.criteria.trim()))
   )
-  const canKeepDraft = draftMode(stage) || (stage === 'home' && hasDraft)
+  const canKeepDraft = draftMode(stage) || (launching && hasDraft)
+  const returning = entries.length > 0 || hasDraft || !!cloud.info?.projects.length
+  const follow = resumeRequest && remote?.id===resumeRequest.board &&
+    remote.role==='owner' && !remote.archived && cloud.account?.id===resumeRequest.account
+    ? resumeRequest.next : undefined
+  const showPlans = () => navigatePage('pricing')
+  const showProjects = () => navigatePage('projects')
   function discard() {
     navigation.freshDraft()
     forgetDraft()
@@ -1219,6 +1296,8 @@ function Editor({ prompts }: PromptProps) {
     },
     onImport: () => start('import'),
     onSample: (taskId?: string, periodId?: string) => {
+      setDemoTheme(trying ? trying.theme : null)
+      setDemoMode(trying ? trying.mode : null)
       setDemoView(undefined)
       setInitialPeriod(periodId)
       setInitialTask(taskId)
@@ -1297,7 +1376,8 @@ function Editor({ prompts }: PromptProps) {
       theme={openTheme}
     >
       {proof.request&&<ProofPrompt request={proof.request}/>}
-      <TemplatesContext.Provider value={{ open: openHub, account: cloud.account?.id }}>
+      <TemplatesContext.Provider value={{open:openHub, account:cloud.account?.id,
+        used:cloud.account ? ()=>openHub(undefined,'used-templates') : undefined}} >
         <main
           className="app-shell"
           data-stage={stage}
@@ -1319,26 +1399,27 @@ function Editor({ prompts }: PromptProps) {
           </span>
           <header className="topbar pg-nav">
             <div className="pt-breadcrumb">
-              <button
-                type="button"
-                onClick={home}
+              <SiteLink page="home" visit={home}
                 className="brand-lockup pg-lockup"
-                aria-label={tr('Purrgress · Về danh sách')}
+                aria-label={tr('Purrgress · Trang chủ')}
               >
                 <Brand theme={displayTheme} scheme={scheme} cue={celebrate} perfect={complete} />
-              </button>
-              {stage !== 'home' && (
+              </SiteLink>
+              {(stage === 'projects' || stage === 'pricing') && (
                 <>
                   <ChevronRight size={14} />
-                  <button
-                    type="button"
-                    className="pt-home-link"
-                    onClick={home}
+                  <span className="pt-current">{stage === 'projects' ? tr('Dự án') : tr('Bảng giá')}</span>
+                </>
+              )}
+              {!launching && stage !== 'pricing' && (
+                <>
+                  <ChevronRight size={14} />
+                  <SiteLink page="projects" visit={showProjects} className="pt-home-link"
                     aria-label={tr('Dự án · Về danh sách')}
                   >
                     <FolderClosed size={15} />
-                    {tr('Dự án')}
-                  </button>
+                    <span>{tr('Dự án')}</span>
+                  </SiteLink>
                   <ChevronRight size={14} />
                   <span className="pt-current">
                     {stage === 'templates'
@@ -1374,7 +1455,7 @@ function Editor({ prompts }: PromptProps) {
               </aside>
             )}
             <div className="topbar-actions">
-              {stage !== 'home' && keepOption}
+              {!launching && keepOption}
               {remote?.role === 'owner' && (
                 <button
                   className="pt-quiet pg-invite-button"
@@ -1402,29 +1483,19 @@ function Editor({ prompts }: PromptProps) {
                 </button>
               )}
               {publicHome && (
-                <a
-                  className="pt-link pg-tour-entry"
-                  aria-label={tr('Khám phá tính năng')}
-                  title={tr('Khám phá tính năng')}
-                  target={input.name || input.tasks || hasDraft ? '_blank' : undefined}
-                  rel="noopener noreferrer"
-                  href={
-                    TOUR_PATH +
-                    '?lang=' +
-                    tr.language +
-                    '&theme=' +
-                    theme +
-                    '&mode=' +
-                    mode +
-                    (example === unlockedSample ? '&permission=1' : '')
-                  }
-                >
-                  <span>{tr('Khám phá tính năng')}</span>
-                  <span>{tr('Khám phá')}</span>
-                </a>
+                <nav className="pg-public-nav" aria-label={tr('Trang chủ')}>
+                  <a className="pt-link pg-explore" href="#tour">{tr('Khám phá')}</a>
+                  <SiteLink className="pt-link pg-price-link" page="pricing" visit={showPlans}>{tr('Bảng giá')}</SiteLink>
+                </nav>
+              )}
+              {(publicHome || stage === 'pricing') && (
+                <SiteLink page="projects" className="pt-quiet pg-open-projects" aria-label={tr('Dự án')}
+                  title={tr('Dự án của bạn')} visit={showProjects}>
+                  <FolderClosed size={16}/><span>{tr('Dự án')}</span>
+                </SiteLink>
               )}
               {repositoryLink}
-              {ready && cloud.hydrated && !project && !cloud.account && <DisplayButton />}
+              {ready && cloud.hydrated && !project && !cloud.account && !publicHome && stage !== 'pricing' && <DisplayButton />}
               <LanguagePicker
                 disabled={!prefs.ready || prefs.saving}
                 onSelect={
@@ -1515,7 +1586,7 @@ function Editor({ prompts }: PromptProps) {
               {tr.message(cloud.problem)}
             </p>
           )}
-          {received && stage === 'home' && (
+          {received && launching && (
             <div className="pa-banner">
               <span>{tr('Mở dự án gốc để xem đề xuất của AI.')}</span>
               <button type="button" className="pt-quiet" onClick={() => receive(undefined)}>
@@ -1590,7 +1661,7 @@ function Editor({ prompts }: PromptProps) {
                   />
                 </Suspense>
               )}
-              {stage === 'home' && (
+              {launching && (
                 <QuickImport
                   busy={!!restart || cloud.busy || !!preview || !!accountPanel}
                   open={(file) => start('import', false, '', file)}
@@ -1637,7 +1708,7 @@ function Editor({ prompts }: PromptProps) {
                       go('cloud')
                     }}
                     join={accountPanel === 'join'}
-                    billing={accountPanel === 'billing'}
+                    onPricing={showPlans}
                     close={() => {
                       if (accountPanel === 'link') navigation.replaceNext()
                       setArrival(null)
@@ -1645,11 +1716,11 @@ function Editor({ prompts }: PromptProps) {
                     }}
                   />
                 )}
-              {stage === 'home' &&
-                (entries.length || hasDraft || cloud.account ? (
+              {libraryPage && (
                   <Library
                     onTemplate={onQuick}
                     onTemplates={() => openHub()}
+                    onTemplateUpdate={id=>openHub(undefined,id)}
                     entries={entries}
                     cloud={cloud}
                     enter={(taskId) => {
@@ -1676,8 +1747,24 @@ function Editor({ prompts }: PromptProps) {
                     {...launch}
                     onCreate={() => setQuickOpen(true)}
                   />
-                ) : (
+                )}
+              {stage === 'pricing' && (
+                <Suspense fallback={<p role="status">{tr('Đang tải…')}</p>}>
+                  <Pricing key={cloud.account?.id ?? 'guest'} cloud={cloud} returning={returning}
+                    billingReturn={returnFromPolar} signIn={() => setAccountPanel('account')}
+                    onProjects={showProjects} onStart={() => { navigatePage('projects'); setQuickOpen(true) }} />
+                </Suspense>
+              )}
+              {publicHome && (
+                <>
                   <Home
+                    returning={returning && (quickOpen || (!input.name && !input.tasks))}
+                    onProjects={showProjects}
+                    onNew={() => setQuickOpen(true)}
+                    onResume={hasDraft ? openDraft : undefined}
+                    account={cloud.account ? {...cloud.account,available: !!cloud.info,
+                      full:cloud.projectSlots === 0,create:quickOnAccount} : undefined}
+                    busy={cloud.busy}
                     signIn={enabled ? () => setCreatingLogin(true) : undefined}
                     onTemplates={() => openHub()}
                     onQuick={onQuick}
@@ -1689,20 +1776,30 @@ function Editor({ prompts }: PromptProps) {
                         ? (approved) => setDemo(approved ? unlockedSample : SAMPLE_PLAN)
                         : undefined
                     }
-                    theme={theme}
+                    theme={displayTheme}
                     onTheme={chooseTheme}
                     {...launch}
                   />
-                ))}
+                  <a href="#tour" className="pg-home-explore">{tr('Khám phá tính năng')} <ChevronDown size={16} /></a>
+                  <Suspense fallback={<p role="status">{tr('Đang tải…')}</p>}>
+                    <Discovery theme={activeTheme} appearance={activeMode} scheme={scheme}
+                      trialTheme={!!trying} choose={(theme, mode)=> tryCoat({theme,mode})}
+                      approved={example === unlockedSample}
+                      protectInput={!!(hasDraft || input.name || input.tasks)}
+                      beforeRoadmap={<Pricing compact cloud={cloud} returning={returning}
+                        onDetails={showPlans} onProjects={showProjects} onStart={()=>setQuickOpen(true)} />} />
+                  </Suspense>
+                </>
+              )}
               {creatingLogin && (
                 <Account
                   close={() => setCreatingLogin(false)}
                   afterSignIn={() => {
-                    if (stage === 'home' || stage === 'demo') setQuickOpen(true)
+                    if (libraryPage || stage === 'demo' || (publicHome && !input.name && !input.tasks)) setQuickOpen(true)
                   }}
                 />
               )}
-              {quickOpen && !creatingLogin && (stage === 'home' || stage === 'demo') && (
+              {quickOpen && !creatingLogin && (launching || stage === 'demo') && (
                 <BoardDialog
                   title={tr('Tạo dự án riêng')}
                   onClose={() => {
@@ -1759,7 +1856,7 @@ function Editor({ prompts }: PromptProps) {
                   </div>
                 </BoardDialog>
               )}
-              {stage === 'home' && restart && (
+              {launching && restart && (
                 <BoardDialog title={tr('Đang có một bản nháp')} onClose={() => setRestart(null)}>
                   <div className="pt-modal-head">
                     <h2>{tr('Bạn muốn giữ bản nháp?')}</h2>
@@ -1795,7 +1892,7 @@ function Editor({ prompts }: PromptProps) {
                   setBrief={setBrief}
                   step={step}
                   setStep={setStep}
-                  onBack={home}
+                  onBack={returning ? showProjects : home}
                   onReview={reviseManual}
                   accountId={cloud.account?.id}
                   onSuggestion={({ plan, notes, source, coverage }) =>
@@ -1818,7 +1915,7 @@ function Editor({ prompts }: PromptProps) {
                     setIncomingFile(undefined)
                   }}
                   prompt={customPrompt || prompts[tr.language]}
-                  onBack={() => (customPrompt ? go('brief') : home())}
+                  onBack={() => (customPrompt ? go('brief') : returning ? showProjects() : home())}
                   brief={customPrompt ? brief : null}
                   onValid={(value, changes) => showReview(value, 'import', changes)}
                 />
@@ -1854,12 +1951,26 @@ function Editor({ prompts }: PromptProps) {
               {transferNotice && (stage === 'board' || remote) && (
                 <div role="status" className="pg-place-notice">
                   <ArrowRightLeft size={16} />
-                  {tr.message(transferNotice)}
+                  <span>{tr.message(transferNotice)}</span>
+                  {follow && (follow==='invite' || (remote?.proof && (follow==='proof' || hasReports))) && (
+                    <button type="button" aria-haspopup="dialog" className="pt-link pg-next-request"
+                      disabled={cloud.busy || !!changed || hasNewer}
+                      onClick={()=>{
+                        if(!navigation.allow())return
+                        setTransferNotice('')
+                        setResumeRequest(undefined)
+                        if (follow==='invite') setSharing(true)
+                        else openLog(undefined,follow==='report')
+                      }}>
+                      {follow==='invite'?tr('Mời bạn vào nhóm'):follow==='report'?tr('Chia sẻ báo cáo'):tr('Minh chứng và xác nhận')}
+                      <ArrowRight size={15}/>
+                    </button>
+                  )}
                   <button
                     type="button"
                     aria-label={tr('Đóng')}
                     className="pt-ghost"
-                    onClick={() => setTransferNotice('')}
+                    onClick={() => {setTransferNotice('');setResumeRequest(undefined)}}
                   >
                     <X size={16} />
                   </button>
@@ -1867,36 +1978,18 @@ function Editor({ prompts }: PromptProps) {
               )}
               {stage === 'board' && active && showSave && (
                 <LocalSave
-                  cloud={cloud}
                   plan={active.plan}
-                  outdated={!!changed}
-                  login={() => setLoginHere(true)}
+                  login={() => setLoginHere('save')}
                   dismiss={() => {
                     setLocalNotice('')
                     cloud.dismissOffer()
                   }}
-                  copy={() => chooseStorage(active)}
                 />
               )}
-              {stage === 'board' && active && !active.sample && enabled && !showSave && (
-                <div className="shared-head pg-browser-place">
-                  <span>
-                    <Laptop size={16} />
-                    {tr('Trên trình duyệt này')}
-                  </span>
-                  <button
-                    type="button"
-                    className="pt-link"
-                    aria-haspopup="dialog"
-                    disabled={(!!cloud.account && !cloud.info) || changed || cloud.busy}
-                    onClick={() => chooseStorage(active)}
-                  >
-                    <ArrowRightLeft size={15} />
-                    {tr('Đổi nơi lưu')}
-                  </button>
-                </div>
+              {stage === 'board' && loginHere && (
+                <Account close={() => setLoginHere(false)}
+                  afterSignIn={() => { if (typeof loginHere==='object') setAwaitingStorage(loginHere) }} />
               )}
-              {stage === 'board' && loginHere && <Account close={() => setLoginHere(false)} />}
               {remote && (
                 <div className="shared-head">
                   <span className="pt-sync" data-update={hasNewer} role="status">
@@ -1916,16 +2009,6 @@ function Editor({ prompts }: PromptProps) {
                     </span>
                   </span>
                   <div className="pt-actions">
-                    <button
-                      type="button"
-                      className="pt-link pg-place-action"
-                      aria-haspopup="dialog"
-                      disabled={!cloud.info || hasNewer || cloud.busy}
-                      onClick={() => chooseStorage(remote)}
-                    >
-                      <ArrowRightLeft size={15} />
-                      {tr('Đổi nơi lưu')}
-                    </button>
                     <button
                       className="pt-link"
                       type="button"
@@ -1965,7 +2048,7 @@ function Editor({ prompts }: PromptProps) {
                         ? {
                             storage:
                               enabled && !project.sample && (remote || active)
-                                ? () => chooseStorage((remote ?? active)!)
+                                ? next => chooseStorage((remote ?? active)!,next)
                                 : undefined,
                             share: remote?.role === 'owner' ? () => setSharing(true) : undefined,
                             blocked:
@@ -1994,6 +2077,7 @@ function Editor({ prompts }: PromptProps) {
                     key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
                     sampleTimeline={stage === 'demo'}
                     initialView={stage === 'demo' ? demoView : undefined}
+                    sampleShift={stage==='demo' && demoView==='gantt' ? sampleShift : undefined}
                     initialPeriodId={
                       stage === 'board' || stage === 'demo' ? initialPeriod : undefined
                     }
@@ -2045,7 +2129,7 @@ function Editor({ prompts }: PromptProps) {
               onSave={() => void saveTheme()}
             />
           )}
-          {stage !== 'templates' && (!canKeepDraft || publicHome) && (
+          {stage !== 'templates' && stage !== 'pricing' && (!canKeepDraft || publicHome) && (
             <footer className="local-foot">
               {remote ? (
                 sandbox ? (
@@ -2055,7 +2139,9 @@ function Editor({ prompts }: PromptProps) {
                     'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.',
                   )
                 )
-              ) : stage === 'board' && showSave ? null : stage === 'board' && active && enabled ? (
+              ) : stage === 'board' && showSave ? null : stage === 'board' && active && cloud.account ? (
+                tr('Trên trình duyệt này')
+              ) : stage === 'board' && active && enabled ? (
                 <button
                   className="pt-link"
                   type="button"
@@ -2071,37 +2157,20 @@ function Editor({ prompts }: PromptProps) {
                 </button>
               ) : stage === 'demo' ? (
                 tr('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')
-              ) : stage === 'home' && cloud.account ? (
+              ) : launching && cloud.account ? (
                 sandbox ? (
                   tr('Tài khoản thử và dữ liệu chia sẻ chỉ dùng trên máy này.')
                 ) : (
-                  tr('Mở dự án và chọn “Đổi nơi lưu” để di chuyển hoặc sao chép.')
+                  tr('Để chuyển hoặc sao chép dự án, mở Cài đặt dự án rồi chọn Đổi nơi lưu.')
                 )
               ) : (
                 tr('Trình duyệt này lưu dự án của bạn. Bạn có thể tải tệp JSON để sao lưu.')
               )}
               {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
                 ready &&
-                (stage === 'home' || stage === 'board') && <Privacy page={stage} />}
-              {publicHome && (
-                <a
-                  className="pt-link pg-roadmap-link"
-                  target={input.name || input.tasks || hasDraft ? '_blank' : undefined}
-                  rel="noopener noreferrer"
-                  href={
-                    TOUR_PATH +
-                    '?lang=' +
-                    tr.language +
-                    '&theme=' +
-                    theme +
-                    '&mode=' +
-                    mode +
-                    '#roadmap'
-                  }
-                >
-                  {tr('Lộ trình phát triển')}
-                </a>
-              )}
+                (stage === 'home' || stage === 'projects' || stage === 'board') && <Privacy page={stage} />}
+              {publicHome && <a className="pt-link pg-roadmap-link" href="#roadmap">{tr('Lộ trình phát triển')}</a>}
+              {launching && <SiteLink page="pricing" visit={showPlans} className="pt-link">{tr('Bảng giá')}</SiteLink>}
               {repositoryLink}
             </footer>
           )}

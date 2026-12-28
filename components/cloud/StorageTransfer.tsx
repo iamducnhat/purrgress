@@ -30,13 +30,17 @@ import type { Cloud } from '@/lib/cloud/use-cloud'
 import BoardDialog from '../board/BoardDialog'
 import { useLanguage } from '../Language'
 
+// Carried only in memory for a deliberate request from the board finder.
+// Completing a transfer must never create a link or an invitation.
+export type NextStep = 'report' | 'invite' | 'proof'
 export type StorageChoice = {
+  next?: NextStep
   user: { id: string; email: string }
   personal: string
   source: Entry | SharedBoard | SharedEntry
 }
 export type TransferResult =
-  | { place: 'account'; removed?: string; retained: boolean }
+  | { place: 'account'; id: string; removed?: string; retained: boolean }
   | { place: 'browser'; saved: Entry; removed?: string }
 type Preview = { source: Entry | SharedBoard; blocker: Blocker | null; view?: MoveCheck['view'] }
 
@@ -168,6 +172,7 @@ export default function StorageTransfer({
           })
           outcome.result = {
             place: 'account',
+            id: moved.board.id,
             retained: moved.retained,
             removed: move && !moved.retained ? original.id : undefined,
           }

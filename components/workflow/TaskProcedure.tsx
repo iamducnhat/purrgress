@@ -373,6 +373,7 @@ function FlowSource({
 export default function TaskProcedure({
   focused = false,
   showReview = false,
+  showWeights = false,
   changingParts = false,
   validation,
   value,
@@ -382,6 +383,7 @@ export default function TaskProcedure({
 }: {
   focused?: boolean
   showReview?: boolean
+  showWeights?: boolean
   changingParts?: boolean
   validation: RefObject<WorkflowCheck | null>
   value: PlanTask
@@ -576,6 +578,7 @@ export default function TaskProcedure({
         </>
       )}
       <Weights
+        expanded={showWeights}
         parts={parts}
         workflow={flow}
         onChange={(next) => change({ ...value, subtasks: next })}

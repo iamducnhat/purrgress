@@ -115,17 +115,28 @@ test('the tour preloads only small transparent versions of the six menu cats', a
   assert.doesNotMatch(html, /rel="preload" as="image"/)
 })
 
-test('the tour has a separate entry point and relative assets under any site prefix', () => {
+test('the old tour address uses the home styles and all assets resolve under any site prefix', () => {
   const tour = read('tour.html')
   const meta = /<meta http-equiv="Content-Security-Policy"[^>]+>/
   assert.equal(tour.match(meta)[0], html.match(meta)[0])
   assert.match(tour, /no-referrer/)
   const script = source => source.match(/<script type="module" src="([^"]+)"/)[1]
   assert.notEqual(script(tour), script(html))
-  assert.match(html, /href="\.\/tour\.html"/)
+  assert.match(html, /href="\.\/#features"/)
+  assert.match(html, /href="\.\/pricing\.html"/)
+  assert.match(read(script(tour)), /location\.replace/)
+  for (const route of ['projects.html','pricing.html']) {
+    const text = read(route)
+    assert.equal(text.match(meta)[0], html.match(meta)[0])
+    assert.equal(script(text), script(html))
+    assert.equal(text.match(/href="([^"]+\.css)"/)[1], html.match(/href="([^"]+\.css)"/)[1])
+  }
+  assert.match(read('projects.html'),/noindex,nofollow,noarchive/)
+  assert.match(read('pricing.html'),/Team · \$10 USD per month/)
+  assert.match(html, /id="roadmap"/)
   assert.doesNotMatch(html, /invitation\.jpg|notifications\.jpg/)
   const refs = [...tour.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
-  assert.equal(refs.filter(path => path.endsWith('.css')).length, 2)
+  assert.equal(refs.filter(path => path.endsWith('.css')).length, 1)
   for (const ref of refs) {
     assert.ok(ref.startsWith('./') && !ref.includes('..'), ref)
     for (const prefix of ['/', '/purrgress/', '/team/board/']) {
@@ -138,7 +149,7 @@ test('the tour has a separate entry point and relative assets under any site pre
     }
   }
   for (const name of ['invitation.jpg','notifications.jpg']) {
-    assert.ok(read(script(tour)).includes('./'+name))
+    assert.ok(entries.some(f=>read(f).includes('./'+name)))
     assert.deepEqual(readFileSync('out/'+name),readFileSync('docs/assets/'+name))
   }
 })

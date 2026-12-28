@@ -35,7 +35,7 @@ def run():
         if args.browser:
             site = root / "site"
             site.mkdir()
-            for folder in ("app", "brand", "components", "contracts", "lib", "public", "docs/ai"):
+            for folder in ("app", "brand", "components", "contracts", "lib", "public", "web", "docs/ai"):
                 shutil.copytree(repo / folder, site / folder)
             for file in (
                 "package.json",

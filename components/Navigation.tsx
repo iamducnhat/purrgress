@@ -1,10 +1,11 @@
 'use client'
 
 import { authorEntry, authorKey } from '@/lib/author-links'
-import { createContext, useContext, useEffect, useEffectEvent, useRef, type RefObject } from 'react'
+import { homeSection, pageAt, pagePath, routeSearch, type SitePage } from '@/lib/site-navigation'
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useSyncExternalStore, type ComponentProps, type RefObject } from 'react'
 
 export type Stage =
-  'home' | 'brief' | 'import' | 'review' | 'demo' | 'board' | 'cloud' | 'templates'
+  SitePage | 'brief' | 'import' | 'review' | 'demo' | 'board' | 'cloud'
 export type Screen = Stage | 'account'
 export type Place = { screen: Screen; step?: number; entry?: string; epoch?: number }
 type Check = () => boolean
@@ -35,20 +36,45 @@ export function hubEntry(hash: string) {
   return /^#template=([a-z0-9-]{1,64})$/.exec(hash)?.[1]
 }
 export function directScreen(hash: string, pathname = ''): Screen | null {
+  if (!hash) return pageAt(pathname)
+  if (homeSection(hash)) return 'home'
   if (
     hash === '#templates' ||
-    hubEntry(hash) ||
-    (!hash && /\/templates(?:\.html)?$/.test(pathname))
+    hubEntry(hash)
   )
     return 'templates'
-  if (!/^#(home|brief|import|review|demo|board|account)$/.test(hash)) return null
+  if (!/^#(home|projects|pricing|brief|import|review|demo|board|account)$/.test(hash)) return null
   return hash.slice(1) as Screen
+}
+
+const noChanges = () => () => {}
+
+// Use real links for the public pages. Plain clicks keep the current tab's
+// draft and run its leave guards. Open-in-new-tab never copies a private URL.
+export function SiteLink({ page, visit, children, ...props }: Omit<ComponentProps<'a'>, 'href' | 'onClick'> & {
+  page: 'home' | 'projects' | 'pricing'
+  visit: () => void
+}) {
+  const hydrated = useSyncExternalStore(noChanges, () => true, () => false)
+  const here = hydrated ? location : null
+  const files = process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' &&
+    process.env.NEXT_PUBLIC_PURRGRESS_HOSTED !== '1'
+  const path = pagePath(page, here?.pathname ?? '/', files, here?.protocol === 'file:')
+  const search = routeSearch('link',here?.search ?? '')
+  return <a {...props} href={path + search} onClick={event=>{
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.shiftKey ||
+      event.metaKey || event.ctrlKey) return
+    event.preventDefault()
+    visit()
+  }}>{children}</a>
 }
 
 function url(screen: Screen, entry?: string) {
   const hosted = process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
-  const path = window.location.pathname.replace(/\/templates(?:\.html)?$/, '/')
-  const prefix = path + window.location.search
+  const files = process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && !hosted
+  const route = (page: SitePage) => pagePath(page, window.location.pathname, files, location.protocol==='file:') + routeSearch(screen, window.location.search)
+  const prefix = route('home')
+  if (screen === 'projects' || screen === 'pricing') return route(screen)
   if (screen === 'templates') {
     const author = authorKey(entry)
     const marker = author
@@ -60,9 +86,9 @@ function url(screen: Screen, entry?: string) {
           : hosted
             ? ''
             : '#templates'
-    return (hosted ? path + 'templates' + window.location.search : prefix) + marker
+    return (hosted ? route('templates') : prefix) + marker
   }
-  if (screen === 'home') return prefix
+  if (screen === 'home') return prefix + (homeSection(window.location.hash) ? window.location.hash : '')
   return prefix + '#' + (screen === 'cloud' ? 'board' : screen)
 }
 
@@ -95,6 +121,7 @@ export function useTrackerHistory(
     if (hash && !direct) return
     const old = last.current
     if (!old) return
+    if (old.screen === 'home' && direct === 'home' && !state?.pt?.entry) return
     if (busy || !allow()) {
       window.history.pushState({ pt: old }, '', url(old.screen, old.entry))
       return

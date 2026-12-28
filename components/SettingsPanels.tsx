@@ -434,7 +434,7 @@ export function AccountSettings({
   )
 }
 export type BoardActions = {
-  storage?: () => void
+  storage?: (next?: import('./cloud/StorageTransfer').NextStep) => void
   share?: () => void
   download: () => void
   blocked?: boolean
@@ -555,6 +555,19 @@ export function ProjectSettings({
         </p>
       </section>
       <section>
+        <h3>{t('Dữ liệu dự án')}</h3>
+        {actions.storage && (
+          <Row
+            icon={ArrowRightLeft}
+            label={t('Đổi nơi lưu')}
+            value={board.cloud ? t('Tài khoản') : t('Trình duyệt')}
+            action={launch(actions.storage)}
+            disabled={actions.blocked}
+          />
+        )}
+        <Row icon={Download} label={t('Tải JSON')} action={launch(actions.download)} />
+      </section>
+      <section>
         <h3>{board.cloud ? t('Cài đặt chung của nhóm') : t('Kế hoạch dự án')}</h3>
         {edit ? (
           <>
@@ -590,19 +603,6 @@ export function ProjectSettings({
             disabled={actions.blocked}
           />
         )}
-      </section>
-      <section>
-        <h3>{t('Dữ liệu dự án')}</h3>
-        {actions.storage && (
-          <Row
-            icon={ArrowRightLeft}
-            label={t('Đổi nơi lưu')}
-            value={board.cloud ? t('Tài khoản') : t('Trình duyệt')}
-            action={launch(actions.storage)}
-            disabled={actions.blocked}
-          />
-        )}
-        <Row icon={Download} label={t('Tải JSON')} action={launch(actions.download)} />
       </section>
     </Panel>
   )

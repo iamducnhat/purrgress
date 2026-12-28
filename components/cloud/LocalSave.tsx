@@ -1,21 +1,16 @@
 import { useLanguage } from '@/components/Language'
-import { ArrowRightLeft, Download, HardDrive, UserRound } from 'lucide-react'
-import type { Cloud } from '@/lib/cloud/use-cloud'
+import { Download, HardDrive, UserRound } from 'lucide-react'
 import { enabled, sandbox } from '@/lib/cloud/client'
 import { download } from '../Files'
 import type { ProjectPlan } from '@/lib/types'
 
 type Props = {
-  cloud: Cloud
   plan: ProjectPlan
   login: () => void
   dismiss: () => void
-  copy: () => void
-  outdated: boolean
 }
-export default function LocalSave({ cloud, plan, login, dismiss, copy, outdated }: Props) {
+export default function LocalSave({ plan, login, dismiss }: Props) {
   const tr = useLanguage()
-  const signedIn = !!cloud.account
   return (
     <aside className="pt-local-save" aria-label={tr('Bản lưu trên trình duyệt')}>
       <HardDrive size={19} />
@@ -24,38 +19,17 @@ export default function LocalSave({ cloud, plan, login, dismiss, copy, outdated 
           {tr('Đã lưu vào trình duyệt này')}
         </strong>
         <p>
-          {signedIn
-            ? tr('Bạn có thể chuyển dự án lên tài khoản hoặc giữ một bản ở mỗi nơi.')
-            : tr(
-                'Xóa dữ liệu trang hoặc đóng cửa sổ riêng tư có thể làm mất dự án. Người dùng chung trình duyệt cũng xem được bảng.',
-              )}
-          {!signedIn &&
-            enabled &&
-            (sandbox
-              ? ' ' + tr('Đăng nhập để thử chia sẻ trên máy này.')
-              : ' ' + tr('Đăng nhập nếu bạn muốn chuyển dự án lên tài khoản.'))}
-          {signedIn && sandbox && ' ' + tr('Tài khoản thử chỉ dùng trên máy này.')}
+          {tr('Xóa dữ liệu trang hoặc đóng cửa sổ riêng tư có thể làm mất dự án. Người dùng chung trình duyệt cũng xem được bảng.')}
+          {enabled && sandbox && ' ' + tr('Đăng nhập để thử chia sẻ trên máy này.')}
         </p>
       </div>
       <div className="pt-local-actions">
-        {enabled &&
-          (signedIn ? (
-            <button
-              type="button"
-              className="primary-action"
-              disabled={cloud.busy || !cloud.info || outdated}
-              aria-haspopup="dialog"
-              onClick={copy}
-            >
-              <ArrowRightLeft size={15} />
-              {tr('Đổi nơi lưu')}
-            </button>
-          ) : (
-            <button type="button" className="pt-quiet" aria-haspopup="dialog" onClick={login}>
-              <UserRound size={15} />
-              {tr('Đăng nhập')}
-            </button>
-          ))}
+        {enabled && (
+          <button type="button" className="pt-quiet" aria-haspopup="dialog" onClick={login}>
+            <UserRound size={15} />
+            {tr('Đăng nhập')}
+          </button>
+        )}
         <button
           type="button"
           className="pt-quiet"
@@ -65,7 +39,7 @@ export default function LocalSave({ cloud, plan, login, dismiss, copy, outdated 
           {tr('Tải bản sao lưu')}
         </button>
         <button className="pt-link pt-use-local" type="button" onClick={dismiss}>
-          {signedIn ? tr('Giữ trên máy') : enabled ? tr('Tiếp tục trên máy') : tr('Đóng')}
+          {enabled ? tr('Tiếp tục trên máy') : tr('Đóng')}
         </button>
       </div>
     </aside>

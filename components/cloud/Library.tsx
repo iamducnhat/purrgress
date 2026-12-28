@@ -32,7 +32,6 @@ import type { Ticket } from '@/lib/cloud/links'
 type Section = 'profile' | 'people' | 'plan' | 'scan' | 'passkeys'
 import Passkeys from './Passkeys'
 import Account from './Account'
-import Billing from './Billing'
 
 function Meter({ label, value, limit }: { label: string; value: number; limit: number | null }) {
   return (
@@ -58,7 +57,7 @@ export default function CloudLibrary({
   join,
   initial,
   canEnter = true,
-  billing = false,
+  onPricing,
   initialPasskeys = false,
   editDisplayName = false,
   afterSignIn = false,
@@ -68,7 +67,7 @@ export default function CloudLibrary({
 }: {
   cloud: Cloud
   enter: () => void
-  billing?: boolean
+  onPricing?: () => void
   initialPasskeys?: boolean
   editDisplayName?: boolean
   afterSignIn?: boolean
@@ -81,9 +80,7 @@ export default function CloudLibrary({
 }) {
   const tr = useLanguage()
   const [section, setSection] = useState<Section>(
-    billing
-      ? 'plan'
-      : join || initial
+    join || initial
         ? 'scan'
         : initialPasskeys && hostedCodes
           ? 'passkeys'
@@ -105,7 +102,7 @@ export default function CloudLibrary({
     return (
       <Account
         close={close}
-        keepOpen={afterSignIn || billing || join || !!ticket}
+        keepOpen={afterSignIn || join || !!ticket}
         reason={ticket?.kind}
       />
     )
@@ -496,7 +493,11 @@ export default function CloudLibrary({
                       </>
                     )}
                     {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
-                      <Billing startOpen={billing} refresh={cloud.refresh} />
+                      onPricing ? (
+                        <button type="button" className="pt-quiet pg-plans-action" onClick={onPricing}>
+                          {tr('So sánh các gói')} <ChevronRight size={15} />
+                        </button>
+                      ) : <a className="pt-link" href="./pricing">{tr('So sánh các gói')} <ChevronRight size={15} /></a>
                     )}
                   </div>
                 )}

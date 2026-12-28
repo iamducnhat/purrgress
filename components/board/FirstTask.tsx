@@ -6,9 +6,11 @@ type Props = {
   theme: ThemeId
   reviewing: boolean
   editable: boolean
+  counting?: boolean
+  example?: (title: string) => void
 }
 
-export default function FirstTask({ theme, reviewing, editable }: Props) {
+export default function FirstTask({ theme, reviewing, editable, example, counting }: Props) {
   const tr = useLanguage()
   const cat = THEMES.find((item) => item.id === theme) ?? THEMES[1]
   return (
@@ -54,7 +56,17 @@ export default function FirstTask({ theme, reviewing, editable }: Props) {
         </svg>
         <CatSticker cat={cat} />
       </div>
-      <h2>{tr('Chưa có công việc')}</h2>
+      <h2>{counting ? tr('Thử một việc có số lượng') : tr('Chưa có công việc')}</h2>
+      {counting ? (
+        <p>{tr('Nhấn “Thêm”, rồi chọn cách theo dõi ngay dưới tên việc.')}</p>
+      ) : example ? (
+        <>
+          <p>{tr('Với “{0}”, bạn có thể ghi lại số trang đã đọc.',tr('Đọc 20 trang'))}</p>
+          <button type="button" className="pt-link pg-example-task" onClick={() => example(tr('Đọc 20 trang'))}>
+            {tr('Điền ví dụ')}
+          </button>
+        </>
+      ) : (
       <p>
         {editable
           ? reviewing
@@ -62,6 +74,7 @@ export default function FirstTask({ theme, reviewing, editable }: Props) {
             : tr('Bạn có thể ghi cả việc vừa làm xong. Chọn “Đã làm xong” trước khi thêm.')
           : tr('Khi nhóm thêm công việc, bạn sẽ thấy ở đây.')}
       </p>
+      )}
     </section>
   )
 }

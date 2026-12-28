@@ -4,7 +4,8 @@ import {progressUnits} from '@/lib/subtasks'
 import { remaining, partCount } from '@/lib/progress-label'
 import { useLanguage } from '@/components/Language'
 import { BookOpen } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { hubRpc, type Page } from '@/lib/hub'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
   ArrowRightLeft,
@@ -52,10 +53,31 @@ function upcoming(entry: Entry) {
   }
 }
 
+// The projects page already knows who is signed in. Check only the person's
+// recently updated templates, never upload the contents of their projects.
+function TemplateNews({open}:{open:(id:string)=>void}) {
+  const tr=useLanguage()
+  const [latest,change]=useState<Page['items'][number]>()
+  useEffect(()=>{
+    let mounted=true
+    void hubRpc<Page>('list',{scope:'used',sort:'recent',offset:0}).then(page=>{
+      if (!mounted) return
+      change(page.items.find(row=>!row.builtIn && row.name && row.followed && row.followed<row.revision))
+    }).catch(()=>{ /* Optional. The library stays usable offline. */ })
+    return ()=>{mounted=false}
+  },[])
+  if (!latest) return null
+  return <button className="pg-template-news" type="button" onClick={()=>open(latest.id)}>
+    <BookOpen size={16}/><span>{tr('Có phiên bản mới')} · <strong>{latest.name}</strong> · v{latest.followed} → v{latest.revision}</span>
+    <span>{tr('So sánh với dự án')} <ArrowRight size={15}/></span>
+  </button>
+}
+
 export default function Library({
   entries,
   onTemplate,
   onTemplates,
+  onTemplateUpdate,
   resume,
   onRemove,
   onCopy,
@@ -82,6 +104,7 @@ export default function Library({
   entries: Entry[]
   onTemplate: NewCopy
   onTemplates: () => void
+  onTemplateUpdate: (id:string)=>void
   resume: (entry: Entry, taskId?: string, periodId?: string) => void
   onRemove: (entry: Entry) => string | null
   onCopy: (() => void) | null
@@ -138,6 +161,17 @@ export default function Library({
           </button>
         </div>
       </div>
+      {!entries.length && !hasDraft && !cloud.account && cloud.hydrated && (
+        <section className="pg-empty-shelf">
+          <BookOpen size={25} aria-hidden="true" />
+          <h2>{tr('Chưa có dự án trên trình duyệt này.')}</h2>
+          <p>{tr('Tạo dự án mới hoặc thử bảng mẫu để xem cách theo dõi công việc.')}</p>
+          <button type="button" className="pt-quiet" onClick={onSample}>
+            <CirclePlay size={16} />{tr('Thử bảng mẫu')}
+          </button>
+        </section>
+      )}
+      {cloud.account && <TemplateNews key={cloud.account.id} open={onTemplateUpdate}/>}
       <Agenda key={cloud.account?.id ?? 'local'} {...{ entries, cloud, resume, enter }} />
       {hasDraft && (
         <div className="pt-recent-draft">
@@ -358,10 +392,10 @@ export default function Library({
           </button>
         </p>
       )}
-      <button type="button" className="pt-sample-link pt-link" onClick={() => onSample()}>
+      {(!!entries.length || hasDraft || !!cloud.account) && <button type="button" className="pt-sample-link pt-link"  onClick={() => onSample()}>
         <CirclePlay size={17} />
         {tr('Thử bảng mẫu')}
-      </button>
+      </button>}
       {manage !== null && (
         <BoardDialog title={target ? tr('Tùy chọn dự án') : tr('Bỏ bản nháp')} onClose={close}>
           <div className="pt-modal-head">

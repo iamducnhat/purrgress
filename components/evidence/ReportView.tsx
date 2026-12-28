@@ -500,41 +500,45 @@ export default function ReportView({ report: raw }: { report: Report }) {
       <div hidden={!!selected}>
         {tab === 'overview' ? (
           <>
-            <section className="pg-report-stats">
-              <div>
-                <small>
-                  <ShieldCheck size={16} />
-                  {t('Đã xác nhận')}
-                </small>
-                <strong>
-                  {summary.confirmed} <span>/ {summary.entries}</span>
-                </strong>
-              </div>
-              <div>
-                <small>
-                  <UsersRound size={16} />
-                  {t('Người xác nhận')}
-                </small>
-                <strong>{summary.peers}</strong>
-              </div>
-              <div>
-                <small>{t('Chờ đồng đội')}</small>
-                <strong>{summary.submitted - summary.confirmed - summary.disputed}</strong>
-              </div>
-              <div>
-                <small>{t('Cần làm rõ')}</small>
-                <strong>{summary.disputed}</strong>
-              </div>
-              <div>
-                <small>{t('Chưa có minh chứng')}</small>
-                <strong>{summary.entries - summary.submitted}</strong>
-              </div>
-            </section>
-            <p className="pg-report-hint">
-              {t(
-                'Mỗi lần lưu chỉ tính một lần, kể cả khi sửa nhiều việc. Số lần lưu không đo thời gian hay chất lượng công việc.',
-              )}
-            </p>
+            {summary.entries > 0 && (
+              <>
+                <section className="pg-report-stats">
+                  <div>
+                    <small>
+                      <ShieldCheck size={16} />
+                      {t('Đã xác nhận')}
+                    </small>
+                    <strong>
+                      {summary.confirmed} <span>/ {summary.entries}</span>
+                    </strong>
+                  </div>
+                  <div>
+                    <small>
+                      <UsersRound size={16} />
+                      {t('Người xác nhận')}
+                    </small>
+                    <strong>{summary.peers}</strong>
+                  </div>
+                  <div>
+                    <small>{t('Chờ đồng đội')}</small>
+                    <strong>{summary.submitted - summary.confirmed - summary.disputed}</strong>
+                  </div>
+                  <div>
+                    <small>{t('Cần làm rõ')}</small>
+                    <strong>{summary.disputed}</strong>
+                  </div>
+                  <div>
+                    <small>{t('Chưa có minh chứng')}</small>
+                    <strong>{summary.entries - summary.submitted}</strong>
+                  </div>
+                </section>
+                <p className="pg-report-hint">
+                  {t(
+                    'Mỗi lần lưu chỉ tính một lần, kể cả khi sửa nhiều việc. Số lần lưu không đo thời gian hay chất lượng công việc.',
+                  )}
+                </p>
+              </>
+            )}
             {report.receiptCount > receipts.length && (
               <p className="pg-report-warning">
                 {t(

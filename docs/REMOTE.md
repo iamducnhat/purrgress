@@ -10,7 +10,7 @@ Try asking your agent to turn a short plan into a board.
 | --- | --- |
 | `get_display_options` | List presets and allowed fields for the board. The server cannot read your preferences. |
 | `suggest_display_settings` | Return a link and JSON for review in the browser. No project or account is needed. |
-| `get_plan_schema` | Rules and sample plans for versions 1.0 through 1.3 |
+| `get_plan_schema` | Rules, schemas and sample plans for versions 1.0 through 1.4 |
 | `validate_plan` | Validation issues or a summary of the proposed JSON. It saves no draft. |
 | `propose_project` | A review link for a valid plan. It expires in two hours. |
 | `list_templates` | Search the seven starters or, on the hosted server, the public catalogue. |
@@ -34,7 +34,15 @@ An agent can call `get_display_options` and then `suggest_display_settings` with
 
 Open the full `reviewUrl`, including its `#display=` fragment, in the browser where you use Purrgress. You can also paste the returned `settingsJSON` into **Ask AI for ideas**. Compare each change and choose **Apply**, **Keep editing** or **Cancel**. The link carries the suggestion itself. It grants no access to your data. A review link edits your defaults, which sync if you are signed in. For one project, open **Project settings → Board settings → Ask AI for ideas** there and paste `settingsJSON`. The project prompt asks for just that JSON. It leaves out project identifiers, tasks and account details.
 
+## Pick a plan version
+
+Use 1.0 for a checklist of tasks, 1.1 for subtasks and repeat schedules and 1.2 for task start dates and step-by-step workflows. Request the smallest version that fits the plan.
+
 Project Plan 1.3 accepts a whole-number `priority` from 0 to 100. The earlier P0, P1 and P2 labels remain valid and correspond to 85, 50 and 15. A score of 50 or more counts as important. Set `urgency` to `urgent` or `later` to override the due date. Omit it to use the project’s local calendar. In a change proposal, `"urgency": null` restores the automatic rule.
+
+[Project Plan 1.4](../contracts/project-plan.v1.4.schema.json) adds weighted progress and decisions. Ask for `get_plan_schema` and read `decisions` for the [worked example](../contracts/examples/decisions.json). Parts count equally by default. If the user gives you minutes or points, use one unit throughout the task. A choice starts at 0. Value 1 or 2 selects a branch. A later step can refer to that choice with `when.step` and `when.answer`. Skipped steps do not count toward progress. Leave the decision to the person doing the work.
+
+A task’s percentage measures work. A workflow choice records the branch someone took. Independent teammate verification requires a [proof record](./REPORTS.md) on a shared board. A JSON import or a workflow choice cannot stand in for that check.
 
 ## Work with a saved board
 

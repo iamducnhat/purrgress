@@ -226,12 +226,12 @@ export default function TrackingEditor({
       {part.kind === 'slider' && (
         <>
           <label className="field">
-            <span>{tr('Số nấc')}</span>
+            <span>{one ? tr('Tổng số') : tr('Số nấc')}</span>
             <input
               type="number"
               inputMode="numeric"
               required
-              aria-label={tr('Số nấc · việc con {0}', i + 1)}
+              aria-label={one ? tr('Tổng số') : tr('Số nấc · việc con {0}', i + 1)}
               min={Math.max(2, part.value)}
               max={10000}
               step={1}
@@ -244,7 +244,7 @@ export default function TrackingEditor({
             <input
               maxLength={32}
               placeholder={tr('chương')}
-              aria-label={tr('Đơn vị · việc con {0}', i + 1)}
+              aria-label={one ? tr('Đơn vị') : tr('Đơn vị · việc con {0}', i + 1)}
               value={part.unit ?? ''}
               onChange={(e) => patch(i, { unit: e.target.value })}
             />

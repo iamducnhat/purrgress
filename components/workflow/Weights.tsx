@@ -22,7 +22,9 @@ export function Weights({
   parts,
   workflow,
   onChange,
+  expanded,
 }: {
+  expanded?: boolean
   parts: Subtask[]
   workflow?: Workflow
   onChange?: (next: Subtask[]) => void
@@ -39,7 +41,7 @@ export function Weights({
     weight: t('Tự chia điểm'),
   }
   return (
-    <details className="pt-weights">
+    <details className="pt-weights" open={expanded || undefined}>
       <summary>
         <span>{t('Cách tính tiến độ')}</span>
         <small>

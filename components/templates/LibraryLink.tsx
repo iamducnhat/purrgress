@@ -5,6 +5,7 @@ import type { Template } from '@/lib/templates'
 import { useLanguage } from '../Language'
 export const TemplatesContext = createContext<{
   open: (source?: ProjectPlan | Template) => void
+  used?: () => void
   account?: string
 } | null>(null)
 export const useTemplateAccount = () => useContext(TemplatesContext)?.account

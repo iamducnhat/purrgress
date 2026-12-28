@@ -193,7 +193,7 @@ test('every tour has the same priorities and an editable, undated copy that reop
   }
 })
 
-test('both READMEs link to the tour and list the same priorities in the same order', () => {
+test('both READMEs link to hands-on examples on home, the library, pricing and the editable roadmap', () => {
   for (const [lang, file] of [
     ['en', 'README.md'],
     ['vi', 'README.vi.md'],
@@ -201,8 +201,13 @@ test('both READMEs link to the tour and list the same priorities in the same ord
     const t = copy[lang]
     const readme = readFileSync(file, 'utf8')
     const tour = 'https://purrgress.app/tour?lang=' + lang
-    for (const suffix of ['', '#roadmap', '&view=roadmap'])
-      assert.ok(readme.includes('](' + tour + suffix + ')'), file + ' ' + suffix)
+    const home='https://purrgress.app/?lang='+lang
+    for (const suffix of ['#tour','#roadmap','&lesson=captions#practice','&lesson=dates&shift=08#practice'])
+      assert.ok(readme.includes('](' + home + suffix + ')'),file+' '+suffix)
+    assert.ok(readme.includes(']('+tour+'&view=roadmap)'))
+    for (const page of ['projects','pricing'])
+      assert.ok(readme.includes('](https://purrgress.app/'+page+'?lang='+lang+')'))
+    assert.doesNotMatch(readme,/purrgress\.app\/tour\?lang=\w+&lesson=/)
     assert.ok(readme.includes(t.roadmapIntro), file + ' roadmap intro')
     const rows = readme
       .split('## ' + t.roadmap + '\n')[1]

@@ -38,7 +38,8 @@ import { cardAction, timeLabel } from './board-logic'
 import { SlidersHorizontal,ChevronRight } from 'lucide-react'
 import {PaceNote} from './Pace'
 import type {Pace} from '@/lib/pace'
-import { countHint } from '@/lib/task-presets'
+import { countHint, suggestReview } from '@/lib/task-presets'
+import { useDisplay } from '../Display'
 import { score } from '@/lib/priority'
 import { waitingFor } from './view'
 import BoardDialog from './BoardDialog'
@@ -74,6 +75,7 @@ export function TaskReference({
 
 type Props = {
   forecast?:Pace|null
+  onTryDates?: (end:string)=>void
   follow: () => void
   assist?: () => void
   sharedProject?: string
@@ -88,6 +90,7 @@ type Props = {
   close: () => void
   edit: (field?: EditField) => void
   resume?: EditField
+  enterCount?: boolean
   remove: () => void
   open: (id: string) => void
   back: () => void
@@ -98,6 +101,7 @@ type Props = {
 export default function Inspector({
   item: t,
   forecast,
+  onTryDates,
   assist,
   follow,
   sharedProject,
@@ -111,6 +115,7 @@ export default function Inspector({
   close,
   edit,
   resume,
+  enterCount,
   remove,
   open,
   back,
@@ -118,6 +123,7 @@ export default function Inspector({
   onProgress,
 }: Props) {
   const tr = useLanguage()
+  const { settings } = useDisplay()
   const before = t.dependsOn.map((id) => lookup.byId.get(id)!).filter(Boolean)
   const after = lookup.next.get(t.id) ?? []
   const waiting = waitingFor(t, lookup)
@@ -246,6 +252,7 @@ export default function Inspector({
         ) : (
           t.subtasks && (
             <Tracking
+              enterCount={enterCount}
               heading={t.title}
               parts={t.subtasks}
               locked={!!obstacle && !pending}
@@ -254,8 +261,32 @@ export default function Inspector({
             />
           )
         )}
+        {sharedProject && t.workflow && t.subtasks?.some(part => part.kind === 'choice') && (
+          <p className="wf-weight-hint">{tr('Chọn ở đây chỉ cập nhật quy trình. Đồng đội xác nhận riêng trong phần Minh chứng.')}</p>
+        )}
         {forecast&&<PaceNote pace={forecast} part={t.subtasks&&t.subtasks.length>1?t.subtasks.find(s=>s.id===forecast.part)?.title:undefined}/>}
+        {forecast?.target && forecast.finish>forecast.target && onTryDates && (
+          <button className="pg-track-shortcut pg-next-part" type="button" disabled={pending}
+            onClick={()=>onTryDates(forecast.finish)} aria-haspopup="dialog">
+            <CalendarDays size={16} aria-hidden/>
+            <span>{tr('Muộn hơn hạn {0}.', timeLabel(forecast.target,tr.language,true))} {tr('Thử dời lịch')}</span>
+            <ChevronRight size={15} aria-hidden/>
+          </button>
+        )}
         {t.subtasks && <Weights parts={t.subtasks} workflow={t.workflow} />}
+        {editable && !done && t.subtasks && !t.workflow && (
+          t.subtasks.length>1 && !t.subtasks.some(p=>p.weight||p.minutes) ? (
+            <button className="pg-track-shortcut pg-next-part" type="button" disabled={pending}
+              onClick={()=>edit('weights')} aria-haspopup="dialog">
+              <SlidersHorizontal size={16}/><span>{tr('Cách tính tiến độ')} · {tr('Chia đều từng phần')}</span><ChevronRight size={15}/>
+            </button>
+          ) : settings.workflows && suggestReview(t) ? (
+            <button className="pg-track-shortcut pg-next-part" type="button" disabled={pending}
+              onClick={()=>edit('review')} aria-haspopup="dialog">
+              <GitBranchPlus size={16}/><span>{tr('Thêm bước duyệt mà vẫn giữ phần đã làm')}</span><ChevronRight size={15}/>
+            </button>
+          ) : null
+        )}
         {t.workflow && t.subtasks && !t.subtasks.some(s=>s.weight || s.minutes) && !t.workflow.nodes.some(n=>n.when) && t.subtasks.length !== t.workflow.nodes.length && (
           <p className="wf-weight-hint">
             {tr('Mỗi việc con chiếm 1/{0} tổng tiến độ.', t.subtasks.length)}

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { applyDates, reschedule, scheduleFloat } from '../lib/ripple.ts'
-import { taskPace, pace } from '../lib/pace.ts'
+import { counterForecasts, taskPace, pace } from '../lib/pace.ts'
 import { quickPlan } from '../lib/quick-plan.ts'
 import { validateProjectPlan } from '../lib/plan-validation.ts'
 const d = (n) => '2028-02-' + String(n).padStart(2, '0')
@@ -127,6 +127,12 @@ test('slider forecasts ignore unrelated tasks, require continuous values, and ne
   assert.equal(p.unit, 'pages')
   assert.equal(p.finish, d(12))
   assert.equal(p.remaining, 27)
+  const mixed = { ...task, id: 'mixed', subtasks: [...task.subtasks, {kind:'check', id:'other'}] }
+  const all = [...log,...log.map(e=>({...e,id:'mixed'})),event(1,'another')]
+  assert.deepEqual([...counterForecasts([task, mixed], all, 'UTC', d(3))], [[task.id,p]])
+  assert.equal(counterForecasts([task], log.slice(1), 'UTC', d(3)).size, 0)
+  assert.equal(counterForecasts([task], log, 'UTC', d(14)).size, 0)
+  assert.equal(counterForecasts([{...task,status:'done'}], log, 'UTC', d(3)).size, 0)
   assert.equal(taskPace(task, [log[0], step(2, 3, 5), log[2]], 'UTC', d(3)), null)
   assert.equal(taskPace(task, [log[0], log[1], step(1, 0, 3, 40)], 'UTC', d(3)), null)
   assert.equal(

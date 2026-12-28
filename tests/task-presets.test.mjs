@@ -4,6 +4,7 @@ import {
   countHint,
   counter,
   canAddReview,
+  suggestReview,
   withReview,
   reviewDraft,
   undoReview,
@@ -18,6 +19,13 @@ import { flowIssue, inspectFlow } from '../lib/workflow.ts'
 test('conservative multilingual task quantities are suggestions, not dates or ranges', () => {
   for (const [title, n] of [
     ['Quay 6 cảnh', 6],
+    ['Vẽ 4 poster', 4],
+    ['Design 4 posters', 4],
+    ['Soạn 10 câu hỏi trước 15/5', 10],
+    ['Soạn 10 câu hỏi, hạn nộp 15/5/2027', 10],
+    ['Design 4 posters by Jan 18, 2027', 4],
+    ['Read 30 pages before 2026-06-03.', 30],
+    ['Vẽ 12 áp phích trước ngày 1-5', 12],
     ['Đọc 23 TRANG', 23],
     ['Make 21 clips', 21],
     ['Prendre 12 photos', 12],
@@ -56,6 +64,9 @@ test('conservative multilingual task quantities are suggestions, not dates or ra
     '0023ページ',
     'Tập lúc 7 giờ',
     '30/12 pages',
+    'Vẽ 4 poster và 3 ảnh trước 15/5',
+    'Work on 2-4 posters by 3/19',
+    'Read 2 pages by 12:35',
     'read 4 chapters9',
   ])
     assert.equal(countHint(s), undefined, s)
@@ -68,7 +79,7 @@ test('adding a review keeps entered values, locks the handoff and never pre-appr
   assert.equal(progressUnits([drawing, ...plan.tasks.slice(1)]), 1 / 3)
   const p = withReview(drawing, translator('vi')),
     working = { ...drawing, ...p }
-  assert.deepEqual(p.subtasks[0], drawing.subtasks[0])
+  assert.deepEqual(p.subtasks[0], { ...drawing.subtasks[0], weight: 6 })
   assert.equal(p.subtasks[0].value, 2)
   assert.equal(flowIssue(p.workflow, p.subtasks), null)
   assert.equal(canAddReview(working), false)
@@ -130,7 +141,7 @@ test('undoing a suggested review in place preserves progress and other unsaved e
   const edit = reviewDraft(started, t)
   assert.equal(edit.after.subtasks[0].value, 3)
   assert.equal(edit.from, 30)
-  assert.equal(edit.to, 8)
+  assert.equal(edit.to, 18)
   const { workflow, subtasks } = edit.after
   const graph = inspectFlow(workflow, subtasks)
   const when = graph.condition(workflow.nodes[2])
@@ -156,4 +167,46 @@ test('undoing a suggested review in place preserves progress and other unsaved e
   const empty = reviewDraft(task, t)
   assert.deepEqual(undoReview(empty.after, empty), task)
   assert.equal(JSON.stringify(undoReview(edit.after, edit)), JSON.stringify(started))
+})
+
+test('adding a review after starting keeps the same progress and branches as starting with one', () => {
+  const t = translator('vi')
+  const base = quickPlan('vi','Báo tường','Soạn 10 câu hỏi trước 15/5').plan.tasks[0]
+  const progress = task => metrics(task.subtasks,task.workflow).percent
+  const fill = (task,index,value) => advance(task,task.subtasks[index].id,value)
+  const original = {...base,subtasks:[counter(base.title,countHint(base.title))]}
+  const upfront = fill({...base,...withReview(base,t)},0,3)
+  const later = reviewDraft(fill(original,0,3),t).after
+  for (const task of [upfront,later]) {
+    assert.equal(progress(task),18)
+    const ready=fill(task,0,10)
+    assert.equal(progress(ready),60)
+    const accepted=fill(ready,1,1)
+    assert.equal(progress(accepted),88)
+    assert.equal(progress(fill(accepted,3,1)),100)
+    assert.equal(progress(fill(fill(ready,1,2),2,1)),90)
+  }
+  const parts=[original.subtasks[0],{id:'sketch',kind:'check',steps:1,value:1,title:'Sketch'}]
+  const weighted=parts.map((p,i)=>({...p,weight:i?20:10}))
+  const explicit=withReview({...base,subtasks:weighted},t)
+  assert.deepEqual(explicit.subtasks.slice(0,2),weighted)
+  assert.deepEqual(explicit.subtasks.map(p=>p.weight),[10,20,5,10,5])
+  const implicit=withReview({...base,subtasks:parts},t)
+  assert.deepEqual(implicit.subtasks.map(p=>p.weight),[6,6,2,4,2])
+  assert.deepEqual(parts.map(p=>p.weight),[undefined,undefined])
+})
+
+test('reading stays quiet while drafts can suggest review, with the command available to either',()=>{
+  const task = quickPlan('vi','Sách','Đọc 20 trang').plan.tasks[0]
+  const first=counter(task.title,countHint(task.title))
+  const active={...task,status:'in_progress',subtasks:[{...first,value:7}]}
+  assert.equal(suggestReview(active),false)
+  assert.equal(canAddReview(active),true)
+  assert.ok(suggestReview({...active,outputs:[{title:'Bài thu hoạch',details:'Nộp cho lớp'}]}))
+  assert.ok(suggestReview({...active,assigneeIds:['a','b']}))
+  for (const title of ['Soạn 10 câu hỏi','Vẽ 4 poster','Write 10 questions','Diseñar 4 pósters','ポスターを制作','초안 작성','设计海报','Écrire un rapport','Traduzir um artigo']) {
+    assert.ok(suggestReview({...active,title}),title)
+    assert.ok(!suggestReview({...active,title,status:'done'}))
+    assert.ok(!suggestReview({...active,title,subtasks:[first]}))
+  }
 })

@@ -1,8 +1,8 @@
 # A read-only report for a team project
 
-[Try an example](https://purrgress.app/tour?lang=en&lesson=proof#practice). An confirms Linh’s correction. Nam asks about the English edition. Both responses are visible, and the change still needs clarification.
+[Try an example](https://purrgress.app/?lang=en&lesson=proof#practice). An confirms Linh’s correction. Nam asks about the English edition. Both responses are visible, and the change still needs clarification.
 
-[Open the sample as an instructor](https://purrgress.app/tour?lang=en&lesson=proof&votes=yq&sampleReport=masked#practice). Compare the masked and full versions, then go back and change a response. The sample uses fictional data. The URL remembers only the two responses and the selected view for this exercise. It cannot grant access to a project.
+[Open the sample as an instructor](https://purrgress.app/?lang=en&lesson=proof&votes=yq&sampleReport=masked#practice). Compare the masked and full versions, then go back and change a response. The sample uses fictional data. The URL remembers only the two responses and the selected view for this exercise. It cannot grant access to a project.
 
 ## What the numbers mean
 

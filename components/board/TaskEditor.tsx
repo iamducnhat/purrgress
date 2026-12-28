@@ -111,7 +111,7 @@ export default function TaskEditor({
   const editing = plan.tasks.some((t) => t.id === task.id)
   // Both views use the same draft, validation and save. Opening the rest of
   // the task must never reset a slider, a pending edit or a picked workflow.
-  const [focused, setFocused] = useState(() => editing && focus === 'tracking')
+  const [focused, setFocused] = useState(() => editing && ['tracking', 'weights', 'review'].includes(focus))
   const expanded = useRef(false)
   const periodNumber = plan.periods.findIndex((p) => p.id === draft.periodId)
   const position = new Map(plan.periods.map((p, i) => [p.id, i]))
@@ -141,6 +141,9 @@ export default function TaskEditor({
     if (focus === 'title') return
     const selectors = {
       tracking: '.pt-mode-buttons button[aria-pressed=true], .wf-builder',
+      review: '.pg-use-review',
+      weights: '.pt-weights > summary',
+      links: '[data-task-links] > summary',
       priority: '[data-task-priority]',
       due: '[data-task-due]',
       start: '[data-task-start]',
@@ -157,7 +160,7 @@ export default function TaskEditor({
         : null) ?? form.current?.querySelector<HTMLElement>(selectors[focus])
     if (field) {
       field.dataset.startFocus = 'true'
-      if(!focused) field.scrollIntoView({ block: 'center' })
+      if (!focused || focus==='review' || focus==='weights') field.scrollIntoView({ block: 'center' })
     }
   }, [focus, focused])
   const workflowCheck = useRef<WorkflowCheck>(null)
@@ -464,7 +467,7 @@ export default function TaskEditor({
               )}
             </details>
             {hasLinks && (
-              <details className="pt-edit-group pg-early-links">
+              <details className="pt-edit-group pg-early-links" data-task-links open={focus==='links'||undefined}>
                 <summary>
                   <GitFork size={16} />
                   <span>
@@ -551,7 +554,8 @@ export default function TaskEditor({
           <TaskProcedure
             focused={focused}
             changingParts={changingParts}
-            showReview={focused && !!task.subtasks?.length}
+            showReview={focused && (focus==='review'||!!task.subtasks?.length)}
+            showWeights={focused && focus==='weights'}
             validation={workflowCheck}
             value={draft}
             change={setDraft}
@@ -701,7 +705,11 @@ export default function TaskEditor({
                   ? tr('Đang lưu…')
                   : range.extended
                     ? tr('Mở rộng lịch và lưu')
-                    : focused ? tr('Lưu') : tr('Lưu công việc')}
+                    : focused && focus === 'tracking' && !task.subtasks?.length && !draft.workflow
+                      && draft.subtasks?.length === 1 && draft.subtasks[0].kind === 'slider'
+                      && !draft.dependsOn.some(id => plan.tasks.find(item=>item.id===id)?.status !== 'done')
+                      ? tr('Lưu và ghi tiến độ')
+                      : focused ? tr('Lưu') : tr('Lưu công việc')}
               </button>
             </div>
           )}

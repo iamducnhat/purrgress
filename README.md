@@ -7,7 +7,7 @@
 
 **Purrgress is a project tracker for work you figure out as you go.** Start with a name. Add tasks as they come up, see who’s waiting on whom and check off the work you’ve finished.
 
-[Open Purrgress](https://purrgress.app/?lang=en) · [Product tour](https://purrgress.app/tour?lang=en) · [Template Hub](https://purrgress.app/templates?lang=en) · [Roadmap](https://purrgress.app/tour?lang=en#roadmap) · [Host your own](./docs/HOSTING.md) · [Tiếng Việt](./README.vi.md)
+[Open Purrgress](https://purrgress.app/?lang=en) · [Try it here](https://purrgress.app/?lang=en#tour) · [Template Hub](https://purrgress.app/templates?lang=en) · [Roadmap](https://purrgress.app/?lang=en#roadmap) · [Host your own](./docs/HOSTING.md) · [Tiếng Việt](./README.vi.md)
 
 [Try the photo book](https://purrgress.app/?lang=en#demo). Linh needs permission to print the photos. Mark her task done and watch **Pick the final 12 photos for print** move from waiting to ready. Try it without signing in. Reload to reset the sample.
 
@@ -22,6 +22,19 @@
 1. [Name a project](https://purrgress.app/?lang=en&start=1#home) and choose **Create project**. You can leave the task list empty. The board stays in this browser by default. If you’re signed in, you can choose **My account** instead.
 2. Type a task and press **Enter**, or paste a checklist with one task per line. Mark a line with `[x]` or choose **Already done** to log work you finished earlier.
 3. Open a task and choose **Add a dependent task** when you discover what comes next. The new task waits for the first one. Choose **Full board** when you need filters or a schedule.
+
+Want to see how much is left? Add **Read 20 pages** and choose **Track 20 pages**. Enter 7. The board shows 13 pages left. [Try it with photo captions](https://purrgress.app/?lang=en&lesson=captions#practice) and add a review step. The writing you’ve finished still counts.
+
+Open **Find an action** or press **⌘ K** or **Ctrl K** on a board. Type a task name, “count pages” or “move dates”. If you don’t know what to search for, pick a question under **Browse by goal**. You can reach a task from another period without changing your filters. [Preview a delay](https://purrgress.app/?lang=en&lesson=dates&shift=08#practice) to see who has to wait.
+
+<details>
+<summary>What if I don’t know the name of a feature?</summary>
+
+Open the [sample board](https://purrgress.app/?lang=en#demo), choose **Find an action** and type “who did what”. Pick **Project overview** and select a day. The history shows who made the change, even if someone else had the assignment.
+
+![Five suggestions for the photo book, including how to count work and see who’s waiting.](./docs/assets/finder.jpg)
+
+</details>
 
 Reloaded mid-list? Open the same board in that tab. Quick add keeps unsent lines there until you add the tasks or discard the draft.
 
@@ -69,7 +82,7 @@ Try a change before you commit to it. [Compare two ways to assign the work](http
 
 Want to skip to the ending? [Tick the last task](https://purrgress.app/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) and watch the cat.
 
-[Try all six cat themes](https://purrgress.app/tour?lang=en#cats) or [inspect the sample JSON](./contracts/examples/tracking.json). [Tabby](https://purrgress.app/?lang=en&theme=tabby-cat&mode=system#demo) and Calico can follow your device’s light or dark setting. Tabby uses your system font. [White Pearl](https://purrgress.app/?lang=en&theme=white-pearl#demo) puts the controls on frosted glass.
+[Try all six cat themes](https://purrgress.app/?lang=en#cats) or [inspect the sample JSON](./contracts/examples/tracking.json). [Tabby](https://purrgress.app/?lang=en&theme=tabby-cat&mode=system#demo) and Calico can follow your device’s light or dark setting. Tabby uses your system font. [White Pearl](https://purrgress.app/?lang=en&theme=white-pearl#demo) puts the controls on frosted glass.
 
 To keep a cat from the tour, open the theme picker on the board and choose **Save theme**.
 
@@ -77,7 +90,7 @@ To keep a cat from the tour, open the theme picker on the board and choose **Sav
 
 Start with **Film 6 scenes**. Open the task and accept the six-step slider. After two scenes, add a review and a handoff. The count stays at 2/6, with the same people, due date and dependencies.
 
-[Try it on a photo book](https://purrgress.app/tour?lang=en&lesson=print#practice). Set 8 pages and 3 languages. The workflow asks you to check 24 pages. Move the slider to the end and choose whether the book needs corrections. Approving it skips that step. The progress bar counts the work left on the chosen path.
+[Try it on a photo book](https://purrgress.app/?lang=en&lesson=print#practice). Set 8 pages and 3 languages. The workflow asks you to check 24 pages. Move the slider to the end and choose whether the book needs corrections. Approving it skips that step. The progress bar counts the work left on the chosen path.
 
 You can give each part the same weight, use estimated minutes or choose weights yourself. A long check can count for more than sending the final file. The project ring reflects partial progress. The number underneath still counts finished tasks.
 
@@ -133,9 +146,9 @@ The account menu also shows your display name, plan and usage. You can replace o
 
 ## Show your instructor who did what
 
-[See what an instructor sees](https://purrgress.app/tour?lang=en&lesson=proof&votes=yq&sampleReport=masked#practice). One teammate confirmed the caption change. Another asked a question. Switch to the full report to see why it still needs a reply. The sample uses fictional work and creates no share link.
+[See what an instructor sees](https://purrgress.app/?lang=en&lesson=proof&votes=yq&sampleReport=masked#practice). One teammate confirmed the caption change. Another asked a question. Switch to the full report to see why it still needs a reply. The sample uses fictional work and creates no share link.
 
-[Try peer review](https://purrgress.app/tour?lang=en&lesson=proof#practice). In a shared project, open **Project progress → Proof and peer review**. The owner can require a note whenever someone changes a task. A single save counts once even if it touches a whole list. The record distinguishes the editor from the people assigned to the task.
+[Try peer review](https://purrgress.app/?lang=en&lesson=proof#practice). In a shared project, open **Project progress → Proof and peer review**. The owner can require a note whenever someone changes a task. A single save counts once even if it touches a whole list. The record distinguishes the editor from the people assigned to the task.
 
 Another teammate with a linked role can confirm the work or ask a question. The report shows how many people confirmed each update. An open question takes precedence. Replacing proof calls for fresh confirmations.
 
@@ -155,7 +168,7 @@ The prompts are also available as text files.
 
 You can work in this browser without an account. On [purrgress.app](https://purrgress.app/), choose **Sign up** to create an account or **Sign in** to return to one. Both accept an email code or a password. Signing in with an unknown email won’t create an account. To sign in with your device next time, open **Account → Passkeys → Add a passkey**.
 
-Signing in leaves your projects in this browser. Open a board and choose **Change storage** whenever you want to switch.
+Signing in leaves local projects on this device. [Your projects](https://purrgress.app/projects?lang=en) lists the copies in your browser and account separately. Open a board and go to **Project settings → Project data → Change storage**. You can also open **…** on its project card.
 
 | Choose | What happens |
 | --- | --- |
@@ -166,7 +179,7 @@ Only the owner can move a board out of an account. If the board has other member
 
 For several local boards at once, choose **Copy to account** in the project list. To work across devices, open the board under **In your account**. Anyone who uses the same browser profile can open a local board even after you sign out.
 
-A free account holds three active projects and two people, including you. Local boards don’t count toward that limit.
+A free account holds three active projects and two people, including you. Local boards don’t count toward that limit. [Compare plans and check availability](https://purrgress.app/pricing?lang=en).
 
 **Today** lists overdue tasks and tasks due today. In the task list, click a column heading to sort, click again to reverse the order and once more to reset it. On a phone, use **Sort by**. Open a task to set a daily or weekly repeat. **Undo** restores a task you just deleted, including its subtasks. Comments on a shared task are deleted permanently. Click the progress ring to open **Project overview**. From there, you can start a fresh copy on a new date or export a snapshot of deadlines and milestones as an .ics file.
 
@@ -202,7 +215,7 @@ These features have no release dates yet. Pick one to see how it would work.
 | Later | [Google Calendar and Outlook](https://purrgress.app/tour?lang=en&view=roadmap&idea=live-calendar) · [GitHub issues and pull requests](https://purrgress.app/tour?lang=en&view=roadmap&idea=github) |
 | Exploring | [Slack and Discord](https://purrgress.app/tour?lang=en&view=roadmap&idea=chat) · [Google Drive and Notion](https://purrgress.app/tour?lang=en&view=roadmap&idea=documents) |
 
-[View the roadmap](https://purrgress.app/tour?lang=en#roadmap) · [Try a copy of the roadmap](https://purrgress.app/tour?lang=en&view=roadmap) · [Suggest a feature](https://github.com/iamducnhat/purrgress/issues/new/choose)
+[View the roadmap](https://purrgress.app/?lang=en#roadmap) · [Try a copy of the roadmap](https://purrgress.app/tour?lang=en&view=roadmap) · [Suggest a feature](https://github.com/iamducnhat/purrgress/issues/new/choose)
 
 [Project file format](./docs/engineering/IMPORT.md) · [Contributing](./CONTRIBUTING.md) · [Checks](./docs/qa/RESULTS.md) · [Security](./SECURITY.md) · [Release notes](./CHANGELOG.md)
 

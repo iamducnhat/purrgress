@@ -8,6 +8,46 @@ import { metrics, rollup } from './subtasks.ts'
 // the author asks us to. Dates, prices, durations and ambiguous ranges are out.
 const units = [
   'trang',
+  'posters?',
+  'áp phích',
+  'bản vẽ',
+  'bức ảnh',
+  'tấm hình',
+  'tờ rơi',
+  'tờ',
+  'phiếu',
+  'thẻ',
+  'đề',
+  'bài thuyết trình',
+  'bài đăng',
+  'tài liệu',
+  'báo cáo',
+  'sản phẩm',
+  'trang chiếu',
+  'bản dịch',
+  'phỏng vấn',
+  'cuộc phỏng vấn',
+  'flashcards?',
+  'reports?',
+  'essays?',
+  'interviews?',
+  'sketches',
+  'sketch',
+  'illustrations?',
+  'postcards?',
+  'designs?',
+  'problems?',
+  'flyers?',
+  'cards?',
+  'documents?',
+  'posts?',
+  'paragraphs?',
+  'files?',
+  'stickers?',
+  'affiches?',
+  'carteles',
+  'cartazes',
+  'pósters?',
   'ảnh',
   'bài tập',
   'bài viết',
@@ -73,12 +113,17 @@ const quantity = new RegExp(
   'iu',
 )
 const cjk =
-  /(?:^|[^0-9a-zA-Z+−第-])([1-9][0-9]{0,4})\s*(ページ|シーン|カット|枚|問|章|本|話|回|个视频|張照片|张照片|页|頁|題|题|集|项|장면|페이지|문제|단어|장|개|편|회)/u
+  /(?:^|[^0-9a-zA-Z+−第-])([1-9][0-9]{0,4})\s*(ポスター|ページ|シーン|カット|枚|問|章|本|話|回|张海报|張海報|个视频|張照片|张照片|页|頁|題|题|集|项|장의 포스터|장면|페이지|문제|단어|장|개|편|회)/u
 export type CountHint = { steps: number; unit: string }
+// Ignore one explicitly introduced deadline at the end, never a bare date
+// or a range. This is a quantity suggestion, not a request to schedule work.
+const deadline = /[\s,]+(?:trước(?: ngày)?|hạn(?: nộp)?|chậm nhất|by|before|due(?: on)?|avant le|antes del|até)\s*:?\s*(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?)[.!]?$/iu
 export function countHint(title: string): CountHint | undefined {
-  const name = title.normalize('NFKC').trim()
+  if (title.length > 600) return
+  const normalized = title.normalize('NFKC').trim()
+  if (normalized.length > 240) return
+  const name = normalized.replace(deadline, '')
   if (
-    name.length > 240 ||
     name.match(/[0-9]+/g)?.length !== 1 ||
     /(?:[0-9][.,:/-]|[−+-]\s*[0-9])/.test(name)
   )
@@ -116,6 +161,16 @@ export function canAddReview(task: PlanTask) {
     )
   )
 }
+// This only ranks a suggestion, never gates the command. Personal reading
+// or exercise counts are not usually drafts that need a handoff.
+const deliverable = /(?:^|[\s:–-])(?:viết|soạn|vẽ|thiết kế|dịch|biên tập|quay|dựng|bản nháp|báo cáo|áp phích|thuyết trình|gửi|nộp|bàn giao|poster|write|draft|design|draw|translate|record|film|edit|deliver|send|submit|report|publish|presentation|essay|script|flyer|rédiger|écrire|dessiner|concevoir|traduire|escribir|redactar|diseñar|dibujar|traducir|escrever|desenhar|traduzir)(?=$|[\s:.,!?])|執筆|作成|制作|ポスター|原稿|提出|撰写|編輯|编辑|设计|海报|初稿|提交|작성|디자인|원고|제출|포스터/iu
+
+export function suggestReview(task: PlanTask) {
+  return Boolean(task.subtasks?.some(part => part.value > 0) &&
+    (task.outputs.length || task.assigneeIds.length > 1 || deliverable.test(task.title.normalize('NFC'))) &&
+    canAddReview(task))
+}
+
 // Turn existing counters and checklists into the first step. Keep their IDs,
 // values, groups, units and weights. One decision controls the optional rework.
 export function withReview(task: PlanTask, t: Translator, id = flowId): Procedure {
@@ -131,14 +186,19 @@ export function withReview(task: PlanTask, t: Translator, id = flowId): Procedur
   const part: Subtask = hint
     ? counter(title, hint, id())
     : { id: id(), kind: 'check', title: t('Bản đầu đã sẵn sàng'), value: 0, steps: 1 }
-  const first: Subtask[] = old.length ? old.map((p) => ({ ...p })) : [{ ...part, weight: 6 }]
+  // A task created with the preset and one upgraded later use the same
+  // 60/10/20/10 split. Allocate equal units within the original work unless
+  // the author has already given it an explicit weight or duration.
+  const specified = old.some(p => p.weight !== undefined || p.minutes !== undefined)
+  const first: Subtask[] = (old.length ? old : [part]).map(p =>
+    specified ? { ...p } : { ...p, weight: 6 },
+  )
   const key = first.some((p) => p.minutes !== undefined) ? 'minutes' : 'weight'
-  const explicit = first.some((p) => p.weight !== undefined || p.minutes !== undefined)
   const base = Math.max(
     1,
     Math.round(first.reduce((n, p) => n + (p.minutes ?? p.weight ?? 1), 0) / 6),
   )
-  const size = (n: number) => (explicit ? { [key]: Math.min(10000, n * base) } : {})
+  const size = (n: number) => ({ [key]: Math.min(10000, n * base) })
   const choice: Subtask = {
     id: id(),
     kind: 'choice',

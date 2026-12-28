@@ -9,7 +9,7 @@ const web = 'https://www.purrgress.app'
 const polar = 'https://sandbox-api.polar.sh/v1/'
 const base = 'https://sandbox.polar.sh'
 const json = (data, status = 200) => Response.json(data, { status })
-test('Polar returns to the account panel even without #home and never takes over other links', () => {
+test('Polar returns to pricing even without #home and never takes over other links', () => {
   for (const path of ['/?billing=return', '/?lang=vi&billing=sandbox', '/?billing=return#home'])
     assert.equal(planReturn(new URL(path, web)), true)
   for (const path of [
@@ -286,4 +286,18 @@ test('an outage or invalid session fails closed without exposing provider detail
     assert.equal(r.status, status === 401 ? 401 : 502)
     assert.deepEqual(await r.json(), {})
   }
+})
+
+test('pricing advertises checkout only for an approved, configured live store', async () => {
+  const {env}=context()
+  const availability=(e,suffix='',method='GET') => billing(new Request(web+'/api/billing/availability'+suffix,{method}),e,()=>assert.fail('no external lookup'))
+  const live={...env,POLAR_ENV:'live',POLAR_LIVE_APPROVED:'owner-approved-after-verification'}
+  for (const mode of [{},env,{...live,POLAR_WEBHOOK_SECRET:''},{...live,POLAR_LIVE_APPROVED:'pending'},live]) {
+    const response=await availability(mode)
+    assert.equal(response.status,200)
+    assert.match(response.headers.get('cache-control'),/no-store/)
+    assert.deepEqual(await response.json(),{enabled:mode===live})
+  }
+  assert.equal((await availability(live,'','POST')).status,405)
+  assert.equal((await availability(live,'?id=secret')).status,404)
 })

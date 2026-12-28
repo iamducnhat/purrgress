@@ -312,18 +312,22 @@ export default function Account({
             )}
           </p>
         )}
-        <form key={mode} onSubmit={authenticate} className="form-stack" aria-busy={pending}>
+        <form key={mode} onSubmit={authenticate} className="form-stack" aria-busy={pending}
+          autoComplete={sandbox ? 'off' : 'on'} name={registering ? 'sign-up' : code ? 'verify-code' : 'sign-in'}>
           {!code ? (
             <label className="field">
               {tr('Email')}
               <input
                 data-start-focus
                 ref={entry}
+                id={registering ? 'sign-up-email' : 'sign-in-email'}
                 type="email"
                 name="email"
+                inputMode="email"
+                autoCorrect="off"
                 required
                 readOnly={pending}
-                autoComplete={sandbox ? 'off' : 'username'}
+                autoComplete={sandbox ? 'off' : registering || forgot ? 'email' : 'username'}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="an@example.com"
@@ -339,7 +343,12 @@ export default function Account({
               <input
                 data-start-focus
                 ref={entry}
+                id="verification-code"
                 name="code"
+                enterKeyHint="done"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder={tr('Nhập mã trong email')}
                 autoComplete="one-time-code"
                 type="text"
@@ -352,6 +361,15 @@ export default function Account({
                 }}
               />
             </label>
+          )}
+          {registering && !sandbox && (
+            <details className="pg-alias-tip">
+              <summary>{tr('Cách dùng Ẩn địa chỉ email của Apple')}</summary>
+              <p>{tr('Bạn có thể dùng địa chỉ chuyển tiếp của iCloud+. Nhập mã được gửi đến hộp thư của bạn ở bước sau.')}</p>
+              <a className="pt-link" href="https://support.apple.com/guide/safari/hide-your-email-address-ibrw3238d57f/mac" target="_blank" rel="noopener noreferrer">
+                Apple · Hide My Email ↗
+              </a>
+            </details>
           )}
           {password && (
             <div className="pt-login-password">

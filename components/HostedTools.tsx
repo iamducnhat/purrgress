@@ -8,8 +8,7 @@ import { hostedCopy } from '@/lib/hosted/copy'
 import { allowed, measure, privacySignal, publicView, setUsage } from '@/lib/hosted/usage'
 import { MCP_ENDPOINT } from '@/lib/public-links'
 
-// The home and tour are separate documents. Re-mounting the footer or
-// changing consent on the same page must not register another page open.
+// Remounting the footer or changing consent in this tab must not count another visit.
 const record = /* @__PURE__ */ publicView(measure)
 
 function subscribe(callback: () => void) {
@@ -21,7 +20,7 @@ function subscribe(callback: () => void) {
   }
 }
 
-export function Privacy({ page }: { page: 'home' | 'tour' | 'board' }) {
+export function Privacy({ page }: { page: 'home' | 'tour' | 'projects' | 'board' }) {
   const tr = useLanguage()
   const t = hostedCopy[tr.language]
   const title = useId()
@@ -30,7 +29,7 @@ export function Privacy({ page }: { page: 'home' | 'tour' | 'board' }) {
   const blocked = privacySignal()
   const [failure, setFailure] = useState(false)
   useEffect(() => {
-    if (optedIn && page !== 'board') record(page)
+    if (optedIn && (page === 'home' || page === 'tour')) record(page)
   }, [optedIn, page])
   function choose(value: boolean) {
     if (!setUsage(value)) {

@@ -1,6 +1,6 @@
 import { useLanguage } from '@/components/Language'
 import CatSticker from '@/components/CatSticker'
-import { ArrowRight, CheckCircle2, Circle, CircleDot, Hourglass } from 'lucide-react'
+import { ArrowRight, Plus, FolderClosed, CheckCircle2, Circle, CircleDot, Hourglass } from 'lucide-react'
 import { THEMES, type ThemeId } from '@/lib/themes'
 import type { ProjectPlan } from '@/lib/types'
 import { indexPlan } from './board/board-logic'
@@ -13,6 +13,10 @@ import { ProgressLine } from './Progress'
 type Props = StartProps & {
   onTemplates: () => void
   onPreview?: (approved: boolean) => void
+  returning: boolean
+  onProjects: () => void
+  onNew: () => void
+  onResume?: () => void
   theme: ThemeId
   sample: ProjectPlan
   onSample: (taskId?: string, periodId?: string) => void
@@ -22,6 +26,12 @@ const marks = { done: CheckCircle2, ready: Circle, blocked: Hourglass, in_progre
 
 export default function Home({
   theme,
+  returning,
+  onProjects,
+  onNew,
+  onResume,
+  account,
+  busy,
   sample,
   onCreate,
   onImport,
@@ -67,12 +77,25 @@ export default function Home({
           </h1>
           {perch}
         </div>
-        <p>
-          {tr(
-            'Đặt tên dự án để bắt đầu. Bạn có thể thêm việc dần hoặc dán cả danh sách vào đây.',
-          )}
-        </p>
-        <QuickStart {...{ onCreate, onImport, onQuick, onTemplates, input, setInput, signIn }} />
+        {returning ? (
+          <>
+            <p>{tr('Mở lại dự án để xem việc tiếp theo, hoặc bắt đầu với một ý tưởng mới.')}</p>
+            <div className="pg-returning">
+              <button type="button" className="primary-action" onClick={onProjects}>
+                <FolderClosed size={17} /> {tr('Dự án của bạn')} <ArrowRight size={16} />
+              </button>
+              <button type="button" className="pt-quiet" aria-haspopup="dialog" onClick={onNew}>
+                <Plus size={16} /> {tr('Tạo dự án')}
+              </button>
+              {onResume && <button type="button" className="pt-link" onClick={onResume}>{tr('Tiếp tục bản nháp')}</button>}
+            </div>
+          </>
+        ) : (
+          <>
+            <p>{tr('Đặt tên dự án để bắt đầu. Bạn có thể thêm việc dần hoặc dán cả danh sách vào đây.')}</p>
+            <QuickStart {...{ onCreate, onImport, onQuick, onTemplates, input, setInput, signIn, account, busy }} />
+          </>
+        )}
       </div>
       <div
         className="pt-sample"

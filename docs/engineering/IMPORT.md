@@ -1,13 +1,13 @@
 # Nhập dự án bằng JSON
 
-Bạn có thể tự viết tệp Project Plan 1.0, 1.1, 1.2 hoặc 1.3, hoặc nhờ AI tạo tệp. Mỗi lần nhập, Purrgress kiểm tra tệp rồi mở một **bản nháp dự án mới**. Bạn có thể sửa từng việc trước khi lưu dự án vào trình duyệt hoặc tài khoản.
+Bạn có thể tự viết tệp theo chuẩn Project Plan từ 1.0 đến 1.4 hoặc nhờ AI tạo tệp. Mỗi lần nhập, Purrgress kiểm tra tệp rồi mở một **bản nháp dự án mới**. Bạn có thể sửa từng việc trước khi lưu dự án vào trình duyệt hoặc tài khoản.
 
 ## Tệp và phiên bản
 
 - [JSON Schema 1.0](../../contracts/project-plan.v1.schema.json) dùng Draft 2020-12. Tất cả trường đều bắt buộc. Trường cho phép rỗng dùng danh sách rỗng hoặc `null` đúng như schema quy định. Mọi object từ chối trường thừa.
 - [Ví dụ tiếng Việt](../../contracts/examples/studio.json) có ba kỳ, hai mục tiêu, hai vai trò nhân sự, các mốc và công việc phụ thuộc. [Ví dụ tiếng Anh](../../contracts/examples/solo.json) dùng một kỳ và không phân công.
 - Tệp UTF-8, tối đa 2 MiB tính theo byte. Cả kéo thả, chọn tệp và dán văn bản đều áp dụng giới hạn. Từ chối JSON lỗi, khóa trùng, NaN, Infinity và dữ liệu vượt giới hạn.
-- Đọc `schemaVersion` trước khi chọn bộ kiểm tra. Hỗ trợ `1.0`, [1.1](../../contracts/project-plan.v1.1.schema.json), [1.2](../../contracts/project-plan.v1.2.schema.json) và [1.3](../../contracts/project-plan.v1.3.schema.json). Phiên bản lạ được báo rõ và không tự đổi phiên bản. Các phiên bản tương lai cần schema, bộ chuyển đổi có kiểm thử và màn hình xem trước riêng.
+- Đọc `schemaVersion` trước khi chọn bộ kiểm tra. Hỗ trợ `1.0`, [1.1](../../contracts/project-plan.v1.1.schema.json), [1.2](../../contracts/project-plan.v1.2.schema.json), [1.3](../../contracts/project-plan.v1.3.schema.json) và [1.4](../../contracts/project-plan.v1.4.schema.json). Phiên bản lạ được báo rõ và không tự đổi phiên bản. Các phiên bản tương lai cần schema, bộ chuyển đổi có kiểm thử và màn hình xem trước riêng.
 - ID trong tệp bắt đầu bằng chữ thường ASCII, theo sau là chữ thường, số, dấu gạch ngang hoặc gạch dưới, dài tối đa 64 ký tự. ID duy nhất trong từng danh sách. Tham chiếu dùng ID, phân biệt chữ hoa và thường. Dự án mới có mã riêng. Bản lưu giữ ID trong kế hoạch để người dùng xuất lại cùng các tham chiếu.
 - Không truyền tài khoản, email mời, quyền, giá, gói thuê bao, khóa API, thông tin xác thực hay ID nội bộ vào tệp. Tên trong `people` chỉ là nhãn phân công. Tạo tài khoản và cấp quyền qua luồng mời riêng.
 - Văn bản trong tiêu đề và mô tả được hiển thị như văn bản thuần. Hệ thống không tải URL hoặc mở đường dẫn xuất hiện trong nội dung. Không thực thi mã, lệnh, biểu thức hay chỉ dẫn chứa trong tệp.
@@ -51,6 +51,12 @@ Xem [ví dụ quy trình](../../contracts/examples/workflow.json). `startDate` l
 - Eisenhower coi việc từ 50 điểm là quan trọng. Đổi ô chỉ chỉnh độ gấp và điểm khi cần. Nếu phải đổi mức quan trọng, ứng dụng gợi ý 25 hoặc 75. Người dùng có thể nhập điểm khác trước khi lưu.
 - Bản đề xuất `purrgress.changes/1` dùng `"urgency": null` để bật lại chế độ theo hạn. Trong tệp dự án đã lưu, trường này được bỏ hẳn.
 
+## Trọng số và lựa chọn trong phiên bản 1.4
+
+Mặc định, các phần việc có trọng số bằng nhau. Nếu đã biết công sức của từng phần, dùng `minutes` cho thời gian hoặc `weight` cho số điểm. Dùng cùng một đơn vị trong một việc.
+
+Trong [ví dụ duyệt bản phác thảo](../../contracts/examples/decisions.json), một bước có hai lựa chọn. Giá trị 0 nghĩa là chưa chọn. Một bước sau có thể đặt `when.step` theo mã bước quyết định và `when.answer` là 1 hoặc 2. Nhánh bỏ qua không tính vào tiến độ. Lựa chọn này chỉ quyết định bước tiếp theo. Để xác nhận ai đã kiểm tra kết quả, dùng minh chứng trên dự án chung.
+
 ## Dữ liệu và giới hạn
 
 | Trường | Ý nghĩa và điều kiện |
@@ -60,7 +66,7 @@ Xem [ví dụ quy trình](../../contracts/examples/workflow.json). `startDate` l
 | `people` | Tối đa 200 nhãn người phụ trách, vai trò mô tả và năng lực phút mỗi tuần tùy chọn. Các nhãn này chưa cấp quyền truy cập. |
 | `goals` | 1–100 mục tiêu, mỗi mục tiêu có tiêu chí thành công. |
 | `milestones` | Tối đa 500 mốc, gắn kỳ, tiêu chí, hạn tùy chọn và danh sách ID công việc. Mốc có thể tham chiếu công việc của kỳ hiện tại hoặc kỳ trước. |
-| `tasks` | Tối đa 2.000 công việc. Mỗi việc có một kỳ, một mục tiêu, độ ưu tiên P0/P1/P2 hoặc điểm nguyên 0–100 (bản 1.3), trạng thái, người phụ trách, đầu vào, đầu ra, tiêu chí hoàn thành, hạn và thời lượng ước tính tùy chọn. |
+| `tasks` | Tối đa 2.000 công việc. Mỗi việc có một kỳ, một mục tiêu, độ ưu tiên P0/P1/P2 hoặc điểm nguyên 0–100 (từ bản 1.3), trạng thái, người phụ trách, đầu vào, đầu ra, tiêu chí hoàn thành, hạn và thời lượng ước tính tùy chọn. |
 | `dependsOn` | Tối đa 50 điều kiện tiên quyết mỗi việc và 10.000 quan hệ toàn dự án. Không chấp nhận ID lạ, trùng, tự tham chiếu, chu trình hoặc phụ thuộc vào kỳ sau. Việc đang làm hay đã xong yêu cầu mọi việc phụ thuộc đã xong. |
 
 Ngày dùng định dạng `YYYY-MM-DD` theo múi giờ dự án. Kiểm tra ngày tồn tại và thứ tự ngày. Hạn của công việc và mốc, khi có, phải nằm trong dự án. Trạng thái bị chặn được tính từ các điều kiện tiên quyết chưa hoàn thành. Hợp đồng chỉ nhận `todo`, `in_progress` và `done`.

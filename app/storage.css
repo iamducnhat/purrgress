@@ -105,8 +105,19 @@
   background: var(--pt-soft);
   border-radius: var(--control-radius);
 }
-.pg-place-notice > button {
-  margin-left: auto;
+.pg-place-notice > span { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+.pg-place-notice > .pg-next-request {
+  display:inline-flex;
+  justify-content:center;
+  min-height:34px;
+  gap:6px;
+  white-space:normal;
+}
+.pg-place-notice > button:last-child { margin-left:auto;flex:none; }
+@media (max-width:640px) {
+  .pg-place-notice:has(.pg-next-request) { display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:0; }
+  .pg-place-notice .pg-next-request {grid-area:2/2;justify-self:start;text-align:start}
+  .pg-place-notice:has(.pg-next-request) button:last-child {grid-area:1/3}
 }
 .pg-shelf-tools {
   gap: 2px;

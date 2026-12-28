@@ -6,6 +6,7 @@ import { metrics, sections } from '@/lib/subtasks'
 
 type Props = {
   heading?:string
+  enterCount?:boolean
   parts: Subtask[]
   locked: boolean
   pending: boolean
@@ -13,7 +14,7 @@ type Props = {
 }
 type Control = Omit<Props, 'parts'> & { part: Subtask }
 
-function Scale({ part, locked, pending, onProgress,heading }: Control) {
+function Scale({ part, locked, pending, onProgress,heading,enterCount }: Control) {
   const tr = useLanguage()
   const [preview, setPreview] = useState<number | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
@@ -65,6 +66,7 @@ function Scale({ part, locked, pending, onProgress,heading }: Control) {
         <label className="pt-reading">
           <input
             type="number"
+            data-start-focus={enterCount && !busy || undefined}
             enterKeyHint="done"
             inputMode="numeric"
             min={0}

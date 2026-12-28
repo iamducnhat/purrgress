@@ -572,6 +572,13 @@ export default function SharePanel({ account, board, close }: Props) {
               </button>
               <b>{t('Đây là nội dung người nhận sẽ thấy.')}</b>
             </div>
+            {!preview.report.receipts.length && (
+              <p className="pg-report-hint">
+                {t(
+                  'Muốn có xác nhận trong báo cáo? Khi cập nhật một việc, hãy thêm minh chứng và nhờ một đồng đội kiểm tra. Sau đó, mở lại bản xem trước.',
+                )}
+              </p>
+            )}
             <ReportView report={preview.report} />
             <div className="pg-share-rights">
               {t(

@@ -1,7 +1,8 @@
 import { useLanguage } from '@/components/Language'
 import { progressLabel } from '@/lib/progress-label'
 import { metrics } from '@/lib/subtasks'
-import { ListChecks, SlidersHorizontal } from 'lucide-react'
+import type { Pace } from '@/lib/pace'
+import { ChartNoAxesCombined, ListChecks, SlidersHorizontal } from 'lucide-react'
 import { duration } from '@/lib/duration'
 import {
   ArrowRight,
@@ -87,6 +88,9 @@ export function IOList({
 
 export type EditField =
   | 'tracking'
+  | 'weights'
+  | 'review'
+  | 'links'
   | 'title'
   | 'priority'
   | 'effort'
@@ -256,6 +260,8 @@ export default function TaskRow({
   pending,
   showPeriod,
   compact = false,
+  count,
+  forecast,
   showGoal = true,
   columns = allColumns,
   priorityAlways = false,
@@ -266,6 +272,8 @@ export default function TaskRow({
   restricted: string | null
   showPeriod: boolean
   compact?: boolean
+  count?: import('@/lib/task-presets').CountHint
+  forecast?: Pace
   showGoal?: boolean
   columns?: VisibleColumns
   priorityAlways?: boolean
@@ -349,6 +357,14 @@ export default function TaskRow({
             {task.title}
           </button>
         </h3>
+        {edit && count && (
+          <button type="button" className="pg-count-inline" disabled={pending}
+            aria-haspopup="dialog" onClick={() => edit('tracking')}>
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            {tr('Theo dõi {0} {1}', count.steps, count.unit)}
+            <ChevronRight size={14} aria-hidden="true" />
+          </button>
+        )}
         <div className="pt-task-meta">
           {info && label && (
             <>
@@ -356,7 +372,7 @@ export default function TaskRow({
                 className="pt-parts-inline"
                 title={[
                   label.detail,
-                  tr('{0}/{1} việc con đã xong', info.done, info.total),
+                  info.total > 1 ? tr('{0}/{1} việc con đã xong', info.done, info.total) : label.text,
                   info.percent + '%',
                 ]
                   .filter(Boolean)
@@ -378,6 +394,14 @@ export default function TaskRow({
                 </span>
               )}
             </>
+          )}
+          {forecast && (
+            <span className="pg-row-forecast" data-late={!!forecast.target && forecast.target < forecast.finish}>
+              <ChartNoAxesCombined size={14} aria-hidden="true" />
+              <time dateTime={forecast.finish}>
+                {tr('Với tốc độ này, có thể xong ngày {0}',timeLabel(forecast.finish,tr.language,true))}
+              </time>
+            </span>
           )}
           {showPeriod && <span>{lookup.periods.get(task.periodId)?.label}</span>}
           {showGoal && <span>{goal?.name}</span>}
