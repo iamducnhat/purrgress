@@ -1,14 +1,16 @@
 @font-face {
   font-family: 'Rethink';
-  font-weight: 400;
-  src: url('/fonts/rethink-sans-vn-regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 800;
   font-display: swap;
+  src: url('/fonts/rethink-sans-vn-2.000.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Rethink';
-  font-weight: 600;
-  src: url('/fonts/rethink-sans-vn-semibold.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400 800;
   font-display: swap;
+  src: url('/fonts/rethink-sans-vn-2.000-italic.woff2') format('woff2');
 }
 * {
   box-sizing: border-box;

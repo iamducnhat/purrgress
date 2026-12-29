@@ -22,7 +22,19 @@
 @font-face{font-family:Space Mono Fallback;src:local(Arial);ascent-override:81.58%;descent-override:26.3%;line-gap-override:0.0%;size-adjust:137.28%}
 :root{--font-inter:"Inter", "Inter Fallback";--font-jetbrains-mono:"JetBrains Mono", "JetBrains Mono Fallback";--font-space-mono:"Space Mono", "Space Mono Fallback"}
 
-/* Shared by the illustrated, custom themes. Rebuilt from upstream Rethink Sans. See scripts/fonts. */
-@font-face{font-family:'Rethink Sans VN';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/rethink-sans-vn-regular.woff2)format('woff2')}
-@font-face{font-family:'Rethink Sans VN';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/rethink-sans-vn-semibold.woff2)format('woff2')}
+/* Rethink Sans VN 2.000. Tabby and Black Cat keep their own font stacks. */
+@font-face {
+  font-family: 'Rethink Sans VN';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(/fonts/rethink-sans-vn-2.000.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Rethink Sans VN';
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(/fonts/rethink-sans-vn-2.000-italic.woff2) format('woff2');
+}
 :root{--font-special:'Rethink Sans VN', var(--font-inter), Arial, sans-serif}

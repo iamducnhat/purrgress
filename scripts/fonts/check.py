@@ -1,36 +1,54 @@
-"""Check the distributed web fonts including decomposed Vietnamese in HarfBuzz."""
-from pathlib import Path
-import subprocess
-import tempfile
+"""Check the shipped WOFF2 files, variation data and Vietnamese shaping."""
+
+from hashlib import sha256
+from io import BytesIO
 from unicodedata import normalize
+
+import uharfbuzz as hb
 from fontTools.ttLib import TTFont
-from build import TARGET, BASES, MARKS
 
-test_letters = ["đ", "Đ"] + [normalize("NFC", b + m) for b in BASES for m in ("", *MARKS)]
-sample = " ".join(test_letters) + " Nguyễn Đức Nhật · Thử nghiệm tiến độ ở phường Bưởi"
+from build import FILES, TARGET
 
-
-def shape(path, form):
-    return subprocess.check_output(
-        ["hb-shape", str(path), normalize(form, sample), "--no-clusters", "--language=vi"],
-        text=True,
-    )
+forms = [
+    normalize("NFC", base + tone)
+    for base in "aăâeêioôơuưyAĂÂEÊIOÔƠUƯY"
+    for tone in ("", "\u0300", "\u0301", "\u0309", "\u0303", "\u0323")
+] + ["đ", "Đ"]
+sample = " ".join(forms) + " · Dự án · Hôm nay · những chuyến tàu · 40.000 ₫ · π"
 
 
-with tempfile.TemporaryDirectory() as scratch:
-    for style in ("regular", "semibold"):
-        font = TTFont(TARGET / ("rethink-sans-vn-" + style + ".woff2"))
-        assert font["name"].getDebugName(16) == "Rethink Sans VN Purrgress"
-        cmap = font.getBestCmap()
-        assert all(len(ch) == 1 and ord(ch) in cmap for ch in test_letters)
-        for letter in test_letters:
-            glyph = font["glyf"][cmap[ord(letter)]]
-            assert glyph.numberOfContours and -310 <= glyph.yMin < glyph.yMax <= 1100, letter
-        # HarfBuzz CLI builds without WOFF2 support can shape a decoded TrueType file.
-        ttf = Path(scratch) / (style + ".ttf")
+def shape(font, text):
+    buf = hb.Buffer()
+    buf.add_str(text)
+    buf.guess_segment_properties()
+    buf.language = "vi"
+    hb.shape(font, buf)
+    return [
+        (info.codepoint, pos.x_advance, pos.x_offset, pos.y_offset)
+        for info, pos in zip(buf.glyph_infos, buf.glyph_positions, strict=True)
+    ]
+
+
+for name, digest in FILES.values():
+    path = TARGET / name
+    assert sha256(path.read_bytes()).hexdigest() == digest, name
+    if path.suffix != ".woff2":
+        continue
+    with TTFont(path) as font:
+        assert font["name"].getDebugName(16) == "Rethink Sans VN 2 VF"
+        assert font["name"].getDebugName(5) == "Version 2.000"
+        assert bool(font["head"].macStyle & 2) == ("italic" in name)
+        axis = font["fvar"].axes[0]
+        assert (axis.axisTag, axis.minValue, axis.maxValue) == ("wght", 400, 800)
+        assert len(font.getBestCmap()) == 540
+        assert all(ord(letter) in font.getBestCmap() for letter in forms)
+        ttf = BytesIO()
         font.flavor = None
         font.save(ttf)
-        shaped = shape(ttf, "NFC")
-        assert ".notdef" not in shaped and "gid0+" not in shaped
-        assert shape(ttf, "NFD") == shaped
-        print(style, len(test_letters), "Vietnamese forms, NFC and NFD match")
+    face = hb.Font(hb.Face(ttf.getvalue()))
+    for weight in (400, 500, 535, 600, 650, 700, 735, 800):
+        face.set_variations({"wght": weight})
+        shaped = shape(face, normalize("NFC", sample))
+        assert shaped and all(item[0] for item in shaped), (name, weight)
+        assert shape(face, normalize("NFD", sample)) == shaped, (name, weight)
+    print(name, len(forms), "Vietnamese forms, NFC and NFD match at eight weights")

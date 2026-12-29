@@ -254,3 +254,28 @@ test('every direct planning link contains the matching public prompt, schema or 
     assert.ok(html.includes('href="./' + file + '"'))
   }
 })
+
+test('the four Rethink themes share variable upright and italic fonts with an OFL notice', () => {
+  const sheet = read(html.match(/href="([^"]+\.css)"/)[1])
+  const faces = new Map()
+  postcss.parse(sheet).walkAtRules('font-face', rule => {
+    const d = Object.fromEntries(rule.nodes.filter(n => n.type === 'decl').map(n => [n.prop, n.value]))
+    if (d['font-family'].replace(/['"]/g, '') !== 'Rethink Sans VN') return
+    const style = d['font-style'] ?? 'normal'
+    assert.ok(!faces.has(style))
+    assert.equal(d['font-weight'], '400 800')
+    assert.equal(d['font-display'], 'swap')
+    assert.doesNotMatch(d.src, /local\(/)
+    const file = 'fonts/rethink-sans-vn-2.000' + (style === 'italic' ? '-italic' : '') + '.woff2'
+    assert.ok(d.src.includes('./' + file))
+    const bytes = readFileSync(join('out', file))
+    assert.equal(bytes.toString('ascii', 0, 4), 'wOF2')
+    assert.deepEqual(bytes, readFileSync(join('public', file)))
+    faces.set(style, file)
+  })
+  assert.deepEqual([...faces.keys()].sort(), ['italic', 'normal'])
+  assert.match(sheet, /--font-tabby:\s*system-ui,/)
+  const license = read('fonts/licenses/rethink-sans-vn.txt')
+  assert.match(license, /Rethink Sans VN 2/)
+  assert.match(license, /SIL OPEN FONT LICENSE Version 1\.1/)
+})

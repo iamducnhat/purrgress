@@ -19,9 +19,9 @@ The web fonts are served locally. Each carries the SIL Open Font License 1.1.
 | Inter | [Inter](https://github.com/rsms/inter) | [OFL](./public/fonts/licenses/inter.txt) |
 | JetBrains Mono | [JetBrains](https://github.com/JetBrains/JetBrainsMono) | [OFL](./public/fonts/licenses/jetbrainsmono.txt) |
 | Space Mono | [Space Mono](https://github.com/googlefonts/spacemono) | [OFL](./public/fonts/licenses/spacemono.txt) |
-| Rethink Sans VN Purrgress | [Rethink Sans](https://github.com/google/fonts/tree/456eaf569d256a8c35acff67b2e003e518bacc04/ofl/rethinksans) | [OFL](./public/fonts/licenses/rethink-sans-vn.txt) |
+| Rethink Sans VN 2.0 | [Rethink Sans VN v2.000](https://github.com/iamducnhat/rethink-sans-vn/releases/tag/v2.000) | [OFL](./public/fonts/licenses/rethink-sans-vn.txt) |
 
-The Vietnamese cuts use Rethink Sans and paths in [the build script](./scripts/fonts/build.py). See the [font guide](./scripts/fonts/README.md) for the exact source, tool versions and shaping checks. Keep the OFL text with copies of the fonts.
+Rethink Sans VN 2.0 adds Vietnamese marks to [Rethink Sans](https://github.com/hans-thiessen/Rethink-Sans). We ship the original upright and italic variable web fonts. See the [font guide](./scripts/fonts/README.md) for the pinned release, import steps and shaping checks. Keep the OFL text with copies of the fonts.
 
 ## Libraries
 

@@ -1,8 +1,9 @@
 # Purrgress on the web
 
-## 29 December 2026 · Apache 2.0
+## 29 December 2026 · Apache 2.0 and Rethink Sans VN 2.0
 
 - Purrgress now uses the [Apache License, Version 2.0](LICENSE). Earlier releases keep their original terms. [Fonts and third-party libraries](THIRD_PARTY.md) keep their own licenses.
+- Calico, Ginger, White Pearl and Russian Blue now use [Rethink Sans VN 2.0](https://github.com/iamducnhat/rethink-sans-vn/releases/tag/v2.000). The font has new Vietnamese accents, continuous weights from 400 to 800 and a matching italic. Tabby and Black Cat keep their existing typefaces.
 
 ## 28 December 2026 · From a task to a reviewed handoff
 

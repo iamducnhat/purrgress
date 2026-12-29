@@ -137,3 +137,20 @@ test('all policy pages are bilingual and render static text, with private report
   assert.match(read('_headers'), /script-src 'self';/)
   assert.match(read('_headers'), /frame-ancestors 'none'/)
 })
+
+test('policy pages use both licensed Rethink faces shipped in the hosted app', () => {
+  const root = new URL('../../dist/hosted/', import.meta.url)
+  const html = readFileSync(new URL('terms.html', root), 'utf8')
+  const css = html.match(/href="\/(policy-[\da-f]+\.css)"/)[1]
+  const sheet = readFileSync(new URL(css, root), 'utf8')
+  const faces = [...sheet.matchAll(/@font-face\s*\{([^}]+)\}/g)]
+    .map(m => m[1]).filter(f => f.includes('Rethink'))
+  assert.equal(faces.length, 2)
+  for (const style of ['normal', 'italic']) {
+    const face = faces.find(f => f.includes('font-style: ' + style + ';'))
+    assert.match(face, /font-weight:\s*400 800/)
+    const path = 'fonts/rethink-sans-vn-2.000' + (style === 'italic' ? '-italic' : '') + '.woff2'
+    assert.ok(face.includes('/' + path))
+    assert.equal(readFileSync(new URL(path, root)).toString('ascii', 0, 4), 'wOF2')
+  }
+})
