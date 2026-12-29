@@ -309,6 +309,12 @@ main.app-shell > .pg-pricing {
 .pg-offer-actions .primary-action {
   color: var(--pt-on);
 }
+.pg-pricing p.pg-legacy-note {
+  font-size: var(--pt-small);
+  line-height: 1.5;
+  margin: 6px 0;
+  text-wrap: pretty;
+}
 .pg-pricing p.pg-tier-note {
   font-size: var(--pt-small);
   margin-top: 12px;

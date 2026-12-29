@@ -5,6 +5,7 @@ import { measure } from '@/lib/hosted/usage'
 import {
   ArrowRight,
   Check,
+  Clock3,
   ExternalLink,
   FolderClosed,
   Link2,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import type { Tier, State } from '@/lib/cloud/billing'
+import { checkoutAction, onCheckoutRestore } from '@/lib/cloud/checkout'
 import { useLanguage } from '../Language'
 
 const offers = [
@@ -101,13 +103,34 @@ export default function Billing({
   const tr = useLanguage()
   const [loaded, setStatus] = useState<{ subject?: string; state: State }>()
   const [tick, check] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const [issue, setIssue] = useState('')
+  const [opening, setOpening] = useState<'pro' | 'team' | 'portal'>()
+  const busy = !!opening
+  const flight = useRef<symbol | null>(null)
+  const [issue, setIssue] = useState<'pending' | 'unavailable'>()
   const [failed, fail] = useState(false)
   const [checking, setChecking] = useState(billingReturn === 'return')
   const account = cloud.account?.id
   const status = loaded?.subject === account ? loaded?.state : undefined
   const refresh = cloud.refresh
+  function recheck() {
+    setIssue(undefined)
+    setChecking(true)
+    check((n) => n + 1)
+  }
+  useEffect(() => {
+    if (!connect || compact || !account) return
+    // Browser Back may restore the exact React tree from before the redirect.
+    // Drop the old navigation and re-read status without replaying checkout.
+    const stop = onCheckoutRestore(window, () => {
+      flight.current = null
+      setOpening(undefined)
+      recheck()
+    })
+    return () => {
+      stop()
+      flight.current = null
+    }
+  }, [account, compact])
   useEffect(() => {
     if (!connect || compact || !cloud.hydrated) return
     let alive = true
@@ -126,19 +149,24 @@ export default function Billing({
         fail(false)
         setStatus({ subject: account, state })
         if (state.enabled && state.mode === 'live') void refresh()
+        const awaitingReturn = billingReturn === 'return' && !tick && !state.pending
         if (
-          billingReturn === 'return' &&
-          !tick &&
           account &&
           state.enabled &&
           state.tier === 'free' &&
-          (!state.pending || state.pending === 'processing') &&
+          (awaitingReturn || state.pending === 'processing') &&
           attempt < 2
         ) {
+          if (state.pending === 'processing') setChecking(false)
           timer = setTimeout(() => void read(attempt + 1), attempt === 0 ? 1800 : 4500)
           return
         }
         setChecking(false)
+        if (state.pendingUntil && state.pending && state.pending !== 'processing') {
+          const delay = Date.parse(state.pendingUntil) - Date.now()
+          if (delay > 0 && delay < 2_147_480_000)
+            timer = setTimeout(() => void read(0), delay + 1000)
+        }
       } catch {
         if (!alive) return
         setStatus({ subject: account, state: { enabled: false } })
@@ -168,14 +196,28 @@ export default function Billing({
     status?.customer &&
     (status.tier !== 'free' ||
       ['active', 'trialing', 'incomplete', 'paused', 'unpaid', 'past_due'].includes(status.state ?? ''))
-  async function visit(tier?: Tier) {
-    if (!connect || !account || !active || busy || checking) return
-    setIssue('')
-    setBusy(true)
-    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !test && tier && !status?.pending)
+  const legacy = active && !manage && !status?.canSwitch &&
+    (status?.pending === 'pro' || status?.pending === 'team')
+  const pendingUntil = status?.pendingUntil && Number.isFinite(Date.parse(status.pendingUntil))
+    ? new Date(status.pendingUntil).toLocaleString(tr.language, {
+        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit',
+      })
+    : undefined
+  async function visit(tier?: Exclude<Tier, 'free'>) {
+    if (!connect || !account || !active || !status || busy || checking || flight.current) return
+    const action = tier ? checkoutAction(status, tier) : 'portal'
+    if (action === 'processing' || action === 'legacy' || (tier && manage)) return
+    const request = Symbol()
+    flight.current = request
+    setIssue(undefined)
+    setOpening(tier ?? 'portal')
+    if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !test && action === 'choose')
       measure('billing_action', tier === 'team' ? 'choose_team' : 'choose_pro')
     try {
-      const link = await (await connect()).request(account, tier ? 'checkout' : 'portal', tier)
+      const client = await connect()
+      if (flight.current !== request) return
+      const link = await client.request(account, tier ? 'checkout' : 'portal', tier)
+      if (flight.current !== request) return
       const url = new URL(link.url ?? '')
       if (
         url.origin !== (test ? 'https://sandbox.polar.sh' : 'https://polar.sh') ||
@@ -184,17 +226,59 @@ export default function Billing({
       )
         throw new Error('origin')
       if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !test)
-        measure('billing_action', !tier ? 'portal' : status?.pending ? 'resume' : tier === 'team' ? 'open_team' : 'open_pro')
+        measure('billing_action', !tier ? 'portal' : action === 'resume' ? 'resume' : tier === 'team' ? 'open_team' : 'open_pro')
       location.assign(url.href)
     } catch (error) {
+      if (flight.current !== request) return
+      flight.current = null
+      setOpening(undefined)
+      if (error instanceof Error && error.message === 'pending') {
+        recheck()
+        setIssue('pending')
+        return
+      }
       if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !test) measure('billing_action','failure')
-      setIssue(
-        error instanceof Error && error.message === 'pending'
-          ? 'Đang chờ Polar cập nhật. Hãy làm mới trước khi thử lại.'
-          : 'Chưa mở được Polar. Hãy thử lại sau.',
-      )
-      setBusy(false)
+      setIssue('unavailable')
     }
+  }
+
+  function planButton(tier: Exclude<Tier, 'free'>, label: string) {
+    if (!status) return null
+    const action = checkoutAction(status, tier)
+    if (action === 'processing')
+      return (
+        <span className="pg-current-tier">
+          <Clock3 size={15} />
+          {tr('Đang xác nhận thanh toán…')}
+        </span>
+      )
+    if (action === 'legacy')
+      return (
+        <>
+          <p className="pg-legacy-note" role="status">
+            {pendingUntil
+              ? tr('Phiên thanh toán {0} hết hạn lúc {2}. Sau đó bạn có thể chọn {1}.', status.pending === 'pro' ? 'Pro' : 'Team', label, pendingUntil)
+              : tr('Đang chờ Polar cập nhật. Hãy làm mới trước khi thử lại.')}
+          </p>
+          <button type="button" className="pt-quiet" disabled={busy || checking} onClick={recheck}>
+            <RefreshCw size={15} /> {tr('Kiểm tra lại')}
+          </button>
+        </>
+      )
+    return (
+      <button
+        type="button"
+        className="primary-action"
+        disabled={busy || checking}
+        aria-busy={opening === tier}
+        onClick={() => void visit(tier)}
+      >
+        {opening === tier ? tr('Đang mở Polar…')
+          : action === 'resume' ? tr('Tiếp tục thanh toán gói {0}', label)
+          : tr('Chọn gói {0}', label)}
+        <ExternalLink size={15} />
+      </button>
+    )
   }
 
   const heading = compact ? tr('So sánh các gói') : tr('Bảng giá')
@@ -288,14 +372,7 @@ export default function Billing({
                     {tr('Chọn gói {0}', label)} <ArrowRight size={15} />
                   </button>
                 ) : active && !manage ? (
-                  <button
-                    type="button"
-                    className="primary-action"
-                    disabled={busy || checking || (!!status?.pending && status.pending !== tier)}
-                    onClick={() => void visit(tier)}
-                  >
-                    {status?.pending === tier ? tr('Tiếp tục thanh toán gói {0}', label) : tr('Chọn gói {0}', label)} <ExternalLink size={15} />
-                  </button>
+                  planButton(tier, label)
                 ) : !hosted ? (
                   <a className="pt-quiet" href="https://www.purrgress.app/pricing">
                     {tr('Xem bảng giá')} <ExternalLink size={15} />
@@ -336,11 +413,11 @@ export default function Billing({
                   )}
                 </p>
               )}
-              {active && !checking && status?.pending && (
+              {active && !checking && status?.pending && (status.pending === 'processing' || status.canSwitch) && (
                 <p role="status">
                   {status.pending === 'processing'
                     ? tr('Polar đang xác nhận thanh toán. Hãy làm mới sau vài phút. Bạn không cần thanh toán lại.')
-                    : tr('Bạn đang chọn gói {0}. Hãy tiếp tục đơn hiện tại hoặc chờ đơn hết hạn để chọn gói khác.', status.pending === 'pro' ? 'Pro' : 'Team')}
+                    : tr('Bạn có thể tiếp tục với {0} hoặc chọn gói khác trước khi thanh toán.', status.pending === 'pro' ? 'Pro' : 'Team')}
                 </p>
               )}
               {active && status?.cancelAtEnd && status.until && (
@@ -351,9 +428,11 @@ export default function Billing({
                   )}
                 </p>
               )}
-              {issue && (
+              {issue && !checking && !failed && (issue === 'unavailable' || (!status?.pending && !manage)) && (
                 <p className="form-error" role="alert">
-                  {tr.message(issue)}
+                  {issue === 'pending'
+                    ? tr('Đang chờ Polar cập nhật. Hãy làm mới trước khi thử lại.')
+                    : tr('Chưa mở được Polar. Hãy thử lại sau.')}
                 </p>
               )}
             </div>
@@ -369,16 +448,12 @@ export default function Billing({
                   {tr('Quản lý thuê bao')} <ExternalLink size={15} />
                 </button>
               )}
-              {(active || failed || billingReturn) && (
+              {!legacy && (active || failed || billingReturn) && (
                 <button
                   type="button"
                   className="pt-ghost"
                   disabled={busy || checking}
-                  onClick={() => {
-                    setIssue('')
-                    setChecking(true)
-                    check((n) => n + 1)
-                  }}
+                  onClick={recheck}
                 >
                   <RefreshCw size={15} />
                   {tr('Làm mới')}
