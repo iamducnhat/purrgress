@@ -90,7 +90,7 @@ npm ci --ignore-scripts
 npm ci --prefix hosted --ignore-scripts
 npm run build:hosted
 npm run test:hosted
-cp hosted/wrangler.example.json hosted/wrangler.json
+cp -n hosted/wrangler.example.json hosted/wrangler.json
 npx wrangler@4.176.2 d1 migrations apply purrgress-metrics -c hosted/wrangler.json --local
 npx wrangler@4.176.2 dev -c hosted/wrangler.json --local --infer-origin-from-routes=false --port 49952
 ```
@@ -101,7 +101,7 @@ Once the hosted Hub is configured, run `node --experimental-strip-types hosted/s
 
 ## Deployment notes
 
-For a fork, change the hostname allowlist, site URLs, Worker name, domain routes, rate limit namespaces and canonical metadata to your own settings. Keep `/api/selection` and `/api/review` routed to the Worker. Configure a dedicated KV namespace and D1 database in the ignored Wrangler configuration. Apply the SQL migrations before deploying the Worker. Restrict the apex redirect to that hostname, preserve path and query, and avoid a second redirect in the static files. Keep the admin dashboard on its own origin. The public Worker serves the app, MCP, optional counts and the restricted billing endpoints described below. Review aggregate counts privately in D1 using `hosted/report.sql`. Never put credentials, production configuration or private drafts in a public archive.
+For a fork, change the hostname allowlist, site URLs, Worker name, domain routes, rate limit namespaces and canonical metadata to your own settings. Keep `/api/selection` and `/api/review` routed to the Worker. Configure a dedicated KV namespace and D1 database in the ignored Wrangler configuration. Apply the SQL migrations before deploying the Worker. Restrict the apex redirect to that hostname, preserve path and query, and avoid a second redirect in the static files. Keep the admin dashboard on its own origin. The Worker serves the app, MCP, optional counts and reports. See [the optional server adapters](#running-without-subscription-services) before configuring subscriptions. Review aggregate counts privately in D1 using `hosted/report.sql`. Never put credentials, production configuration or private drafts in a public archive.
 
 ## Optional accounts on the hosted build
 
@@ -113,15 +113,18 @@ For `npm run build:hosted`, provide `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_
 
 Open **Project settings → Project data → Change storage** on a board to move it between this browser and your account. A move preserves recent task history. A copy starts a separate history. The account keeps the original if the project has other members, open invitations or comments. Use **Open latest version** for another member’s edits. A stale save cannot overwrite their changes. **Today** checks the date in each project’s time zone. Comments belong to the shared task. Removing a task deletes its thread, even if you use **Undo** to restore the task. JSON and calendar exports do not include discussion threads.
 
-## Optional billing sandbox
+## Running without subscription services
 
-Keep billing disabled if you do not need it. The account service works independently. [Hosted quotas](../supabase/hosted/quotas.sql) apply to active projects and members, including the owner. Project permissions are independent of the plan. A reduction in limits keeps existing projects and access intact.
+The [public Worker](../hosted/worker.mjs) runs on its own. Accounts, invitations, the Template Hub, MCP, reports and keyword search work independently of a payment provider. Project roles still control who can edit a board. [Workspace quotas](../supabase/hosted/quotas.sql) are a separate, optional setting.
 
-For an isolated [Polar sandbox](https://polar.sh/docs/integrate/sandbox), create private monthly USD products. The Worker expects Pro at 4 USD and Team at 10 USD. Set the server variables `SUPABASE_URL`, `SUPABASE_PUBLIC_KEY`, `POLAR_ENV` (sandbox), `POLAR_ORG`, `POLAR_PRO` and `POLAR_TEAM` in the ignored Worker configuration. Use the publishable Supabase key. A service role key is unnecessary.
+The public entry point reports checkout as disabled. It never processes a charge, starts a customer portal session or accepts subscription events. The Purrgress operator maintains the payment integration, revenue dashboard connection and paid action ranking separately. No private checkout is needed to run this repository.
 
-Store `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` and a separate random `BILLING_PROOF` in Worker secrets. Authorize one test account and the proof digest in the sandbox row of `tracker_internal.billing_access`. Supply the raw secret to the Worker only. Keep sandbox and live credentials separate. Send raw subscription events to `/api/billing/webhook` on the canonical HTTPS host. The Worker verifies the delivery and reads the current subscription from Polar before writing a status. A return URL cannot change a plan.
+If you operate your own service, pass optional adapters to [createWorker](../hosted/handler.mjs) from your own server entry point.
 
-After signing in as the tester, open `/?billing=sandbox`. Check the sandbox notice and hostname before using a test card. After checkout, compare the account plan and the simulated plan. Confirm the customer portal can stop renewal and that the end date is reflected in the app. Another account must see only the price preview. Run `npm run test:hosted` and `npm run test:db` for the signed delivery, quota, replay and access checks. A live launch requires verified seller details, explicit owner approval, independent live credentials, products and a separate database authorization.
+- `billingProvider.config(env)` returns a server configuration or `undefined` to disable billing. Only a configured `live` mode enables the public availability flag. The [billing gateway](../hosted/billing.mjs) checks the request method, host, media type, browser origin where applicable and rate limit. The provider's `route(request, env, action, config, transport)` must verify sessions, plan ownership and prices, authenticate webhook deliveries and reconcile changes with the payment processor. A browser redirect never grants a paid plan.
+- `actionModel.questions` supplies a fixed set of choices for the [suggestion gateway](../hosted/action-suggestions.mjs). `actionModel.rank(result)` must validate the model response and return at most two distinct, known action IDs. With no adapter, the gateway stops before it reserves quota or calls a model. Keyword search keeps working locally.
+
+The public [billing tests](../hosted/tests/billing.test.mjs) and [suggestion tests](../hosted/tests/action-suggestions.test.mjs) use in-memory adapters. Run them with `npm run test:hosted` after building the hosted edition.
 
 ## Schedule previews, proof and reports
 
@@ -135,11 +138,9 @@ Full and masked reports use the same owner checks and work without a payment pro
 
 Apply [0.23](../supabase/migrations/20261228000600_included.sql) before [hosted quotas](../supabase/hosted/quotas.sql). Free includes three active projects with four seats across the workspace. One project can use all four. Each other project can have two people. Archiving a board releases seats for members who have no other active board. Restoring the board checks the limits again. An owner can remove members from an archived board. Invitations, unlinked roles and read-only report links do not reserve seats.
 
-On a live store, verify the product IDs, fixed prices, renewal periods, support and policies first. Use a distinct live authorization with a null tester, separate live secrets and an approved live store. Set `POLAR_ENV=live` and `POLAR_LIVE_APPROVED=owner-approved-after-verification` only with the owner’s approval. The payment Worker uses product, subscription, checkout and order read access, checkout creation and customer portal sessions. It resumes an open checkout and reconciles a delayed delivery against the matching subscription. Neither the return URL nor local expiry grants access. Canceled plans run through the paid period when the provider reports an end date. Check that refunds, cancellation and renewal reach the correct workspace before relying on the integration.
-
 ## Optional AI suggestions in Find an action
 
-Apply [migration 0.24](../supabase/migrations/20261228000700_finder.sql) after 0.23 and route `/api/action-suggestions` to the Worker. The endpoint uses the existing Worker proof and dedicated Nace credential described above. Keep both in Worker secrets. No inference key belongs in a browser build.
+For a deployment that supplies its own action model, apply [migration 0.24](../supabase/migrations/20261228000700_finder.sql) after 0.23 and route `/api/action-suggestions` to the Worker. The endpoint uses the existing Worker proof and dedicated Nace credential described above. Keep both in Worker secrets. No inference key belongs in a browser build.
 
 The setting starts off. A signed-in Pro or Team owner can opt in on any board. An invited Team member can use it on that Team project. The database checks the active subscription, current membership and saved account preference before reserving a request. It receives no query. Reservations include vendor failures and timeouts. Allow 20 calls per minute, 240 per person per UTC day and 2,000 total per UTC day. These counts are separate from report screening.
 
@@ -150,8 +151,3 @@ Only the typed query and a fixed action vocabulary go to the model. The browser 
 Before running your own hosted instance, replace the operator, URLs, data practices, retention windows, refund policy, vulnerability contact and effective date in `web/policies`, `scripts/policies.mjs` and `lib/policy.ts`. Update any registration version identifier and review the generated headers. The published policies describe the service at purrgress.app only.
 
 The hosted help form uses an optional private Worker service binding named `HELP`. It is unavailable without a service implementing `create({topic,language,note,actor})` and `lookup(token)`. See [the narrow interface](../hosted/help.mjs) and its [tests](../hosted/tests/help.test.mjs). Keep ticket storage and replies behind owner authentication, separate from analytics. Never put a lookup code in a URL. For a deployment without this binding, replace the form and policy links with your own working private support channel.
-
-
-### Private sales totals
-
-An optional owner dashboard can bind to the named Worker entrypoint `Revenue` and call `summary()` after authenticating its owner. This is a private service binding with no HTTP endpoint. Restrict access to Workers you control. It returns aggregate counts and USD cents by UTC creation date and plan, never account references or individual charges. Checkout completion means that Polar reports a successful checkout. An open, confirmed or expired session does not count as a sale. The subscription snapshot is current, while a refund applies to the original order cohort. Figures exclude payout reconciliation and processing costs. If a live source is incomplete, the dashboard marks sales unavailable.

@@ -199,21 +199,21 @@ function setup() {
       })
     throw Error('unexpected request')
   }
-  const send = (op, body, headers = {}, endpoint = 'reports') =>
-    (endpoint === 'reports' ? reports : billing)(
-      new Request(origin + '/api/' + endpoint + '/' + op, {
-        method: 'POST',
-        headers: {
-          Origin: origin,
-          Authorization: 'Bearer a.b.c',
-          'Content-Type': 'application/json',
-          ...headers,
-        },
-        body: typeof body === 'string' ? body : JSON.stringify(body),
-      }),
-      env,
-      transport,
-    )
+  const send = (op, body, headers = {}, endpoint = 'reports') => {
+    const request = new Request(origin + '/api/' + endpoint + '/' + op, {
+      method: 'POST',
+      headers: {
+        Origin: origin,
+        Authorization: 'Bearer a.b.c',
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    })
+    return endpoint === 'reports'
+      ? reports(request, env, transport)
+      : billing(request, env, undefined, transport)
+  }
   return { env, options, project, rpc, src, send, calls }
 }
 test('only the owner with a valid exact preview can publish, public access receives no owner token or source', async () => {

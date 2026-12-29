@@ -1,6 +1,6 @@
 import { makeReport, validReportCode } from '../lib/reports.ts'
 import { eligibleTitle, screenTitles, redactionClasses, maxTitles } from './drex.mjs'
-import { raw } from './billing.mjs'
+import { raw } from './body.mjs'
 
 const origin = 'https://www.purrgress.app'
 const id = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/

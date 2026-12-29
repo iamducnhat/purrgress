@@ -12,11 +12,13 @@ If your projects are still on [the original GitHub Pages site](https://iamducnha
 | Weighted progress, review decisions and formula fields | Yes | Yes | Yes |
 | Account-backed proof records and teammate checks | — | — | Yes |
 | Finding actions by keyboard and keyword | Yes | Yes | Yes |
-| [Optional AI action suggestions](REMOTE.md#optional-ai-suggestions-in-find-an-action) | — | — | Hosted Worker with a paid plan and opt-in |
+| [Optional AI action suggestions](REMOTE.md#optional-ai-suggestions-in-find-an-action) | — | — | Requires a separate server adapter and user opt-in |
 | Read-only reports and optional masking | — | — | Hosted Worker with report credentials |
 | Plan in an external AI chat | Yes | Yes | Yes |
 | Local MCP proposals and the optional Mac planner | — | Loopback only | Loopback only |
 | Shared boards, account pairing, invitations and activity | — | — | Yes |
+
+You can run the browser edition or host shared boards using this repository alone. The payment integration, private sales dashboard connection and AI ranking for paid action suggestions on purrgress.app are maintained separately. [How the public Worker handles those requests](REMOTE.md#running-without-subscription-services)
 
 Choose Node.js 24 for the build. The package supports Node.js 22.13 and later. Run commands from the root of a clean source checkout. Keep the lockfile.
 

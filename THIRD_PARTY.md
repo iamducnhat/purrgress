@@ -27,6 +27,6 @@ The Vietnamese cuts use Rethink Sans and paths in [the build script](./scripts/f
 
 [qrcode.react](https://github.com/zpao/qrcode.react) draws invitation and contact codes. It includes Project Nayuki’s QR Code Generator. [jsQR](https://github.com/cozmo/jsQR) decodes camera frames and images on the device. The browser builds include the dependency licenses in `NOTICE.txt` and retain the bundled generator notice in the JavaScript.
 
-When accounts are enabled, the hosted build includes the license texts for the Supabase client and its bundled dependencies in `dist/hosted/NOTICE.txt`. The Worker uses [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks) to check signatures from Polar. See the [Worker lockfile](hosted/package-lock.json) for server dependencies.
+When accounts are enabled, the hosted build includes the license texts for the Supabase client and its bundled dependencies in `dist/hosted/NOTICE.txt`. The [Worker lockfile](hosted/package-lock.json) lists the dependencies of the public server, including the MCP SDK.
 
 Next.js retains its package license. The account sandbox uses separate PostgreSQL, Supabase Auth and PostgREST installations. The downloadable archives contain no database, service executables or AI model weights.

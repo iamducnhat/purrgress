@@ -24,6 +24,12 @@ __pycache__/
 
 # Cloudflare bindings and local state
 .wrangler/
-hosted/wrangler.json
-hosted/identity.local.json
+hosted/wrangler*.json*
+hosted/wrangler*.toml
+!hosted/wrangler.example.json
+hosted/*.local.json
+hosted/private/
+hosted/.private/
+hosted/finance.mjs
+hosted/tests/finance.test.mjs
 .dev.vars*

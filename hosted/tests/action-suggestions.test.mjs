@@ -2,11 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { createWorker } from '../handler.mjs'
-import { actionQuestion, intents, rankIntents, suggestActions } from '../action-suggestions.mjs'
-import { endpoint, model } from '../drex.mjs'
-import { directActions } from '../../lib/action-suggestions.ts'
-import { goalRoutes } from '../../lib/find-actions.ts'
+import { suggestActions } from '../action-suggestions.mjs'
+import { endpoint } from '../drex.mjs'
 
+const classifier = { questions: { test: true }, rank: (result) => result.ids }
 const origin = 'https://www.purrgress.app'
 const path = '/api/action-suggestions'
 const query = 'If we move the photo shoot by two days, who has to wait?'
@@ -29,45 +28,6 @@ const request = (data = { query }, headers = {}, url = origin + path, method = '
     },
     body: method === 'POST' ? JSON.stringify(data) : undefined,
   })
-function classified(overrides = { shift: 0.81, wait: 0.15, none: 0.04 }, choice = 'shift') {
-  const probabilities = Object.fromEntries(Object.keys(intents).map((id) => [id, 0]))
-  Object.assign(probabilities, overrides)
-  return {
-    model,
-    answers: { intent: { type: 'choice', choice, probabilities } },
-    usage: { input_tokens: 870 },
-  }
-}
-
-test('the fixed model choices cover exactly the known routes, never free-form commands', () => {
-  const expected = new Set([...directActions, ...Object.keys(goalRoutes), 'none'])
-  assert.deepEqual(new Set(Object.keys(intents)), expected)
-  assert.deepEqual(actionQuestion(query).state, { query })
-  assert.equal(actionQuestion(query).questions.intent.type, 'choice')
-  assert.deepEqual(rankIntents(classified()), ['shift', 'wait'])
-  assert.deepEqual(rankIntents(classified({ shift: 0.97, wait: 0.03 })), ['shift'])
-  assert.deepEqual(rankIntents(classified({ shift: 0.5, none: 0.5 })), [])
-  assert.deepEqual(rankIntents(classified({ none: 1 }, 'none')), [])
-  assert.deepEqual(rankIntents(classified({ shift: 0.35, wait: 0.34, gantt: 0.31 })), [])
-})
-
-test('malformed, forged or partial model outputs never reach the action list', () => {
-  for (const change of [
-    (r) => { r.model = 'other' },
-    (r) => { r.usage.input_tokens = 0 },
-    (r) => { r.answers.intent.choice = 'run' },
-    (r) => { r.answers.intent.type = 'other' },
-    (r) => { r.answers.intent.probabilities.wait = -0.5 },
-    (r) => { r.answers.intent.probabilities.shift = '0.81' },
-    (r) => { r.answers.intent.probabilities.wait = NaN },
-    (r) => { delete r.answers.intent.probabilities.gantt },
-    (r) => { delete r.answers.intent.probabilities.gantt; r.answers.intent.probabilities.constructor = 0 },
-  ]) {
-    const result = classified()
-    change(result)
-    assert.throws(() => rankIntents(result))
-  }
-})
 
 test('Worker blocks unsafe requests before model access or any metering of search text', async () => {
   const worker = createWorker({})
@@ -108,7 +68,7 @@ test('only a positive entitlement and opt-in reservation can start inference', a
     [new Response('unknown', { status: 500 }), 503],
   ]) {
     const urls = []
-    const res = await suggestActions(request(), env, { query }, {}, async (url) => {
+    const res = await suggestActions(request(), env, { query }, {}, classifier, async (url) => {
       urls.push(url)
       return reply
     })
@@ -118,47 +78,44 @@ test('only a positive entitlement and opt-in reservation can start inference', a
   }
 })
 
-test('session, query and credentials never cross the wrong boundary', async () => {
-  const calls = []
-  const send = async (url, options) => {
-    calls.push({ url, ...options, body: JSON.parse(options.body) })
-    return Response.json(url === endpoint ? classified() : 'allowed')
-  }
-  const result = await suggestActions(request(), env, { query, project }, {}, send)
-  assert.equal(result.status, 200)
-  assert.deepEqual(await result.json(), { suggestions: ['shift', 'wait'] })
-  assert.equal(calls.length, 2)
-  assert.deepEqual(calls[0].body, { proof: env.REPORTS_PROOF, project })
-  assert.equal(calls[0].headers.Authorization, 'Bearer fixture-client')
-  assert.equal(calls[1].url, endpoint)
-  assert.deepEqual(calls[1].body, actionQuestion(query))
-  assert.deepEqual(calls[1].headers, {
-    'Content-Type': 'application/json', Authorization: 'Bearer fixture-vendor',
+test('without a classifier the hosted Worker spends no account quota and never calls a model', async () => {
+  let calls = 0
+  const res = await suggestActions(request(), env, { query }, {}, undefined, async () => {
+    calls++
+    throw Error('unexpected call')
   })
-  for (const c of calls) {
-    assert.equal(c.method, 'POST')
-    assert.equal(c.redirect, 'manual')
-    assert.ok(c.signal instanceof AbortSignal)
-  }
+  assert.equal(calls, 0)
+  assert.equal(res.status, 503)
+  assert.equal(await res.text(), '')
+  const worker = createWorker({})
+  const unavailable = await worker.fetch(request(), env)
+  assert.equal(unavailable.status, 503)
+  assert.match(unavailable.headers.get('cache-control'), /no-store/)
 })
 
-test('a canceled request or a model outage cannot expose an error payload', async () => {
-  for (const cancel of [true, false]) {
-    const control = new AbortController()
-    let sent = 0
-    const result = await suggestActions(
-      new Request(request(), { signal: control.signal }), env, { query }, {},
-      async (url) => {
-        if (url === endpoint) {
-          sent++
-          throw Error(query)
-        }
-        if (cancel) control.abort()
-        return Response.json('allowed')
-      },
-    )
-    assert.equal(sent, cancel ? 0 : 1)
-    assert.equal(result.status, 503)
-    assert.equal(await result.text(), '')
+test('only the authorized query crosses the classifier boundary, and only known actions come back', async () => {
+  for (const [ids, expected] of [
+    [['shift', 'wait'], 200],
+    [[], 200],
+    [['shift', 'shift'], 503],
+    [['shift', 'due', 'editTask'], 503],
+    [['https://outside.invalid'], 503],
+    [['constructor'], 503],
+    [{ type: 'new-task' }, 503],
+  ]) {
+    const calls = []
+    const response = await suggestActions(request(), env, { query, project }, {}, classifier, async (url, init) => {
+      calls.push({ url, body: JSON.parse(init.body), auth: init.headers.Authorization })
+      return Response.json(url === endpoint ? { ids } : 'allowed')
+    })
+    assert.equal(response.status, expected)
+    assert.equal(calls.length, 2)
+    assert.deepEqual(calls[0].body, { proof: env.REPORTS_PROOF, project })
+    assert.equal(calls[0].auth, 'Bearer fixture-client')
+    assert.equal(calls[1].auth, 'Bearer fixture-vendor')
+    assert.deepEqual(calls[1].body.state, { query })
+    assert.deepEqual(Object.keys(calls[1].body).sort(), ['model', 'questions', 'state'])
+    if (expected === 200) assert.deepEqual(await response.json(), { suggestions: ids })
+    else assert.equal(await response.text(), '')
   }
 })

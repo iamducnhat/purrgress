@@ -1,5 +1,5 @@
 {
-  "name": "purrgress",
+  "name": "purrgress-community",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
@@ -7,16 +7,7 @@
   "observability": {
     "enabled": false
   },
-  "routes": [
-    {
-      "pattern": "www.purrgress.app",
-      "custom_domain": true
-    },
-    {
-      "pattern": "purrgress.app",
-      "custom_domain": true
-    }
-  ],
+  "routes": [],
   "assets": {
     "directory": "../dist/hosted",
     "binding": "ASSETS",

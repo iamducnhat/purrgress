@@ -221,6 +221,8 @@ Khi dùng dịch vụ trên purrgress.app, bạn có thể xem [điều khoản]
 
 [Bản GitHub Pages](https://iamducnhat.github.io/purrgress/?lang=vi) lưu bảng trong trình duyệt. Để mời người khác vào bảng, dùng thư viện mẫu công khai hoặc kết nối MCP từ xa, hãy mở [purrgress.app](https://purrgress.app/?lang=vi).
 
+Bạn có thể [tự chạy](./docs/HOSTING.md) bản trình duyệt, bảng nhóm, MCP và báo cáo chỉ đọc có tuỳ chọn che thông tin. Purrgress giữ riêng [phần xử lý thanh toán, thống kê doanh thu và cách AI xếp hạng gợi ý cho Pro và Team](./docs/REMOTE.md#running-without-subscription-services). Bạn vẫn tìm được công việc và thao tác theo từ khoá khi không có mạng.
+
 Cài Node.js 24 và npm. Mở thư mục mã nguồn rồi chạy
 
 ```sh

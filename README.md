@@ -221,6 +221,8 @@ For the hosted service, read the [terms](https://www.purrgress.app/terms), [priv
 
 The [GitHub Pages edition](https://iamducnhat.github.io/purrgress/?lang=en) runs the same local boards without account services. Use [purrgress.app](https://purrgress.app/) for shared projects, the public Template Hub and remote MCP.
 
+This repository includes the browser app, shared boards, MCP and read-only reports with optional masking. You can [host them yourself](./docs/HOSTING.md). Purrgress runs its [payment integration, revenue reporting and AI ranking for paid action suggestions](./docs/REMOTE.md#running-without-subscription-services) separately. Keyword search works offline.
+
 Use Node.js 24 and npm. From the source directory, run
 
 ```sh

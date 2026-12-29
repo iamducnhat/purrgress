@@ -1,6 +1,7 @@
 import { accepts, featureLabels, followupLabels, journeyLabels } from '../lib/hosted/events.ts'
 import { help } from './help.mjs'
 import { reports } from './reports.mjs'
+import { raw } from './body.mjs'
 import { billing } from './billing.mjs'
 import { suggestActions } from './action-suggestions.mjs'
 import { handleMcp } from './mcp.mjs'
@@ -16,27 +17,10 @@ const headers = {
 const reply = (status, extra) => new Response(null, { status, headers: { ...headers, ...extra } })
 const object = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
-// Bound chunked requests as well as requests with a declared length.
 async function body(request, maximum) {
-  if (!request.body || Number(request.headers.get('Content-Length')) > maximum) throw 413
-  const reader = request.body.getReader()
-  let size = 0
-  const parts = []
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    size += value.byteLength
-    if (size > maximum) {
-      void reader.cancel().catch(() => {})
-      throw 413
-    }
-    parts.push(value)
-  }
+  const bytes = await raw(request, maximum)
   try {
-    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(
-      await new Blob(parts).arrayBuffer(),
-    )
-    const data = JSON.parse(decoded)
+    const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
     if (object(data)) return data
   } catch {
     // Invalid input never goes into an error message or log.
@@ -85,13 +69,13 @@ async function aggregate(db, data) {
   return reply(result.success ? 204 : 503)
 }
 
-export function createWorker(materials) {
+export function createWorker(materials, { billingProvider, actionModel } = {}) {
   return {
     async fetch(request, env, context) {
       const url = new URL(request.url)
       const path = url.pathname
       if (path.startsWith('/api/reports/')) return reports(request,env)
-      if (path.startsWith('/api/billing/')) return billing(request, env)
+      if (path.startsWith('/api/billing/')) return billing(request, env, billingProvider)
       if (path === '/favicon.ico' && (request.method === 'GET' || request.method === 'HEAD')) {
         return Response.redirect(new URL('/icon.svg', url), 308)
       }
@@ -144,7 +128,10 @@ export function createWorker(materials) {
         if (!(await env.REQUESTS.limit({ key: bucket })).success)
           return reply(429, { 'Retry-After': '60' })
         if (support) return await help(request,env,await body(request,8192),headers)
-        if (finder) return await suggestActions(request, env, await body(request, 1536), headers)
+        if (finder) {
+          const input = await body(request, 1536)
+          return await suggestActions(request, env, input, headers, actionModel)
+        }
         const data = await body(request, mcp ? 3 * 1024 * 1024 : selection ? 2 * 1024 * 1024 : 128)
         if (selection) {
           if (!(await env.PROPOSALS.limit({ key: client })).success)

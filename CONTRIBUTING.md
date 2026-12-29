@@ -4,6 +4,8 @@ A useful bug report can start with one sentence. “I checked the last box on my
 
 Before submitting a pull request, check that you can share your changes under [MITNC-1.0](./LICENSE). Keep any [third-party notices](./THIRD_PARTY.md) with the files they cover.
 
+The public Worker runs without a payment processor or an AI ranking service. Use [the public adapters and test fixtures](docs/REMOTE.md#running-without-subscription-services) when changing those interfaces. Keep production credentials, deployment files, customer data and operator-specific code out of pull requests.
+
 ## Running the app
 
 Use Node.js 22.13 or newer. The workflows use Node 24.
