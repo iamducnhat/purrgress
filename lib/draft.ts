@@ -12,6 +12,7 @@ export type Draft = {
   plan: ProjectPlan | null
   origin: Origin
   source: string
+  listName?: string
   step: number
   notes: string[]
   coverage: Coverage[]
@@ -86,6 +87,7 @@ export function encodeDraft(value: Draft) {
     step,
     plan,
     source: mode === 'import' ? source : '',
+    listName: mode === 'import' && source ? value.listName : undefined,
     notes,
     coverage,
     brief: brief ? { ...brief, documents: '' } : null,
@@ -101,6 +103,8 @@ export function restoreDraft(raw: string | null): Draft | null {
     !['brief', 'import', 'ai', 'agent', 'platform'].includes(String(v.origin)) ||
     typeof v.origin !== 'string' ||
     typeof v.source !== 'string' ||
+    (v.listName !== undefined &&
+      (v.mode !== 'import' || typeof v.listName !== 'string' || v.listName.length > 160)) ||
     typeof v.step !== 'number' ||
     ![0, 1, 2, 3].includes(v.step) ||
     !(v.brief === null || validBrief(v.brief)) ||
@@ -120,6 +124,7 @@ export function restoreDraft(raw: string | null): Draft | null {
     brief: v.brief,
     plan,
     source: v.source,
+    ...(typeof v.listName === 'string' && { listName: v.listName }),
     notes: v.notes,
     coverage: v.coverage,
   }

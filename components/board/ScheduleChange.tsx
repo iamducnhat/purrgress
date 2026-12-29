@@ -27,10 +27,12 @@ export default function ScheduleChange({
   plan,
   range,
   reset,
+  disabled = false,
 }: {
   plan: ProjectPlan
   range: ReturnType<typeof taskWindow>
   reset: () => void
+  disabled?: boolean
 }) {
   const tr = useLanguage()
   const label = (value: string) => timeLabel(value, tr.language, true)
@@ -60,7 +62,7 @@ export default function ScheduleChange({
                 label(plan.project.endDate),
               )}
       </span>
-      <button type="button" className="pt-quiet" onClick={reset}>
+      <button type="button" className="pt-quiet" onClick={reset} disabled={disabled}>
         {tr('Giữ lịch cũ')}
       </button>
     </div>

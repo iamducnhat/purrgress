@@ -1,7 +1,7 @@
 import type { PlanTask, ProjectPlan } from './types.ts'
-import { dayNumber, dayStamp } from './timeline.ts'
+import { dateConflicts, dayNumber, dayStamp } from './timeline.ts'
 import { validDate } from './plan-validation.ts'
-import { extendSchedule } from './task-dates.ts'
+import { extendSchedule, taskWindow } from './task-dates.ts'
 import { replaceTask } from './subtasks.ts'
 
 function graph(plan: ProjectPlan) {
@@ -140,6 +140,55 @@ export function reschedule(plan: ProjectPlan, change: PlanTask): Ripple {
   )
   return { changes, pinned, end, milestones, outside }
 }
+
+export type ScheduleOption = {
+  start: string
+  end: string
+  moveDependents: boolean
+  count: number
+  late: number
+  finish: string
+}
+
+// Compute both sides of the comparison from the same schedule as the save.
+// Remember the user's policy even on days that consume only available slack.
+// An impossible cascade must never degrade to a one-task save.
+export function previewDates(plan: ProjectPlan, change: PlanTask, moveDependents: boolean) {
+  const shifts = reschedule(plan, change)
+  const end = change.dueDate!
+  const start = change.startDate ?? ''
+  const risk = dateConflicts(plan, change.id, start || end, end)
+  const original = plan.tasks.find((task) => task.id === change.id)!
+  const moved = (original.startDate ?? '') !== start || original.dueDate !== end
+  const blocked = moveDependents && shifts.outside
+  const cascade = moveDependents && !!shifts.changes.length && !blocked
+  const range = taskWindow(plan, {
+    startDate: change.startDate,
+    dueDate: cascade ? shifts.end : end,
+  })
+  const milestones = cascade ? shifts.milestones : risk.milestones
+  const option: ScheduleOption | undefined = blocked
+    ? undefined
+    : {
+        start,
+        end,
+        moveDependents,
+        count: (moved ? 1 : 0) + (cascade ? shifts.changes.length : 0),
+        late: milestones.length,
+        finish: range.end,
+      }
+  return {
+    shifts,
+    range,
+    blocked,
+    cascade,
+    option,
+    milestones,
+    waitingOn: risk.waitingOn,
+    blocking: cascade ? shifts.pinned : risk.blocking,
+  }
+}
+
 export function applyDates(plan: ProjectPlan, task: PlanTask, cascade = false) {
   const delta = cascade ? reschedule(plan, task) : null
   if (delta?.outside) throw Error('invalid_date')

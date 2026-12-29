@@ -1,7 +1,7 @@
 import { useState, type Ref } from 'react'
-import { ArrowLeft, CalendarDays, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Pin, PinOff, TriangleAlert, X } from 'lucide-react'
 import { useLanguage } from '../Language'
-import { reschedule } from '@/lib/ripple'
+import { previewDates, type ScheduleOption } from '@/lib/ripple'
 import { remainingSteps, type PaceTrial } from '@/lib/pace'
 import { dateConflicts, dayNumber, dayStamp } from '@/lib/timeline'
 import type { PlanTask, ProjectPlan } from '@/lib/types'
@@ -15,6 +15,7 @@ export type EditSpan = {
   start: number
   end: number
   forecast?: PaceTrial
+  moveDependents?: boolean
 }
 export type SaveSpan = (task: PlanTask, cascade?: boolean) => Promise<string | null>
 
@@ -23,6 +24,126 @@ export type DateEditorProps = {
   initial: EditSpan
   commit: SaveSpan
   close: () => void
+}
+
+function CompareDates({
+  current,
+  pinned,
+  disabled,
+  pin,
+  restore,
+}: {
+  current?: ScheduleOption
+  pinned?: ScheduleOption
+  disabled: boolean
+  pin: (option?: ScheduleOption) => void
+  restore: (option: ScheduleOption, modeOnly?: boolean) => void
+}) {
+  const t = useLanguage()
+  const date = (s: string) => (s ? timeLabel(s, t.language, true) : '—')
+  const policy = (s: ScheduleOption) =>
+    s.moveDependents ? t('Dời theo nếu cần') : t('Giữ ngày cũ')
+  const differentMode = current && pinned && current.moveDependents !== pinned.moveDependents
+  const same =
+    current &&
+    pinned &&
+    !differentMode &&
+    current.start === pinned.start &&
+    current.end === pinned.end
+  const comparing = current && pinned && !same
+  return (
+    <div className="pg-compare-days">
+      <div className="pg-compare-actions">
+        {pinned && (
+          <strong>
+            <Pin size={14} aria-hidden />
+            {t('Đã ghim để so sánh')} · {date(pinned.end)}
+          </strong>
+        )}
+        <button
+          className="pt-link"
+          type="button"
+          disabled={disabled}
+          onClick={() => pin(pinned ? undefined : current)}
+        >
+          {pinned ? <PinOff size={14} aria-hidden /> : <Pin size={14} aria-hidden />}
+          {pinned ? t('Bỏ ghim') : t('Ghim để so sánh ngày khác')}
+        </button>
+      </div>
+      {same && <small role="status">{t('Đổi ngày ở trên để so sánh với lịch đã ghim.')}</small>}
+      {comparing && (
+        <>
+          {differentMode && (
+            <div className="pg-compare-warning" role="status">
+              <span>{t('Hai phương án đang xử lý việc phụ thuộc khác nhau.')}</span>
+              <button
+                type="button"
+                className="pt-link"
+                disabled={disabled}
+                onClick={() => restore(pinned, true)}
+              >
+                {t('Dùng cùng cách với lịch đã ghim')}
+              </button>
+            </div>
+          )}
+          <table aria-label={t('So sánh lịch')} aria-live="polite">
+            <thead>
+              <tr>
+                <th scope="col">{t('Hạn')}</th>
+                <th scope="col">
+                  {t('Đã ghim')}
+                  <b>{date(pinned.end)}</b>
+                </th>
+                <th scope="col">
+                  {t('Đang thử')}
+                  <b>{date(current.end)}</b>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {(current.start || pinned.start) && (
+                <tr>
+                  <th scope="row">{t('Ngày bắt đầu')}</th>
+                  <td>{date(pinned.start)}</td>
+                  <td>{date(current.start)}</td>
+                </tr>
+              )}
+              <tr data-different={differentMode || undefined}>
+                <th scope="row">{t('Việc phụ thuộc')}</th>
+                <td>{policy(pinned)}</td>
+                <td>{policy(current)}</td>
+              </tr>
+              <tr data-different={pinned.count !== current.count || undefined}>
+                <th scope="row">{t('Tổng số việc đổi lịch')}</th>
+                <td>{pinned.count}</td>
+                <td>{current.count}</td>
+              </tr>
+              <tr data-different={pinned.late !== current.late || undefined}>
+                <th scope="row">{t('Mốc có thể trễ')}</th>
+                <td>{pinned.late}</td>
+                <td>{current.late}</td>
+              </tr>
+              <tr data-different={pinned.finish !== current.finish || undefined}>
+                <th scope="row">{t('Hạn dự án')}</th>
+                <td>{date(pinned.finish)}</td>
+                <td>{date(current.finish)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </>
+      )}
+      {pinned && !same && (
+        <button
+          type="button"
+          className="pt-link"
+          disabled={disabled}
+          onClick={() => restore(pinned)}
+        >
+          {t('Khôi phục ngày và tùy chọn đã ghim')}
+        </button>
+      )}
+    </div>
+  )
 }
 
 export default function GanttDates({
@@ -55,31 +176,23 @@ export default function GanttDates({
   const window = taskWindow(plan, change)
   const missing = (!start && !optionalStart) || !end
   const invalid = missing || budget?.invalid || window.invalid || window.reversed
-  const [choice, select] = useState('')
-  const key = start + '/' + end
-  const scenario =
-    invalid || stale || unchanged
-      ? null
-      : reschedule(source, change)
-  const cascade = !!scenario?.changes.length && choice === key && !scenario.outside
-  const range = cascade ? taskWindow(plan, { startDate: start, dueDate: scenario.end }) : window
-  const [pinned, pin] = useState<{
-    start: string
-    end: string
-    cascade: boolean
-    count: number
-    finish: string
-  }>()
-  const risk = dateConflicts(source, task.id, start || end, end)
+  const [moveDependents, select] = useState(initial.moveDependents ?? false)
+  const [pinned, pin] = useState<ScheduleOption>()
+  const preview = invalid || stale ? null : previewDates(source, change, moveDependents)
+  const scenario = preview?.shifts
+  const cascade = preview?.cascade ?? false
+  const range = preview?.range ?? window
+  const current = preview?.option
+  const risk = preview ?? dateConflicts(source, task.id, start || end, end)
   const groups = [
     { title: t('Trùng lịch với việc cần xong trước'), items: risk.waitingOn.map((a) => a.title) },
     {
       title: t('Ảnh hưởng đến việc sau'),
-      items: (cascade ? scenario!.pinned : risk.blocking).map((a) => a.title),
+      items: risk.blocking.map((a) => a.title),
     },
     {
       title: t('Quá mốc bàn giao'),
-      items: (cascade ? scenario!.milestones : risk.milestones).map((m) => m.name),
+      items: risk.milestones.map((m) => m.name),
     },
   ].filter((g) => g.items.length)
   const nice = (s?: string | null) => (s ? timeLabel(s, t.language, true) : '…')
@@ -92,7 +205,7 @@ export default function GanttDates({
     if (!pending) close()
   }
   async function apply() {
-    if (pending || invalid || unchanged || stale) return
+    if (pending || !current || unchanged) return
     lock(true)
     fail('')
     try {
@@ -113,12 +226,22 @@ export default function GanttDates({
         <div>
           <div>
             {task.dueDate ? t('Hạn {0}', nice(task.dueDate)) : t('Chưa đặt hạn')}
-            {showChange && task.dueDate !== end && <> → <strong>{nice(end)}</strong></>}
+            {showChange && task.dueDate !== end && (
+              <>
+                {' '}
+                → <strong>{nice(end)}</strong>
+              </>
+            )}
           </div>
           {(task.startDate || (showChange && start !== originalStart)) && (
             <div>
               {t('Bắt đầu {0}', nice(task.startDate ?? start))}
-              {task.startDate && showChange && start !== originalStart && <> → <strong>{nice(start)}</strong></>}
+              {task.startDate && showChange && start !== originalStart && (
+                <>
+                  {' '}
+                  → <strong>{nice(start)}</strong>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -128,8 +251,14 @@ export default function GanttDates({
           <strong>{t('Phần “{0}” có thể xong ngày {1}.', step.title, nice(step.finish))}</strong>
           {rest?.length ? (
             <>
-              <span>{t('Còn lại')} · {rest.map(({ title, conditional }) =>
-                conditional ? t('{0} (nếu cần)', title) : title).join(' · ')}</span>
+              <span>
+                {t('Còn lại')} ·{' '}
+                {rest
+                  .map(({ title, conditional }) =>
+                    conditional ? t('{0} (nếu cần)', title) : title,
+                  )
+                  .join(' · ')}
+              </span>
               <label className="field gt-budget">
                 <span>{t('Số ngày cho các bước còn lại')}</span>
                 <input
@@ -145,8 +274,11 @@ export default function GanttDates({
                   onChange={({ currentTarget: input }) => {
                     const valid = input.validity.valid
                     setBudget({ value: input.value, invalid: !valid })
-                    setEnd(valid && input.value ? dayStamp(dayNumber(step.finish) + input.valueAsNumber) : dayStamp(initial.end))
-                    select('')
+                    setEnd(
+                      valid && input.value
+                        ? dayStamp(dayNumber(step.finish) + input.valueAsNumber)
+                        : dayStamp(initial.end),
+                    )
                     fail('')
                   }}
                 />
@@ -159,12 +291,14 @@ export default function GanttDates({
                 </span>
               )}
             </>
-          ) : <span>{t('Chọn hạn cho cả công việc, tính cả thời gian cho các bước còn lại.')}</span>}
+          ) : (
+            <span>{t('Chọn hạn cho cả công việc, tính cả thời gian cho các bước còn lại.')}</span>
+          )}
         </div>
       )}
       <form
         className="gt-dates"
-        onKeyDown={range.extended || cascade ? reviewSchedule : undefined}
+        onKeyDown={range.extended || cascade || pinned ? reviewSchedule : undefined}
         onSubmit={(e) => {
           e.preventDefault()
           void apply()
@@ -178,8 +312,11 @@ export default function GanttDates({
             value={start}
             min="0001-01-01"
             max="9999-12-31"
-            disabled={pending}
-            onChange={(e) => from(e.target.value)}
+            disabled={pending || stale}
+            onChange={(e) => {
+              from(e.target.value)
+              fail('')
+            }}
           />
         </label>
         <label className="field">
@@ -190,120 +327,105 @@ export default function GanttDates({
             value={end}
             min="0001-01-01"
             max="9999-12-31"
-            disabled={pending}
-            onChange={(e) => to(e.target.value)}
+            disabled={pending || stale}
+            onChange={(e) => {
+              to(e.target.value)
+              fail('')
+            }}
           />
         </label>
-        {scenario && !!scenario.changes.length && (
-          <div className="pg-ripple">
-            <label>
-              <input
-                type="checkbox"
-                checked={cascade}
-                disabled={pending || scenario.outside}
-                onChange={(e) => select(e.target.checked ? key : '')}
-              />
-              <span>
-                <b>{t('Dời cả {0} việc phụ thuộc', scenario.changes.length)}</b>
-                <small>
-                  {t(
-                    'Giữ nguyên thời lượng. Việc đang làm, đã xong và mốc bàn giao vẫn giữ ngày cũ.',
-                  )}
-                </small>
-              </span>
-            </label>
-            {scenario.outside && <p role="alert">{t('Chọn ngày hợp lệ.')}</p>}
-            {cascade && (
-              <ul>
-                {scenario.changes.map(({ before, after, by }) => (
-                  <li key={before.id}>
-                    <span>{before.title}</span>
-                    <small>
-                      {nice(before.dueDate)} → {nice(after.dueDate)} · {t('Thêm {0} ngày', by)}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-        {scenario && !!scenario.pinned.length && !cascade && (
+        {scenario &&
+          (!!scenario.changes.length ||
+            scenario.outside ||
+            moveDependents ||
+            pinned?.moveDependents) && (
+            <div className="pg-ripple">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={moveDependents}
+                  disabled={pending}
+                  onChange={(e) => {
+                    select(e.target.checked)
+                    fail('')
+                  }}
+                />
+                <span>
+                  <b>
+                    {scenario.changes.length && !scenario.outside
+                      ? t('Dời cả {0} việc phụ thuộc', scenario.changes.length)
+                      : t('Dời việc phụ thuộc khi cần')}
+                  </b>
+                  <small>
+                    {scenario.outside
+                      ? t(
+                          'Một số việc sẽ vượt quá năm 9999. Chọn ngày sớm hơn hoặc chỉ dời việc này.',
+                        )
+                      : scenario.changes.length
+                        ? t(
+                            'Giữ nguyên thời lượng. Việc đang làm, đã xong và mốc bàn giao vẫn giữ ngày cũ.',
+                          )
+                        : t('Với ngày này, không cần tự động dời việc nào khác.')}
+                  </small>
+                </span>
+              </label>
+            </div>
+          )}
+        {scenario && !!scenario.pinned.length && !cascade && !preview?.blocked && (
           <p className="pg-no-shift">
             {t('Cần kiểm tra riêng')} · {scenario.pinned.map((t) => t.title).join(' · ')}
           </p>
         )}
-        {!invalid && (!unchanged || pinned) && (
-          <div className="pg-compare-days">
-            {pinned && (
-              <div>
-                <small>{t('Đã ghim để so sánh')}</small>
-                <span>
-                  {t('Hạn {0}', nice(pinned.end))} · {pinned.start && <>{t('Bắt đầu {0}', nice(pinned.start))} · </>}{t('{0} việc', pinned.count)} ·{' '}
-                  {t('Hạn dự án {0}', nice(pinned.finish))}
-                </span>
-                <button
-                  type="button"
-                  className="pt-link"
-                  disabled={pending}
-                  onClick={() => {
-                    from(pinned.start)
-                    to(pinned.end)
-                    select(pinned.cascade ? pinned.start + '/' + pinned.end : '')
-                    fail('')
-                  }}
-                >
-                  {t('Dùng phương án này')}
-                </button>
-              </div>
-            )}
-            {!unchanged && (
-              <div>
-                {pinned && (
-                  <span>
-                    {t('Hạn {0}', nice(end))} · {start && <>{t('Bắt đầu {0}', nice(start))} · </>}{t('{0} việc', 1 + (cascade ? scenario!.changes.length : 0))} ·{' '}
-                    {t('Hạn dự án {0}', nice(range.end))}
-                  </span>
-                )}
-                <button
-                  className="pt-link"
-                  type="button"
-                  disabled={pending}
-                  onClick={() =>
-                    pinned
-                      ? pin(undefined)
-                      : pin({
-                          start,
-                          end,
-                          cascade,
-                          count: 1 + (cascade ? scenario!.changes.length : 0),
-                          finish: range.end,
-                        })
-                  }
-                >
-                  {pinned ? t('Bỏ ghim') : t('Ghim để so sánh ngày khác')}
-                </button>
-              </div>
-            )}
+        {!stale && (pinned || current) && (
+          <CompareDates
+            current={current}
+            pinned={pinned}
+            disabled={pending}
+            pin={pin}
+            restore={(saved, modeOnly) => {
+              if (!modeOnly) {
+                from(saved.start)
+                to(saved.end)
+              }
+              select(saved.moveDependents)
+              fail('')
+            }}
+          />
+        )}
+        {scenario && cascade && (
+          <div className="pg-ripple">
+            <ul>
+              {scenario.changes.map(({ before, after, by }) => (
+                <li key={before.id}>
+                  <span>{before.title}</span>
+                  <small>
+                    {nice(before.dueDate)} → {nice(after.dueDate)} · {t('Thêm {0} ngày', by)}
+                  </small>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
         <ScheduleChange
           plan={plan}
           range={range}
+          disabled={pending || stale}
           reset={() => {
             const dates = keepSchedule(
               plan,
               { startDate: start, dueDate: end },
               {
-                startDate: optionalStart ? undefined : task.startDate ?? dayStamp(initial.start),
-                dueDate: task.dueDate ?? dayStamp(initial.end),
+                startDate: optionalStart ? undefined : (task.startDate ?? dayStamp(initial.start)),
+                dueDate: task.dueDate ?? null,
               },
+              cascade && range.end > plan.project.endDate,
             )
             from(dates.startDate ?? '')
             to(dates.dueDate ?? '')
             fail('')
           }}
         />
-        {!invalid && groups.length > 0 && (
+        {!invalid && !stale && !preview?.blocked && groups.length > 0 && (
           <div className="gt-risk" role="status">
             {groups.map((g) => (
               <div key={g.title}>
@@ -322,7 +444,9 @@ export default function GanttDates({
             {error ||
               (stale
                 ? t('Bảng vừa thay đổi. Mở lại lịch để chọn ngày.')
-                : optionalStart ? t('Chọn ngày hợp lệ.') : t('Chọn ngày bắt đầu và hạn.'))}
+                : optionalStart
+                  ? t('Chọn ngày hợp lệ.')
+                  : t('Chọn ngày bắt đầu và hạn.'))}
           </p>
         )}
         <div className="pt-actions">
@@ -332,30 +456,44 @@ export default function GanttDates({
           <button
             type="submit"
             className="primary-action"
-            disabled={pending || invalid || unchanged || stale}
+            disabled={pending || !current || unchanged}
           >
-            {range.extended ? t('Mở rộng lịch và lưu') : t('Lưu thay đổi')}
+            {current && current.count > 0 && (pinned || moveDependents)
+              ? range.extended
+                ? t('Mở rộng lịch và lưu {0} việc', current.count)
+                : t('Lưu lịch cho {0} việc', current.count)
+              : range.extended
+                ? t('Mở rộng lịch và lưu')
+                : t('Lưu thay đổi')}
           </button>
         </div>
       </form>
     </>
   )
-  if (back) return (
-    <>
-      <div className="pt-sheet-head">
-        <button type="button" ref={back} className="pt-prev" disabled={pending} onClick={leave}>
-          <ArrowLeft size={16} />{t('Quay lại')}
-        </button>
-        <h3>{title}</h3>
-      </div>
-      <div className="gt-sheet-dates">{body}</div>
-    </>
-  )
+  if (back)
+    return (
+      <>
+        <div className="pt-sheet-head">
+          <button type="button" ref={back} className="pt-prev" disabled={pending} onClick={leave}>
+            <ArrowLeft size={16} />
+            {t('Quay lại')}
+          </button>
+          <h3>{title}</h3>
+        </div>
+        <div className="gt-sheet-dates">{body}</div>
+      </>
+    )
   return (
     <BoardDialog title={title} onClose={leave}>
       <div className="pt-modal-head">
         <h2>{title}</h2>
-        <button type="button" className="pt-ghost" aria-label={t('Đóng')} disabled={pending} onClick={leave}>
+        <button
+          type="button"
+          className="pt-ghost"
+          aria-label={t('Đóng')}
+          disabled={pending}
+          onClick={leave}
+        >
           <X size={18} />
         </button>
       </div>

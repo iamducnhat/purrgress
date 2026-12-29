@@ -1,6 +1,7 @@
 // These are the public addresses. An editor uses only a fragment and an
 // opaque history entry, so names and shared project IDs never enter the URL.
 export const sections = [
+  'book',
   'tour',
   'cats',
   'practice',
@@ -43,6 +44,7 @@ export const practiceKeys = [
   'paper',
   'permission',
   'lesson',
+  'book',
   'samplePrint',
   'votes',
   'sampleReport',
@@ -58,6 +60,7 @@ export function routeSearch(screen: string, search: string) {
       (name === 'lang' && /^(?:en|vi|ja|ko|zh-Hans|fr|es|pt)$/.test(value)) ||
       (screen === 'home' &&
         practiceKeys.some((k) => k === name) &&
+        (name !== 'book' || value === 'workload') &&
         /^[a-z0-9,._-]{1,96}$/i.test(value)) ||
       (screen === 'demo' && name === 'show' && value === 'product-hunt') ||
       (screen === 'import' && name === 'focus' && value === 'mcp')

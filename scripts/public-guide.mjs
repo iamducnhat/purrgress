@@ -14,7 +14,7 @@ const assignments = [t.historyText,t.overview, t.load, entry(t.capacity),t.io,t.
 const changes = [
   t.details,
   'Eisenhower. ' + t.eisenhower,
-  'Try a date in Gantt. Pin that schedule, compare another and check which waiting tasks would move. Nothing moves until you save.',
+  'Try a date in Gantt. Pin it and change the deadline. The comparison keeps your choice about moving dependent tasks and shows both schedules, the total number of tasks moved and the milestones at risk. Nothing moves until you save.',
   'Start with one task. A title like “Film 6 scenes” can become a six-step slider. Add review and delivery later. Your counts stay in place.',
   entry(t.sources),
   entry(t.replan),
@@ -40,7 +40,8 @@ const planning = (hosted) => [
   t.load,
   'For a team or a custom schedule, choose Plan dates and assign people. ' + t.brief,
   'To plan with an AI chat, give it the instructions below and your project brief. If it cannot open links, attach the text file or paste its contents.',
-  'Ask for one UTF-8 JSON object. Import JSON by choosing “Use an AI plan or JSON file”. Drop the file or paste the reply, then check dates, people and dependencies before creating the project.',
+  'If the reply is a Markdown checklist, paste it into “Use an AI plan or JSON file” and choose “Create from list”. Checked tasks stay done. You can also drop a .md or .txt file.',
+  'For a detailed plan, ask for one UTF-8 JSON object. Import JSON by choosing “Use an AI plan or JSON file”. Drop the file or paste the reply, then check dates, people and dependencies before creating the project.',
   'If a plan fails validation, copy the repair instructions back into the chat and review the revised plan.',
 ]
 const displayGuide =

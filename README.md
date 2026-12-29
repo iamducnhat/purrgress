@@ -122,11 +122,15 @@ Open [Gantt](https://purrgress.app/?lang=en&show=gantt#demo) to see which tasks 
 
 On a phone, tap a task, then **Due** to change its deadline. Tap **Edit** to add a start date. Tasks with no dates stay in the list without a bar.
 
-On a larger screen, drag a bar to move the task or drag one end to change a single date. Choose **Edit dates** and select a task to compare schedules. Pin one option, try another and decide which dependent tasks should move. If the new date falls outside the project, choose **Extend project and save**.
+On a larger screen, drag a bar to move the task or drag one end to change a single date. Choose **Edit dates** and select a task to compare schedules.
+
+[Try moving the permission deadline to March 8](https://purrgress.app/?lang=en&show=gantt&shift=08#demo). Pin those dates, then change the deadline to March 9. With dependent tasks set to move, the total rises from four tasks to five, including the one you edited. Two milestones are now at risk instead of one. You can restore the pinned dates or match just the setting for dependent tasks. The board stays as it was until you save.
 
 ![The Gantt chart for all 11 tasks, from picking photos to sending copies. Four diamonds mark the weekly handoffs.](./docs/assets/gantt.jpg)
 
 ## Bring a plan from a chat
+
+Got a checklist? Paste it into **Use an AI plan or JSON file** and choose **Create from list**. You can also drop a Markdown or text file there. Checkmarks like `- [x]` carry over. Review the board before saving.
 
 Share the [planning instructions](https://purrgress.app/plan.en.txt) with your AI chat. If it can’t open links, attach the text file or paste its contents. The link contains the instructions and an example. It gives the chat no access to your boards.
 

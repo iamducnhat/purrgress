@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyDates, reschedule, scheduleFloat } from '../lib/ripple.ts'
+import { applyDates, previewDates, reschedule, scheduleFloat } from '../lib/ripple.ts'
+import { scheduleExample } from '../lib/sample-plan.ts'
+import { keepSchedule } from '../lib/task-dates.ts'
 import { counterForecasts, taskPace, pace, paceTrial, remainingSteps } from '../lib/pace.ts'
 import { countHint, counter, withReview } from '../lib/task-presets.ts'
 import { recordTasks } from '../lib/task-history.ts'
@@ -32,6 +34,67 @@ function example() {
   ]
   return { plan, a, b, c, f }
 }
+test('March 8 vs 9 compares the same policy, including the moved task and every late milestone', () => {
+  const plan = scheduleExample()
+  const before = structuredClone(plan)
+  const permission = plan.tasks.find(t => t.id === 'xac-nhan')
+  const date = day => ({ ...permission, dueDate: '2027-03-' + day })
+  for (const move of [false, true]) {
+    const baseline = previewDates(plan, date('05'), move)
+    assert.equal(baseline.option.count, 0)
+    assert.equal(baseline.option.late, 0)
+    assert.equal(baseline.option.moveDependents, move)
+    assert.equal(baseline.cascade, false)
+  }
+  const pin = previewDates(plan, date('08'), true).option
+  assert.deepEqual(pin, {
+    start: '2027-03-03', end: '2027-03-08', moveDependents: true,
+    count: 4, late: 1, finish: '2027-03-28',
+  })
+  const slack = previewDates(plan, date('06'), pin.moveDependents)
+  assert.equal(slack.cascade, false)
+  assert.equal(slack.option.moveDependents, true)
+  const next = previewDates(plan, date('09'), slack.option.moveDependents)
+  assert.deepEqual(next.option, { ...pin, end: '2027-03-09', count: 5, late: 2 })
+  assert.equal(next.milestones[1].name, 'Chốt bản dàn trang')
+  const solo = previewDates(plan, date('09'), false)
+  assert.deepEqual(solo.option, { ...next.option, count: 1, late: 1, moveDependents: false })
+  for (const trial of [next, solo, slack, previewDates(plan, date('22'), true)]) {
+    const after = applyDates(plan, { ...permission, dueDate: trial.option.end }, trial.cascade)
+    const changed = after.tasks.filter((task, i) => task.dueDate !== plan.tasks[i].dueDate)
+    assert.equal(trial.option.count, changed.length)
+    assert.equal(trial.option.finish, after.project.endDate)
+    assert.equal(trial.option.late, after.milestones.filter(m =>
+      m.dueDate && changed.some(t => m.taskIds.includes(t.id) && t.dueDate > m.dueDate)).length)
+  }
+  assert.deepEqual(plan, before)
+})
+
+test('declining a longer project restores the due date rather than removing the dependencies', () => {
+  const plan = scheduleExample()
+  const task = plan.tasks.find(t => t.id === 'xac-nhan')
+  const change = { ...task, dueDate: '2027-03-22' }
+  const trial = previewDates(plan, change, true)
+  assert.equal(trial.cascade, true)
+  assert.ok(change.dueDate < plan.project.endDate)
+  assert.ok(trial.range.end > plan.project.endDate)
+  const restored = keepSchedule(plan, change, task, true)
+  assert.equal(restored.dueDate, task.dueDate)
+  assert.equal(restored.startDate, task.startDate)
+  assert.equal(keepSchedule(plan, { ...change, startDate: '2027-03-16' }, task, true).dueDate, null)
+  assert.equal(keepSchedule(plan, change, task).dueDate, change.dueDate)
+})
+
+test('an out-of-range dependent date does not silently offer to save just the root', () => {
+  const plan = scheduleExample()
+  const change = { ...plan.tasks.find(t => t.id === 'xac-nhan'), dueDate: '9999-12-31' }
+  const preview = previewDates(plan, change, true)
+  assert.equal(preview.blocked, true)
+  assert.equal(preview.option, undefined)
+  assert.throws(() => applyDates(plan, change, true), /invalid_date/)
+  assert.equal(previewDates(plan, change, false).option.count, 1)
+})
+
 test('a diamond moves once at a join, consuming slack first and retaining the original snapshot', () => {
   const { plan, a, b, c, f } = example(),
     next = { ...a, dueDate: d(15) }

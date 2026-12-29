@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import type { Tier, State } from '@/lib/cloud/billing'
-import { checkoutAction, onCheckoutRestore } from '@/lib/cloud/checkout'
+import { billingDestination, checkoutAction, hasSubscription, onCheckoutRestore } from '@/lib/cloud/checkout'
 import { useLanguage } from '../Language'
 
 const offers = [
@@ -102,7 +102,7 @@ export default function Billing({
 }: Props) {
   const tr = useLanguage()
   const [loaded, setStatus] = useState<{ subject?: string; state: State }>()
-  const [tick, check] = useState(0)
+  const [readReason, readAgain] = useState<{ returning: boolean }>()
   const [opening, setOpening] = useState<'pro' | 'team' | 'portal'>()
   const busy = !!opening
   const flight = useRef<symbol | null>(null)
@@ -115,7 +115,7 @@ export default function Billing({
   function recheck() {
     setIssue(undefined)
     setChecking(true)
-    check((n) => n + 1)
+    readAgain({ returning: false })
   }
   useEffect(() => {
     if (!connect || compact || !account) return
@@ -124,7 +124,9 @@ export default function Billing({
     const stop = onCheckoutRestore(window, () => {
       flight.current = null
       setOpening(undefined)
-      recheck()
+      setIssue(undefined)
+      setChecking(true)
+      readAgain({ returning: true })
     })
     return () => {
       stop()
@@ -149,15 +151,17 @@ export default function Billing({
         fail(false)
         setStatus({ subject: account, state })
         if (state.enabled && state.mode === 'live') void refresh()
-        const awaitingReturn = billingReturn === 'return' && !tick && !state.pending
+        const awaitingReturn = (readReason?.returning ?? billingReturn === 'return') && !state.pending
         if (
           account &&
           state.enabled &&
-          state.tier === 'free' &&
-          (awaitingReturn || state.pending === 'processing') &&
+          ((state.tier === 'free' && (awaitingReturn || state.pending === 'processing')) ||
+            (state.tier === 'pro' && state.customer && awaitingReturn)) &&
           attempt < 2
         ) {
-          if (state.pending === 'processing') setChecking(false)
+          // Keep an existing Pro account usable while the portal's plan change
+          // arrives. The return URL alone never grants Team.
+          if (state.tier === 'pro' || state.pending === 'processing') setChecking(false)
           timer = setTimeout(() => void read(attempt + 1), attempt === 0 ? 1800 : 4500)
           return
         }
@@ -179,7 +183,7 @@ export default function Billing({
       alive = false
       clearTimeout(timer)
     }
-  }, [account, compact, cloud.hydrated, tick, refresh, billingReturn])
+  }, [account, compact, cloud.hydrated, readReason, refresh, billingReturn])
   const seen = useRef(false)
   useEffect(() => {
     if (!hosted || !status?.enabled || compact || status.mode === 'sandbox' || seen.current) return
@@ -192,10 +196,7 @@ export default function Billing({
   const active = !!account && visible && (test || status?.mode === 'live')
   const personal = cloud.info?.workspaces.find((w) => w.id === cloud.info?.personal)
   const current = active ? status?.tier : personal?.tier
-  const manage =
-    status?.customer &&
-    (status.tier !== 'free' ||
-      ['active', 'trialing', 'incomplete', 'paused', 'unpaid', 'past_due'].includes(status.state ?? ''))
+  const manage = status && hasSubscription(status)
   const legacy = active && !manage && !status?.canSwitch &&
     (status?.pending === 'pro' || status?.pending === 'team')
   const pendingUntil = status?.pendingUntil && Number.isFinite(Date.parse(status.pendingUntil))
@@ -206,7 +207,8 @@ export default function Billing({
   async function visit(tier?: Exclude<Tier, 'free'>) {
     if (!connect || !account || !active || !status || busy || checking || flight.current) return
     const action = tier ? checkoutAction(status, tier) : 'portal'
-    if (action === 'processing' || action === 'legacy' || (tier && manage)) return
+    const destination = billingDestination(status, tier)
+    if (!destination) return
     const request = Symbol()
     flight.current = request
     setIssue(undefined)
@@ -216,7 +218,7 @@ export default function Billing({
     try {
       const client = await connect()
       if (flight.current !== request) return
-      const link = await client.request(account, tier ? 'checkout' : 'portal', tier)
+      const link = await client.request(account, destination.op, destination.tier)
       if (flight.current !== request) return
       const url = new URL(link.url ?? '')
       if (
@@ -226,7 +228,7 @@ export default function Billing({
       )
         throw new Error('origin')
       if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && !test)
-        measure('billing_action', !tier ? 'portal' : action === 'resume' ? 'resume' : tier === 'team' ? 'open_team' : 'open_pro')
+        measure('billing_action', destination.op === 'portal' ? 'portal' : action === 'resume' ? 'resume' : tier === 'team' ? 'open_team' : 'open_pro')
       location.assign(url.href)
     } catch (error) {
       if (flight.current !== request) return
@@ -245,6 +247,26 @@ export default function Billing({
   function planButton(tier: Exclude<Tier, 'free'>, label: string) {
     if (!status) return null
     const action = checkoutAction(status, tier)
+    if (action === 'upgrade')
+      return (
+        <>
+          <p className="pg-plan-hint" id="pg-upgrade-help">
+            {tr('Trong Polar, mở gói Pro, chọn đổi gói rồi xác nhận Team.')}
+          </p>
+          <button
+            type="button"
+            className="primary-action"
+            aria-describedby="pg-upgrade-help"
+            disabled={busy || checking}
+            aria-busy={opening === tier}
+            onClick={() => void visit(tier)}
+          >
+            {opening === tier ? tr('Đang mở Polar…') : tr('Nâng lên Team')}
+            <ExternalLink size={15} />
+          </button>
+        </>
+      )
+    if (action === 'manage') return null
     if (action === 'processing')
       return (
         <span className="pg-current-tier">
@@ -255,7 +277,7 @@ export default function Billing({
     if (action === 'legacy')
       return (
         <>
-          <p className="pg-legacy-note" role="status">
+          <p className="pg-plan-hint" role="status">
             {pendingUntil
               ? tr('Phiên thanh toán {0} hết hạn lúc {2}. Sau đó bạn có thể chọn {1}.', status.pending === 'pro' ? 'Pro' : 'Team', label, pendingUntil)
               : tr('Đang chờ Polar cập nhật. Hãy làm mới trước khi thử lại.')}
@@ -371,7 +393,7 @@ export default function Billing({
                   >
                     {tr('Chọn gói {0}', label)} <ArrowRight size={15} />
                   </button>
-                ) : active && !manage ? (
+                ) : active ? (
                   planButton(tier, label)
                 ) : !hosted ? (
                   <a className="pt-quiet" href="https://www.purrgress.app/pricing">
@@ -445,7 +467,7 @@ export default function Billing({
                   onClick={() => void visit()}
                   disabled={busy || checking}
                 >
-                  {tr('Quản lý thuê bao')} <ExternalLink size={15} />
+                  {opening === 'portal' ? tr('Đang mở Polar…') : tr('Quản lý thuê bao')} <ExternalLink size={15} />
                 </button>
               )}
               {!legacy && (active || failed || billingReturn) && (

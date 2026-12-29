@@ -43,6 +43,20 @@ test('continued imports retain unfinished source and reviewed plans retain all I
   assert.equal(restoreDraft(raw).source, source)
   assert.deepEqual(restoreDraft(encodeDraft({ ...entry(), mode: 'review', plan: studio })).plan, studio)
 })
+test('a named checklist survives an opt-in reload only while importing', () => {
+  const input = {
+    ...entry(), mode: 'import', origin: 'import', listName: 'Ôn tập cuối kỳ',
+    source: '- [x] Ôn bài\n- [ ] Làm đề thử',
+  }
+  const restored = restoreDraft(encodeDraft(input))
+  assert.equal(restored.listName, input.listName)
+  assert.equal(restored.source, input.source)
+  assert.equal(restoreDraft(encodeDraft({ ...input, listName: '' })).listName, '')
+  assert.doesNotMatch(encodeDraft({ ...input, mode: 'review', plan: studio }), /Ôn tập cuối kỳ|Làm đề thử/)
+  for (const listName of ['x'.repeat(161), {}, 123]) {
+    assert.throws(() => restoreDraft(encodeDraft({ ...input, listName })), /draft/)
+  }
+})
 test('ignore absent state and fail closed on invalid session snapshots', () => {
   assert.equal(restoreDraft(null), null)
   for (const patch of [

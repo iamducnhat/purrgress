@@ -113,7 +113,10 @@ import {
 } from '@/lib/hosted/usage'
 import ImportPlan from './setup/ImportPlan'
 import QuickStart from './QuickStart'
-import QuickImport, { type ImportSource } from './setup/QuickImport'
+import QuickImport from './setup/QuickImport'
+import type { ImportSource } from '@/lib/plan-file'
+import { detectTaskList, looksLikePlanJson } from '@/lib/quick-plan'
+import { PracticeProvider } from '@/web/tour/PracticeState'
 
 import { lazy, Suspense } from 'react'
 import { TemplatesContext } from './templates/LibraryLink'
@@ -300,6 +303,7 @@ function Editor({ prompts }: PromptProps) {
   const [entries, setEntries] = useState<Entry[]>([])
   const [active, setActive] = useState<Entry | null>(null)
   const [example, setDemo] = useState(SAMPLE_PLAN)
+  const showExercises = example === SAMPLE_PLAN || example === unlockedSample
   const demo = useMemo(() => examplePlan(SAMPLE_PLAN, tr.language, example), [example, tr.language])
   const project = remote
     ? { id: remote.id, name: remote.plan.project.name, cloud: true }
@@ -322,9 +326,11 @@ function Editor({ prompts }: PromptProps) {
   const [initialTask, setInitialTask] = useState<string>()
   const [demoView, setDemoView] = useState<DemoView>()
   const [sampleShift, setSampleShift] = useState<ReturnType<typeof shiftDay>>()
-  const [restart, setRestart] = useState<{ kind: 'brief' | 'import'; file?: ImportSource } | null>(
+  type ImportRequest = ImportSource & { quickInput?: typeof input; accountId?: string }
+  const [restart, setRestart] = useState<{ kind: 'brief' | 'import'; file?: ImportRequest } | null>(
     null,
   )
+  const [carriedInput, setCarriedInput] = useState<typeof input>()
   const [incomingFile, setIncomingFile] = useState<string>()
   const [draft, setDraft] = useState<ProjectPlan | null>(null)
   const [incoming, setIncoming] = useState('')
@@ -338,6 +344,11 @@ function Editor({ prompts }: PromptProps) {
   const [notes, setNotes] = useState<string[]>([])
   const [step, setStep] = useState(0)
   const [source, setSource] = useState('')
+  const [importName, setImportName] = useState<string>()
+  const listSource = useMemo(
+    () => stage === 'review' && origin === 'import' && !source.trimStart().startsWith('{') && !!detectTaskList(source),
+    [stage, origin, source],
+  )
   const [customPrompt, setCustomPrompt] = useState('')
   const [warning, setWarning] = useState('')
   const [storageWarning, setStorageWarning] = useState('')
@@ -464,6 +475,7 @@ function Editor({ prompts }: PromptProps) {
             setBrief(backup.brief)
             setOrigin(backup.origin)
             setSource(backup.source)
+            setImportName(backup.listName)
             setStep(backup.step)
             setNotes(backup.notes)
             setCoverage(backup.coverage)
@@ -767,6 +779,7 @@ function Editor({ prompts }: PromptProps) {
       brief,
       plan: draft,
       source,
+      listName: importName,
       origin,
       notes,
       coverage,
@@ -795,7 +808,7 @@ function Editor({ prompts }: PromptProps) {
       window.clearTimeout(timer)
       window.removeEventListener('pagehide', write)
     }
-  }, [keep, ready, stage, lastDraftMode, brief, draft, origin, source, coverage, notes, step])
+  }, [keep, ready, stage, lastDraftMode, brief, draft, origin, source, importName, coverage, notes, step])
   useEffect(() => {
     if (!ready) return
     function syncLibrary(event: StorageEvent) {
@@ -1048,7 +1061,7 @@ function Editor({ prompts }: PromptProps) {
       go('brief')
       return
     }
-    setSource(JSON.stringify(draft, null, 2))
+    if (!listSource) setSource(JSON.stringify(draft, null, 2))
     go('import')
   }
   function store(entry: Entry, onSaved?: (at: number) => void): string | null {
@@ -1091,6 +1104,13 @@ function Editor({ prompts }: PromptProps) {
         else cloud.dismissOffer()
       }
       setDraft(null)
+      // The home form stays intact on Back, a failed save or another import.
+      // Clear only the exact input that led to the project just saved.
+      if (origin === 'import' && carriedInput) {
+        setInput(current => current === carriedInput ? { name: '', tasks: '' } : current)
+      }
+      setCarriedInput(undefined)
+      setImportName(undefined)
       setSource('')
       setBrief(null)
       setStep(0)
@@ -1200,6 +1220,12 @@ function Editor({ prompts }: PromptProps) {
       )
     }
     if (stage === 'review') {
+      // The original checklist can't express board edits (dates, assignments,
+      // dependencies). Keep a lossless source if the user goes back to edit.
+      if (listSource) {
+        setSource(JSON.stringify(result.plan, null, 2))
+        setImportName(undefined)
+      }
       setDraft(result.plan)
       setWarning('')
       return null
@@ -1255,6 +1281,8 @@ function Editor({ prompts }: PromptProps) {
     navigation.freshDraft()
     forgetDraft()
     setDraft(null)
+    setCarriedInput(undefined)
+    setImportName(undefined)
     setSource('')
     setNotes([])
     setCoverage([])
@@ -1263,7 +1291,7 @@ function Editor({ prompts }: PromptProps) {
     setStep(0)
     cloud.setDestination('')
   }
-  function start(kind: 'brief' | 'import', replace = false, name = '', file?: ImportSource) {
+  function start(kind: 'brief' | 'import', replace = false, name = '', file?: ImportRequest) {
     if (hasDraft && !replace) {
       setRestart({ kind, file })
       return
@@ -1273,7 +1301,13 @@ function Editor({ prompts }: PromptProps) {
     if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1')
       measure('planning_started', kind === 'import' ? 'json' : 'manual')
     setIncomingFile(file?.filename)
-    if (kind === 'import' && file) setSource(file.text)
+    if (kind === 'import' && file) {
+      setSource(file.text)
+      setCarriedInput(file.quickInput)
+      setImportName(file.quickInput?.name.trim() || undefined)
+      if (file.accountId && file.accountId === cloud.account?.id && cloud.info)
+        cloud.setDestination(cloud.info.personal)
+    }
     if (kind === 'brief') setBrief({ ...newBrief(tr.language), name })
     go(kind)
   }
@@ -1324,6 +1358,15 @@ function Editor({ prompts }: PromptProps) {
     else cloud.dismissOffer()
     go('board')
     return null
+  }
+  function importQuickInput(onAccount = false) {
+    const { tasks } = input
+    const carry = looksLikePlanJson(tasks) || detectTaskList(tasks)
+    start('import', false, '', {
+      text: carry ? tasks : '',
+      quickInput: carry ? input : undefined,
+      accountId: onAccount ? cloud.account?.id : undefined,
+    })
   }
   const launch = {
     onCreate: (name = '', seed?: ProjectPlan) => {
@@ -1480,7 +1523,7 @@ function Editor({ prompts }: PromptProps) {
                           : stage === 'brief'
                             ? tr('Tạo dự án')
                             : stage === 'import'
-                              ? tr('Nhập JSON')
+                              ? tr('Nhập dự án')
                               : plan?.project.name}
                   </span>
                 </>
@@ -1782,7 +1825,7 @@ function Editor({ prompts }: PromptProps) {
                       lastDraftMode === 'review'
                         ? tr('Bản nháp · Chờ duyệt')
                         : lastDraftMode === 'import'
-                          ? tr('Bản nháp · Nhập JSON')
+                          ? tr('Bản nháp · Nhập dự án')
                           : tr('Bản nháp · Bước {0}/4', step + 1)
                     }
                     resume={resume}
@@ -1805,7 +1848,7 @@ function Editor({ prompts }: PromptProps) {
                 </Suspense>
               )}
               {publicHome && (
-                <>
+                <PracticeProvider>
                   <Home
                     returning={returning && (quickOpen || (!input.name && !input.tasks))}
                     onProjects={showProjects}
@@ -1820,20 +1863,20 @@ function Editor({ prompts }: PromptProps) {
                     input={input}
                     setInput={setInput}
                     sample={demo}
-                    onPreview={
-                      example === SAMPLE_PLAN || example === unlockedSample
-                        ? (approved) => setDemo(approved ? unlockedSample : SAMPLE_PLAN)
-                        : undefined
-                    }
+                    showExercises={showExercises}
                     theme={displayTheme}
+                    mode={activeMode}
+                    protectInput={!!(hasDraft || input.name || input.tasks)}
                     onTheme={chooseTheme}
                     {...launch}
+                    onImport={importQuickInput}
                   />
                   <a href="#tour" className="pg-home-explore">{tr('Khám phá tính năng')} <ChevronDown size={16} /></a>
                   <Suspense fallback={<p role="status">{tr('Đang tải…')}</p>}>
                     <Discovery theme={activeTheme} appearance={activeMode} scheme={scheme}
                       trialTheme={!!trying} choose={(theme, mode)=> tryCoat({theme,mode})}
                       approved={example === unlockedSample}
+                      onPermission={showExercises ? approved => setDemo(approved ? unlockedSample : SAMPLE_PLAN) : undefined}
                       protectInput={!!(hasDraft || input.name || input.tasks)}
                       beforeRoadmap={
                         <Suspense fallback={<PricingLoading compact />}>
@@ -1842,7 +1885,7 @@ function Editor({ prompts }: PromptProps) {
                         </Suspense>
                       } />
                   </Suspense>
-                </>
+                </PracticeProvider>
               )}
               {creatingLogin && (
                 <Account
@@ -1900,9 +1943,9 @@ function Editor({ prompts }: PromptProps) {
                       onImport={
                         hasDraft
                           ? undefined
-                          : () => {
+                          : (onAccount) => {
                               setQuickOpen(false)
-                              launch.onImport()
+                              importQuickInput(onAccount)
                             }
                       }
                     />
@@ -1962,9 +2005,12 @@ function Editor({ prompts }: PromptProps) {
               {stage === 'import' && (
                 <ImportPlan
                   initialFilename={incomingFile}
+                  listName={importName}
+                  setListName={setImportName}
                   source={source}
-                  setSource={(value) => {
+                  setSource={(value, newFile) => {
                     setSource(value)
+                    if (newFile || !value.trim()) setCarriedInput(undefined)
                     setIncomingFile(undefined)
                   }}
                   prompt={customPrompt || prompts[tr.language]}
@@ -2155,6 +2201,7 @@ function Editor({ prompts }: PromptProps) {
                   plan={draft}
                   cloud={cloud}
                   origin={origin}
+                  listSource={listSource}
                   warning={warning || cloud.problem}
                   back={backToEdit}
                   confirm={confirmPlan}

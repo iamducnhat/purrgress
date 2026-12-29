@@ -6,6 +6,7 @@ import { captionExample, scheduleTrial, sampleDays } from '@/lib/practice'
 import { scheduleExample } from '@/lib/sample-plan'
 import { examplePlan } from '@/lib/example-language'
 import { copy } from './data'
+import { DateChoices } from './DateChoices'
 
 export function Captions({
   done,
@@ -90,7 +91,7 @@ type Day = (typeof sampleDays)[number]
 export function Dates({ day, update, href }: { day: Day; update: (n: Day) => void; href: string }) {
   const t = useLanguage()
   const plan = examplePlan(scheduleExample(), t.language)
-  const { result, initial } = scheduleTrial(plan, day)
+  const { result, initial, total } = scheduleTrial(plan, day)
   const date = (d: string) => timeLabel(d, t.language, false)
   return (
     <section className="tour-sample pg-date-trial" aria-labelledby="learn-dates">
@@ -111,31 +112,28 @@ export function Dates({ day, update, href }: { day: Day; update: (n: Day) => voi
           <h2>{initial.task.title}</h2>
           <CalendarDays aria-hidden size={20} />
         </div>
-        <div className="pg-trial-dates" role="group" aria-label={t('Hạn')}>
-          {sampleDays.map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={item === day}
-              onClick={() => update(item)}
-            >
-              {date('2027-03-' + item)}
-            </button>
-          ))}
-        </div>
+        <DateChoices day={day} update={update} />
         <div aria-live="polite">
           <div className="pg-trial-totals">
             <span>
-              <strong>{result.changes.length}</strong>
-              {t('Việc phải dời')}
+              <strong>{total}</strong>
+              {t('Tổng số việc đổi lịch')}
             </span>
             <span>
               <strong>{result.milestones.length}</strong>
               {t('Mốc có thể trễ')}
             </span>
           </div>
-          {result.changes.length ? (
+          {total ? (
             <ul>
+              <li>
+                <span>{initial.task.title}</span>
+                <span>
+                  <del>{date(initial.task.dueDate!)}</del>
+                  <ArrowRight size={13} />
+                  {date('2027-03-' + day)}
+                </span>
+              </li>
               {result.changes.map(({ before, after }) => (
                 <li key={before.id}>
                   <span>{before.title}</span>

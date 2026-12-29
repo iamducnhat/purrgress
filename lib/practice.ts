@@ -5,7 +5,7 @@ import { examplePlan } from './example-language.ts'
 import { withReview } from './task-presets.ts'
 import { advance, metrics, replaceTask } from './subtasks.ts'
 import { dayNumber } from './timeline.ts'
-import { reschedule } from './ripple.ts'
+import { previewDates } from './ripple.ts'
 
 // All trial values refer to the bundled photo book. Never look up a real
 // task by ID, accept project text or import a procedure from the address.
@@ -36,7 +36,7 @@ export function captionExample(t: Translator, done: number, review: boolean) {
   }
 }
 
-export const sampleDays = ['05', '06', '08', '10'] as const
+export const sampleDays = ['05', '06', '08', '09', '10'] as const
 export function shiftDay(raw: string | null) {
   return sampleDays.find((day) => day === raw)
 }
@@ -44,8 +44,15 @@ export function shiftDay(raw: string | null) {
 export function scheduleTrial(plan: ProjectPlan, day: (typeof sampleDays)[number]) {
   const task = plan.tasks.find((item) => item.id === 'xac-nhan')!
   const dueDate = '2027-03-' + day
+  const preview = previewDates(plan, { ...task, dueDate }, true)
   return {
-    initial: { task, start: dayNumber(task.startDate!), end: dayNumber(dueDate) },
-    result: reschedule(plan, { ...task, dueDate }),
+    initial: {
+      task,
+      start: dayNumber(task.startDate!),
+      end: dayNumber(dueDate),
+      moveDependents: true,
+    },
+    result: preview.shifts,
+    total: preview.option!.count,
   }
 }

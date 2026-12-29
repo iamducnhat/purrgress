@@ -3,26 +3,8 @@
 import { useLanguage } from '@/components/Language'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { FileUp, X } from 'lucide-react'
-import { fromAnswer } from '@/lib/plan-validation'
-
-export type ImportSource = { text: string; filename?: string }
-
-export async function readPlanFile(files: FileList): Promise<ImportSource> {
-  if (files.length !== 1) throw Error('Mỗi lần bạn có thể nhập một tệp JSON.')
-  const file = files[0]
-  if (file.size > 2 * 1024 * 1024)
-    throw Error('Tệp lớn hơn 2 MiB. Bạn thử bỏ bớt nội dung thừa rồi nhập lại.')
-  if (!file.name.toLowerCase().endsWith('.json')) throw Error('Chọn tệp có đuôi .json.')
-  let text = ''
-  try {
-    const data = await file.arrayBuffer()
-    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data)
-  } catch {
-    throw Error('Không đọc được tệp. Lưu lại dưới dạng JSON UTF-8 rồi thử lại.')
-  }
-  if (!text.trim()) throw Error('Tệp trống. Bạn có thể chọn tệp khác hoặc dán nội dung JSON.')
-  return { text, filename: file.name }
-}
+import { detectTaskList, looksLikePlanJson } from '@/lib/quick-plan'
+import { readPlanFile, type ImportSource } from '@/lib/plan-file'
 
 // Accept an intentional paste outside a form, never read the clipboard on load.
 // Only the import screen validates a proposal. Creating a project still needs
@@ -68,7 +50,7 @@ export default function QuickImport({
         if (request === version && canStart()) submit(source)
       } catch (e) {
         if (request === version && canStart())
-          setError(e instanceof Error ? e.message : 'Hãy thử lại với tệp JSON khác.')
+          setError(e instanceof Error ? e.message : 'Chọn tệp JSON, Markdown hoặc TXT.')
       }
     }
     const paste = (e: ClipboardEvent) => {
@@ -80,8 +62,8 @@ export default function QuickImport({
       )
         return
       const text = e.clipboardData?.getData('text/plain')
-      if (!text || !/"(?:schemaVersion|project|periods)"\s*:/.test(text)) return
-      if (!text.trimStart().startsWith('{') && !fromAnswer(text)) return
+      if (!text) return
+      if (!looksLikePlanJson(text) && !detectTaskList(text)) return
       e.preventDefault()
       version++
       submit({ text })
@@ -108,7 +90,7 @@ export default function QuickImport({
       <div className="pt-drop-veil" role="status">
         <div>
           <FileUp size={36} />
-          <strong>{tr('Thả tệp JSON để xem trước')}</strong>
+          <strong>{tr('Thả tệp để xem trước')}</strong>
           <span>{tr('Một tệp, tối đa 2 MiB')}</span>
         </div>
       </div>

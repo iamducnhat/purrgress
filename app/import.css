@@ -150,6 +150,9 @@
 .pt-drop small {
   display: block;
 }
+.pt-drop small span {
+  display: inline-block;
+}
 .pt-drop strong {
   color: var(--pt-ink);
   font-size: 16px;
@@ -216,6 +219,65 @@
 }
 .pt-json-meta > span:last-child {
   flex: none;
+}
+:root[data-theme] .pt-json-editor .pt-json-area[wrap='soft'] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pg-list-import {
+  background: color-mix(in srgb, var(--pt-ink) 4%, var(--pt-paper));
+  border: 1px solid color-mix(in srgb, var(--pt-ink) 18%, var(--pt-hair));
+  border-radius: var(--control-radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pg-list-import [role='status'],
+.pg-list-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-list-import [role='status'] svg {
+  flex: none;
+  color: var(--pt-ink);
+}
+.pg-list-import .field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.pg-list-import input {
+  min-width: 0;
+  width: 100%;
+}
+.pg-list-import p {
+  margin: 0;
+}
+.pg-list-actions {
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.pg-list-actions .pt-link {
+  min-height: 38px;
+}
+@media (max-width: 540px) {
+  .pg-list-import {
+    padding: 14px;
+  }
+  .pg-list-import .field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .pg-list-import input {
+    font-size: 16px;
+  }
+  .pg-list-actions {
+    display: grid;
+  }
 }
 .pt-import-main .pt-step-end {
   display: flex;
@@ -457,6 +519,27 @@
   }
 }
 
+/* A short checklist should leave room for the choice immediately below it. */
+:root[data-theme] .pt-json-editor .pt-json-area[data-short-list] {
+  min-height: calc(4lh + 28px);
+  height: calc(5lh + 28px);
+}
+@media (max-height: 840px), (max-width: 530px) {
+  .pt-import {
+    margin-top: 20px;
+  }
+  .pt-import .pt-drop.drop-area {
+    padding-block: 10px;
+    min-height: 76px;
+    margin-top: 15px;
+  }
+  .pt-import .pt-json-top {
+    margin-top: 10px;
+  }
+  :root[data-theme] .pt-json-editor .pt-json-area[data-short-list] {
+    height: calc(4lh + 28px);
+  }
+}
 .pt-drop-veil {
   position: fixed;
   inset: 0;

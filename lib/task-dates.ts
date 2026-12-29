@@ -35,11 +35,18 @@ export function extendSchedule(plan: ProjectPlan, dates: TaskDates): ProjectPlan
 
 // Declining the schedule change should keep an in-range date the user just
 // typed. Clear the restored end (or start) if it would reverse this new range.
-export function keepSchedule(plan: ProjectPlan, draft: TaskDates, previous: TaskDates) {
+export function keepSchedule(
+  plan: ProjectPlan,
+  draft: TaskDates,
+  previous: TaskDates,
+  dependentsExtendPastEnd = false,
+) {
   const within = (value?: string | null) =>
     !value || (value >= plan.project.startDate && value <= plan.project.endDate)
   const keepStart = within(draft.startDate)
-  const keepEnd = within(draft.dueDate)
+  // A due date can fit on its own but push the last dependent past the end.
+  // Restore that date too, leaving the user's choice to move dependents alone.
+  const keepEnd = !dependentsExtendPastEnd && within(draft.dueDate)
   const startDate = keepStart ? draft.startDate : previous.startDate
   const dueDate = keepEnd ? draft.dueDate : previous.dueDate
   if (startDate && dueDate && startDate > dueDate) {

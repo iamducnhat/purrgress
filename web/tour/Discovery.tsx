@@ -18,9 +18,10 @@ import { dualCoat, THEMES, type Appearance, type ThemeId } from '@/lib/themes'
 import { copy, priorities } from './data'
 import { hostedCopy } from '@/lib/hosted/copy'
 import { printSizes } from '@/lib/print-trial'
-import { trialReview, trialParameters } from '@/lib/report-trial'
+import { trialParameters } from '@/lib/report-trial'
+import SampleStep from '@/components/SampleStep'
+import { usePractice } from './PracticeState'
 import { CheckTrial, PrintTrial } from './Lessons'
-import { captionCount, shiftDay, type sampleDays } from '@/lib/practice'
 import { Captions, Dates } from './Practice'
 import { practiceKeys } from '@/lib/site-navigation'
 
@@ -101,7 +102,8 @@ export default function Discovery({
   appearance,
   scheme,
   choose,
-  approved,
+  approved: boardApproved,
+  onPermission,
   trialTheme,
   beforeRoadmap,
   protectInput,
@@ -111,13 +113,18 @@ export default function Discovery({
   scheme: 'light' | 'dark'
   choose: (theme: ThemeId, mode: Appearance) => void
   approved: boolean
+  onPermission?: (approved: boolean) => void
   trialTheme: boolean
   beforeRoadmap: ReactNode
   protectInput: boolean
 }) {
   const tr = useLanguage()
   const t = copy[tr.language]
-  const [query] = useState(() => new URLSearchParams(location.search))
+  const { query, lesson, pickLesson, captions, setCaptions, reviewCaptions, addReview,
+    day, pickDay, review, setReview, bookTab } = usePractice()
+  // A separate exercise must not reset someone’s modified sample board.
+  const [trialApproved, markApproved] = useState(() => query.get('permission') === '1')
+  const approved = onPermission ? boardApproved : trialApproved
   const cat = THEMES.find((c) => c.id === theme)!
   const triedCat = trialTheme
   const lessons = [
@@ -128,17 +135,6 @@ export default function Discovery({
     ['history', tr('Bàn giao')],
     ['proof', tr('Minh chứng')],
   ]
-  const [lesson, pickLesson] = useState(
-    () =>
-      lessons.find(([key]) => key === query.get('lesson'))?.[0] ??
-      (query.has('paper') ? 'paper' : 'captions'),
-  )
-  const [captions, setCaptions] = useState(() => captionCount(query.get('captions')))
-  const [reviewCaptions, addReview] = useState(() => query.get('withReview') === '1')
-  const [day, pickDay] = useState<(typeof sampleDays)[number]>(
-    () => shiftDay(query.get('shift')) ?? '05',
-  )
-  const [review, setReview] = useState(() => trialReview(query))
   const [printSize, choosePrintSize] = useState(() => {
     const v = printSizes(query.get('samplePrint'))
     return v ? v.pages + 'x' + v.languages : '2x2'
@@ -176,6 +172,7 @@ export default function Discovery({
     (steps === defaultSteps ? '' : '&paper=' + steps) +
     (approved ? '&permission=1' : '') +
     (lesson === 'captions' && steps === defaultSteps ? '' : '&lesson=' + lesson) +
+    (bookTab === 'workload' ? '&book=workload' : '') +
     (captions === 3 ? '' : '&captions=' + captions) +
     (reviewCaptions ? '&withReview=1' : '') +
     (day === '05' ? '' : '&shift=' + day) +
@@ -412,6 +409,7 @@ export default function Discovery({
             <div className="tour-intro">
               <h2 id="history-title">{t.historyTitle}</h2>
               <p>{t.historyText}</p>
+              <SampleStep sample={book} onChange={onPermission ?? markApproved} />
               <a className="tour-link" href={demo('overview')}>
                 {tr('Mở tổng quan')} <ArrowRight size={16} />
               </a>
@@ -491,7 +489,7 @@ export default function Discovery({
             <Download size={17} />
           </a>
           <a href={home + '#import'}>
-            <strong>{tr('Nhập JSON')}</strong>
+            <strong>{tr('Nhập dự án')}</strong>
             <span>{t.json}</span>
             <ArrowUpRight size={17} />
           </a>

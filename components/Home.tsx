@@ -1,23 +1,34 @@
 import { useLanguage } from '@/components/Language'
 import CatSticker from '@/components/CatSticker'
-import { ArrowRight, Plus, FolderClosed, CheckCircle2, Circle, CircleDot, Hourglass } from 'lucide-react'
-import { THEMES, type ThemeId } from '@/lib/themes'
+import {
+  ArrowDown,
+  ArrowRight,
+  Plus,
+  FolderClosed,
+  CheckCircle2,
+  Circle,
+  CircleDot,
+  Hourglass,
+} from 'lucide-react'
+import { THEMES, type ThemeId, type Appearance } from '@/lib/themes'
 import type { ProjectPlan } from '@/lib/types'
 import { indexPlan } from './board/board-logic'
 import { byAction, filterNames, taskState } from './board/view'
-import SampleStep from './SampleStep'
+import HomePreview from './HomePreview'
 import NightCover from './NightCover'
 import QuickStart, { type StartProps } from './QuickStart'
 import { ProgressLine } from './Progress'
 
 type Props = StartProps & {
   onTemplates: () => void
-  onPreview?: (approved: boolean) => void
+  showExercises: boolean
   returning: boolean
   onProjects: () => void
   onNew: () => void
   onResume?: () => void
   theme: ThemeId
+  mode: Appearance
+  protectInput: boolean
   sample: ProjectPlan
   onSample: (taskId?: string, periodId?: string) => void
   onTheme: () => void
@@ -26,6 +37,8 @@ const marks = { done: CheckCircle2, ready: Circle, blocked: Hourglass, in_progre
 
 export default function Home({
   theme,
+  mode,
+  protectInput,
   returning,
   onProjects,
   onNew,
@@ -40,7 +53,7 @@ export default function Home({
   input,
   setInput,
   onSample,
-  onPreview,
+  showExercises,
   onTemplates,
   onTheme,
 }: Props) {
@@ -87,20 +100,46 @@ export default function Home({
               <button type="button" className="pt-quiet" aria-haspopup="dialog" onClick={onNew}>
                 <Plus size={16} /> {tr('Tạo dự án')}
               </button>
-              {onResume && <button type="button" className="pt-link" onClick={onResume}>{tr('Tiếp tục bản nháp')}</button>}
+              {onResume && (
+                <button type="button" className="pt-link" onClick={onResume}>
+                  {tr('Tiếp tục bản nháp')}
+                </button>
+              )}
             </div>
           </>
         ) : (
           <>
-            <p>{tr('Đặt tên dự án để bắt đầu. Bạn có thể thêm việc dần hoặc dán cả danh sách vào đây.')}</p>
-            <QuickStart {...{ onCreate, onImport, onQuick, onTemplates, input, setInput, signIn, account, busy }} />
+            <p>
+              {tr(
+                'Bắt đầu bằng một việc hoặc dán cả danh sách. Bạn có thể thêm bước duyệt sau mà vẫn giữ phần đã làm.',
+              )}
+            </p>
+            {showExercises && (
+              <a className="pg-preview-jump" href="#book">
+                {tr('Thử dời hạn, xem ai bận và xác minh đóng góp')} <ArrowDown size={15} />
+              </a>
+            )}
+            <QuickStart
+              {...{
+                onCreate,
+                onImport,
+                onQuick,
+                onTemplates,
+                input,
+                setInput,
+                signIn,
+                account,
+                busy,
+              }}
+            />
           </>
         )}
       </div>
       <div
         className="pt-sample"
+        id="book"
         data-unlocked={
-          !!onPreview && sample.tasks.some((t) => t.id === 'xac-nhan' && t.status === 'done')
+          showExercises && sample.tasks.some((t) => t.id === 'xac-nhan' && t.status === 'done')
         }
       >
         <div className="pt-book">
@@ -113,40 +152,47 @@ export default function Home({
             <NightCover />
           </button>
           {perch}
-          <div className="pt-book-body">
-            <button type="button" className="pt-book-title" onClick={() => onSample()}>
-              <strong>{sample.project.name}</strong>
-              <span> {tr('{0}/{1} việc', done, tasks.length)} </span>
-            </button>
-            <ProgressLine done={done} total={tasks.length} label={tr('Tiến độ bảng mẫu')} />
-            {onPreview ? (
-              <SampleStep sample={sample} onChange={onPreview} />
-            ) : (
-              <div className="pt-peek">
-                {[first, after].map((t) => {
-                  if (!t) return null
-                  const state = taskState(t, index),
-                    Icon = marks[state]
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => onSample(t.id, t.periodId)}
-                      title={t.title}
-                      aria-haspopup="dialog"
-                    >
-                      <Icon size={16} />
-                      <strong>{t.title}</strong>
-                      <span>{tr.message(filterNames[state])}</span>
-                    </button>
-                  )
-                })}
+          {showExercises ? (
+            <HomePreview
+              title={sample.project.name}
+              open={() => onSample()}
+              demo={'./?lang=' + tr.language + '&theme=' + theme + '&mode=' + mode + '&show='}
+              protectInput={protectInput}
+            />
+          ) : (
+            <>
+              <div className="pt-book-body">
+                <button type="button" className="pt-book-title" onClick={() => onSample()}>
+                  <strong>{sample.project.name}</strong>
+                  <span> {tr('{0}/{1} việc', done, tasks.length)} </span>
+                </button>
+                <ProgressLine done={done} total={tasks.length} label={tr('Tiến độ bảng mẫu')} />
+                <div className="pt-peek">
+                  {[first, after].map((t) => {
+                    if (!t) return null
+                    const state = taskState(t, index),
+                      Icon = marks[state]
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => onSample(t.id, t.periodId)}
+                        title={t.title}
+                        aria-haspopup="dialog"
+                      >
+                        <Icon size={16} />
+                        <strong>{t.title}</strong>
+                        <span>{tr.message(filterNames[state])}</span>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-            )}
-          </div>
-          <button type="button" className="pt-try" onClick={() => onSample()}>
-            {tr('Thử bảng mẫu')} <ArrowRight size={17} />
-          </button>
+              <button type="button" className="pt-try" onClick={() => onSample()}>
+                {tr('Thử bảng mẫu')} <ArrowRight size={17} />
+              </button>
+            </>
+          )}
         </div>
       </div>
     </section>

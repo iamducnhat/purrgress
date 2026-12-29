@@ -142,6 +142,7 @@ export function ReviewChecks({
 export function ReviewBar({
   plan,
   origin,
+  listSource,
   cloud,
   back,
   confirm,
@@ -150,6 +151,7 @@ export function ReviewBar({
 }: {
   plan: ProjectPlan
   origin: Origin
+  listSource?: boolean
   cloud: Cloud
   warning: string
   back: () => void
@@ -159,7 +161,7 @@ export function ReviewBar({
   const tr = useLanguage()
   const imported = origin === 'import' || origin === 'agent'
   const links = plan.tasks.reduce((n, t) => n + t.dependsOn.length, 0)
-  const Icon = imported ? FileJson2 : ClipboardCheck
+  const Icon = listSource ? ListChecks : imported ? FileJson2 : ClipboardCheck
   const available = cloud.info?.workspaces.filter((w) => w.canCreate)
   const missing = !!cloud.destination && !available?.some((w) => w.id === cloud.destination)
   const full = cloud.destination === cloud.info?.personal && cloud.projectSlots === 0
@@ -184,7 +186,7 @@ export function ReviewBar({
               : tr('Bảng chưa có việc')}
           </strong>
           <span>
-            {tr.message(sourceNames[origin])}
+            {listSource ? tr('Danh sách') : tr.message(sourceNames[origin])}
             {links ? ' ' + tr('· {0} liên kết', links) : ''} ·{' '}
             {cloud.account ? tr('Chưa lưu') : tr('Sẽ lưu trên trình duyệt')}
           </span>
@@ -220,7 +222,7 @@ export function ReviewBar({
       <div className="pt-actions">
         <button type="button" className="pt-quiet" disabled={cloud.busy} onClick={back}>
           <ArrowLeft size={15} />
-          {imported ? tr('Sửa JSON') : tr('Sửa thông tin')}
+          {listSource ? tr('Sửa danh sách') : imported ? tr('Sửa JSON') : tr('Sửa thông tin')}
         </button>
         <button
           type="button"

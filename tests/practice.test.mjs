@@ -60,12 +60,14 @@ test('calendar trial previews real dependency changes and never rewrites dates',
   const rows = sampleDays.map((day) => scheduleTrial(plan, day))
   assert.deepEqual(
     rows.map((r) => r.result.changes.length),
-    [0, 0, 3, 5],
+    [0, 0, 3, 4, 5],
   )
   assert.deepEqual(
     rows.map((r) => r.result.milestones.length),
-    [0, 0, 1, 2],
+    [0, 0, 1, 2, 2],
   )
+  assert.deepEqual(rows.map((r) => r.total), [0, 1, 4, 5, 6])
+  assert(rows.every((r) => r.initial.moveDependents))
   assert.deepEqual(
     rows.map((r) => dayStamp(r.initial.end)),
     sampleDays.map((day) => '2027-03-' + day),

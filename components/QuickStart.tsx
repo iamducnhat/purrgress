@@ -10,7 +10,7 @@ import {
   FileUp,
   ShieldCheck,
 } from 'lucide-react'
-import { quickPlan } from '@/lib/quick-plan'
+import { looksLikePlanJson, quickPlan } from '@/lib/quick-plan'
 import type { ProjectPlan } from '@/lib/types'
 import StorageHint from './cloud/StorageHint'
 import { useLanguage } from './Language'
@@ -30,7 +30,7 @@ export type StartProps = {
   signIn?: () => void
   busy?: boolean
   onCreate?: (name: string, seed?: ProjectPlan, onAccount?: boolean) => void
-  onImport?: () => void
+  onImport?: (onAccount?: boolean) => void
   onTemplates?: () => void
 }
 
@@ -53,6 +53,7 @@ export default function QuickStart({
   const errorId = useId()
   const placeHint = useId()
   const full = online && account.full
+  const reviewJson = onImport && looksLikePlanJson(tasks)
   function validPlace() {
     if (!destination || online) return true
     setError({ message: tr('Tài khoản đã thay đổi. Hãy chọn lại nơi lưu.') })
@@ -75,6 +76,7 @@ export default function QuickStart({
       onSubmit={async (event) => {
         event.preventDefault()
         if (busy || full || !validPlace()) return
+        if (reviewJson) return onImport(online)
         const result = quickPlan(tr.language, name, tasks)
         if ('field' in result) {
           setError(result)
@@ -171,7 +173,7 @@ export default function QuickStart({
         className="primary-action"
         disabled={busy || full || (online && !account.available)}
       >
-        {busy ? tr('Đang lưu…') : tr('Tạo dự án')} <ArrowRight size={17} />
+        {busy ? tr('Đang lưu…') : reviewJson ? tr('Xem trước dự án') : tr('Tạo dự án')} <ArrowRight size={17} />
       </button>
       {!account && (
         <small className="pg-store">
@@ -190,7 +192,7 @@ export default function QuickStart({
               <ChevronRight size={15} />
             </button>
           )}
-          {onCreate && (
+          {onCreate && !reviewJson && (
             <button
               type="button"
               disabled={busy}
@@ -213,8 +215,8 @@ export default function QuickStart({
               <ChevronRight size={15} />
             </button>
           )}
-          {onImport && (
-            <button type="button" disabled={busy} onClick={onImport}>
+          {onImport && !reviewJson && (
+            <button type="button" disabled={busy} onClick={() => validPlace() && onImport(online)}>
               <FileUp size={17} />
               <span>{tr('Dùng kế hoạch từ AI hoặc tệp JSON')}</span>
               <ChevronRight size={15} />

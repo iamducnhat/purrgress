@@ -309,7 +309,7 @@ main.app-shell > .pg-pricing {
 .pg-offer-actions .primary-action {
   color: var(--pt-on);
 }
-.pg-pricing p.pg-legacy-note {
+.pg-pricing p.pg-plan-hint {
   font-size: var(--pt-small);
   line-height: 1.5;
   margin: 6px 0;
@@ -1042,7 +1042,7 @@ main.app-shell .pt-first .pg-example-task {
 .pg-date-trial .pg-trial-dates {
   margin-block: 22px 16px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 5px;
 }
 .pg-trial-dates button {

@@ -6,6 +6,7 @@ import { metrics, sections } from '@/lib/subtasks'
 
 type Props = {
   heading?:string
+  compactTitle?: string
   countPartId?: string
   parts: Subtask[]
   locked: boolean
@@ -254,7 +255,7 @@ function Part(control: Control) {
     </label>
   )
 }
-export default function Tracking({ parts, ...control }: Props) {
+export default function Tracking({ parts, compactTitle, ...control }: Props) {
   const tr = useLanguage()
   const compact=parts.length===1&&parts[0].kind==='slider'&&parts[0].title===control.heading&&!parts[0].group
   const info = metrics(parts)
@@ -277,7 +278,7 @@ export default function Tracking({ parts, ...control }: Props) {
             </h4>
           )}
           {group.parts.map((part) => (
-            <Part key={part.id} part={part} {...control} heading={compact?tr('Tiến độ'):undefined} />
+            <Part key={part.id} part={part} {...control} heading={compact ? compactTitle ?? tr('Tiến độ') : undefined} />
           ))}
         </div>
       ))}

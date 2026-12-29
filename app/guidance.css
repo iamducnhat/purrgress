@@ -272,12 +272,13 @@
 .pg-ripple ul {
   max-height: 160px;
   overflow-y: auto;
-  margin: 10px 0 0;
+  margin: 0;
   padding: 0 6px;
   list-style: none;
 }
 .pg-ripple li,
-.pg-compare-days > div {
+.pg-compare-actions,
+.pg-compare-warning {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -288,18 +289,69 @@
 .pg-ripple li + li {
   border-top: 1px solid var(--pt-line);
 }
-.pg-compare-days small {
-  flex-basis: 100%;
-}
-.pg-compare-days > div:first-child:last-child {
+.pg-compare-actions {
   padding: 0;
 }
+.pg-compare-actions strong,
 .pg-compare-days .pt-link {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pg-compare-days svg {
+  flex: none;
+}
+.pg-compare-days .pt-link {
   white-space: normal;
   text-align: left;
   font-size: inherit;
-  min-height: 27px;
+  min-height: 30px;
+  padding: 4px 7px;
+  margin-inline-start: -7px;
+}
+.pg-compare-warning {
+  background: color-mix(in srgb, var(--pt-ink) 7%, transparent);
+  border-radius: var(--control-radius);
+  padding: 8px 12px;
+  margin-top: 6px;
+}
+.pg-compare-days table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  width: 100%;
+  margin: 6px 0;
+}
+.pg-compare-days th,
+.pg-compare-days td {
+  padding: 5px 4px;
+  font-size: inherit;
+  text-wrap: balance;
+  line-height: 1.35;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--pt-hair);
+}
+.pg-compare-days th {
+  color: var(--pt-muted);
+  font-weight: 500;
+}
+.pg-compare-days th:first-child {
+  text-align: start;
+  width: 36%;
+}
+.pg-compare-days b {
+  display: block;
+  color: inherit;
+}
+.pg-compare-days td:last-child,
+.pg-compare-days thead th:last-child {
+  background: color-mix(in srgb, var(--pt-ink) 5%, transparent);
+}
+.pg-compare-days [data-different] td,
+.pg-compare-days thead th:last-child {
+  color: var(--pt-ink);
+  font-weight: 680;
 }
 @media (hover: hover) {
   .pg-ripple > label:hover,
@@ -311,14 +363,19 @@
 
 @media (max-width: 580px) {
   .pg-ripple ul {
-    max-height: none;
-    overflow: visible;
+    max-height: min(34dvh, 240px);
   }
   .pg-ripple li {
     display: grid;
   }
   .pg-compare-days .pt-link {
     min-height: 36px;
+  }
+  .pg-compare-days table {
+    font-size: 12px;
+  }
+  .pg-compare-days th:first-child {
+    width: 32%;
   }
 }
 

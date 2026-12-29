@@ -23,7 +23,7 @@
   "finishText": "Envía los libros a las personas de las fotos. Marca la última tarea y fíjate en el logo.",
   "start": "Empieza tu proyecto",
   "brief": "Define fechas y períodos. Añade personas, objetivos y documentos, y revisa el borrador antes de guardarlo.",
-  "json": "Pega un plan o suelta un archivo. Si falta una tarea previa, pulsa el error para ir a la línea.",
+  "json": "Pega una lista o arrastra un archivo JSON. Se mantienen las tareas marcadas. Puedes editar cada una antes de guardar.",
   "ai": "Descargar instrucciones",
   "aiText": "Envía las instrucciones a tu asistente de IA y describe el proyecto. Pega aquí su respuesta en JSON para revisarla.",
   "save": "Descargar el proyecto del fotolibro",

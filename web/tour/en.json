@@ -23,7 +23,7 @@
   "finishText": "Send a copy to everyone in the photos. Check off the last task and watch the logo.",
   "start": "Start your own project",
   "brief": "Set a schedule and divide the work into periods. Add your team, goals and documents, then review the plan before saving.",
-  "json": "Paste JSON or drop in a file. If a task depends on a missing one, select the error to jump to that line.",
+  "json": "Paste a checklist or drop in a JSON file. Your checkmarks carry over. You can edit each task before you save.",
   "ai": "Download the prompt",
   "aiText": "Share the prompt with your AI chat and describe the project. Paste the JSON reply into Purrgress to check the plan before you save it.",
   "save": "Download the photo book plan",

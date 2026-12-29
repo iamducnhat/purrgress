@@ -23,7 +23,7 @@
   "finishText": "Envie os livros às pessoas das fotos. Marque a última tarefa e observe o logo.",
   "start": "Comece seu projeto",
   "brief": "Defina datas e períodos. Adicione pessoas, objetivos e documentos. Revise o rascunho antes de salvar.",
-  "json": "Cole um plano ou solte um arquivo. Se faltar uma tarefa anterior, clique no erro para ir até a linha.",
+  "json": "Cole uma lista ou arraste um arquivo JSON. As tarefas marcadas continuam concluídas. Você pode editar cada uma antes de salvar.",
   "ai": "Baixar as instruções",
   "aiText": "Envie as instruções à sua IA e descreva o projeto. Cole a resposta em JSON aqui para conferir o plano.",
   "save": "Baixar o projeto do livro de fotos",

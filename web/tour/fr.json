@@ -23,7 +23,7 @@
   "finishText": "Envoyez les livres aux personnes photographiées. Cochez la dernière tâche et regardez le logo.",
   "start": "Démarrer votre projet",
   "brief": "Fixez les dates et les périodes. Ajoutez les participants, les objectifs et les documents, puis relisez le brouillon avant de l’enregistrer.",
-  "json": "Collez un plan ou déposez un fichier. Si une tâche préalable manque, cliquez sur l’erreur pour retrouver la ligne.",
+  "json": "Collez une liste ou déposez un fichier JSON. Les cases cochées le restent. Modifiez les tâches avant d’enregistrer.",
   "ai": "Télécharger les consignes",
   "aiText": "Envoyez ces consignes à votre assistant IA et décrivez votre projet. Collez ici sa réponse au format JSON pour la vérifier.",
   "save": "Télécharger le projet du livre photo",

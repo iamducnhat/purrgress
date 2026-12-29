@@ -2,11 +2,88 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { LANGUAGES } from '../lib/languages.ts'
 import { validateProjectPlan, parseProjectPlanJson } from '../lib/plan-validation.ts'
-import { quickPlan, taskDefaults, appendTasks, newTask } from '../lib/quick-plan.ts'
+import { readPlanFile } from '../lib/plan-file.ts'
+import { quickPlan, taskDefaults, appendTasks, newTask, detectTaskList, readTasks, looksLikePlanJson } from '../lib/quick-plan.ts'
+import { newBrief } from '../lib/intake.ts'
 import { permissionExample, progressExample, SAMPLE_PLAN } from '../lib/sample-plan.ts'
 import { saveEntry, readLibrary } from '../lib/library.ts'
 import { indexPlan } from '../components/board/board-logic.ts'
 import { taskState } from '../components/board/view.ts'
+
+test('the quick form routes recognizable plans to review, including plans with JSON errors', () => {
+  assert.equal(looksLikePlanJson(JSON.stringify(SAMPLE_PLAN)), true)
+  assert.equal(looksLikePlanJson('Here is the plan\n\x60\x60\x60json\n{"project":{}}\n\x60\x60\x60'), true)
+  assert.equal(looksLikePlanJson('{"schemaVersion":1,'), true)
+  assert.equal(looksLikePlanJson('- [x] Edit "project": change the title'), false)
+  assert.equal(looksLikePlanJson('Plan exam dates'), false)
+})
+
+test('an AI checklist uses exactly the same tasks and checkmarks as the home form', () => {
+  const text = '- [x] Ôn chương 1\r\n- [ ] Làm đề thử\r\n- [X] Vẽ sơ đồ\r\n- [ ] Soát lại bài'
+  const md = '\uFEFF```markdown\r\n# Ôn thi\r\n\r\n' + text + '\n```'
+  const found = detectTaskList(md)
+  assert.equal(found.heading, 'Ôn thi')
+  assert.equal(detectTaskList(text).text, found.text)
+  for (const lang of LANGUAGES) {
+    const home = quickPlan(lang, 'Ôn thi', text).plan
+    const imported = quickPlan(lang, found.heading, found.text).plan
+    assert.deepEqual(imported.tasks, home.tasks)
+    assert.deepEqual(quickPlan(lang, found.heading, md).plan.tasks, home.tasks)
+    assert.deepEqual(imported.tasks.map(t => t.status), ['done', 'todo', 'done', 'todo'])
+    assert.deepEqual(parseProjectPlanJson(JSON.stringify(imported)).plan, imported)
+  }
+})
+
+test('the checklist route accepts marked lists but never harvests fragments of an AI reply', () => {
+  for (const text of ['[ ] Send', '- [X] Done', '  1) One\n2. Two', '• One\n* Two', '+ One\n- Two'])
+    assert.ok(detectTaskList(text))
+  for (const text of [
+    '', 'Just notes\nMore notes', '[]', '- just a dash', 'no list\n- [ ] item', '- [x] ok\n- [ ]',
+    '- [ ] item\nDo not discard me', '{"project": \n- [ ] Broken\n}', JSON.stringify(SAMPLE_PLAN),
+    '```json\n- [ ] item\n```', '```md\n- [ ] item', '```\n{"project": {}}\n```',
+    '- [ ] notes\n```json\n{"project":{}}\n```',
+  ]) assert.equal(detectTaskList(text), null)
+  for (const bad of ['- [ ] ' + 'a'.repeat(201), '- [ ] work\n'.repeat(2001)]) {
+    const { text } = detectTaskList(bad)
+    const message = readTasks('en', text).message
+    assert.ok(message)
+    assert.equal(quickPlan('en', 'Study', text).message, message)
+  }
+})
+
+test('file selection and drop accept a single UTF-8 checklist or JSON and keep the validation limits', async () => {
+  const text = '# Ôn thi\r\n- [X] Soạn đề\r\n- [ ] Giải đề'
+  for (const file of ['plan.md', 'Plan.MARKDOWN', 'ôn tập.txt']) {
+    const source = await readPlanFile([new File(['\uFEFF', text], file)])
+    assert.equal(source.filename, file)
+    assert.equal(source.text, text)
+    const list = detectTaskList(source.text)
+    const plan = quickPlan('vi', list.heading, list.text).plan
+    assert.equal(plan.project.name, 'Ôn thi')
+    assert.deepEqual(plan.tasks.map(t => t.status), ['done', 'todo'])
+  }
+  const data = JSON.stringify(SAMPLE_PLAN)
+  const json = new File([data], 'sample.JSON')
+  const source = await readPlanFile([json])
+  assert.equal(detectTaskList(source.text), null)
+  assert.equal(parseProjectPlanJson(source.text).plan.project.name, SAMPLE_PLAN.project.name)
+  await assert.rejects(readPlanFile([json, json]), /một tệp/)
+  await assert.rejects(readPlanFile([new File([text], 'p.pdf')]), /Markdown/)
+  await assert.rejects(readPlanFile([new File(['  '], 'p.md')]), /trống/)
+  await assert.rejects(readPlanFile([new File([new Uint8Array([0xff])], 'p.txt')]), /UTF-8/)
+  await assert.rejects(readPlanFile([new File(['x'.repeat(2097153)], 'p.txt')]), /2 MiB/)
+})
+
+test('a checklist after the planning questions keeps team, periods and objectives', () => {
+  const brief = { ...newBrief('en'), name:'Finals', objective:'Study together', criteria:'Review every topic',
+    people:[{ id:'sam',name:'Sam',role:'Editor',capacityMinutesPerWeek:120 }] }
+  const plan = quickPlan('en', brief.name, '- [x] Notes\n- [ ] Read', brief).plan
+  assert.equal(plan.project.objective, brief.objective)
+  assert.equal(plan.project.startDate, brief.startDate)
+  assert.deepEqual(plan.people, brief.people)
+  assert.ok(plan.tasks.every(t => t.periodId === plan.periods[0].id && t.goalId === plan.goals[0].id))
+  assert.equal(plan.tasks[0].status, 'done')
+})
 
 test('a pasted list becomes a real board that can be reopened and exported in every language', () => {
   for (const lang of LANGUAGES) {

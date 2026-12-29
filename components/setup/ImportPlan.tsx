@@ -15,6 +15,7 @@ import {
   FileJson2,
   FileUp,
   FileText,
+  ListChecks,
   MessagesSquare,
   Undo2,
   Workflow,
@@ -28,19 +29,22 @@ import schema from '@/contracts/project-plan.v1.schema.json'
 import extended from '@/contracts/project-plan.v1.1.schema.json'
 import tracking from '@/contracts/examples/tracking.json'
 import { fromAnswer, parseProjectPlanJson, sourceRange } from '@/lib/plan-validation'
+import { detectTaskList, quickPlan, readTasks } from '@/lib/quick-plan'
 import type { Brief } from '@/lib/intake'
 import { repairText, briefChanges } from '@/lib/external'
 import { ConnectAgent } from './Agent'
 import { HostedAgent } from '../HostedTools'
 import { measure } from '@/lib/hosted/usage'
-import { readPlanFile } from './QuickImport'
+import { readPlanFile } from '@/lib/plan-file'
 import { CopyPrompt, download } from '../Files'
 import { periodLabel } from '../board/board-logic'
 
 type Props = {
   initialFilename?: string
+  listName?: string
+  setListName: (name?: string) => void
   source: string
-  setSource: (value: string) => void
+  setSource: (value: string, newFile?: boolean) => void
   onBack: () => void
   onValid: (value: ProjectPlan, notes: string[]) => void
   brief?: Brief | null
@@ -152,6 +156,8 @@ function Summary({ plan }: { plan: ProjectPlan }) {
 
 export default function ImportPlan({
   initialFilename,
+  listName,
+  setListName,
   source,
   setSource,
   onBack,
@@ -161,14 +167,20 @@ export default function ImportPlan({
 }: Props) {
   const tr = useLanguage()
   const [validation, setValidation] = useState<{ value: string; result: ValidationResult } | null>(
-    null,
+    () => (source.trim() ? { value: source, result: parseProjectPlanJson(source) } : null),
   )
   const [failed, setFailed] = useState('')
   const [cursor, setCursor] = useState<Feedback>('')
-  const [previous, setPrevious] = useState<{ text: string; name: string } | null>(null)
+  const [previous, setPrevious] = useState<{
+    text: string
+    name: string
+    listName?: string
+  } | null>(null)
   const [dragging, setDragging] = useState(false)
   const [pending, setPending] = useState(false)
   const [filename, setFilename] = useState(initialFilename ?? '')
+  const [jsonOnly, setJsonOnly] = useState(false)
+  const [listError, setListError] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const seq = useRef(0)
@@ -192,7 +204,45 @@ export default function ImportPlan({
     return tr.issue(issue.message)
   }
   const changes = result?.plan && brief ? briefChanges(brief, result.plan, tr) : []
-  const block = errors.some((i) => i.code === 'invalid_json') ? fromAnswer(source) : null
+  const alternative = useMemo(() => {
+    if (!result?.issues.some((i) => i.code === 'invalid_json')) return null
+    const block = fromAnswer(source)
+    if (block) return { block }
+    const found = detectTaskList(source)
+    if (!found) return null
+    const parsed = readTasks(tr.language, found.text)
+    if ('message' in parsed) return { list: { ...found, error: parsed.message, count: 0, done: 0 } }
+    return {
+      list: {
+        ...found,
+        error: '',
+        count: parsed.items.length,
+        done: parsed.items.filter((item) => item.status === 'done').length,
+      },
+    }
+  }, [result, source, tr.language])
+  const block = alternative?.block
+  const list = alternative?.list
+  const asList = !!list && !jsonOnly
+  const name =
+    listName ??
+    (
+      brief?.name.trim() ||
+      list?.heading ||
+      filename.replace(/\.[^.]+$/, '') ||
+      tr('Dự án mới')
+    ).slice(0, 160)
+
+  function createFromList() {
+    if (!list || pending || failed || list.error) return
+    const checked = quickPlan(tr.language, name, list.text, brief)
+    if ('message' in checked) {
+      setListError(checked.message)
+      return
+    }
+    setListName(checked.plan.project.name)
+    onValid(checked.plan, briefChanges(brief ?? null, checked.plan, tr))
+  }
 
   useEffect(() => {
     if (result || !payload || pending) return
@@ -206,13 +256,18 @@ export default function ImportPlan({
     seq.current++
     setFailed('')
     setCursor('')
-    setSource(text)
+    setListError('')
+    if (!text || name || !source) {
+      setJsonOnly(false)
+      setListName(undefined)
+    }
+    setSource(text, !!name)
     setPending(false)
     setFilename(name)
     setPrevious(null)
   }
   function replace(text: string, name = '') {
-    const before = { text: source, name: filename }
+    const before = { text: source, name: filename, listName }
     change(text, name)
     if (source && text !== source) setPrevious(before)
     setValidation(text.trim() ? { value: text, result: parseProjectPlanJson(text) } : null)
@@ -230,7 +285,7 @@ export default function ImportPlan({
     } catch (e) {
       if (request === seq.current) {
         if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('problem', 'read')
-        setFailed(e instanceof Error ? e.message : 'Thử lại với tệp JSON khác.')
+        setFailed(e instanceof Error ? e.message : 'Chọn tệp JSON, Markdown hoặc TXT.')
       }
     } finally {
       if (request === seq.current) setPending(false)
@@ -301,15 +356,15 @@ export default function ImportPlan({
         </div>
         <p className="pt-hint">
           {tr(
-            'Bạn đã có kế hoạch? Chọn tệp JSON hoặc dán nội dung bên dưới. Bạn có thể sửa từng việc trước khi lưu.',
+            'Dán danh sách việc cần làm hoặc kế hoạch JSON. Bạn có thể chỉnh lại từng việc trước khi lưu.',
           )}
         </p>
         <input
           hidden
           ref={input}
           type="file"
-          accept=".json,application/json"
-          aria-label={tr('Tệp JSON')}
+          accept=".json,.md,.markdown,.txt,application/json,text/markdown,text/plain"
+          aria-label={tr('Chọn tệp JSON, Markdown hoặc TXT.')}
           onChange={(e) => {
             void read(e.target.files)
             e.target.value = ''
@@ -327,14 +382,14 @@ export default function ImportPlan({
             {filename ? <FileJson2 size={28} /> : <FileUp size={28} />}
           </span>
           <span>
-            <strong>{pending ? tr('Đang đọc tệp…') : filename || tr('Chọn tệp JSON')}</strong>{' '}
+            <strong>{pending ? tr('Đang đọc tệp…') : filename || tr('Chọn tệp')}</strong>{' '}
             <small>
               {dragging
                 ? tr('Thả để đọc tệp')
                 : filename
                   ? tr('Chọn tệp khác')
                   : tr('hoặc thả tệp vào đây')}{' '}
-              {tr('· UTF-8 · Tối đa 2 MiB')}
+              · JSON, MD, TXT <span>{tr('· UTF-8 · Tối đa 2 MiB')}</span>
             </small>
           </span>
         </button>
@@ -350,14 +405,17 @@ export default function ImportPlan({
         )}
         <div className="pt-json-top">
           <label htmlFor="pt-json">
-            <Braces size={16} />
-            {tr('Nội dung JSON')}
+            {asList ? <ListChecks size={16} /> : <Braces size={16} />}
+            {jsonOnly ? tr('Nội dung JSON') : tr('Danh sách hoặc JSON')}
           </label>
           {previous ? (
             <button
               type="button"
               className="pt-link"
-              onClick={() => change(previous.text, previous.name)}
+              onClick={() => {
+                change(previous.text, previous.name)
+                setListName(previous.listName)
+              }}
             >
               <Undo2 size={14} />
               {tr('Hoàn tác')}
@@ -384,34 +442,125 @@ export default function ImportPlan({
             ref={area}
             id="pt-json"
             className="pt-json-area"
+            data-short-list={(list && list.count <= 5 && !list.error) || undefined}
             spellCheck={false}
             autoCapitalize="off"
             autoCorrect="off"
-            aria-invalid={!!errors.length}
-            wrap="off"
-            placeholder={tr(
-              'Dán JSON vào đây\n\n{\n  "schemaVersion": "1.0",\n  "project": { … }\n}',
-            )}
+            aria-invalid={asList ? !!list?.error : !!errors.length}
+            aria-describedby={asList && !failed ? 'pt-list-suggestion' : undefined}
+            wrap={asList ? 'soft' : 'off'}
+            placeholder={
+              tr('Dán câu trả lời của AI') +
+              '\n\n- [x] ' +
+              tr('Chọn ngày') +
+              '\n- [ ] ' +
+              tr('Mời bạn bè')
+            }
             value={source}
             rows={8}
-            onChange={(e) => change(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value
+              change(value)
+              if ((e.nativeEvent as InputEvent).inputType === 'insertFromPaste') {
+                setJsonOnly(false)
+                setValidation(value.trim() ? { value, result: parseProjectPlanJson(value) } : null)
+              }
+            }}
           />
           {payload && (
             <div className="pt-json-meta" role="status">
               <span>
-                {tr.message(cursor) ||
+                {list && jsonOnly ? (
+                  <button
+                    type="button"
+                    className="pt-link"
+                    onClick={() => {
+                      setJsonOnly(false)
+                      setCursor('')
+                    }}
+                  >
+                    {tr('Dùng danh sách')}
+                  </button>
+                ) : (
+                  tr.message(cursor) ||
                   (pending
                     ? tr('Đang đọc…')
                     : !result
                       ? tr('Đang kiểm tra…')
-                      : errors.length
-                        ? tr('Cần kiểm tra')
-                        : tr('JSON hợp lệ'))}
+                      : asList && list && !list.error
+                        ? tr('{0}/{1} đã xong', list.done, list.count)
+                        : errors.length
+                          ? tr('Cần kiểm tra')
+                          : tr('JSON hợp lệ'))
+                )}
               </span>
               <span>{tr('{0} ký tự', source.length.toLocaleString(tr.language))}</span>
             </div>
           )}
         </div>
+        {list && asList && !failed && (
+          <form
+            className="pg-list-import"
+            onSubmit={(event) => {
+              event.preventDefault()
+              createFromList()
+            }}
+          >
+            <div id="pt-list-suggestion" role="status">
+              <ListChecks size={19} aria-hidden />
+              <strong>
+                {list.error || tr('Tạo dự án từ {0} việc trong danh sách này?', list.count)}
+              </strong>
+            </div>
+            {!list.error && (
+              <label className="field">
+                <span>{tr('Tên dự án')}</span>
+                <input
+                  type="text"
+                  maxLength={160}
+                  value={name}
+                  autoComplete="off"
+                  placeholder={tr('Sinh nhật của Mơ')}
+                  onChange={(e) => {
+                    setListName(e.target.value)
+                    setListError('')
+                  }}
+                  disabled={pending}
+                />
+              </label>
+            )}
+            {brief && !list.error && (
+              <p>
+                {tr(
+                  'Các việc sẽ nằm trong kỳ đầu tiên. Bạn có thể phân công và đổi kỳ khi xem trước.',
+                )}
+              </p>
+            )}
+            {listError && (
+              <p className="form-error" role="alert">
+                {listError}
+              </p>
+            )}
+            <div className="pg-list-actions">
+              {!list.error && (
+                <button className="primary-action" type="submit" disabled={pending}>
+                  {tr('Tạo từ danh sách')} <ArrowRight size={16} />
+                </button>
+              )}
+              <button
+                className="pt-link"
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setJsonOnly(true)
+                  area.current?.focus()
+                }}
+              >
+                {tr('Tiếp tục sửa JSON')}
+              </button>
+            </div>
+          </form>
+        )}
         {block && (
           <div className="pt-take-json">
             <span>{tr('Câu trả lời có cả phần giải thích. Bạn có thể tách riêng JSON.')}</span>
@@ -420,7 +569,7 @@ export default function ImportPlan({
             </button>
           </div>
         )}
-        {!failed && !!items.length && (
+        {!asList && !failed && !!items.length && (
           <section
             className={'issues pt-problems' + (errors.length ? ' form-error' : ' gentle')}
             role={errors.length ? 'alert' : 'status'}
@@ -447,7 +596,7 @@ export default function ImportPlan({
             )}
           </section>
         )}
-        {!failed && !block && errors.length > 0 && (
+        {!asList && !failed && !block && errors.length > 0 && (
           <details className="pt-repair">
             <summary>
               {tr('Nhờ AI sửa tệp')} <ChevronDown size={16} />
@@ -481,15 +630,17 @@ export default function ImportPlan({
             <ArrowLeft size={16} />
             {tr('Quay lại')}
           </button>
-          <button
-            className="primary-action"
-            type="button"
-            disabled={!payload || pending || !!failed || !!errors.length}
-            onClick={check}
-          >
-            {tr('Xem trước dự án')}
-            <ArrowRight size={16} />
-          </button>
+          {!asList && (
+            <button
+              className="primary-action"
+              type="button"
+              disabled={!payload || pending || !!failed || !!errors.length}
+              onClick={check}
+            >
+              {tr('Xem trước dự án')}
+              <ArrowRight size={16} />
+            </button>
+          )}
         </div>
       </section>
       <ImportGuide prompt={prompt} />

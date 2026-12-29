@@ -23,7 +23,7 @@
   "finishText": "Gửi sách cho những người có mặt trong ảnh. Tích xong việc cuối, nhớ nhìn lên logo nhé.",
   "start": "Tạo dự án của bạn",
   "brief": "Đặt lịch, chia kỳ và thêm thành viên. Bạn có thể bổ sung mục tiêu, tài liệu và sửa bản nháp trước khi lưu.",
-  "json": "Dán JSON hoặc thả tệp vào đây. Nếu kế hoạch nhắc đến một việc chưa có trong danh sách, bấm vào thông báo lỗi để đến đúng dòng.",
+  "json": "Dán checklist hoặc thả tệp JSON. Bạn có thể sửa từng việc trước khi lưu. Purrgress giữ dấu tích của những việc đã xong.",
   "ai": "Tải hướng dẫn cho AI",
   "aiText": "Gửi hướng dẫn này cho AI bạn hay dùng, rồi mô tả dự án. Dán JSON nhận được vào Purrgress để kiểm tra trước khi tạo bảng.",
   "save": "Tải kế hoạch làm sách ảnh",
