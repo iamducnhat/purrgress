@@ -112,8 +112,15 @@ test('public package excludes private configuration, API calls, service client a
   assert.ok(read('NOTICE.txt').includes('lucide-react'))
   assert.doesNotMatch(read('NOTICE.txt'), /@supabase\//)
   assert.equal(read('LICENSE.txt'), readFileSync('LICENSE', 'utf8'))
-  assert.match(read('LICENSE.txt'), /SPDX-License-Identifier: LicenseRef-MITNC-1\.0/)
-  assert.ok(read('LICENSE.txt').includes('Nguyen Duc Nhat'))
+  assert.match(read('LICENSE.txt'), /Apache License\s+Version 2\.0, January 2004/)
+  assert.ok(read('NOTICE.txt').startsWith(readFileSync('NOTICE', 'utf8').trim()))
+  assert.ok(read('NOTICE.txt').includes('Copyright 2026 Nguyen Duc Nhat'))
+  for (const subdir of ['', 'hosted']) {
+    const manifest = JSON.parse(readFileSync(join(subdir, 'package.json'), 'utf8'))
+    const lock = JSON.parse(readFileSync(join(subdir, 'package-lock.json'), 'utf8'))
+    assert.equal(manifest.license, 'Apache-2.0')
+    assert.equal(lock.packages[''].license, manifest.license)
+  }
   assert.deepEqual(readFileSync('out/pdf.worker.min.mjs'), readFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs'))
   assert.deepEqual(readFileSync('app/icon.svg'), readFileSync('out/icon.svg'))
   const originals = files.filter(f => /^theme-cats\/[^/]+\.webp$/.test(f))
@@ -187,7 +194,7 @@ test('public HTML explains the app, storage and plan format without running Java
     assert.match(body, /<main class="public-guide">/)
     assert.match(body, /<h1>Purrgress/)
     assert.match(body, /free project tracker/)
-    assert.match(body, /href="\.\/LICENSE\.txt">Purrgress license \(MITNC-1\.0\)/)
+    assert.match(body, /href="\.\/LICENSE\.txt">Purrgress license \(Apache 2\.0\)/)
     assert.match(body, /Sharing the app link does not share your board/)
     assert.match(body, /Import JSON/)
     assert.match(body, /schemaVersion "1\.0".*"1\.1"/)
@@ -228,7 +235,7 @@ test('public HTML explains the app, storage and plan format without running Java
 test('every direct planning link contains the matching public prompt, schema or example', () => {
   assert.equal(read('ra-mat-ban-cap-nhat.vi.json'), readFileSync('docs/examples/ra-mat-ban-cap-nhat.vi.json', 'utf8'))
   const index = read('llms.txt')
-  assert.ok(index.includes('[Purrgress license (MITNC-1.0)](https://purrgress.app/LICENSE.txt)'))
+  assert.ok(index.includes('[Purrgress license (Apache 2.0)](https://purrgress.app/LICENSE.txt)'))
   const links = [
     ...html.matchAll(/href="\.\/plan\.([a-zA-Z-]+)\.txt"/g),
   ].map((match) => match[1])

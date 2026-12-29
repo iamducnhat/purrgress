@@ -54,7 +54,7 @@
     "typescript": "^5"
   },
   "description": "A local-first project tracker. Add tasks as you go, see who owns each one and find what’s holding up the next step.",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/iamducnhat/purrgress.git"

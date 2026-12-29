@@ -1,5 +1,9 @@
 # Purrgress on the web
 
+## 29 December 2026 · Apache 2.0
+
+- Purrgress now uses the [Apache License, Version 2.0](LICENSE). Earlier releases keep their original terms. [Fonts and third-party libraries](THIRD_PARTY.md) keep their own licenses.
+
 ## 28 December 2026 · From a task to a reviewed handoff
 
 - Open **Progress tracking** on a task to change its counter or add a review. The editor keeps your work, explains the new percentage and lets you undo the change before saving. You can weight the steps and skip corrections if the first draft passes.

@@ -249,4 +249,4 @@ Các tính năng dưới đây chưa có ngày phát hành. Chọn một mục �
 
 [Định dạng tệp](./docs/engineering/IMPORT.md) · [Đóng góp](./CONTRIBUTING.md) · [Kiểm thử](./docs/qa/RESULTS.md) · [Bảo mật](./SECURITY.md) · [Các phiên bản](./CHANGELOG.md)
 
-Nguyen Duc Nhat viết và phát triển Purrgress. [MITNC-1.0](./LICENSE) · [Hình ảnh, phông chữ và thư viện](./THIRD_PARTY.md)
+Nguyen Duc Nhat viết và phát triển Purrgress. [Apache 2.0](./LICENSE) · [Hình ảnh, phông chữ và thư viện](./THIRD_PARTY.md)

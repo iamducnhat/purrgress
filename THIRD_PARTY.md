@@ -2,7 +2,9 @@
 
 ## Purrgress
 
-The [MITNC-1.0 license](./LICENSE) covers the project code and the artwork supplied with it to the extent the contributor can grant those rights. Keep the separate licenses below with the components they cover.
+Purrgress code and accompanying artwork are available under the [Apache License, Version 2.0](./LICENSE) to the extent the contributors hold those rights. Include the [attribution notice](./NOTICE) with distributions. Section 6 covers use of the project name and marks.
+
+Earlier releases retain their original licenses. Keep the separate licenses for the fonts and libraries listed below.
 
 The [wordmark and cat symbol](./brand/purrgress/artwork.mjs) are drawn with vector paths. Run `npm run brand` to regenerate the small app icon and the SVG variants in `dist/brand/`. The README cover uses [the sample book scene](./components/NightCover.tsx) and [the logo animation](./brand/purrgress/motion.mjs). To regenerate it, install `rsvg-convert` and FFmpeg, then run `npm run cover`.
 

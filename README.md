@@ -249,4 +249,4 @@ These features have no release dates yet. Pick one to see how it would work.
 
 [Project file format](./docs/engineering/IMPORT.md) · [Contributing](./CONTRIBUTING.md) · [Checks](./docs/qa/RESULTS.md) · [Security](./SECURITY.md) · [Release notes](./CHANGELOG.md)
 
-Made by [Nguyen Duc Nhat](https://github.com/iamducnhat). [MITNC-1.0](./LICENSE) · [Artwork, fonts and dependencies](./THIRD_PARTY.md)
+Made by [Nguyen Duc Nhat](https://github.com/iamducnhat). [Apache 2.0](./LICENSE) · [Artwork, fonts and dependencies](./THIRD_PARTY.md)

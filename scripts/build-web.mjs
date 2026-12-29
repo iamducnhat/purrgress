@@ -187,7 +187,7 @@ const notices = await Promise.all(
 await emit(
   'NOTICE.txt',
   [
-    'Purrgress • see LICENSE.txt',
+    (await read('NOTICE')).trim(),
     'Font licenses are in fonts/licenses/',
     'The six cat portraits were generated for Purrgress with OpenAI ImageGen. Prompts and font sources are in the source package (THIRD_PARTY.md).',
     ...notices,

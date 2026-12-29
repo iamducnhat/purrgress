@@ -73,7 +73,7 @@ const resources = [
   ['Template formulas and optional layouts', 'template.v1.1.schema.json'],
   ['Template schema', 'template.v1.schema.json'],
   ['Proposed edits schema', 'changes.v1.schema.json'],
-  ['Purrgress license (MITNC-1.0)', 'LICENSE.txt'],
+  ['Purrgress license (Apache 2.0)', 'LICENSE.txt'],
 ]
 const prompts = LANGUAGES.map((lang) => [LANGUAGE_NAMES[lang], 'plan.' + lang + '.txt'])
 const link = ([label, file]) => '<a href="./' + file + '">' + escape(label) + '</a>'
