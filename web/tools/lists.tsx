@@ -231,8 +231,12 @@ export function Lists(props: Context) {
     }
   }
   const result = useMemo(() => parseInput(raw, lang, title, ai), [raw, lang, title, ai])
-  const order = useListLinks(result.plan && !result.json ? raw : '', translator(lang), reading)
-  const plan = useMemo(() => result.plan && order.apply(result.plan), [result.plan, order.apply])
+  const { apply, field: orderField } = useListLinks(
+    result.plan && !result.json ? raw : '',
+    translator(lang),
+    reading,
+  )
+  const plan = useMemo(() => result.plan && apply(result.plan), [result.plan, apply])
   function example() {
     edit(sample)
     name('')
@@ -299,7 +303,7 @@ export function Lists(props: Context) {
             )}
             {raw && <button onClick={() => edit('')}>{t('Clear', 'Xóa nội dung')}</button>}
           </div>
-          {order.field}
+          {orderField}
           <small>
             {reading
               ? t('Reading file…', 'Đang đọc tệp…')
