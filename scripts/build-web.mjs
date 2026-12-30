@@ -4,7 +4,7 @@ import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises'
 import { resolve, basename } from 'node:path'
 import postcss from 'postcss'
 import tailwind from '@tailwindcss/postcss'
-import { buildGuides, guideRoutes } from './guide-pages.mjs'
+import { buildGuides, guideRoutes, imageSitemap } from './guide-pages.mjs'
 import { canonicalHome, homeHash } from './canonical-home.mjs'
 import { svgFile } from '../brand/purrgress/artwork.mjs'
 import { PUBLIC_SITE } from '../lib/public-links.ts'
@@ -150,9 +150,9 @@ else {
   await emit(
     'sitemap.xml',
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
       ['', 'pricing', 'templates', ...guideRoutes, ...policies]
-        .map((page) => '<url><loc>https://www.purrgress.app/' + page + '</loc></url>')
+        .map((page) => '<url><loc>' + PUBLIC_SITE + page + '</loc>' + imageSitemap(page) + '</url>')
         .join('\n') +
       '\n</urlset>\n',
   )

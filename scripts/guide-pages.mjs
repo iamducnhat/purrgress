@@ -16,6 +16,35 @@ const index = {
   },
 }
 const pages = [index, ...topics]
+// Public README captures of the fictional Hanoi project. Keep the originals
+// readable at full size without loading a live workspace or an image service.
+export const screenshots = [
+  {
+    source: 'day', name: 'purrgress-task-list.jpg', width: 2800, height: 1796,
+    en: ['Task list', 'The Purrgress photo book board in Tabby. Two tasks depend on Linh getting permission to print.'],
+    vi: ['Danh sách công việc', 'Bảng sách ảnh Purrgress trong giao diện Tabby. Hai việc đang chờ Linh xin phép in ảnh.'],
+  },
+  {
+    source: 'phone', name: 'purrgress-mobile-web.jpg', width: 848, height: 1776,
+    en: ['Mobile web', 'The same Purrgress task list in a phone browser, with one of four tasks done.'],
+    vi: ['Trên điện thoại', 'Danh sách công việc Purrgress trên trình duyệt điện thoại. Nhóm đã làm xong một trong bốn việc.'],
+  },
+  {
+    source: 'overview', name: 'purrgress-project-overview.jpg', width: 2800, height: 2608,
+    en: ['Project overview', 'Daily activity and handoffs between An, Linh and Nam in the Purrgress project overview.'],
+    vi: ['Tổng quan dự án', 'Hoạt động từng ngày và các lần bàn giao giữa An, Linh và Nam trong phần tổng quan của Purrgress.'],
+  },
+  {
+    source: 'gantt', name: 'purrgress-gantt.jpg', width: 2640, height: 2632,
+    en: ['Gantt chart', 'Eleven linked tasks and four weekly milestones for the photo book, shown in Purrgress.'],
+    vi: ['Biểu đồ Gantt', 'Lịch làm sách ảnh trên Purrgress với 11 công việc, các đường nối phụ thuộc và bốn mốc bàn giao.'],
+  },
+]
+export const imageLinks = screenshots.map(s => '- [' + s.en[0] + '](' + PUBLIC_SITE + s.name + ') — ' + s.en[1]).join('\n')
+export function imageSitemap(page) {
+  if (page !== 'guides' && page !== 'vi/guides') return ''
+  return screenshots.map(s => '<image:image><image:loc>' + PUBLIC_SITE + s.name + '</image:loc></image:image>').join('')
+}
 const path = (page, lang) => (lang === 'vi' ? 'vi/' : '') + page.slug
 export const guideRoutes = pages.flatMap(page => ['en','vi'].map(lang => path(page, lang)))
 export const guideLinks = [index, ...topics].map(p => '- [' + p.en.title + '](' + PUBLIC_SITE + p.slug + ') · [' + p.vi.title + '](' + PUBLIC_SITE + 'vi/' + p.slug + ')').join('\n')
@@ -68,7 +97,15 @@ function render(page, lang, hosted, sheet) {
   const headline = '<h1>' + name + '</h1><p class="lead">' + esc(d.intro) + '</p>'
   let body
   if (page === index) {
-    body = '<div class="intro">' + headline + '</div>' + list(topics)
+    const photo = ({ name, width, height, [lang]: [title, alt] }) =>
+      '<li><a href="' + root + name + '"><img src="' + root + name + '" alt="' + esc(alt) +
+      '" width="' + width + '" height="' + height + '" loading="lazy" decoding="async">' + esc(title) + arrow + '</a></li>'
+    const gallery = '<section class="screens" id="screens"><h2>' + t('Inside the photo book project', 'Bên trong dự án sách ảnh') +
+      '</h2><p>' + t('These screenshots show the same sample project in Purrgress. Open an image for the full-size view.',
+        'Cả bốn ảnh đều chụp dự án mẫu trên Purrgress. Chọn một ảnh để xem kích thước gốc.') +
+      '</p><ul>' + screenshots.map(photo).join('') + '</ul></section>'
+    body = '<div class="intro">' + headline + '<a class="see-screens" href="#screens">' +
+      t('See screenshots', 'Xem ảnh giao diện') + ' <span aria-hidden="true">↓</span></a></div>' + list(topics) + gallery
   } else {
     const more = page.related.map(id=>topics.find(p=>p.id===id))
     const resource = page.id === 'trello'
@@ -94,6 +131,8 @@ function render(page, lang, hosted, sheet) {
     '<meta property="og:url" content="' + route + '"><meta property="og:title" content="' + title + '">',
     '<meta property="og:description" content="' + esc(d.intro) + '">',
     '<meta property="og:image" content="' + PUBLIC_SITE + 'purrgress-share.jpg">',
+    '<meta property="og:image:alt" content="' + esc(screenshots[0][lang][1]) + '">',
+    '<meta name="twitter:card" content="summary_large_image">',
     '<link rel="icon" type="image/svg+xml" href="' + root + 'icon.svg">',
     '<link rel="stylesheet" href="' + root + sheet + '"></head><body>',
     nav, '<main>' + body + '</main>',
@@ -108,6 +147,7 @@ export async function buildGuides({ hosted, emit, output, digest }) {
   const css = await readFile('web/guides.css','utf8')
   const sheet = 'guides-' + digest(css) + '.css'
   await emit(sheet, css)
+  for (const item of screenshots) await emit(item.name, await readFile('docs/assets/' + item.source + '.jpg'))
   for (const page of pages) {
     for (const lang of ['en','vi']) {
       const name = path(page,lang) + '.html'

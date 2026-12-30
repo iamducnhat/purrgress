@@ -3,7 +3,7 @@ import { PUBLIC_SITE, REPOSITORY_URL, MCP_ENDPOINT } from '../lib/public-links.t
 import { THEMES } from '../lib/themes.ts'
 import { copy, priorities } from '../web/tour/data.ts'
 
-import { guideLinks } from './guide-pages.mjs'
+import { guideLinks, imageLinks, screenshots } from './guide-pages.mjs'
 import { picks, catalogue } from './field-guide.mjs'
 
 // This document is useful on its own if a link reader or browser cannot run
@@ -107,6 +107,8 @@ export function guideText(example, hosted = false) {
     hosted ? 'Choose a browser project for local storage or sign in for shared boards.' : 'This standalone build keeps your boards in this browser. The five walkthroughs above open on purrgress.app.',
     '## Guides in English and Vietnamese',
     guideLinks,
+    '## Purrgress screenshots',
+    imageLinks,
     '## ' + t.everyday,
     ...everyday.map((item) => '- ' + item),
     '## Plan a project',
@@ -205,6 +207,9 @@ export function publicGuide(tour, example, hosted = false) {
     ' · <a href="./guides' + (hosted ? '' : '.html') + '">Guides</a>',
     ' · <a lang="vi" href="./vi/guides' + (hosted ? '' : '.html') + '">Hướng dẫn</a>',
     ' · <a href="./llms.txt">Plain text overview</a>',
+    '<section id="screens"><h2>Purrgress screenshots</h2><p>The Hanoi After 10 PM sample project in the browser.</p><ul>' +
+      screenshots.map(item => '<li><a href="./' + item.name + '">' + escape(item.en[0]) + '</a> · ' + escape(item.en[1]) + '</li>').join('') +
+      '</ul></section>',
     '<noscript><p>Enable JavaScript to edit a board. You can read this guide and download files without it.</p></noscript>',
     '<section id="first-five"><h2>Five things to try first</h2><p>Our picks from the sample board and practice exercises.</p>' +
       listLinks(picks) + '</section>',

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { runInNewContext } from 'node:vm'
 import { canonicalHome } from '../../scripts/canonical-home.mjs'
-import { guideRoutes } from '../../scripts/guide-pages.mjs'
+import { guideRoutes, screenshots } from '../../scripts/guide-pages.mjs'
 import { topics } from '../../scripts/guide-content.mjs'
 
 const root = 'https://www.purrgress.app/'
@@ -77,4 +77,21 @@ test('every standalone guide resolves without JS and has reciprocal language, ca
   }
   assert.equal(titles.size, guideRoutes.length)
   assert.equal(descriptions.size, guideRoutes.length)
+})
+
+test('the text guide, articles and image sitemap refer to the same official project screenshots', () => {
+  const siteMap = read('sitemap.xml')
+  assert.equal(screenshots.length, 4)
+  const images = [...siteMap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(match => match[1])
+  for (const image of screenshots) {
+    assert.equal(images.filter(v => v === root + image.name).length, 2)
+    assert.ok(read('llms.txt').includes('(' + root + image.name + ')'))
+    assert.ok(html.includes('href="./' + image.name + '"'))
+    for (const lang of ['vi', 'en']) {
+      const page = read((lang === 'vi' ? 'vi/' : '') + 'guides.html')
+      assert.ok(page.includes('alt="' + image[lang][1] + '" width="' + image.width + '" height="' + image.height + '"'))
+    }
+    assert.deepEqual(readFileSync(new URL('../../dist/hosted/' + image.name, import.meta.url)),
+      readFileSync(new URL('../../docs/assets/' + image.source + '.jpg', import.meta.url)))
+  }
 })

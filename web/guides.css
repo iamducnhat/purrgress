@@ -69,6 +69,21 @@ aside { margin-block: 2rem; padding: .3rem 0 .3rem 1.2rem; border-left: 3px soli
 .topics a { display: grid; grid-template-columns: minmax(160px,23%) 1fr auto; align-items: center; gap: 1em; border-top: 1px solid var(--rule); padding: 1.35rem 0; transition: color .15s }
 .topics .group { margin: 0 }
 .topics strong { font-size: clamp(1.16rem,2.1vw,1.48rem); line-height: 1.3; letter-spacing: -.023em }
+.see-screens { display: inline-block; margin-top: 1rem; font-size: 1rem }
+.screens { margin: 3rem auto 2rem; scroll-margin-top: 2rem }
+.screens p { margin: 0 0 1.5rem; color: var(--muted); max-width: 62ch }
+.screens ul {
+  --gutter: clamp(1rem,3vw,2rem);
+  display: grid;
+  grid-template-columns: calc((100% - var(--gutter)) * .517) 1fr calc((100% - var(--gutter)) * .2345);
+  gap: var(--gutter);
+}
+.screens li:first-child { grid-column: 1 / 3 }
+.screens li:last-child { grid-column: 2 / 4 }
+.screens a { display: block; color: var(--ink); text-decoration: none; font-size: 1rem }
+.screens .arrow { color: var(--brand); margin-inline-start: .45rem }
+.screens img { display: block; width: 100%; height: auto; outline: 1px solid var(--rule); outline-offset: -1px; border-radius: 12px; margin-bottom: .65rem }
+.screens a:hover { color: var(--brand); text-decoration: underline }
 footer { padding: 2rem 0; border-top: 1px solid var(--rule); color: var(--muted) }
 footer a:first-child { margin-right: auto; color: var(--brand) }
 footer .arrow { margin-left: .3em }
@@ -77,6 +92,8 @@ footer .arrow { margin-left: .3em }
   header a:hover,.topics a:hover,footer a:hover { color: var(--brand); text-decoration: underline; text-decoration-thickness: 1px }
 }
 @media (max-width: 760px) {
+  .screens ul { display: flex; flex-direction: column; gap: 1.75rem }
+  .screens li:nth-child(2) { width: min(100%, 270px); margin: auto }
   body { width: min(92% - 8px, 590px) }
   .logo svg { width: clamp(106px, 29vw, 142px) }
   header { min-height: 66px; gap: 10px }
