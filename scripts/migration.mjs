@@ -140,7 +140,9 @@ if (process.argv.includes('--check')) {
 
 function generate(name, parts) {
   const target='supabase/migrations/'+name+'.sql'
-  const title = name.endsWith('_finder')
+  const title = name.endsWith('_review_guard')
+    ? '-- 0.24.1 • Prevent older tabs from overwriting a peer decision.'
+    : name.endsWith('_finder')
     ? '-- 0.24 • Optional action suggestions for Pro and Team.'
     : name.endsWith('_included')
     ? '-- 0.23 • Include private reports and make one larger group available on Free.'
@@ -498,3 +500,23 @@ const finderCheck = ('create or replace function tracker_internal.assert_prefere
   if layout is null`)
 if (finderCheck.split('drexActions').length !== 4 || !finderCheck.includes("doc ? 'finderStars'")) throw Error('Preference validator changed')
 generate('20261228000700_finder', [finderCheck, sql('24-finder.sql')])
+
+// Guard the reviewer's own latest decision as well as the version of the
+// evidence. The project row lock serializes concurrent writers. Other reviewers
+// can vote independently. A first vote still works in a pre-upgrade client.
+const checkedEvidence=sql('19-evidence.sql').match(/create function tracker_internal\.work_evidence\([\s\S]+?end \$\$;/)[0]
+ .replace('create function','create or replace function')
+ .replace("'decision','reason','requestId']", "'decision','reason','requestId','previousCheckAt']")
+ .replace('      -- Bind each decision', ()=>`      if body?'previousCheckAt' and (jsonb_typeof(body->'previousCheckAt') is distinct from 'string'
+        or char_length(body->>'previousCheckAt')>64) then raise exception 'invalid_proof'; end if;
+      select jsonb_build_object('at',v.checked_at,'decision',v.decision,'reason',v.reason) into data
+        from tracker_internal.proof_checks v where v.project_id=pid and v.revision=rev
+          and v.version=ver and v.reviewer_id=who;
+      if data->>'decision'=decision and (data->>'reason') is not distinct from detail then
+        raise exception 'already_checked';
+      end if;
+      if (data->'at') is distinct from (body->'previousCheckAt') then raise exception 'stale_proof'; end if;
+      -- Bind each decision`)
+if(!checkedEvidence.includes("is distinct from (body->'previousCheckAt')")||
+   !checkedEvidence.includes("'requestId','previousCheckAt']")) throw new Error('missing peer review guard')
+generate('20261230000000_review_guard', [checkedEvidence])

@@ -107,6 +107,13 @@ export default function WorkPanel({
       } else await refresh()
       return true
     } catch (e) {
+      if (
+        op === 'check_proof' &&
+        e instanceof Error &&
+        (e.message === 'stale_proof' || e.message === 'already_checked')
+      ) {
+        await refresh()
+      }
       warn(cloudMessage(e))
       return false
     } finally {
@@ -248,7 +255,7 @@ export default function WorkPanel({
         )}
         {log?.receipts.map((row) => (
           <ReceiptCard
-            key={row.revision + '-' + row.version}
+            key={[row.revision, row.version, row.checks.find((check) => check.mine)?.at].join('-')}
             item={row}
             timeZone={board.plan.project.timeZone}
             actions={
@@ -259,7 +266,12 @@ export default function WorkPanel({
                     pending: inactive,
                     submit: (proof) => post('submit_proof', { ...fields(row), proof }),
                     check: (decision, reason) =>
-                      post('check_proof', { ...fields(row), decision, ...(reason && { reason }) }),
+                      post('check_proof', {
+                        ...fields(row),
+                        previousCheckAt: row.checks.find((check) => check.mine)?.at,
+                        decision,
+                        ...(reason && { reason }),
+                      }),
                   }
             }
           />

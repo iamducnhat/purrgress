@@ -44,7 +44,11 @@ select tests.expect('no raw account identifiers in the log',tests.log_for(:'pid'
 select tests.rejected('owner cannot replace a teammate’s evidence',format('select tests.ev(''submit_proof'',%L,''{"revision":2,"version":1,"proof":{"note":"Replace evidence"}}'')',:'pid'),'forbidden');
 select tests.ev('check_proof',:'pid','{"revision":2,"version":1,"decision":"confirm"}');
 select tests.rejected('repeat votes do not count twice',format('select tests.ev(''check_proof'',%L,''{"revision":2,"version":1,"decision":"confirm"}'')',:'pid'),'already_checked');
-select tests.ev('check_proof',:'pid','{"revision":2,"version":1,"decision":"question","reason":"Only first screen visible"}');
+select tests.log_for(:'pid')#>>'{receipts,0,checks,0,at}' initial_review \gset
+select tests.rejected('an old tab cannot overwrite a new vote',format('select tests.ev(''check_proof'',%L,''{"revision":2,"version":1,"decision":"question","reason":"Only first screen visible"}'')',:'pid'),'stale_proof');
+select tests.rejected('null is not a review cursor',format('select tests.ev(''check_proof'',%L,''{"revision":2,"version":1,"decision":"question","reason":"Only first screen visible","previousCheckAt":null}'')',:'pid'),'invalid_proof');
+select tests.ev('check_proof',:'pid','{"revision":2,"version":1,"decision":"question","reason":"Only first screen visible"}'::jsonb||jsonb_build_object('previousCheckAt',:'initial_review'));
+select tests.rejected('stale confirmation cannot erase a new question',format('select tests.ev(''check_proof'',%L,%L)',:'pid',jsonb_build_object('revision',2,'version',1,'decision','confirm','previousCheckAt',:'initial_review')),'stale_proof');
 select tests.expect('disagreement supersedes confirmation',tests.log_for(:'pid')#>'{receipts,0,checks}' @> '[{"decision":"question","actor":{"person":"developer"}}]' and
   jsonb_array_length(tests.log_for(:'pid')#>'{receipts,0,checks}')=1);
 select tests.as_actor(7);
