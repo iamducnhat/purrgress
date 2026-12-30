@@ -2446,5 +2446,18 @@
   "Chuyển cả tiến độ, lịch sử và bố cục lên tài khoản rồi xóa bản trong tab này.": "Transférez l’avancement, l’historique et la disposition vers votre compte, puis retirez la copie de cet onglet.",
   "Purrgress luôn tắt thống kê sử dụng trong tab tạm.": "Les statistiques d’utilisation sont toujours désactivées dans un onglet temporaire.",
   "Bạn sẽ đăng xuất. Dự án, mẫu và nội dung chỉ lưu trong tab này sẽ mất. Hãy xuất dự án cần giữ ra tệp JSON trước. Dữ liệu trên tài khoản và tệp đã tải xuống vẫn còn.": "La session se fermera. Les projets, modèles et autres contenus enregistrés uniquement dans cet onglet seront perdus. Exportez d’abord vos projets à conserver en JSON. Les données de votre compte et les fichiers téléchargés resteront disponibles.",
-  "Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.": "Le passage à Polar met fin à cette session temporaire. Exportez les projets à conserver avant le paiement."
+  "Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.": "Le passage à Polar met fin à cette session temporaire. Exportez les projets à conserver avant le paiement.",
+  "[x] Chọn công ty\nĐọc 20 trang báo cáo\nLàm slide sau khi đọc xong báo cáo": "[x] Choisir une entreprise\nLire 20 pages de son rapport\nPréparer les diapositives",
+  "Dán công việc, mỗi dòng một việc. Dấu tích cũ sẽ được giữ. Bạn có thể sửa trước khi lưu.": "Collez une tâche par ligne. Les cases cochées le restent. Vous pourrez tout modifier avant d’enregistrer.",
+  "Tối đa 2 MB": "2 Mo maximum",
+  "Danh sách hoặc kế hoạch": "Liste de tâches ou plan",
+  "Thử danh sách mẫu": "Essayer un exemple",
+  "Đã đọc kế hoạch": "Plan prêt",
+  "Chỉnh nội dung": "Modifier le texte",
+  "Khi đưa lên bảng": "Sur le tableau",
+  "Còn {0} việc khác": "Et {0} de plus",
+  "Đã có sẵn kế hoạch?": "Vous avez déjà un plan ?",
+  "Bạn có thể dán câu trả lời của AI, ghi chú của nhóm hoặc chọn tệp đã tải từ Purrgress.": "Collez une liste générée par votre IA, les notes de l’équipe ou choisissez un fichier exporté de Purrgress.",
+  "Dùng AI và định dạng tệp": "Outils d’IA et formats de fichier",
+  "Đọc tệp JSON, Markdown và TXT ở dạng UTF-8.": "Utilisez des fichiers JSON, Markdown ou TXT au format UTF-8."
 }

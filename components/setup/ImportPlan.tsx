@@ -29,7 +29,7 @@ import schema from '@/contracts/project-plan.v1.schema.json'
 import extended from '@/contracts/project-plan.v1.1.schema.json'
 import tracking from '@/contracts/examples/tracking.json'
 import { fromAnswer, parseProjectPlanJson, sourceRange } from '@/lib/plan-validation'
-import { detectTaskList, quickPlan, readTasks } from '@/lib/quick-plan'
+import { taskCandidate, quickPlan, readTasks } from '@/lib/quick-plan'
 import type { Brief } from '@/lib/intake'
 import { repairText, briefChanges } from '@/lib/external'
 import { ConnectAgent } from './Agent'
@@ -62,7 +62,7 @@ const referenceFiles = [
 function ImportGuide({ prompt }: { prompt: string }) {
   const tr = useLanguage()
   return (
-    <aside className="pt-import-guide" id="ai-guide" tabIndex={-1}>
+    <div className="pt-import-guide">
       <section>
         <div className="pt-side-title">
           <MessagesSquare size={18} />
@@ -124,7 +124,7 @@ function ImportGuide({ prompt }: { prompt: string }) {
           ))}
         </div>
       </section>
-    </aside>
+    </div>
   )
 }
 
@@ -205,16 +205,17 @@ export default function ImportPlan({
   }
   const changes = result?.plan && brief ? briefChanges(brief, result.plan, tr) : []
   const alternative = useMemo(() => {
-    if (!result?.issues.some((i) => i.code === 'invalid_json')) return null
+    if (!result || result.plan || !result.issues.some((i)=>i.code==='invalid_json')) return null
     const block = fromAnswer(source)
     if (block) return { block }
-    const found = detectTaskList(source)
+    const found = taskCandidate(source,true)
     if (!found) return null
     const parsed = readTasks(tr.language, found.text)
     if ('message' in parsed) return { list: { ...found, error: parsed.message, count: 0, done: 0 } }
     return {
       list: {
         ...found,
+        preview:parsed.items,
         error: '',
         count: parsed.items.length,
         done: parsed.items.filter((item) => item.status === 'done').length,
@@ -224,6 +225,9 @@ export default function ImportPlan({
   const block = alternative?.block
   const list = alternative?.list
   const asList = !!list && !jsonOnly
+  const sample=tr('[x] Chọn công ty\nĐọc 20 trang báo cáo\nLàm slide sau khi đọc xong báo cáo')
+  const preview=list&&'preview' in list?list.preview:[]
+  const asData=jsonOnly || (!!payload && !list && /^[{\[]/.test(payload)&&!/^\[[ xX]\]/.test(payload))
   const name =
     listName ??
     (
@@ -342,30 +346,16 @@ export default function ImportPlan({
       >
         <div className="pt-import-title">
           <h1>{tr('Nhập dự án')}</h1>
-          <a
-            className="pt-link"
-            href="#ai-guide"
-            onClick={(event) => {
-              event.preventDefault()
-              const guide = document.getElementById('ai-guide')
-              guide?.focus({ preventScroll: true })
-              guide?.scrollIntoView({ block: 'start' })
-            }}
-          >
-            {tr('Nhờ AI tạo tệp JSON')}
-          </a>
         </div>
         <p className="pt-hint">
-          {tr(
-            'Dán danh sách việc cần làm hoặc kế hoạch JSON. Bạn có thể chỉnh lại từng việc trước khi lưu.',
-          )}
+          {tr('Dán công việc, mỗi dòng một việc. Dấu tích cũ sẽ được giữ. Bạn có thể sửa trước khi lưu.')}
         </p>
         <input
           hidden
           ref={input}
           type="file"
           accept=".json,.md,.markdown,.txt,application/json,text/markdown,text/plain"
-          aria-label={tr('Chọn tệp JSON, Markdown hoặc TXT.')}
+          aria-label={tr('Chọn tệp')}
           onChange={(e) => {
             void read(e.target.files)
             e.target.value = ''
@@ -390,7 +380,7 @@ export default function ImportPlan({
                 : filename
                   ? tr('Chọn tệp khác')
                   : tr('hoặc thả tệp vào đây')}{' '}
-              · JSON, MD, TXT <span>{tr('· UTF-8 · Tối đa 2 MiB')}</span>
+              <span>· {tr('Tối đa 2 MB')}</span>
             </small>
           </span>
         </button>
@@ -406,8 +396,8 @@ export default function ImportPlan({
         )}
         <div className="pt-json-top">
           <label htmlFor="pt-json">
-            {asList ? <ListChecks size={16} /> : <Braces size={16} />}
-            {jsonOnly ? tr('Nội dung JSON') : tr('Danh sách hoặc JSON')}
+            {!asData ? <ListChecks size={16} /> : <Braces size={16} />}
+            {asData ? tr('Nội dung JSON') : (tr('Danh sách hoặc kế hoạch'))}
           </label>
           {previous ? (
             <button
@@ -430,11 +420,9 @@ export default function ImportPlan({
             <button
               type="button"
               className="pt-link"
-              onClick={() =>
-                replace(JSON.stringify(examplePlan(studio as ProjectPlan, tr.language), null, 2))
-              }
+              onClick={()=>replace(sample)}
             >
-              {tr('Thử với tệp mẫu')}
+              {tr('Thử danh sách mẫu')}
             </button>
           )}
         </div>
@@ -449,14 +437,8 @@ export default function ImportPlan({
             autoCorrect="off"
             aria-invalid={asList ? !!list?.error : !!errors.length}
             aria-describedby={asList && !failed ? 'pt-list-suggestion' : undefined}
-            wrap={asList ? 'soft' : 'off'}
-            placeholder={
-              tr('Dán câu trả lời của AI') +
-              '\n\n- [x] ' +
-              tr('Chọn ngày') +
-              '\n- [ ] ' +
-              tr('Mời bạn bè')
-            }
+            wrap={asData ? 'off' : 'soft'}
+            placeholder={sample}
             value={source}
             rows={8}
             onChange={(e) => {
@@ -492,7 +474,7 @@ export default function ImportPlan({
                         ? tr('{0}/{1} đã xong', list.done, list.count)
                         : errors.length
                           ? tr('Cần kiểm tra')
-                          : tr('JSON hợp lệ'))
+                          : (tr('Đã đọc kế hoạch')))
                 )}
               </span>
               <span>{tr('{0} ký tự', source.length.toLocaleString(tr.language))}</span>
@@ -553,11 +535,10 @@ export default function ImportPlan({
                 type="button"
                 disabled={pending}
                 onClick={() => {
-                  setJsonOnly(true)
                   area.current?.focus()
                 }}
               >
-                {tr('Tiếp tục sửa JSON')}
+                {tr('Chỉnh nội dung')}
               </button>
             </div>
           </form>
@@ -640,7 +621,24 @@ export default function ImportPlan({
           </div>
         )}
       </section>
-      <ImportGuide prompt={prompt} />
+      <aside className="sr-import-aside">
+        {asList&&list&&preview.length>0?<section className="sr-list-preview">
+          <h2>{tr('Khi đưa lên bảng')}</h2>
+          <p>{tr('{0}/{1} đã xong',list.done,list.count)}</p>
+          <ol>{preview.slice(0,7).map((t,i)=><li key={i}>{t.status==='done'?<Check size={16}/>:<i/>}<span>{t.status==='done'?<s>{t.title}</s>:t.title}</span></li>)}</ol>
+          {preview.length>7&&<small>{tr('Còn {0} việc khác',preview.length-7)}</small>}
+        </section>:!asData&&<section className="sr-list-preview">
+          <h2>{tr('Đã có sẵn kế hoạch?')}</h2>
+          <p>{tr('Bạn có thể dán câu trả lời của AI, ghi chú của nhóm hoặc chọn tệp đã tải từ Purrgress.')}</p>
+        </section>}
+        <details className="pg-advanced-import" id="ai-guide">
+          <summary>{tr('Dùng AI và định dạng tệp')}<ChevronDown size={15}/></summary>
+          <p>{tr('Đọc tệp JSON, Markdown và TXT ở dạng UTF-8.')}</p>
+          {list&&<button type="button" className="pt-link" onClick={()=>{setJsonOnly(!jsonOnly);area.current?.focus()}}>{jsonOnly?tr('Dùng danh sách'):tr('Tiếp tục sửa JSON')}</button>}
+          <button type="button" className="pt-link" onClick={()=>replace(JSON.stringify(examplePlan(studio as ProjectPlan,tr.language),null,2))}>{tr('Thử với tệp mẫu')}</button>
+          <ImportGuide prompt={prompt}/>
+        </details>
+      </aside>
     </div>
   )
 }

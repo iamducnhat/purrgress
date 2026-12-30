@@ -2446,5 +2446,18 @@
   "Chuyển cả tiến độ, lịch sử và bố cục lên tài khoản rồi xóa bản trong tab này.": "将进度、历史记录和布局转移至账户，然后移除此标签页中的副本。",
   "Purrgress luôn tắt thống kê sử dụng trong tab tạm.": "临时标签页始终关闭使用情况统计。",
   "Bạn sẽ đăng xuất. Dự án, mẫu và nội dung chỉ lưu trong tab này sẽ mất. Hãy xuất dự án cần giữ ra tệp JSON trước. Dữ liệu trên tài khoản và tệp đã tải xuống vẫn còn.": "你将退出登录。仅保存在此标签页的项目、模板和其他内容会丢失。请先将要保留的项目导出为 JSON 文件。账号中的数据和已下载的文件会保留。",
-  "Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.": "转到 Polar 将结束临时会话。请在付款前导出要保留的项目。"
+  "Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.": "转到 Polar 将结束临时会话。请在付款前导出要保留的项目。",
+  "[x] Chọn công ty\nĐọc 20 trang báo cáo\nLàm slide sau khi đọc xong báo cáo": "[x] 选择一家公司\n阅读 20 页报告\n读完后制作幻灯片",
+  "Dán công việc, mỗi dòng một việc. Dấu tích cũ sẽ được giữ. Bạn có thể sửa trước khi lưu.": "每行粘贴一个任务。保留完成标记，保存前还可以编辑。",
+  "Tối đa 2 MB": "最大 2 MB",
+  "Danh sách hoặc kế hoạch": "任务列表或计划",
+  "Thử danh sách mẫu": "试用示例",
+  "Đã đọc kế hoạch": "计划已就绪",
+  "Chỉnh nội dung": "编辑内容",
+  "Khi đưa lên bảng": "看板预览",
+  "Còn {0} việc khác": "还有 {0} 项",
+  "Đã có sẵn kế hoạch?": "已经有计划了？",
+  "Bạn có thể dán câu trả lời của AI, ghi chú của nhóm hoặc chọn tệp đã tải từ Purrgress.": "粘贴 AI 生成的清单、团队笔记，或选择从 Purrgress 导出的文件。",
+  "Dùng AI và định dạng tệp": "AI 工具与文件格式",
+  "Đọc tệp JSON, Markdown và TXT ở dạng UTF-8.": "支持 UTF-8 编码的 JSON、Markdown 和 TXT 文件。"
 }

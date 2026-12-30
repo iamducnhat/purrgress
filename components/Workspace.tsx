@@ -118,7 +118,7 @@ import ImportPlan from './setup/ImportPlan'
 import QuickStart from './QuickStart'
 import QuickImport from './setup/QuickImport'
 import type { ImportSource } from '@/lib/plan-file'
-import { detectTaskList, looksLikePlanJson } from '@/lib/quick-plan'
+import { taskCandidate, looksLikePlanJson } from '@/lib/quick-plan'
 import { PracticeProvider } from '@/web/tour/PracticeState'
 
 import { lazy, Suspense } from 'react'
@@ -353,7 +353,7 @@ function Editor({ prompts }: PromptProps) {
   const [source, setSource] = useState('')
   const [importName, setImportName] = useState<string>()
   const listSource = useMemo(
-    () => stage === 'review' && origin === 'import' && !source.trimStart().startsWith('{') && !!detectTaskList(source),
+    () => stage === 'review' && origin === 'import' && !source.trimStart().startsWith('{') && !!taskCandidate(source,true),
     [stage, origin, source],
   )
   const [customPrompt, setCustomPrompt] = useState('')
@@ -1378,7 +1378,7 @@ function Editor({ prompts }: PromptProps) {
   }
   function importQuickInput(onAccount = false) {
     const { tasks } = input
-    const carry = looksLikePlanJson(tasks) || detectTaskList(tasks)
+    const carry = looksLikePlanJson(tasks) || taskCandidate(tasks,true)
     start('import', false, '', {
       text: carry ? tasks : '',
       quickInput: carry ? input : undefined,

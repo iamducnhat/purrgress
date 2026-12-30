@@ -2446,5 +2446,18 @@
   "Chuyển cả tiến độ, lịch sử và bố cục lên tài khoản rồi xóa bản trong tab này.": "Move progress, history and layout to your account, then remove the copy in this tab.",
   "Purrgress luôn tắt thống kê sử dụng trong tab tạm.": "Usage statistics are always off in a temporary tab.",
   "Bạn sẽ đăng xuất. Dự án, mẫu và nội dung chỉ lưu trong tab này sẽ mất. Hãy xuất dự án cần giữ ra tệp JSON trước. Dữ liệu trên tài khoản và tệp đã tải xuống vẫn còn.": "You’ll sign out and lose projects, templates and other work saved only in this tab. Export any projects you want to keep as JSON first. Your account data and downloaded files will stay.",
-  "Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.": "Going to Polar ends this temporary session. Export any projects you want to keep before checkout."
+  "Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.": "Going to Polar ends this temporary session. Export any projects you want to keep before checkout.",
+  "[x] Chọn công ty\nĐọc 20 trang báo cáo\nLàm slide sau khi đọc xong báo cáo": "[x] Pick a company\nRead 20 pages of its report\nMake slides after reading the report",
+  "Dán công việc, mỗi dòng một việc. Dấu tích cũ sẽ được giữ. Bạn có thể sửa trước khi lưu.": "Paste one task per line. Checkmarks carry over. You can edit everything before saving.",
+  "Tối đa 2 MB": "Up to 2 MB",
+  "Danh sách hoặc kế hoạch": "Task list or plan",
+  "Thử danh sách mẫu": "Try an example",
+  "Đã đọc kế hoạch": "Plan ready",
+  "Chỉnh nội dung": "Edit text",
+  "Khi đưa lên bảng": "On your board",
+  "Còn {0} việc khác": "Plus {0} more",
+  "Đã có sẵn kế hoạch?": "Already have a plan?",
+  "Bạn có thể dán câu trả lời của AI, ghi chú của nhóm hoặc chọn tệp đã tải từ Purrgress.": "Paste your agent’s list or your team’s notes, or pick a file you exported from Purrgress.",
+  "Dùng AI và định dạng tệp": "AI tools and file formats",
+  "Đọc tệp JSON, Markdown và TXT ở dạng UTF-8.": "Use UTF-8 JSON, Markdown or TXT files."
 }

@@ -632,3 +632,70 @@
   text-align: end;
   line-height: 1.4;
 }
+
+/* The drop zone handles both plain text and exported data. Keep the
+   technical reference behind the user's request for file format help. */
+.sr-import-aside {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.sr-list-preview,
+.pg-advanced-import {
+  border: 1px solid var(--pt-line);
+  border-radius: var(--surface-radius);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.sr-list-preview {
+  padding: var(--pt-inset);
+  font-size: 14px;
+  line-height: 1.56;
+}
+.sr-list-preview h2 {
+  color: var(--text-primary);
+  font-size: 19px;
+  letter-spacing: var(--pt-title);
+  font-weight: 640;
+  margin-bottom: 6px;
+}
+.sr-list-preview ol { margin: 14px 0 0; list-style: none; padding: 0; }
+.sr-list-preview li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 0;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+.sr-list-preview li + li { border-top: 1px solid var(--pt-hair); }
+.sr-list-preview :is(i, svg) { width: 16px; height: 16px; flex: none; align-self: flex-start; margin-top: 2px; }
+.sr-list-preview i { border: 1.5px solid var(--border); border-radius: 6px; }
+.sr-list-preview svg { color: var(--success); }
+.sr-list-preview s { color: var(--text-secondary); }
+.pg-advanced-import { padding: 6px; font-size: 14px; }
+.pg-advanced-import > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  padding: 13px 15px;
+  cursor: pointer;
+  border-radius: var(--control-radius);
+  color: var(--text-primary);
+  font-weight: 610;
+  gap: 14px;
+}
+.pg-advanced-import > summary::-webkit-details-marker { display: none; }
+.pg-advanced-import[open] > summary svg { transform: rotate(180deg); }
+.pg-advanced-import > p { margin: 6px 16px; }
+.pg-advanced-import > .pt-link { padding: 8px; margin-inline: 8px; }
+.pg-advanced-import .pt-import-guide { border: none; background: none; box-shadow: none; }
+@media (hover: hover) {
+  .pg-advanced-import > summary:hover { background: var(--surface-muted); }
+}
+@media (max-width: 650px) {
+  .sr-list-preview { padding: 18px; }
+}

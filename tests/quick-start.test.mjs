@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { LANGUAGES } from '../lib/languages.ts'
 import { validateProjectPlan, parseProjectPlanJson } from '../lib/plan-validation.ts'
 import { readPlanFile } from '../lib/plan-file.ts'
-import { quickPlan, taskDefaults, appendTasks, newTask, detectTaskList, readTasks, looksLikePlanJson } from '../lib/quick-plan.ts'
+import { quickPlan, taskDefaults, appendTasks, newTask, taskCandidate, detectTaskList, readTasks, looksLikePlanJson } from '../lib/quick-plan.ts'
 import { newBrief } from '../lib/intake.ts'
 import { permissionExample, progressExample, SAMPLE_PLAN } from '../lib/sample-plan.ts'
 import { saveEntry, readLibrary } from '../lib/library.ts'
@@ -216,4 +216,28 @@ test('checking permission unlocks the next task and preserves paper progress wit
   )
   assert.equal(selection(permissionExample(plan, false)), 'blocked')
   assert.deepEqual(SAMPLE_PLAN, original)
+})
+
+test('a checklist mixed with ordinary text previews all the lines, including work already done',()=>{
+  const text='[x] Chọn công ty\nĐọc 20 trang báo cáo\nLàm slide sau khi đọc xong báo cáo'
+  for(const raw of [text, '# Tài chính\r\n'+text.replaceAll('\n','\r\n'),'\x60\x60\x60text\n'+text+'\n\x60\x60\x60']){
+    const candidate=taskCandidate(raw)
+    assert.equal(candidate.text,text)
+    const created=quickPlan('vi','Tài chính',candidate.text).plan
+    assert.deepEqual(created.tasks.map(t=>t.title),text.slice(4).split('\n'))
+    assert.deepEqual(created.tasks.map(t=>t.status),['done','todo','todo'])
+    assert.equal(parseProjectPlanJson(JSON.stringify(created)).issues.some(i=>i.severity==='error'),false)
+  }
+  const checked=taskCandidate('☑ Chọn công ty\n☐ Đọc báo cáo\n✓ Gửi bài')
+  assert.deepEqual(readTasks('vi',checked.text).items.map(x=>x.status),['done','todo','done'])
+})
+
+test('an explicit import accepts ordinary lines but background paste leaves prose and structured data alone',()=>{
+  const lines='Read two chapters\nWrite up the conclusion'
+  assert.equal(taskCandidate(lines),null)
+  assert.equal(taskCandidate(lines,true).text,lines)
+  for(const raw of ['[x] test\n{\n"project":{}','\x60\x60\x60json\n[x] task\n\x60\x60\x60','[x] task\n- [ ]','{"project":','[1,2]','[x] Done\n"version": 2','[x] Done\n\n# More','', 'a'.repeat(2*1024*1024+1)]){
+    assert.equal(taskCandidate(raw,true),null)
+    assert.equal(taskCandidate(raw,false),null)
+  }
 })

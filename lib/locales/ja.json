@@ -2446,5 +2446,18 @@
   "Chuyển cả tiến độ, lịch sử và bố cục lên tài khoản rồi xóa bản trong tab này.": "進捗、履歴、レイアウトをアカウントに移し、このタブのコピーを削除します。",
   "Purrgress luôn tắt thống kê sử dụng trong tab tạm.": "一時タブでは利用統計は常にオフです。",
   "Bạn sẽ đăng xuất. Dự án, mẫu và nội dung chỉ lưu trong tab này sẽ mất. Hãy xuất dự án cần giữ ra tệp JSON trước. Dữ liệu trên tài khoản và tệp đã tải xuống vẫn còn.": "ログアウトすると、このタブだけに保存したプロジェクトやテンプレートなどが消えます。残したいプロジェクトは先に JSON で書き出してください。アカウントのデータとダウンロードしたファイルは残ります。",
-  "Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.": "Polar に移動すると一時セッションが終了します。残したいプロジェクトは支払いの前に書き出してください。"
+  "Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.": "Polar に移動すると一時セッションが終了します。残したいプロジェクトは支払いの前に書き出してください。",
+  "[x] Chọn công ty\nĐọc 20 trang báo cáo\nLàm slide sau khi đọc xong báo cáo": "[x] 企業を選ぶ\n報告書を20ページ読む\n読んだ内容をスライドにまとめる",
+  "Dán công việc, mỗi dòng một việc. Dấu tích cũ sẽ được giữ. Bạn có thể sửa trước khi lưu.": "1行に1件ずつ貼り付けてください。チェックはそのまま残り、保存する前に編集できます。",
+  "Tối đa 2 MB": "最大 2 MB",
+  "Danh sách hoặc kế hoạch": "タスク一覧または計画",
+  "Thử danh sách mẫu": "サンプルを試す",
+  "Đã đọc kế hoạch": "計画を読み込みました",
+  "Chỉnh nội dung": "テキストを編集",
+  "Khi đưa lên bảng": "ボードのプレビュー",
+  "Còn {0} việc khác": "ほか {0} 件",
+  "Đã có sẵn kế hoạch?": "計画はもうありますか？",
+  "Bạn có thể dán câu trả lời của AI, ghi chú của nhóm hoặc chọn tệp đã tải từ Purrgress.": "AIで作った一覧やチームのメモを貼り付けるか、Purrgressから書き出したファイルを選択します。",
+  "Dùng AI và định dạng tệp": "AIツールとファイル形式",
+  "Đọc tệp JSON, Markdown và TXT ở dạng UTF-8.": "UTF-8 の JSON、Markdown、TXT ファイルを使用できます。"
 }

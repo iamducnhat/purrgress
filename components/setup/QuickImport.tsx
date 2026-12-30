@@ -3,7 +3,7 @@
 import { useLanguage } from '@/components/Language'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { FileUp, X } from 'lucide-react'
-import { detectTaskList, looksLikePlanJson } from '@/lib/quick-plan'
+import { taskCandidate, looksLikePlanJson } from '@/lib/quick-plan'
 import { readPlanFile, type ImportSource } from '@/lib/plan-file'
 
 // Accept an intentional paste outside a form, never read the clipboard on load.
@@ -63,7 +63,7 @@ export default function QuickImport({
         return
       const text = e.clipboardData?.getData('text/plain')
       if (!text) return
-      if (!looksLikePlanJson(text) && !detectTaskList(text)) return
+      if (!looksLikePlanJson(text) && !taskCandidate(text)) return
       e.preventDefault()
       version++
       submit({ text })

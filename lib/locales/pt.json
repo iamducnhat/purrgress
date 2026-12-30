@@ -2446,5 +2446,18 @@
   "Chuyển cả tiến độ, lịch sử và bố cục lên tài khoản rồi xóa bản trong tab này.": "Mova o progresso, o histórico e o layout para a conta e remova a cópia desta aba.",
   "Purrgress luôn tắt thống kê sử dụng trong tab tạm.": "As estatísticas de uso ficam sempre desativadas nas abas temporárias.",
   "Bạn sẽ đăng xuất. Dự án, mẫu và nội dung chỉ lưu trong tab này sẽ mất. Hãy xuất dự án cần giữ ra tệp JSON trước. Dữ liệu trên tài khoản và tệp đã tải xuống vẫn còn.": "Você vai sair da conta e perder projetos, modelos e outros trabalhos salvos apenas nesta aba. Exporte antes os projetos que quiser manter em JSON. Os dados da conta e os arquivos baixados permanecerão disponíveis.",
-  "Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.": "Ao ir para o Polar, você encerra esta sessão temporária. Exporte os projetos que quiser guardar antes de pagar."
+  "Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.": "Ao ir para o Polar, você encerra esta sessão temporária. Exporte os projetos que quiser guardar antes de pagar.",
+  "[x] Chọn công ty\nĐọc 20 trang báo cáo\nLàm slide sau khi đọc xong báo cáo": "[x] Escolher uma empresa\nLer 20 páginas do relatório\nPreparar os slides",
+  "Dán công việc, mỗi dòng một việc. Dấu tích cũ sẽ được giữ. Bạn có thể sửa trước khi lưu.": "Cole uma tarefa por linha. As marcações serão mantidas. Você pode editar a lista antes de salvar.",
+  "Tối đa 2 MB": "Até 2 MB",
+  "Danh sách hoặc kế hoạch": "Lista de tarefas ou plano",
+  "Thử danh sách mẫu": "Testar um exemplo",
+  "Đã đọc kế hoạch": "Plano pronto",
+  "Chỉnh nội dung": "Editar texto",
+  "Khi đưa lên bảng": "No seu quadro",
+  "Còn {0} việc khác": "Mais {0}",
+  "Đã có sẵn kế hoạch?": "Já tem um plano?",
+  "Bạn có thể dán câu trả lời của AI, ghi chú của nhóm hoặc chọn tệp đã tải từ Purrgress.": "Cole a lista da IA, as anotações da equipe ou escolha um arquivo exportado do Purrgress.",
+  "Dùng AI và định dạng tệp": "Ferramentas de IA e formatos de arquivo",
+  "Đọc tệp JSON, Markdown và TXT ở dạng UTF-8.": "Use arquivos JSON, Markdown ou TXT em UTF-8."
 }

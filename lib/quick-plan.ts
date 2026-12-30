@@ -38,6 +38,8 @@ export function newTask({ periodId, goalId, memberId }: Placement, after?: PlanT
 
 const bulletPattern = /^(?:[-*•+]\s+|\d+[.)]\s+)/u
 const checkboxPattern = /^\[([ xX])\]\s+(.+)$/u
+const taskMarker = (s:string) => s.replace(/^[☑✅✔✓]\ufe0f?\s*/u,'[x] ').replace(/^☐\s*/u,'[ ] ')
+const normalizedBullet = (s:string) => taskMarker(s.replace(bulletPattern,''))
 
 // Route recognizable plan data to validation, never save JSON as task titles.
 export function looksLikePlanJson(text: string) {
@@ -63,7 +65,7 @@ export function detectTaskList(text: string) {
   if (heading) lines = lines.slice(1)
   let hasCheckbox = false
   for (const line of lines) {
-    const body = line.replace(bulletPattern, '')
+    const body = normalizedBullet(line)
     if (checkboxPattern.test(body)) hasCheckbox = true
     else if (line === body || body.startsWith('[') || body.startsWith('{')) return null
   }
@@ -73,6 +75,30 @@ export function detectTaskList(text: string) {
 
 // A pasted checklist can include work already done. Explicit boxes take
 // precedence over the default for a plain line, including an unchecked box.
+// Explicit imports can show a preview of ordinary lines. A global paste, by
+// contrast, must contain a real task marker. Never mine tasks out of code or
+// silently drop a heading, trailing note or malformed project JSON.
+export function taskCandidate(text:string,explicit=false) {
+  if(!text || text.length>2*1024*1024 || looksLikePlanJson(text))return null
+  const definite=detectTaskList(text)
+  if(definite)return definite
+  let lines=extractLines(text.replace(/\r\n?/g,'\n'))
+  if(/^\x60{3}\s*(?:md|markdown|text|txt)?$/i.test(lines[0]??'')&&lines.at(-1)==='\x60\x60\x60')lines=lines.slice(1,-1)
+  const heading=/^#{1,6}\s+(.+)$/u.exec(lines[0]??'')?.[1]?.trim()
+  if(heading)lines=lines.slice(1)
+  if(!lines.length)return null
+  let marks=0
+  for(const line of lines){
+    const body=normalizedBullet(line)
+    if (checkboxPattern.test(body)){marks++;continue}
+    if (/^(?:[{}\[\]]|\x60{3}|#{1,6} |[+*•-]$|"(?:[^"]+)"\s*:|<\/?\w+>)/.test(body)
+      || /^(?:null|true|false|[-\d.]+|".*")\s*,?$/i.test(body))return null
+    if(body!==line)marks++
+  }
+  if(!explicit&&(!marks||lines.length===1))return null
+  return {heading,text:lines.join('\n')}
+}
+
 export function readTasks(
   language: Language,
   text: string,
@@ -84,7 +110,7 @@ export function readTasks(
   if (lines.length + existing > 2000) return { message: tr('Tối đa 2.000 việc mỗi dự án.') }
   const items: Pick<PlanTask, 'title' | 'status'>[] = []
   for (const [i, line] of lines.entries()) {
-    const bullet = line.replace(bulletPattern, '')
+    const bullet = normalizedBullet(line)
     const marker = checkboxPattern.exec(bullet)
     const title = (marker?.[2] ?? bullet).trim()
     if ([...title].length > 200) return { message: tr('Việc thứ {0} dài quá 200 ký tự.', i + 1) }
@@ -123,7 +149,7 @@ export function quickPlan(
   const tr = translator(language)
   name = name.trim()
   if (!name) return { field: 'name', message: tr('Gõ tên dự án để bắt đầu.') }
-  const input = readTasks(language, detectTaskList(lines)?.text ?? lines)
+  const input = readTasks(language, taskCandidate(lines,true)?.text ?? lines)
   if ('message' in input) return { field: 'tasks', message: input.message }
   const plan = basicPlan(
     brief
