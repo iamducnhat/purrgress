@@ -14,6 +14,100 @@
 .tool-page .lead {
   max-width: 63ch;
 }
+.tool-directory {
+  margin-top: 0.85rem;
+  font-size: 0.96rem;
+}
+.tool-directory summary,
+.tool-directory button,
+.tool-directory .tool-text {
+  color: var(--brand);
+  font-weight: 640;
+  min-height: 42px;
+  padding-block: 0.6rem;
+  cursor: pointer;
+  width: fit-content;
+}
+.tool-directory summary:focus-visible,
+.tool-directory button:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 4px;
+}
+.tool-directory > div {
+  margin-top: 0.4rem;
+  padding: 0.65rem var(--pad) 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+}
+.tool-directory .tool-text {
+  display: inline-block;
+  color: var(--muted);
+}
+.tool-directory section {
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule);
+}
+.tool-directory section > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.7rem;
+}
+.tool-directory h2 {
+  font-size: 1.14rem;
+  margin: 0;
+}
+.tool-directory button {
+  font-family: inherit;
+  font-size: inherit;
+  padding-inline: 0.8rem;
+  background-color: var(--tint);
+  border: none;
+  border-radius: 10px;
+}
+.tool-directory ol {
+  list-style: none;
+  padding: 0;
+  margin: 0.6rem 0 0;
+}
+.tool-directory li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: baseline;
+  gap: 0.12rem 1rem;
+  padding-block: 0.45rem;
+}
+.tool-directory li a {
+  font-size: 0.9rem;
+  font-weight: 510;
+}
+.tool-directory [role='status'] {
+  display: block;
+  color: var(--muted);
+}
+.tool-directory .copy-success {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (hover: hover) {
+  .tool-directory summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .tool-directory button:hover {
+    background-color: #f5ddca;
+  }
+}
+@media (max-width: 760px) {
+  .tool-directory li {
+    grid-template-columns: 1fr;
+  }
+}
 .tool-back,
 .more-tools {
   display: inline-flex;

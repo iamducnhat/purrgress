@@ -102,7 +102,71 @@ function icon(page) {
     '</span>'
   )
 }
-function render(page, lang, { hosted, script, guideSheet, sheet }) {
+function directory(lang) {
+  const vi = lang === 'vi'
+  return [
+    ['tools', index[lang][0]],
+    ['starter', vi ? 'Bắt đầu từ mẫu dự án' : 'Start with a project template'],
+    ['hub', vi ? 'Từ thư viện mẫu' : 'From the Template Hub'],
+  ].map(([section, name]) => {
+    const entries = catalogue.filter((page) => page.section === section)
+    const items = entries.map((p) => ({ name: p[lang][0], url: PUBLIC_SITE + path(p, lang) }))
+    return { name, entries, items }
+  })
+}
+function numbered(links) {
+  return links.map(({ name, url }, i) => ({ label: i + 1 + '. ' + name, url }))
+}
+function textDirectory(groups) {
+  return (
+    groups
+      .map(
+        ({ name, items }) =>
+          name +
+          '\n' +
+          numbered(items)
+            .map(({ label, url }) => label + '\n' + url)
+            .join('\n'),
+      )
+      .join('\n\n') + '\n'
+  )
+}
+function shareDirectory(groups, t) {
+  const label = t('Copy links', 'Sao chép liên kết')
+  const rows = groups
+    .map(
+      ({ name, items }) =>
+        '<section><div><h2>' +
+        esc(name) +
+        '</h2>' +
+        '<button type="button" hidden aria-label="' +
+        label +
+        ' · ' +
+        esc(name) +
+        '">' +
+        label +
+        '</button></div><span role="status"></span>' +
+        '<ol role="list">' +
+        numbered(items)
+          .map(
+            ({ label, url }) =>
+              '<li><span>' + esc(label) + '</span> <a href="' + esc(url) + '">' + esc(url) + '</a></li>',
+          )
+          .join('') +
+        '</ol></section>',
+    )
+    .join('')
+  return (
+    '<details class="tool-directory"><summary>' +
+    t('Share tools and templates', 'Chia sẻ công cụ và mẫu') +
+    '</summary><div><a class="tool-text" href="./tools.txt">' +
+    t('Open as plain text', 'Xem danh sách dạng văn bản') +
+    ' (.txt)</a>' +
+    rows +
+    '</div></details>'
+  )
+}
+function render(page, lang, { hosted, script, guideSheet, sheet, shareScript, groups }) {
   const vi = lang === 'vi',
     t = (a, b) => (vi ? b : a)
   const alternative = vi ? 'en' : 'vi'
@@ -128,6 +192,7 @@ function render(page, lang, { hosted, script, guideSheet, sheet }) {
     language: lang,
     kind,
     trail: data[0],
+    lists: main ? groups : undefined,
     ...(!main ? { parent: [index[lang][0], PUBLIC_SITE + path(index, lang)] } : {}),
   })
   const header =
@@ -176,17 +241,18 @@ function render(page, lang, { hosted, script, guideSheet, sheet }) {
     content =
       '<div class="tools-intro">' +
       headline +
+      shareDirectory(groups, t) +
       '</div>' +
-      cards(catalogue.filter((p) => p.section === 'tools')) +
+      cards(groups[0].entries) +
       '<section id="templates"><h2>' +
-      t('Start with a project template', 'Bắt đầu từ mẫu dự án') +
+      esc(groups[1].name) +
       '</h2>' +
-      cards(catalogue.filter((p) => p.section === 'starter')) +
+      cards(groups[1].entries) +
       '</section>' +
       '<section><h2>' +
-      t('From the Template Hub', 'Từ thư viện mẫu') +
+      esc(groups[2].name) +
       '</h2>' +
-      cards(catalogue.filter((p) => p.section === 'hub')) +
+      cards(groups[2].entries) +
       '<a class="more-tools" href="' +
       goHub +
       '">' +
@@ -334,6 +400,12 @@ function render(page, lang, { hosted, script, guideSheet, sheet }) {
       sheet +
       '">',
     '<script type="application/ld+json">' + graph + '</script>',
+    ...(main
+      ? [
+          '<link rel="alternate" type="text/plain" href="./tools.txt">',
+          '<script defer src="' + root + shareScript + '"></script>',
+        ]
+      : []),
     interactive ? '<script type="module" src="' + root + script + '"></script>' : '',
     '</head><body class="tool-page">',
     header,
@@ -359,10 +431,16 @@ export async function buildTools(options) {
   const css = await readFile('web/tools.css', 'utf8')
   const sheet = 'tools-' + options.digest(css) + '.css'
   await options.emit(sheet, css)
-  for (const page of pages)
-    for (const lang of ['en', 'vi']) {
+  const js = await readFile('web/tool-links.js', 'utf8')
+  const shareScript = 'tool-links-' + options.digest(js) + '.js'
+  await options.emit(shareScript, js)
+  for (const lang of ['en', 'vi']) {
+    const groups = directory(lang)
+    for (const page of pages) {
       const name = path(page, lang) + '.html'
       await mkdir(dirname(join(options.output, name)), { recursive: true })
-      await options.emit(name, render(page, lang, { ...options, sheet }))
+      await options.emit(name, render(page, lang, { ...options, sheet, shareScript, groups }))
     }
+    await options.emit(path(index, lang) + '.txt', textDirectory(groups))
+  }
 }

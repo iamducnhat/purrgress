@@ -155,6 +155,7 @@ export function structuredPage({
   kind,
   parent,
   trail,
+  lists,
   image,
 }: {
   title: string
@@ -164,6 +165,7 @@ export function structuredPage({
   kind: 'home' | 'article' | 'collection' | 'page' | 'tool' | 'template'
   parent?: [string, string]
   trail?: string
+  lists?: { name: string; items: { name: string; url: string }[] }[]
   image?: string
 }) {
   const nodes: object[] = []
@@ -221,6 +223,21 @@ export function structuredPage({
     isPartOf: { '@id': siteId },
     image: image || PUBLIC_SITE + 'purrgress-share.jpg',
     ...(home ? { mainEntity: { '@id': appId } } : { about: { '@id': appId } }),
+    ...(kind === 'collection' && lists?.length
+      ? {
+          mainEntity: lists.map(({ name, items }) => ({
+            '@type': 'ItemList',
+            name,
+            numberOfItems: items.length,
+            itemListElement: items.map(({ name, url }, i) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              name,
+              url,
+            })),
+          })),
+        }
+      : {}),
     ...(article ? { headline: trail || title, mainEntityOfPage: url, author } : {}),
     ...(!home && !article ? { breadcrumb: { '@id': url + '#breadcrumbs' } } : {}),
   })
