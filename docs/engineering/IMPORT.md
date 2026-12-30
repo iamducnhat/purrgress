@@ -1,8 +1,24 @@
-# Nhập dự án bằng JSON
+# Nhập kế hoạch
+
+## Từ danh sách
+
+Dán mỗi việc một dòng vào **Nhập kế hoạch**. Dấu `[x]` giữ việc đã xong. Có thể trộn dòng có dấu tích, gạch đầu dòng và chữ thường. Với ba dòng sau, bạn có thể mở bảng ngay.
+
+```text
+[x] Chọn công ty
+Đọc 20 trang báo cáo
+Làm slide sau khi đọc xong báo cáo
+```
+
+Bạn muốn chờ đọc hết mới làm slide? Chọn liên kết được gợi ý. Bản xem trước sẽ ghi rõ việc phải chờ. Nếu bạn định soạn dàn ý trước, cứ bỏ trống. Sửa nội dung danh sách sẽ bỏ lựa chọn để bạn kiểm tra lại.
+
+Thành phần `ListLinks` dùng chung cho tạo nhanh, nhập kế hoạch và hai công cụ chuyển danh sách. Nó đối chiếu những câu nêu rõ thứ tự với tên duy nhất ở dòng trước ngay trên thiết bị. Với bảng đã tạo, phần sửa liên kết chỉ đưa gợi ý lên đầu. Bạn quyết định có lưu hay không. Khi nhập tệp dự án, các liên kết trong tệp được giữ nguyên.
+
+## Từ JSON
 
 Bạn có thể tự viết tệp theo chuẩn Project Plan từ 1.0 đến 1.4 hoặc nhờ AI tạo tệp. Mỗi lần nhập, Purrgress kiểm tra tệp rồi mở một **bản nháp dự án mới**. Bạn có thể sửa từng việc trước khi lưu dự án vào trình duyệt hoặc tài khoản.
 
-## Tệp và phiên bản
+### Tệp và phiên bản
 
 - [JSON Schema 1.0](../../contracts/project-plan.v1.schema.json) dùng Draft 2020-12. Tất cả trường đều bắt buộc. Trường cho phép rỗng dùng danh sách rỗng hoặc `null` đúng như schema quy định. Mọi object từ chối trường thừa.
 - [Ví dụ tiếng Việt](../../contracts/examples/studio.json) có ba kỳ, hai mục tiêu, hai vai trò nhân sự, các mốc và công việc phụ thuộc. [Ví dụ tiếng Anh](../../contracts/examples/solo.json) dùng một kỳ và không phân công.

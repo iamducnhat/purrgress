@@ -1,5 +1,6 @@
 'use client'
 
+import { useListLinks } from './ListLinks'
 import { BackButton } from '../Navigation'
 import { useLanguage } from '@/components/Language'
 import { feedback, type Feedback } from '@/lib/i18n'
@@ -16,6 +17,7 @@ import {
   FileUp,
   FileText,
   ListChecks,
+  LockKeyhole,
   MessagesSquare,
   Undo2,
   Workflow,
@@ -71,7 +73,8 @@ function ImportGuide({ prompt }: { prompt: string }) {
         <ol className="pt-how">
           <li>
             <span>1</span>
-            {tr('Chép hướng dẫn vào cuộc trò chuyện với AI bạn dùng.')}{' '}{tr('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
+            {tr('Chép hướng dẫn vào cuộc trò chuyện với AI bạn dùng.')}{' '}
+            {tr('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
           </li>
           <li>
             <span>2</span>
@@ -205,17 +208,17 @@ export default function ImportPlan({
   }
   const changes = result?.plan && brief ? briefChanges(brief, result.plan, tr) : []
   const alternative = useMemo(() => {
-    if (!result || result.plan || !result.issues.some((i)=>i.code==='invalid_json')) return null
+    if (!result || result.plan || !result.issues.some((i) => i.code === 'invalid_json')) return null
     const block = fromAnswer(source)
     if (block) return { block }
-    const found = taskCandidate(source,true)
+    const found = taskCandidate(source, true)
     if (!found) return null
     const parsed = readTasks(tr.language, found.text)
     if ('message' in parsed) return { list: { ...found, error: parsed.message, count: 0, done: 0 } }
     return {
       list: {
         ...found,
-        preview:parsed.items,
+        preview: parsed.items,
         error: '',
         count: parsed.items.length,
         done: parsed.items.filter((item) => item.status === 'done').length,
@@ -225,9 +228,11 @@ export default function ImportPlan({
   const block = alternative?.block
   const list = alternative?.list
   const asList = !!list && !jsonOnly
-  const sample=tr('[x] Chọn công ty\nĐọc 20 trang báo cáo\nLàm slide sau khi đọc xong báo cáo')
-  const preview=list&&'preview' in list?list.preview:[]
-  const asData=jsonOnly || (!!payload && !list && /^[{\[]/.test(payload)&&!/^\[[ xX]\]/.test(payload))
+  const order = useListLinks(asList && !list.error ? list.text : '', tr, pending)
+  const sample = tr('[x] Chọn công ty\nĐọc 20 trang báo cáo\nLàm slide sau khi đọc xong báo cáo')
+  const preview = list && 'preview' in list ? list.preview : []
+  const asData =
+    jsonOnly || (!!payload && !list && /^[{\[]/.test(payload) && !/^\[[ xX]\]/.test(payload))
   const name =
     listName ??
     (
@@ -245,7 +250,8 @@ export default function ImportPlan({
       return
     }
     setListName(checked.plan.project.name)
-    onValid(checked.plan, briefChanges(brief ?? null, checked.plan, tr))
+    const linked = order.apply(checked.plan)
+    onValid(linked, briefChanges(brief ?? null, linked, tr))
   }
 
   useEffect(() => {
@@ -345,10 +351,12 @@ export default function ImportPlan({
         }}
       >
         <div className="pt-import-title">
-          <h1>{tr('Nhập dự án')}</h1>
+          <h1>{tr('Nhập kế hoạch')}</h1>
         </div>
         <p className="pt-hint">
-          {tr('Dán công việc, mỗi dòng một việc. Dấu tích cũ sẽ được giữ. Bạn có thể sửa trước khi lưu.')}
+          {tr(
+            'Dán công việc, mỗi dòng một việc. Dấu tích cũ sẽ được giữ. Bạn có thể sửa trước khi lưu.',
+          )}
         </p>
         <input
           hidden
@@ -397,7 +405,7 @@ export default function ImportPlan({
         <div className="pt-json-top">
           <label htmlFor="pt-json">
             {!asData ? <ListChecks size={16} /> : <Braces size={16} />}
-            {asData ? tr('Nội dung JSON') : (tr('Danh sách hoặc kế hoạch'))}
+            {asData ? tr('Nội dung JSON') : tr('Danh sách hoặc kế hoạch')}
           </label>
           {previous ? (
             <button
@@ -417,11 +425,7 @@ export default function ImportPlan({
               {tr('Xóa nội dung')}
             </button>
           ) : (
-            <button
-              type="button"
-              className="pt-link"
-              onClick={()=>replace(sample)}
-            >
+            <button type="button" className="pt-link" onClick={() => replace(sample)}>
               {tr('Thử danh sách mẫu')}
             </button>
           )}
@@ -474,7 +478,7 @@ export default function ImportPlan({
                         ? tr('{0}/{1} đã xong', list.done, list.count)
                         : errors.length
                           ? tr('Cần kiểm tra')
-                          : (tr('Đã đọc kế hoạch')))
+                          : tr('Đã đọc kế hoạch'))
                 )}
               </span>
               <span>{tr('{0} ký tự', source.length.toLocaleString(tr.language))}</span>
@@ -519,6 +523,7 @@ export default function ImportPlan({
                 )}
               </p>
             )}
+            {order.field}
             {listError && (
               <p className="form-error" role="alert">
                 {listError}
@@ -527,7 +532,7 @@ export default function ImportPlan({
             <div className="pg-list-actions">
               {!list.error && (
                 <button className="primary-action" type="submit" disabled={pending}>
-                  {tr('Tạo từ danh sách')} <ArrowRight size={16} />
+                  {tr('Xem trước dự án')} <ArrowRight size={16} />
                 </button>
               )}
               <button
@@ -622,21 +627,72 @@ export default function ImportPlan({
         )}
       </section>
       <aside className="sr-import-aside">
-        {asList&&list&&preview.length>0?<section className="sr-list-preview">
-          <h2>{tr('Khi đưa lên bảng')}</h2>
-          <p>{tr('{0}/{1} đã xong',list.done,list.count)}</p>
-          <ol>{preview.slice(0,7).map((t,i)=><li key={i}>{t.status==='done'?<Check size={16}/>:<i/>}<span>{t.status==='done'?<s>{t.title}</s>:t.title}</span></li>)}</ol>
-          {preview.length>7&&<small>{tr('Còn {0} việc khác',preview.length-7)}</small>}
-        </section>:!asData&&<section className="sr-list-preview">
-          <h2>{tr('Đã có sẵn kế hoạch?')}</h2>
-          <p>{tr('Bạn có thể dán câu trả lời của AI, ghi chú của nhóm hoặc chọn tệp đã tải từ Purrgress.')}</p>
-        </section>}
+        {asList && list && preview.length > 0 ? (
+          <section className="sr-list-preview">
+            <h2>{tr('Khi đưa lên bảng')}</h2>
+            <p>{tr('{0}/{1} đã xong', list.done, list.count)}</p>
+            <ol>
+              {preview.slice(0, 7).map((t, i) => {
+                const link = order.links.find((link) => link.after === i)
+                return (
+                  <li key={i}>
+                    {t.status === 'done' ? (
+                      <Check size={16} />
+                    ) : link ? (
+                      <LockKeyhole size={16} aria-hidden />
+                    ) : (
+                      <i />
+                    )}
+                    <span>
+                      {t.status === 'done' ? <s>{t.title}</s> : t.title}
+                      {link && <small className="pg-waits-for">{tr('Chờ “{0}”', link.first)}</small>}
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+            {preview.length > 7 && <small>{tr('Còn {0} việc khác', preview.length - 7)}</small>}
+          </section>
+        ) : (
+          !asData && (
+            <section className="sr-list-preview">
+              <h2>{tr('Đã có sẵn kế hoạch?')}</h2>
+              <p>
+                {tr(
+                  'Bạn có thể dán câu trả lời của AI, ghi chú của nhóm hoặc chọn tệp đã tải từ Purrgress.',
+                )}
+              </p>
+            </section>
+          )
+        )}
         <details className="pg-advanced-import" id="ai-guide">
-          <summary>{tr('Dùng AI và định dạng tệp')}<ChevronDown size={15}/></summary>
+          <summary>
+            {tr('Dùng AI và định dạng tệp')}
+            <ChevronDown size={15} />
+          </summary>
           <p>{tr('Đọc tệp JSON, Markdown và TXT ở dạng UTF-8.')}</p>
-          {list&&<button type="button" className="pt-link" onClick={()=>{setJsonOnly(!jsonOnly);area.current?.focus()}}>{jsonOnly?tr('Dùng danh sách'):tr('Tiếp tục sửa JSON')}</button>}
-          <button type="button" className="pt-link" onClick={()=>replace(JSON.stringify(examplePlan(studio as ProjectPlan,tr.language),null,2))}>{tr('Thử với tệp mẫu')}</button>
-          <ImportGuide prompt={prompt}/>
+          {list && (
+            <button
+              type="button"
+              className="pt-link"
+              onClick={() => {
+                setJsonOnly(!jsonOnly)
+                area.current?.focus()
+              }}
+            >
+              {jsonOnly ? tr('Dùng danh sách') : tr('Tiếp tục sửa JSON')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="pt-link"
+            onClick={() =>
+              replace(JSON.stringify(examplePlan(studio as ProjectPlan, tr.language), null, 2))
+            }
+          >
+            {tr('Thử với tệp mẫu')}
+          </button>
+          <ImportGuide prompt={prompt} />
         </details>
       </aside>
     </div>

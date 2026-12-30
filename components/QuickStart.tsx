@@ -11,6 +11,7 @@ import {
   FileUp,
   ShieldCheck,
 } from 'lucide-react'
+import { useListLinks } from './setup/ListLinks'
 import { looksLikePlanJson, quickPlan } from '@/lib/quick-plan'
 import type { ProjectPlan } from '@/lib/types'
 import StorageHint from './cloud/StorageHint'
@@ -53,6 +54,7 @@ export default function QuickStart({
   const placeHint = useId()
   const full = online && account.full
   const reviewJson = onImport && looksLikePlanJson(tasks)
+  const order = useListLinks(reviewJson ? '' : tasks, tr, !!busy)
   function validPlace() {
     if (!destination || online) return true
     setError({ message: tr('Tài khoản đã thay đổi. Hãy chọn lại nơi lưu.') })
@@ -82,7 +84,8 @@ export default function QuickStart({
           event.currentTarget.querySelector<HTMLElement>('[name="' + result.field + '"]')?.focus()
           return
         }
-        const message = online ? await account.create(result.plan) : onQuick(result.plan)
+        const linked = order.apply(result.plan)
+        const message = online ? await account.create(linked) : onQuick(linked)
         if (message) setError({ message })
       }}
     >
@@ -122,6 +125,7 @@ export default function QuickStart({
         </label>
         {error?.field === 'tasks' && issue}
       </div>
+      {order.field}
       {(account || signIn) && (
         <div className="pg-create-place">
           <StorageHint signIn={account ? undefined : signIn} />

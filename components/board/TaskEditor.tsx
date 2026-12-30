@@ -1,4 +1,5 @@
 'use client'
+import { suggestedPredecessor } from '@/lib/list-links'
 import { useLanguage } from '@/components/Language'
 import { feedback, type Feedback } from '@/lib/i18n'
 import TaskProcedure, { FlowPicker } from '../workflow/TaskProcedure'
@@ -128,6 +129,11 @@ export default function TaskEditor({
   const periodNumber = plan.periods.findIndex((p) => p.id === draft.periodId)
   const position = new Map(plan.periods.map((p, i) => [p.id, i]))
   const choices = plan.tasks.filter((t) => t.id !== draft.id)
+  const suggested = suggestedPredecessor(plan, { ...draft, dependsOn: task.dependsOn })
+  if (suggested) {
+    choices.splice(choices.indexOf(suggested), 1)
+    choices.unshift(suggested)
+  }
   const [error, setError] = useState<Feedback | null>(null)
   const update = <K extends keyof PlanTask>(key: K, value: PlanTask[K]) =>
     setDraft((prev) => ({ ...prev, [key]: value }))
@@ -517,7 +523,8 @@ export default function TaskEditor({
                           <span>
                             {t.title}
                             <small>
-                              {plan.periods[position.get(t.periodId) ?? 0]?.label}
+                              {t === suggested && <>{tr('Gợi ý từ tên việc')} · </>}
+                                {plan.periods[position.get(t.periodId) ?? 0]?.label}
                               {(position.get(t.periodId) ?? 0) > periodNumber
                                 ? ' ' + tr('· Kỳ sau')
                                 : ''}

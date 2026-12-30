@@ -1,0 +1,85 @@
+/* A proposed edge is a choice. The unchecked state never blocks a task. */
+.pg-suggest-order {
+  --edge-color: var(--accent-ink, var(--active, currentColor));
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  margin: 12px 0 6px;
+  border: none;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pg-suggest-order legend {
+  font-size: 13px;
+  font-weight: 630;
+  margin: 0 0 3px;
+  padding: 0 8px;
+  color: var(--text-secondary, currentColor);
+}
+fieldset.pg-suggest-order label {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: row;
+  gap: 10px;
+  cursor: pointer;
+  padding: 9px 8px;
+  min-height: 40px;
+  border-radius: 9px;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+fieldset.pg-suggest-order input[type='checkbox'] {
+  appearance: auto;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 2px 0 0;
+  min-width: 16px;
+  min-height: 16px;
+  accent-color: var(--accent, var(--active, auto));
+}
+.pg-suggest-order input:checked + span {
+  color: var(--edge-color);
+  font-weight: 620;
+}
+.pg-suggest-order .pg-order-arrow {
+  color: var(--edge-color);
+  font-weight: 700;
+  margin: 0 2px;
+}
+.pg-suggest-order summary {
+  padding: 6px 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pg-suggest-order label:has(input:focus-visible) {
+  outline: 2px solid var(--edge-color);
+}
+@media (hover: hover) {
+  .pg-suggest-order label:hover {
+    background-color: color-mix(in srgb, currentColor 5%, transparent);
+  }
+}
+
+.sr-list-preview li > span,
+.list-preview li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sr-list-preview li .lucide-lock-keyhole {
+  color: var(--text-secondary);
+}
+:is(.sr-list-preview, .list-preview) .pg-waits-for {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.88em;
+  line-height: 1.4;
+  color: var(--text-secondary, var(--muted, currentColor));
+}

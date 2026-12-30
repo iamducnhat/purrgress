@@ -1,6 +1,18 @@
 import { useRef, useState, useMemo, type ChangeEvent } from 'react'
-import { Check, Copy, FileUp, Circle, CircleCheck, CircleDot, NotebookPen } from 'lucide-react'
+import {
+  Check,
+  Copy,
+  FileUp,
+  LockKeyhole,
+  Circle,
+  CircleCheck,
+  CircleDot,
+  NotebookPen,
+} from 'lucide-react'
+import { indexPlan } from '../../components/board/board-logic.ts'
+import { taskState, waitingFor } from '../../components/board/view.ts'
 import { parseInput, toolName, type ToolLang } from '../../lib/tool-plans.ts'
+import { useListLinks } from '../../components/setup/ListLinks'
 import { readPlanFile } from '../../lib/plan-file.ts'
 import { translator } from '../../lib/i18n.ts'
 import type { ProjectPlan } from '../../lib/types.ts'
@@ -77,9 +89,14 @@ function Brief({ lang, t }: Context) {
               reset()
             }}
           >
-            <option value="list">{t('Markdown · simple checklist', 'Markdown · danh sách việc')}</option>
+            <option value="list">
+              {t('Markdown · simple checklist', 'Markdown · danh sách việc')}
+            </option>
             <option value="json">
-              {t('JSON · dates, owners and dependencies', 'JSON · ngày, người phụ trách và phụ thuộc')}
+              {t(
+                'JSON · dates, owners and dependencies',
+                'JSON · ngày, người phụ trách và phụ thuộc',
+              )}
             </option>
           </select>
         </label>
@@ -113,7 +130,12 @@ function Brief({ lang, t }: Context) {
     </section>
   )
 }
-function Preview({ plan, t, warnings }: Pick<Context, 't'> & { plan: ProjectPlan; warnings: number }) {
+function Preview({
+  plan,
+  t,
+  warnings,
+}: Pick<Context, 't'> & { plan: ProjectPlan; warnings: number }) {
+  const board = useMemo(() => indexPlan(plan), [plan])
   const count = plan.tasks.length
   const done = plan.tasks.filter((row) => row.status === 'done').length
   return (
@@ -133,23 +155,38 @@ function Preview({ plan, t, warnings }: Pick<Context, 't'> & { plan: ProjectPlan
       </div>
       {warnings > 0 && (
         <p className="problem">
-          {t('Items to review before you start', 'Điểm nên kiểm tra trước khi bắt đầu')} · {warnings}
+          {t('Items to review before you start', 'Điểm nên kiểm tra trước khi bắt đầu')} ·{' '}
+          {warnings}
         </p>
       )}
       <ul className="list-preview">
-        {plan.tasks.slice(0, 70).map((row) => (
-          <li key={row.id} className={row.status === 'done' ? 'checked' : ''}>
-            {row.status === 'done' ? (
-              <CircleCheck size={18} aria-label={t('Done', 'Đã xong')} />
-            ) : row.status === 'in_progress' ? (
-              <CircleDot size={18} aria-label={t('In progress', 'Đang làm')} />
-            ) : (
-              <Circle size={18} aria-label={t('To do', 'Cần làm')} />
-            )}
-            <span>{row.title}</span>
-            {row.dueDate && <small>{row.dueDate}</small>}
-          </li>
-        ))}
+        {plan.tasks.slice(0, 70).map((row) => {
+          const waits = taskState(row, board) === 'blocked' ? waitingFor(row, board) : []
+          const first = board.byId.get(waits[0])?.title
+          return (
+            <li key={row.id} className={row.status === 'done' ? 'checked' : ''}>
+              {row.status === 'done' ? (
+                <CircleCheck size={18} aria-label={t('Done', 'Đã xong')} />
+              ) : row.status === 'in_progress' ? (
+                <CircleDot size={18} aria-label={t('In progress', 'Đang làm')} />
+              ) : first ? (
+                <LockKeyhole size={18} aria-hidden />
+              ) : (
+                <Circle size={18} aria-label={t('To do', 'Cần làm')} />
+              )}
+              <span>
+                {row.title}
+                {first && (
+                  <small className="pg-waits-for">
+                    {t('Waiting on', 'Chờ')} “{first}”
+                    {waits.length > 1 && ` · +${waits.length - 1}`}
+                  </small>
+                )}
+              </span>
+              {row.dueDate && <small>{row.dueDate}</small>}
+            </li>
+          )
+        })}
       </ul>
       {count > 70 && (
         <small>
@@ -194,7 +231,8 @@ export function Lists(props: Context) {
     }
   }
   const result = useMemo(() => parseInput(raw, lang, title, ai), [raw, lang, title, ai])
-  const plan = result.plan
+  const order = useListLinks(result.plan && !result.json ? raw : '', translator(lang), reading)
+  const plan = useMemo(() => result.plan && order.apply(result.plan), [result.plan, order.apply])
   function example() {
     edit(sample)
     name('')
@@ -261,6 +299,7 @@ export function Lists(props: Context) {
             )}
             {raw && <button onClick={() => edit('')}>{t('Clear', 'Xóa nội dung')}</button>}
           </div>
+          {order.field}
           <small>
             {reading
               ? t('Reading file…', 'Đang đọc tệp…')

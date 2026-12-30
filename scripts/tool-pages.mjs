@@ -428,7 +428,11 @@ function render(page, lang, { hosted, script, guideSheet, sheet, shareScript, gr
   ].join('\n')
 }
 export async function buildTools(options) {
-  const css = await readFile('web/tools.css', 'utf8')
+  const css = [
+    await readFile('web/tools.css', 'utf8'),
+    await readFile('app/pickers.css', 'utf8'),
+    await readFile('app/list-links.css', 'utf8'),
+  ].join('\n')
   const sheet = 'tools-' + options.digest(css) + '.css'
   await options.emit(sheet, css)
   const js = await readFile('web/tool-links.js', 'utf8')

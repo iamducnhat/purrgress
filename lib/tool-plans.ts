@@ -1,7 +1,12 @@
 import { type PlanTask, type PlanPerson, type ProjectPlan } from './types.ts'
 import { newBrief, basicPlan } from './intake.ts'
-import { newTask, taskDefaults, quickPlan, detectTaskList, looksLikePlanJson } from './quick-plan.ts'
-import { fromAnswer, parseProjectPlanJson, validateProjectPlan, validDate } from './plan-validation.ts'
+import { newTask, taskDefaults, quickPlan, taskCandidate, looksLikePlanJson } from './quick-plan.ts'
+import {
+  fromAnswer,
+  parseProjectPlanJson,
+  validateProjectPlan,
+  validDate,
+} from './plan-validation.ts'
 import { dayNumber, dayStamp } from './timeline.ts'
 import { translator } from './i18n.ts'
 import { applyDates, previewDates } from './ripple.ts'
@@ -87,7 +92,8 @@ export function starter(id: ToolId, lang: ToolLang, start?: string): ProjectPlan
     'workload-calculator',
   ].includes(id)
   const assignments = id === 'workload-calculator' || id === 'group-contribution-tracker'
-  if (group) plan.people = ['An', 'Linh', 'Nam'].map((n, i) => teamMember(n, lang, 'member-' + (i + 1)))
+  if (group)
+    plan.people = ['An', 'Linh', 'Nam'].map((n, i) => teamMember(n, lang, 'member-' + (i + 1)))
   const list: Row[] =
     id === 'final-exam-study-plan'
       ? [
@@ -96,7 +102,14 @@ export function starter(id: ToolId, lang: ToolLang, start?: string): ProjectPlan
           [t('Work through practice questions', 'Luyện câu hỏi'), 4, 8, [1], 0, 180],
           [t('Take a timed mock exam', 'Thi thử có bấm giờ'), 9, 9, [2], 0, 90],
           [t('Redo the questions you missed', 'Làm lại các câu sai'), 10, 12, [3], 0, 90],
-          [t('Recap key ideas and pack supplies', 'Ôn ý chính và chuẩn bị dụng cụ'), 13, 13, [4], 0, 30],
+          [
+            t('Recap key ideas and pack supplies', 'Ôn ý chính và chuẩn bị dụng cụ'),
+            13,
+            13,
+            [4],
+            0,
+            30,
+          ],
         ]
       : id === 'group-assignment'
         ? [
@@ -104,14 +117,35 @@ export function starter(id: ToolId, lang: ToolLang, start?: string): ProjectPlan
             [t('Check three sources', 'Kiểm tra ba nguồn'), 1, 4, [0], 1, 150],
             [t('Outline the argument', 'Lập dàn ý'), 2, 4, [0], 0, 90],
             [t('Draft the slides', 'Viết nội dung từng slide'), 5, 8, [1, 2], 2, 180],
-            [t('Check citations and rehearse', 'Soát trích dẫn và tập thuyết trình'), 9, 11, [3], 1, 90],
+            [
+              t('Check citations and rehearse', 'Soát trích dẫn và tập thuyết trình'),
+              9,
+              11,
+              [3],
+              1,
+              90,
+            ],
             [t('Submit the final deck', 'Nộp bản trình chiếu'), 12, 13, [4], 0, 30],
           ]
         : id === 'software-development'
           ? [
               [t('Agree on an acceptance test', 'Thống nhất tiêu chí nghiệm thu'), 0, 1, [], 0, 60],
-              [t('Build the smallest working version', 'Làm bản chạy được đầu tiên'), 1, 6, [0], 1, 300],
-              [t('Test the release candidate', 'Kiểm thử bản dự kiến phát hành'), 7, 10, [1], 2, 180],
+              [
+                t('Build the smallest working version', 'Làm bản chạy được đầu tiên'),
+                1,
+                6,
+                [0],
+                1,
+                300,
+              ],
+              [
+                t('Test the release candidate', 'Kiểm thử bản dự kiến phát hành'),
+                7,
+                10,
+                [1],
+                2,
+                180,
+              ],
               [t('Write release notes', 'Viết ghi chú phát hành'), 7, 10, [1], 0, 90],
               [
                 t('Deploy and check the live build', 'Triển khai và kiểm tra bản thật'),
@@ -218,7 +252,10 @@ export function shiftPlan(plan: ProjectPlan, start: string): ProjectPlan {
       ...(task.startDate ? { startDate: dayAfter(task.startDate, n) } : {}),
       dueDate: task.dueDate && dayAfter(task.dueDate, n),
     })),
-    milestones: plan.milestones.map((m) => ({ ...m, dueDate: m.dueDate && dayAfter(m.dueDate, n) })),
+    milestones: plan.milestones.map((m) => ({
+      ...m,
+      dueDate: m.dueDate && dayAfter(m.dueDate, n),
+    })),
   }
 }
 export function parseInput(text: string, lang: ToolLang, title: string, strict = false) {
@@ -226,13 +263,17 @@ export function parseInput(text: string, lang: ToolLang, title: string, strict =
   const answer = fromAnswer(text)
   const input = text.trim()
   if (!input) return { error: '' }
-  // A single bullet is a valid result in the explicit list builder. The
-  // general JSON importer remains conservative about switching input modes.
-  const single =
-    /^(?:#{1,6}[^\S\r\n]+([^\r\n]+)\r?\n\s*)?((?:[-*+•]|\d+[.)])[^\S\r\n]+(?!\[|\{)[^\r\n]+)$/u.exec(
-      input,
-    )
-  const list = detectTaskList(text) ?? (single ? { heading: single[1], text: single[2] } : null)
+  // A mixed list is just as usable in the AI planner as in Quick Start.
+  // Keep a single, unmarked line in the reply editor rather than quietly
+  // turning unstructured AI prose into a project.
+  const candidate = taskCandidate(text, true)
+  const list =
+    candidate &&
+    (!strict ||
+      candidate.text.includes('\n') ||
+      /^(?:(?:[-*+•]|\d+[.)]|\[[ xX]\])\s+|[☑✅✔✓☐])/u.test(candidate.text))
+      ? candidate
+      : null
   if (
     answer ||
     looksLikePlanJson(text) ||
@@ -252,19 +293,22 @@ export function parseInput(text: string, lang: ToolLang, title: string, strict =
         : t('Nội dung không phải JSON hợp lệ.'),
     }
   }
-  if (!list && (/\x60{3}json\b/i.test(input) || /"(?:schemaVersion|periods|tasks)"\s*:/.test(input)))
+  if (
+    !list &&
+    (/\x60{3}json\b/i.test(input) || /"(?:schemaVersion|periods|tasks)"\s*:/.test(input))
+  )
     return { error: t('Nội dung không phải JSON hợp lệ.') }
-  if (strict && !list)
+  if (!list)
     return {
       error:
         lang === 'vi'
-          ? 'Hãy dán danh sách có dấu đầu dòng hoặc JSON của Purrgress.'
-          : 'Paste a bulleted checklist or Purrgress JSON.',
+          ? 'Mỗi dòng một việc. Nếu chỉ có một việc, thêm dấu gạch đầu dòng.'
+          : 'Paste one task per line. For a single task, start with a bullet.',
     }
   const result = quickPlan(
     lang,
-    title.trim() || list?.heading || toolName('markdown-to-project', lang),
-    list?.text ?? text,
+    title.trim() || list.heading || toolName('markdown-to-project', lang),
+    list.text,
   )
   return 'message' in result
     ? { error: result.message }
