@@ -2,6 +2,8 @@
 
 The homepage, pricing, Template Hub, reading guides, free tools, the seven built-in templates, three editable starter plans and the policy pages have static HTML. Tools use the same data model as a board. Entered text stays in browser memory until the visitor saves or downloads a copy. The AI planner builds a prompt that visitors can choose to copy into another service.
 
+The English and Vietnamese tool directories offer a copy button for each group and a [plain text list](https://www.purrgress.app/tools.txt) in [both languages](https://www.purrgress.app/vi/tools.txt). The cards, lists and structured data share the same catalogue. Only the HTML pages appear in the sitemap.
+
 ## Add or edit a page
 
 1. For guides, edit `scripts/guide-content.mjs` or `scripts/search-guides.mjs`. For interactive pages, update `scripts/tool-copy.mjs` and the editor in `web/tools/`. Supply English and Vietnamese titles, short introductions and an example a reader can use.

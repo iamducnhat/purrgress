@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
+import { runInNewContext } from 'node:vm'
 import { createWorker } from '../handler.mjs'
 import { indexUrls } from '../../scripts/indexnow.mjs'
 import { guideRoutes } from '../../scripts/guide-pages.mjs'
@@ -117,6 +118,7 @@ test('JSON-LD describes public content, with reciprocal language pairs and acces
       assert.equal((text.match(/<h2>/g) ?? []).length >= 2, true)
     }
     for (const dest of paths(text, root + path)) {
+      if (slug === 'tools' && dest.href === root + path + '.txt') continue
       if (dest.origin === new URL(root).origin)
         assert.ok(urls.includes(dest.origin + dest.pathname), dest.href)
       else assert.equal(dest.href, 'https://github.com/iamducnhat/purrgress')
@@ -126,6 +128,103 @@ test('JSON-LD describes public content, with reciprocal language pairs and acces
   const code = read([...scripts][0])
   assert.doesNotMatch(code, /sb_publishable_|\.supabase\.co|service_role|https:\/\/api\.indexnow\.org/)
   assert.ok(gzipSync(code).length < 240000)
+})
+test('share links, offline text and structured lists follow the same order in both languages', async () => {
+  for (const lang of ['en', 'vi']) {
+    const prefix = lang === 'vi' ? 'vi/' : ''
+    const url = root + prefix + 'tools'
+    const html = page(url)
+    const plain = read(prefix + 'tools.txt')
+    const ld = JSON.parse(extract(/<script type="application\/ld\+json">([^<]+)<\/script>/g, html)[0])
+    const groups = ld['@graph'].find((n) => n['@type'] === 'CollectionPage').mainEntity
+    const items = groups.flatMap((group) => group.itemListElement)
+    assert.deepEqual(
+      groups.map((g) => g.numberOfItems),
+      ['tools', 'starter', 'hub'].map(
+        (section) => catalogue.filter((c) => c.section === section).length,
+      ),
+    )
+    assert.deepEqual(
+      items.map((item) => item.name),
+      catalogue.map((entry) => entry[lang][0]),
+    )
+    assert.deepEqual(
+      items.map((item) => item.url),
+      catalogue.map((entry) => root + prefix + entry.slug),
+    )
+    assert.deepEqual(
+      extract(/<a href="https:\/\/www\.purrgress\.app\/[^"]+">(https:[^<]+)<\/a>/g, html),
+      items.map((item) => item.url),
+    )
+    assert.ok(html.includes('<link rel="alternate" type="text/plain" href="./tools.txt">'))
+    assert.equal(paths(html, url).filter((target) => target.href === url + '.txt').length, 1)
+    assert.ok(!urls.includes(url + '.txt'))
+    const chunks = plain.trim().split('\n\n')
+    assert.equal(chunks.length, groups.length)
+    for (const [i, group] of groups.entries()) {
+      assert.equal(group['@type'], 'ItemList')
+      assert.deepEqual(
+        group.itemListElement.map((item) => item.position),
+        group.itemListElement.map((_, j) => j + 1),
+      )
+      assert.equal(
+        chunks[i],
+        [
+          group.name,
+          ...group.itemListElement.map((item) => item.position + '. ' + item.name + '\n' + item.url),
+        ].join('\n'),
+      )
+    }
+    const code = read(new URL(extract(/<script defer src="([^"]+)"/g, html)[0], url).pathname.slice(1))
+    const group = groups[0]
+    const status = {}
+    let copy, written
+    const button = {
+      textContent: 'Copy links',
+      hidden: true,
+      addEventListener: (event, handler) => {
+        assert.equal(event, 'click')
+        copy = handler
+      },
+    }
+    const element = {
+      querySelector: (selector) =>
+        ({ button, '[role="status"]': status, h2: { textContent: group.name } })[selector],
+      querySelectorAll: (selector) =>
+        selector === 'li'
+          ? group.itemListElement.map((item) => ({
+              querySelector: (part) =>
+                part === 'a' ? { href: item.url } : { textContent: item.position + '. ' + item.name },
+            }))
+          : [],
+    }
+    const clipboard = {}
+    const context = {
+      navigator: { clipboard },
+      document: { documentElement: { lang }, querySelectorAll: () => [element] },
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+    }
+    runInNewContext(code, context)
+    assert.equal(button.hidden, true)
+    clipboard.writeText = async (text) => {
+      written = text
+    }
+    runInNewContext(code, context)
+    assert.equal(button.hidden, false)
+    assert.equal(written, undefined)
+    await copy()
+    assert.equal(written, chunks[0])
+    assert.equal(button.textContent, lang === 'vi' ? 'Đã sao chép' : 'Copied')
+    assert.ok(status.textContent.includes(String(group.numberOfItems)))
+    clipboard.writeText = async () => {
+      throw Error('Permission denied')
+    }
+    await copy()
+    assert.ok(status.textContent.includes('.txt'))
+    assert.equal(status.className, '')
+    assert.equal(button.textContent, 'Copy links')
+  }
 })
 test('old tour paths redirect to the home section, except the roadmap; tokens do not ride along', async () => {
   const worker = createWorker({})
