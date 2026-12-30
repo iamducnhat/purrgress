@@ -1,3 +1,4 @@
+import { browserStorage } from './browser-storage.ts'
 import type { Cadence } from './types'
 
 // Project files store a canonical tag. An interface preference belongs to the
@@ -50,7 +51,7 @@ export function preferredLanguage(
 export function browserLanguage(): Language {
   let saved = null
   try {
-    saved = localStorage.getItem(LANGUAGE_KEY)
+    saved = browserStorage().getItem(LANGUAGE_KEY)
   } catch {
     // Cookies and site storage may be disabled in this browser.
   }

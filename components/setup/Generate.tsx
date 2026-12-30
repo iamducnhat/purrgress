@@ -297,6 +297,7 @@ export default function Generate({
                         'OpenAI sẽ nhận mô tả, lịch, vai trò, tiêu chí, mốc, ghi chú và trích đoạn đã chọn.',
                       )
                     : tr('OpenAI sẽ nhận mô tả, lịch, vai trò, tiêu chí, mốc và ghi chú.')) +
+                  ' ' + tr('Thời gian lưu do dịch vụ nhận dữ liệu quy định.') +
                   ' ' +
                   tr(
                     'Bản nháp hợp lệ dùng 1 lượt. Bạn còn {0} lượt tháng này.',

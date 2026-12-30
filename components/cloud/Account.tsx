@@ -1,4 +1,6 @@
 'use client'
+import { TemporaryOption } from '../TemporarySession'
+import { temporaryTab } from '@/lib/browser-storage'
 import {RegistrationTerms} from '@/components/Policy'
 import {termsVersion} from '@/lib/policy'
 import { useLanguage } from '@/components/Language'
@@ -30,6 +32,7 @@ import {
 } from '@/lib/cloud/auth-flow'
 import type { Message } from '@/lib/i18n'
 import BoardDialog from '../board/BoardDialog'
+import { BackButton } from '../Navigation'
 
 type Mode = 'email' | 'register' | 'signin' | 'signup' | 'forgot' | EmailPurpose
 const initialMode = hostedCodes ? 'email' : 'signin'
@@ -264,9 +267,12 @@ export default function Account({
                 : ''
 
   return (
-    <BoardDialog title={heading} onClose={dismiss}>
+    <BoardDialog title={heading} onClose={dismiss}
+      onBack={code || forgot ? () => { if (!pending) change(back) } : undefined}>
       <div className="pt-account pg-login">
         <div className="pt-modal-head">
+          <BackButton nested={!code && !forgot} disabled={pending}
+            onBack={() => code || forgot ? change(back) : dismiss()} />
           {code || forgot ? (
             <h2>{heading}</h2>
           ) : (
@@ -462,7 +468,7 @@ export default function Account({
                 {tr('Dùng mã qua email')}
               </button>
             )
-          ) : (
+          ) : code ? (
             <div className="pg-login-links">
               <button
                 type="button"
@@ -471,20 +477,18 @@ export default function Account({
                 onClick={() => change(back)}
               >
                 <ArrowLeft size={14} />
-                {code ? tr('Đổi email') : tr('Quay lại')}
+                {tr('Đổi email')}
               </button>
-              {code && (
-                <Resend
-                  key={until}
-                  until={until}
-                  pending={pending}
-                  send={() => void requestCode(mode, email, true)}
-                />
-              )}
+              <Resend
+                key={until}
+                until={until}
+                pending={pending}
+                send={() => void requestCode(mode, email, true)}
+              />
             </div>
-          )}
+          ) : null}
         </form>
-        {!code && !forgot && (
+        {!temporaryTab && !code && !forgot && (
           <p className="pg-login-storage">
             <HardDrive size={16} />
             {tr(
@@ -492,6 +496,7 @@ export default function Account({
             )}
           </p>
         )}
+        {!code && !forgot && <TemporaryOption intent="account" />}
       </div>
     </BoardDialog>
   )

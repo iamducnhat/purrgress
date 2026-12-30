@@ -752,10 +752,6 @@
 .hub .hub-layers .pa-check span {
   min-width: 0;
 }
-.hub .hub-layers .pa-choose-scope select {
-  padding-inline-end: 33px;
-  appearance: none;
-}
 .hub .hub-layers .pa-list input[type='checkbox'] {
   width: 17px;
   padding: 0;
@@ -1408,8 +1404,6 @@
   max-width: 100%;
 }
 :root[data-theme] .hub .hub-editions select {
-  padding-right: 8px;
-  appearance: auto;
   font-size: 13px;
 }
 :root[data-theme] .hub .hub-phrase textarea {

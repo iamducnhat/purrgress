@@ -4,6 +4,7 @@ import {PolicyLinks} from '@/components/Policy'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Cable, Check, Copy, ShieldCheck, X } from 'lucide-react'
 import { useLanguage } from './Language'
+import { temporaryTab } from '@/lib/browser-storage'
 import { hostedCopy } from '@/lib/hosted/copy'
 import { allowed, measure, privacySignal, publicView, setUsage } from '@/lib/hosted/usage'
 import { MCP_ENDPOINT } from '@/lib/public-links'
@@ -71,7 +72,7 @@ export function Privacy({ page }: { page: 'home' | 'tour' | 'projects' | 'board'
         <PolicyLinks mode="privacy"/>
         {failure && <p role="alert">{t.failed}</p>}
         {blocked ? (
-          <p>{t.blocked}</p>
+          <p>{temporaryTab ? tr('Purrgress luôn tắt thống kê sử dụng trong tab tạm.') : t.blocked}</p>
         ) : (
           <div className="pg-privacy-actions">
             {!optedIn && (

@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, ChevronDown, Plus, Search, Upload, ListFilter } from 'lucide-react'
+import { browserStorage } from '@/lib/browser-storage'
+import { BackButton } from '../Navigation'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { BookOpen, ChevronDown, Plus, Search, Upload, ListFilter } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { LANGUAGES, LANGUAGE_NAMES, type Language } from '@/lib/languages'
 import {
@@ -13,6 +15,7 @@ import {
   getListing,
   hubRpc,
   starterCards,
+  templateId,
   deviceItems,
   deviceOrOriginal,
   templateAddress,
@@ -48,7 +51,7 @@ export type HubProps = Boards & {
 }
 function localItems() {
   try {
-    return deviceItems(localStorage)
+    return deviceItems(browserStorage())
   } catch {
     return []
   }
@@ -330,10 +333,7 @@ function Selected({
     edit={doc=>edit({doc,account:props.cloud.account?.id})}/>
   return (
     <>
-      <button className="pt-quiet hub-back" onClick={back} type="button">
-        <ArrowLeft size={16} />
-        {toAuthor ? t('Trang tác giả') : t('Thư viện mẫu')}
-      </button>
+      <BackButton className="hub-back" onBack={back} label={toAuthor ? t('Trang tác giả') : t('Thư viện mẫu')} />
       {error || offline ? (
         <div role="status" className="hub-meta">
           {error || t('Chưa tải được mẫu trực tuyến.')}{' '}
@@ -367,6 +367,45 @@ function Selected({
   )
 }
 
+// The library swaps pages in place. A card can arrive after the first paint
+// when the user returns from a community template. Wait only while the user
+// is still on the fallback heading, never move focus away from their work.
+function useHubFocus(page: string) {
+  const root = useRef<HTMLElement>(null)
+  const previous = useRef(page)
+  useLayoutEffect(() => {
+    const from = previous.current
+    previous.current = page
+    const hub = root.current
+    if (from === page || !hub) return
+    const trigger = from === 'choose' || from === 'import'
+      ? '[data-create="' + from + '"]'
+      : from === 'editor'
+        ? '.hub-tools'
+        : '[data-template="' + CSS.escape(from) + '"]'
+    const fallback = hub.querySelector<HTMLElement>('h1, .hub-back') ?? hub
+    const restore = () => {
+      const target = hub.querySelector<HTMLElement>(trigger)
+      if (!target) return false
+      target.focus({ preventScroll: true })
+      target.scrollIntoView({ block: 'nearest' })
+      return true
+    }
+    if (restore()) return
+    if (fallback.tagName !== 'BUTTON') fallback.tabIndex = -1
+    fallback.focus({ preventScroll: true })
+    const returningToCard = templateId(from) &&
+      (['templates', 'my-templates', 'used-templates'].includes(page) || authorKey(page))
+    if (!returningToCard && !(from === 'editor' && templateId(page))) return
+    const observer = new MutationObserver(() => {
+      if (document.activeElement !== fallback || restore()) observer.disconnect()
+    })
+    observer.observe(hub, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [page])
+  return root
+}
+
 export default function TemplateHub(props: HubProps) {
   const t = useLanguage()
   const account = props.cloud.account?.id
@@ -382,6 +421,7 @@ export default function TemplateHub(props: HubProps) {
       : undefined,
   )
   const [mode, change] = useState<'choose' | 'import'>()
+  const root = useHubFocus(draft ? 'editor' : mode ?? props.id ?? 'templates')
   const listScope =
     props.id === 'my-templates' ? 'mine' : props.id === 'used-templates' ? 'used' : 'public'
   const [last, filter] = useState<Query>({ scope: listScope, sort: 'recent' })
@@ -414,7 +454,7 @@ export default function TemplateHub(props: HubProps) {
     top()
   }
   return (
-    <section className="hub" aria-label={t('Thư viện mẫu')}>
+    <section className="hub" ref={root} aria-label={t('Thư viện mẫu')}>
       {draft ? (
         <Editor
           draft={draft}
@@ -429,10 +469,7 @@ export default function TemplateHub(props: HubProps) {
         />
       ) : mode ? (
         <>
-          <button className="pt-quiet hub-back" type="button" onClick={() => change(undefined)}>
-            <ArrowLeft size={16} />
-            {t('Thư viện mẫu')}
-          </button>
+          <BackButton className="hub-back" onBack={() => change(undefined)} label={t('Thư viện mẫu')} />
           <Create boards={props} initial={mode} start={(doc) => edit({ doc, account })} />
         </>
       ) : author ? (
@@ -460,11 +497,11 @@ export default function TemplateHub(props: HubProps) {
               <p>{t('Bắt đầu cả dự án từ một mẫu, hoặc gắn từng quy trình vào việc đang làm.')}</p>
             </div>
             <div className="wf-actions">
-              <button className="pt-quiet" type="button" onClick={() => change('import')}>
+              <button className="pt-quiet" type="button" data-create="import" onClick={() => change('import')}>
                 <Upload size={16} />
                 {t('Nhập JSON')}
               </button>
-              <button className="pt-quiet" type="button" onClick={() => change('choose')}>
+              <button className="pt-quiet" type="button" data-create="choose" onClick={() => change('choose')}>
                 <Plus size={18} />
                 {t('Tạo mẫu')}
               </button>

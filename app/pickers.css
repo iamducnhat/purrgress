@@ -1,0 +1,30 @@
+/* Keep the platform menu, keyboard navigation and forced-colors rendering.
+   The five transparent selects listed below already have a visible trigger.
+   A theme may change the background shorthand on hover or focus. Reserve
+   only the arrow and its gutter so that those states never erase it. */
+@media not (forced-colors: active) {
+  :root {
+    --pg-picker-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235c5855' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+  }
+  :root:is([data-scheme='dark'], [data-theme='black-cat']) {
+    --pg-picker-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23d7d2cf' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+  }
+  select:not(
+    [multiple],
+    [size],
+    :is(.pg-language, .pg-sort, .pg-ov-select, .pt-select-period, .pt-status-select) select
+  ) {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    text-overflow: ellipsis;
+    padding-inline-end: 36px !important;
+    background-image: var(--pg-picker-arrow) !important;
+    background-repeat: no-repeat !important;
+    background-size: 16px 16px !important;
+    background-position: right 11px center !important;
+  }
+  [dir='rtl'] select:not([multiple], [size]) {
+    background-position: left 11px center !important;
+  }
+}

@@ -332,3 +332,79 @@
     border-color: Highlight;
   }
 }
+
+/* Offer the private option in context, without adding a step to sign-in. */
+.pg-temporary-option,
+.pg-temporary-note,
+.pg-temporary-bar {
+  color: var(--pt-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pg-temporary-option > summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  gap: 9px;
+  min-height: 38px;
+  padding: 7px 10px;
+  margin-inline: -10px;
+  border-radius: var(--control-radius);
+  cursor: pointer;
+  color: var(--pt-muted);
+  font-weight: 550;
+}
+.pg-temporary-option > summary::-webkit-details-marker { display: none }
+.pg-temporary-option > summary svg { flex: none }
+.pg-temporary-option > summary svg:last-child { margin-inline-start: auto }
+.pg-temporary-option[open] > summary svg:last-child { transform: rotate(180deg) }
+@media (hover: hover) and (pointer: fine) {
+  .pg-temporary-option > summary:hover { background: var(--pt-soft) }
+}
+.pg-temporary-option > summary:is(:hover, :focus-visible),
+.pg-temporary-option[open] > summary {
+  color: var(--pt-ink);
+}
+.pg-temporary-option > p {
+  margin: 1px 0 5px;
+  max-width: 56ch;
+}
+.pg-temporary-option .pt-link,
+.pg-temporary-bar > .pt-link {
+  min-height: 34px;
+  white-space: nowrap;
+}
+.pg-temporary-bar,
+.pg-temporary-note,
+.pg-temporary-bar > div {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+}
+.pg-temporary-bar {
+  justify-content: space-between;
+  margin-block: 10px;
+  padding: 5px 12px;
+  border-radius: var(--control-radius);
+  background: var(--pt-soft);
+  border: 1px solid var(--pt-line);
+}
+.pg-temporary-bar > div {
+  flex-wrap: wrap;
+}
+.pg-temporary-bar b {
+  color: var(--text-primary);
+  font-weight: var(--pt-weight);
+}
+.pg-temporary-note svg {
+  flex: none;
+}
+@media (max-width: 540px) {
+  .pg-temporary-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-bottom: 10px;
+  }
+  .pg-temporary-bar > div { display: contents; }
+  .pg-temporary-bar > div > span { grid-row: 2; grid-column: 1 / -1; }
+}

@@ -57,6 +57,7 @@ export function routeSearch(screen: string, search: string) {
   const keep = new URLSearchParams()
   for (const [name, value] of params) {
     if (
+      (name === 'temporary' && value === '1') ||
       (name === 'lang' && /^(?:en|vi|ja|ko|zh-Hans|fr|es|pt)$/.test(value)) ||
       (screen === 'home' &&
         practiceKeys.some((k) => k === name) &&

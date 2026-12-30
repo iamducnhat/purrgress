@@ -51,9 +51,10 @@ const messages = {
     ],
   },
   privacy: {
+    updated: 'Updated December 30, 2026',
     title: 'Privacy notice',
     intro:
-      'A project you save in this browser stays here until you choose to copy, move or share it. Signing in leaves those projects where they are.',
+      'Signing in leaves browser projects on this device. You choose which ones to copy, move or share.',
     sections: [
       [
         'Who handles your information',
@@ -62,6 +63,7 @@ const messages = {
       [
         'In this browser',
         'The app uses local storage for browser projects, drafts, preferences, sign-in sessions and your usage choice. Anyone with this browser profile may see local work. Clearing site data can remove it. Export a JSON copy first. A downloaded file can include names, notes and links.',
+        'On a shared computer, you can open a temporary tab when creating a project or signing in. It starts without your browser projects. Reloading, closing the tab or ending the session clears copies saved only in that tab. Export a JSON file first to keep a copy. The previous tab stays open. Browser history, downloads, account data and copies you shared can remain.',
         'Recent keeps up to eight shortcuts per project in this browser. It saves the IDs of items you opened, not what you typed. You can clear the list in Find an action. When signed in, you can sync starred actions and, for account projects, starred tasks. Stars are private to you.',
         'Opening a page still makes a network request. Cloudflare serves the app and processes connection information such as your IP address to deliver pages and limit abuse. We do not use advertising trackers.',
       ],
@@ -73,6 +75,7 @@ const messages = {
       [
         'What other people can see',
         'Members can see project details, assignments, changes, messages and proof according to their role. A paired role links a project name to an account. Updates can show both the editor and the assignee. Reviews can record a teammate’s confirmation or question. People who have a connection code can see its display name.',
+        'A masked report can still identify someone. A reader who knows the team may recognize a member from the dates, workload and sequence of updates. Check the preview before creating a link.',
         'A published template, author name, reviews, translations and credits may be public. Readers can keep copies. A report link opens the fields shown in its preview. A link expires after the period you select, up to 90 days. Revoking it removes the hosted report. Expired snapshots are cleared during routine use. A viewer may have saved an earlier copy.',
       ],
       [

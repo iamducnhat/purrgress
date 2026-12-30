@@ -4,6 +4,8 @@ import {
   ArrowDown,
   ArrowUp,
   CheckSquare,
+  CircleCheck,
+  LayoutGrid,
   ChevronDown,
   Plus,
   Pencil,
@@ -16,54 +18,11 @@ import type { Subtask } from '@/lib/types'
 
 type Mode = 'simple' | 'linear' | 'list' | 'mixed'
 const modes = [
-  { id: 'simple', label: 'Một việc' },
-  { id: 'linear', label: 'Theo nấc' },
-  { id: 'list', label: 'Danh sách' },
-  { id: 'mixed', label: 'Kết hợp' },
+  { id: 'simple', label: 'Một việc', Icon: CircleCheck },
+  { id: 'linear', label: 'Theo nấc', Icon: SlidersHorizontal },
+  { id: 'list', label: 'Danh sách', Icon: ListChecks },
+  { id: 'mixed', label: 'Kết hợp', Icon: LayoutGrid },
 ] as const
-
-function ModeIcon({ mode }: { mode: Mode }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width="36"
-      height="20"
-      viewBox="0 0 36 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.55"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {mode === 'simple' ? (
-        <>
-          <circle cx="18" cy="10" r="8" opacity=".65" />
-          <path d="m14 10 3 3 5-6" />
-        </>
-      ) : mode === 'linear' ? (
-        <>
-          <path d="M2 10h7m3 0h5" strokeWidth="4" />
-          <path d="M22 10h4m4 0h4" opacity=".4" strokeWidth="4" />
-          <path d="M18 5v10" strokeWidth="3" />
-        </>
-      ) : (
-        <>
-          <rect x="3" y="2" width="6" height="6" rx="1.5" opacity=".75" />
-          <path d="m4.5 4.5 1.5 1.5 4-4M14 5h17" />
-          {mode === 'mixed' ? (
-            <>
-              <path d="M4 15h12" strokeWidth="3" />
-              <path d="M20 15h11" opacity=".45" strokeWidth="3" />
-              <path d="M16 12v6" strokeWidth="2.8" />
-            </>
-          ) : (
-            <path opacity=".7" d="M14 15h12M3 12h6v6H3z" />
-          )}
-        </>
-      )}
-    </svg>
-  )
-}
 
 function CounterPreview({ part }: { part: Subtask }) {
   const tr = useLanguage()
@@ -322,11 +281,11 @@ export default function TrackingEditor({
     <section className="pt-build" inert={paused} aria-label={tr('Cách theo dõi')}>
       {heading}
       <div
-        className="pt-mode-buttons pt-segments"
+        className="pt-mode-buttons"
         role="group"
         aria-label={tr('Chọn cách theo dõi')}
       >
-        {modes.map(({ id, label }) => (
+        {modes.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
@@ -334,8 +293,8 @@ export default function TrackingEditor({
             aria-pressed={mode === id}
             onClick={() => choose(id)}
           >
-            <ModeIcon mode={id} />
-            {tr.message(label)}
+            <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
+            <span>{tr.message(label)}</span>
           </button>
         ))}
       </div>

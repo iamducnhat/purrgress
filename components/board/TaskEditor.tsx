@@ -15,7 +15,8 @@ import { canAddReview, countHint, counter, reviewDraft, undoReview, validCount }
 import {quadrant,score} from '@/lib/priority'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { PlanTask, PlanTaskIO, ProjectPlan, TaskStatus } from '@/lib/types'
-import BoardDialog from './BoardDialog'
+import BoardDialog, { DiscardChanges } from './BoardDialog'
+import { BackButton } from '../Navigation'
 import { keepSchedule, taskWindow } from '@/lib/task-dates'
 import ScheduleChange, { reviewSchedule } from './ScheduleChange'
 import { taskDefaults } from '@/lib/quick-plan'
@@ -319,25 +320,17 @@ export default function TaskEditor({
       : tr('Thêm công việc')
   return (
     <BoardDialog title={title} onClose={leave} sheet>
+      {leaving && <DiscardChanges onKeep={() => setLeaving(false)} onDiscard={onClose} />}
       <div className="pt-sheet-head">
+        <BackButton onBack={leave} disabled={saving} />
         <h3>{title}</h3>
         {focused && !picking && <button type="button" className="pt-quiet pg-track-expand"
           title={tr('Sửa công việc')} aria-label={tr('Sửa công việc')} disabled={saving || leaving || changingParts || invalidCount}
           onClick={()=>{ expanded.current=true;setFocused(false) }}>
           <Pencil size={15}/><span>{tr('Sửa công việc')}</span>
         </button>}
-        {picking ? (
-          <button type="button" className="pt-quiet" onClick={leave}>
-            {tr('Hủy')}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="pt-ghost"
-            aria-label={tr('Đóng')}
-            disabled={saving}
-            onClick={leave}
-          >
+        {!picking && (
+          <button type="button" className="pt-ghost" aria-label={tr('Đóng')} disabled={saving} onClick={leave}>
             <X size={20} />
           </button>
         )}
@@ -697,43 +690,29 @@ export default function TaskEditor({
               {tr.message(error)}
             </p>
           )}
-          {leaving ? (
-            <>
-              <p role="alert">{tr('Bạn còn thay đổi chưa lưu. Bỏ phần vừa sửa?')}</p>
-              <div className="pt-sheet-tools">
-                <button type="button" className="pt-quiet pt-remove" onClick={onClose}>
-                  {tr('Bỏ thay đổi')}
-                </button>
-                <button type="button" className="primary-action" onClick={() => setLeaving(false)}>
-                  {tr('Tiếp tục sửa')}
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="pt-sheet-tools">
-              <button className="pt-quiet" type="button" onClick={leave}>
-                {tr('Hủy')}
-              </button>
-              <button
-                className="primary-action"
-                type="submit"
-                disabled={saving || changingParts || range.reversed || range.invalid || invalidCount ||
-                  (focus === 'review' && !draft.workflow && JSON.stringify([draft, links]) === before)}
-              >
-                <Check size={15} />
-                {saving
-                  ? tr('Đang lưu…')
-                  : range.extended
-                    ? tr('Mở rộng lịch và lưu')
-                    : addingReview ? tr('Thêm bước duyệt')
-                    : firstCount
-                      ? firstCount.value > 0 && !invalidCount
-                        ? tr('Ghi {0}/{1}', firstCount.value, firstCount.steps)
-                        : tr('Lưu và ghi tiến độ')
-                      : focused ? tr('Lưu') : tr('Lưu công việc')}
-              </button>
-            </div>
-          )}
+          <div className="pt-sheet-tools">
+            <button className="pt-quiet" type="button" onClick={leave}>
+              {tr('Hủy')}
+            </button>
+            <button
+              className="primary-action"
+              type="submit"
+              disabled={saving || changingParts || range.reversed || range.invalid || invalidCount ||
+                (focus === 'review' && !draft.workflow && JSON.stringify([draft, links]) === before)}
+            >
+              <Check size={15} />
+              {saving
+                ? tr('Đang lưu…')
+                : range.extended
+                  ? tr('Mở rộng lịch và lưu')
+                  : addingReview ? tr('Thêm bước duyệt')
+                  : firstCount
+                    ? firstCount.value > 0 && !invalidCount
+                      ? tr('Ghi {0}/{1}', firstCount.value, firstCount.steps)
+                      : tr('Lưu và ghi tiến độ')
+                    : focused ? tr('Lưu') : tr('Lưu công việc')}
+            </button>
+          </div>
         </div>
       </form>
     </BoardDialog>

@@ -58,7 +58,7 @@ export function ConnectAgent() {
       <p>
         {tr(
           'Nếu AI của bạn hỗ trợ MCP qua stdio, hãy thêm máy chủ này trong phần cài đặt của ứng dụng đó. Cấu hình chỉ dành cho máy này.',
-        )}
+        )}{' '}{tr('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
       </p>
       {config && (
         <>

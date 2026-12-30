@@ -1,5 +1,7 @@
+import { tabHref } from '@/lib/browser-storage'
+import { BackButton } from '../Navigation'
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, Link2, PenLine } from 'lucide-react'
+import { Check, Link2, PenLine } from 'lucide-react'
 import { enabled } from '@/lib/cloud/client'
 import { authorPath, authorSettingsPath } from '@/lib/author-links'
 import { hubRpc, starterCards, type Summary, type Page } from '@/lib/hub'
@@ -93,10 +95,7 @@ export function Author({
   const current = kind && types.length > 1 && types.includes(kind) ? kind : undefined
   return (
     <>
-      <button className="pt-quiet hub-back" onClick={back} type="button">
-        <ArrowLeft size={16} />
-        {t('Thư viện mẫu')}
-      </button>
+      <BackButton className="hub-back" onBack={back} label={t('Thư viện mẫu')} />
       {page ? (
         <section className="hub-author-page">
           <header className="hub-author-intro">
@@ -119,7 +118,7 @@ export function Author({
               {own && (
                 <a
                   className="pt-quiet"
-                  href={authorSettingsPath(t.language)}
+                  href={tabHref(authorSettingsPath(t.language))}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

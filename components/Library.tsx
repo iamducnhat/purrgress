@@ -1,5 +1,6 @@
 'use client'
 
+import { temporaryTab } from '@/lib/browser-storage'
 import {progressUnits} from '@/lib/subtasks'
 import { remaining, partCount } from '@/lib/progress-label'
 import { useLanguage } from '@/components/Language'
@@ -241,7 +242,7 @@ export default function Library({
               <Laptop size={21} />
               <div>
                 <strong>{tr('Bạn muốn mở dự án trên thiết bị khác?')}</strong>
-                <p>{tr('Chọn dự án để chép lên tài khoản. Bản gốc vẫn ở trình duyệt này.')}</p>
+                <p>{temporaryTab ? tr('Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.') : tr('Chọn dự án để chép lên tài khoản. Bản gốc vẫn ở trình duyệt này.')}</p>
               </div>
               <div className="pt-actions">
                 <button type="button" className="pt-quiet" onClick={cloud.dismissOffer}>

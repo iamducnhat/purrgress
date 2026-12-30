@@ -128,10 +128,7 @@ export default function ViewChooser({
             <button
               type="button"
               className="pt-link"
-              onClick={() => {
-                setVisible(false)
-                open()
-              }}
+              onClick={open}
             >
               <SlidersHorizontal size={16} />
               {tr('Tùy chỉnh bảng')}

@@ -138,7 +138,10 @@ export default function BoardFilters({
         <section className="pt-totals" aria-label={tr('Tổng quan')}>
           <ProgressDial units={progressUnits(plan.tasks)} done={done} total={plan.tasks.length} />
           <div>
-            <h2>{tr('Tiến độ dự án')}</h2>
+            <h2>
+              <span>{tr('Tiến độ dự án')}</span>
+              <span>{tr('Tổng quan')}</span>
+            </h2>
             <p
               data-digits={Math.min(9, String(done).length + String(plan.tasks.length).length + 1)}
             >

@@ -8,6 +8,7 @@ import type { PreferenceControls } from './usePreferences'
 import { useLanguage } from './Language'
 import { DisplayDialog } from './DisplayDialog'
 import BoardDialog from './board/BoardDialog'
+import { BackButton } from './Navigation'
 
 const DisplayContext = createContext<{
   settings: Display
@@ -98,6 +99,7 @@ export function DisplayProvider({
         ) : (
           <BoardDialog title={tr('Tùy chỉnh bảng')} onClose={close}>
             <div className="pg-pref-loading">
+              <BackButton nested onBack={close} />
               <p role="status">
                 {prefs.offline ? tr('Chưa tải được cài đặt từ tài khoản.') : tr('Đang tải…')}
               </p>

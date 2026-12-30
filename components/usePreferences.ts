@@ -1,5 +1,6 @@
 'use client'
 
+import { browserStorage } from '@/lib/browser-storage'
 import { useEffect, useState, useMemo, useSyncExternalStore } from 'react'
 import { rpc } from '@/lib/cloud/client'
 import { PreferenceStore } from '@/lib/cloud/preference-store'
@@ -46,7 +47,7 @@ function useLocal(key?: string) {
 function notify() {
   // Wake other tabs without leaving an account identifier or preference data behind.
   try {
-    localStorage.setItem(signalKey, String(Date.now()))
+    browserStorage().setItem(signalKey, String(Date.now()))
   } catch {
     /* The focus refresh still works. */
   }
@@ -148,7 +149,7 @@ export function usePreferences(
     }
     if (key && scope === 'project') {
       try {
-        const status = saveLocalOverride(localStorage, key, rawProject, next)
+        const status = saveLocalOverride(browserStorage(), key, rawProject, next)
         if (status === 'ok') window.dispatchEvent(new Event(localUpdate))
         return status
       } catch {
@@ -168,8 +169,8 @@ export function usePreferences(
         readStorage(APPEARANCE_KEY) !== rawMode
       )
         return 'stale'
-      if (change.kind === 'layout' && change.value) saveBrowserLayout(localStorage, change.value)
-      else if (change.kind === 'theme' && change.value) saveThemeChoice(localStorage, change.value)
+      if (change.kind === 'layout' && change.value) saveBrowserLayout(browserStorage(), change.value)
+      else if (change.kind === 'theme' && change.value) saveThemeChoice(browserStorage(), change.value)
       else return 'failed'
       window.dispatchEvent(new Event(localUpdate))
       return 'ok'

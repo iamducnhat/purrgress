@@ -1,3 +1,4 @@
+import { draftStorage } from './browser-storage.ts'
 import type { ProjectPlan } from './types.ts'
 
 export type CaptureNote = { text: string; done: boolean }
@@ -16,7 +17,7 @@ export function readCapture(
 ): CaptureDraft | null {
   if (!key) return null
   try {
-    const raw = (storage ?? sessionStorage).getItem(key)
+    const raw = (storage ?? draftStorage()).getItem(key)
     if (!raw) return null
     const row = JSON.parse(raw)
     if (!row || typeof row.text !== 'string' || !row.text.trim() || typeof row.done !== 'boolean')
@@ -39,7 +40,7 @@ export function readCapture(
 export function writeCapture(key: string | null, draft: CaptureDraft | null, storage?: Storage) {
   if (!key) return false
   try {
-    const store = storage ?? sessionStorage
+    const store = storage ?? draftStorage()
     if (!draft?.text.trim()) store.removeItem(key)
     else store.setItem(key, JSON.stringify(draft))
     return true
@@ -51,7 +52,7 @@ export function writeCapture(key: string | null, draft: CaptureDraft | null, sto
 export function forgetSharedDrafts(account: string, storage?: Storage) {
   if (!account) return
   try {
-    const store = storage ?? sessionStorage
+    const store = storage ?? draftStorage()
     const start = draftKey('', account)
     for (let i = store.length - 1; i >= 0; i--) {
       const key = store.key(i)

@@ -557,13 +557,6 @@
     display: block;
   }
 }
-@media (max-width: 420px) {
-  .pg-nav:has(.pg-session) .topbar-actions .choose-theme {
-    padding-inline: 3px;
-    gap: 2px;
-    min-width: 36px;
-  }
-}
 @media (max-width: 374px) {
   main.app-shell[data-stage='demo'] .pg-nav:has(.pg-session) .pt-current {
     display: none;

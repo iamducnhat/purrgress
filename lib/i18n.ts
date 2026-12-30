@@ -27,7 +27,7 @@ export function feedback(key: Message, ...values: Value[]): Feedback {
   return values.length ? { key, values } : key
 }
 
-export function translator(language: Language) {
+export function translator(language: Language, labels?: ReadonlyMap<Message, Message>) {
   const dictionary = language === 'vi' ? undefined : catalogs[language]
   const plurals = new Intl.PluralRules(language)
   const numbers = new Intl.NumberFormat(language)
@@ -36,6 +36,7 @@ export function translator(language: Language) {
   // [0:task/tasks] inflects the noun for that number. Substitute values last
   // and only once so braces in task names are always literal text.
   function format(key: string, ...values: Value[]) {
+    key = labels?.get(key as Message) ?? key
     const pattern = dictionary && Object.hasOwn(dictionary, key) ? dictionary[key as Message] : key
     if (!values.length) return pattern
     return pattern

@@ -32,6 +32,46 @@ test('the navbar leaves the page pattern visible immediately below it', () => {
   }
 })
 
+test('a single-select reserves space for its arrow across themes and keeps native forced colors', () => {
+  const sheet = postcss.parse(read(html.match(/href="([^"]+\.css)"/)[1]))
+  const arrows = []
+  sheet.walkDecls('background-image', decl => {
+    if (decl.value.includes('var(--pg-picker-arrow)')) arrows.push(decl.parent)
+  })
+  assert.equal(arrows.length, 1)
+  const [rule] = arrows
+  assert.match(rule.selector, /select:not\(/)
+  for (const exempt of ['[multiple]', '[size]', '.pg-language', '.pg-sort', '.pg-ov-select', '.pt-select-period', '.pt-status-select'])
+    assert.ok(rule.selector.includes(exempt), exempt)
+  assert.match(rule.parent.params, /not .*forced-colors:\s*active/)
+  const css = Object.fromEntries(rule.nodes.map(d => [d.prop, d]))
+  const inset = Number.parseFloat(css['background-position'].value.match(/right\s+([\d.]+)px/)?.[1])
+  const icon = Number.parseFloat(css['background-size'].value)
+  const reserved = Number.parseFloat(css['padding-inline-end'].value)
+  assert.equal(css.appearance.value, 'none')
+  assert.ok(inset >= 8 && icon >= 12 && reserved >= inset + icon + 6)
+  // Focus and hover rules in older themes reset the entire background.
+  for (const key of ['background-image', 'background-position', 'background-size', 'padding-inline-end'])
+    assert.ok(css[key].important, key)
+})
+
+test('no mobile account or theme rule squeezes the visible theme arrow against its edge', () => {
+  const sheet = postcss.parse(read(html.match(/href="([^"]+\.css)"/)[1]))
+  let compact = false
+  sheet.walkRules(/\.choose-theme$/, rule => {
+    const media = rule.parent.params ?? ''
+    // The compact Home button shows only the cat. There is no arrow to pad.
+    if (rule.selector.includes('data-stage=home') && media.includes('420px')) return
+    rule.walkDecls(/^padding(?:-right|-inline(?:-end)?)?$/, decl => {
+      const values = postcss.list.space(decl.value)
+      const end = values[1] ?? values[0]
+      assert.ok(end.endsWith('px') && Number.parseFloat(end) >= 8, rule.selector + ' ' + decl.value)
+      if (media.includes('max-width')) compact = true
+    })
+  })
+  assert.ok(compact)
+})
+
 test('both desktop pricing grids use the number of benefits rendered by Billing', () => {
   // The last two features used to share one subgrid row above the mobile
   // breakpoint. Check the shipped CSS as well as the rendered tier markup.

@@ -1,3 +1,4 @@
+import { browserStorage } from '@/lib/browser-storage'
 import Updates from './Updates'
 import { SuggestedLook } from './Appearance'
 import { measure } from '@/lib/hosted/usage'
@@ -170,7 +171,7 @@ export function Detail({
     if (busy) return
     setBusy(true)
     try {
-      if (row.visibility === 'device') deleteDevice(localStorage, row)
+      if (row.visibility === 'device') deleteDevice(browserStorage(), row)
       else await hubRpc('remove', { id: row.id, revision: row.revision })
       back()
     } catch (e) {

@@ -1,8 +1,9 @@
+import { tabHref } from '@/lib/browser-storage'
+import { eligibleText } from '@/lib/action-suggestions'
 import { measure } from '@/lib/hosted/usage'
 import { PolicyLinks } from '@/components/Policy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ArrowLeft,
   Check,
   Copy,
   ExternalLink,
@@ -55,6 +56,7 @@ function Titles({
   const tasks = board.plan.tasks
     .map((task, i) => ({ title: task.title, i }))
     .filter((p) => searchText(p.title).includes(searchText(query)))
+  const eligible = tasks.filter(({ title }) => eligibleText(title))
   const limit = Math.min(120, 12 * access.remaining)
   const categories = [
     ['identity', t('Tên người, tổ chức, địa điểm')],
@@ -80,7 +82,9 @@ function Titles({
           account,
         )
         if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (result.clear.length || result.skipped < selection.length)) measure('report_action', 'ai_checked')
-        suggest(result)
+        // Only the exact set the owner consented to may be suggested.
+        const clear = selection.filter((i) => eligibleText(board.plan.tasks[i]?.title) && result.clear.includes(i))
+        suggest({ ...result, clear })
       } finally {
         agree(false)
         await refresh()
@@ -103,7 +107,7 @@ function Titles({
             }}
           >
             <Sparkles size={15} />
-            {t('Nhờ Drex gợi ý')}
+            {t('Gợi ý bằng AI')}
           </button>
         )}
       </div>
@@ -132,7 +136,7 @@ function Titles({
                 <small>#{i + 1}</small> {title}
                 {suggestions && selection.includes(i) && (
                   <small>
-                    {suggestions.clear.includes(i) ? t('Drex gợi ý có thể hiện') : t('Nên giữ ẩn')}
+                    {suggestions.clear.includes(i) ? t('Có thể hiện') : t('Nên giữ ẩn')}
                   </small>
                 )}
               </span>
@@ -141,15 +145,15 @@ function Titles({
               <label>
                 <input
                   type="checkbox"
-                  disabled={!selection.includes(i) && selection.length >= limit}
+                  disabled={!eligibleText(title) || (!selection.includes(i) && selection.length >= limit)}
                   checked={selection.includes(i)}
                   onChange={() => {
                     select(replace(selection, i))
                     reset()
                   }}
-                  aria-label={t('Gửi tên này cho Drex') + ' · ' + title}
+                  aria-label={(eligibleText(title) ? t('Gửi tên này cho AI') : t('Không gửi cho AI')) + ' · ' + title}
                 />
-                <span>Drex</span>
+                <span>{eligibleText(title) ? 'AI' : t('Không gửi cho AI')}</span>
               </label>
             )}
           </div>
@@ -168,7 +172,7 @@ function Titles({
         <div className="pg-ai-scope">
           <p>
             {t(
-              'Drex chỉ đánh dấu rủi ro. Bạn quyết định tên nào được hiện. AI có thể bỏ sót thông tin riêng tư.',
+              'AI có thể bỏ sót thông tin riêng. Bạn chọn tên nào được hiện. Tên có dấu hiệu chứa dữ liệu nhạy cảm hoặc chỉ dẫn cho AI sẽ được bỏ qua.',
             )}
           </p>
           <div className="wf-actions">
@@ -190,13 +194,13 @@ function Titles({
             <button
               className="pt-quiet"
               type="button"
-              disabled={!limit || !tasks.length}
+              disabled={!limit || !eligible.length}
               onClick={() => {
-                select(tasks.slice(0, limit).map((v) => v.i))
+                select(eligible.slice(0, limit).map((v) => v.i))
                 reset()
               }}
             >
-              {t('Chọn {0} tên cho Drex', Math.min(tasks.length, limit))}
+              {t('Chọn {0} tên cho AI', Math.min(eligible.length, limit))}
             </button>
             {!!selection.length && (
               <button
@@ -222,6 +226,10 @@ function Titles({
               </ul>
             </details>
           )}
+          <small>
+            {t('Thời gian lưu do dịch vụ nhận dữ liệu quy định.')} {' '}
+            <a className="pt-link" href="https://www.nace.ai/policies/privacy-policy" rel="noopener noreferrer" target="_blank">{t('Quyền riêng tư')}</a>
+          </small>
           <label className="pg-opt-in">
             <input
               type="checkbox"
@@ -230,7 +238,7 @@ function Titles({
               onChange={(e) => agree(e.target.checked)}
             />
             {t(
-              'Tôi đồng ý gửi {0} tên đã chọn cho Nace AI. Không gửi mô tả hay nội dung minh chứng.',
+              'Tôi đồng ý gửi {0} tên và các mục cần kiểm tra cho Nace AI. Mô tả và minh chứng không được gửi.',
               selection.length,
             )}
           </label>
@@ -243,7 +251,7 @@ function Titles({
             }
           >
             <Sparkles size={15} />
-            {t('Kiểm tra với Drex')}
+            {t('Kiểm tra bằng AI')}
           </button>
           {suggestions && (
             <div role="status">
@@ -446,6 +454,7 @@ export default function SharePanel({ account, board, close }: Props) {
     <BoardDialog sheet title={title} onClose={leave}>
       <SheetHeader
         name={preview ? t('Xem trước') : title}
+        back={preview || opened || revoke ? leave : undefined}
         icon={Share2}
         close={() => {
           if (!lock.current) close()
@@ -461,15 +470,6 @@ export default function SharePanel({ account, board, close }: Props) {
         {preview ? (
           <div className="pg-preview-page">
             <div className="pg-log-head">
-              <button
-                type="button"
-                className="pt-quiet"
-                disabled={pending}
-                onClick={() => show(undefined)}
-              >
-                <ArrowLeft size={16} />
-                {t('Quay lại')}
-              </button>
               <b>{t('Đây là nội dung người nhận sẽ thấy.')}</b>
             </div>
             {!preview.report.receipts.length && (
@@ -506,12 +506,6 @@ export default function SharePanel({ account, board, close }: Props) {
         ) : (
           <>
             <div className="pg-log-head">
-              {opened && (
-                <button type="button" className="pt-quiet" disabled={pending} onClick={reset}>
-                  <ArrowLeft size={15} />
-                  {t('Quay lại')}
-                </button>
-              )}
               <h3>{board.plan.project.name}</h3>
               {!opened && (
                 <button
@@ -571,7 +565,7 @@ export default function SharePanel({ account, board, close }: Props) {
                       </p>
                     )}
                     {!free && access.capacity === 1 && process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
-                      <a className="pt-link" href="/pricing" target="_blank" rel="noreferrer"
+                      <a className="pt-link" href={tabHref('/pricing')} target="_blank" rel="noreferrer"
                         onClick={() => { if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('billing_action', 'from_report') }}>
                         {t('So sánh các gói')} <ExternalLink size={14} />
                       </a>
@@ -727,6 +721,9 @@ export default function SharePanel({ account, board, close }: Props) {
                             'Báo cáo giữ tiến độ, lịch, phân công, các bước và xác nhận. Tên dự án, nội dung chi tiết và minh chứng được ẩn.',
                           )}
                     </p>
+                    {options.scope === 'masked' && !options.names && (
+                      <p className="pg-report-note">{t('Dù ẩn tên, người quen vẫn có thể nhận ra từng thành viên qua ngày, khối lượng và thứ tự làm việc.')}</p>
+                    )}
                     <label className="pg-opt-in">
                       <input
                         type="checkbox"
@@ -776,7 +773,7 @@ export default function SharePanel({ account, board, close }: Props) {
                         ))}
                       </select>
                     </label>
-                    <p>{t('Ai có liên kết đều xem được và có thể chuyển tiếp.')}</p>
+                    <p>{t('Ai có liên kết đều xem được và có thể chuyển tiếp.')} {t('Hết hạn hoặc thu hồi sẽ chặn lượt xem mới. Bản người xem đã sao chép vẫn còn.')}</p>
                     <button
                       type="button"
                       className="primary-action"

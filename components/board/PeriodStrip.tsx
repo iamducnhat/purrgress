@@ -154,6 +154,7 @@ export default function PeriodStrip({
         <ChevronDown size={15} />
         <select
           aria-label={tr('Chọn kỳ')}
+          aria-description={phoneSummary}
           value={period.id}
           onChange={(e) => choose(e.target.value)}
         >

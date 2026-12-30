@@ -131,7 +131,10 @@
     box-shadow: var(--pearl-relief);
   }
   & .pt-totals .pg-overview-trigger { color: #344b80 }
-  & .pt-totals .pg-overview-trigger::before { border-radius: 16px; inset-inline: -6px }
+  & .pt-totals .pg-overview-trigger::before { border-radius: 16px }
+  @media (min-width: 930px) {
+    & .pt-totals .pg-overview-trigger::before { inset-inline: -8px }
+  }
   & .pt-filter-item { border-radius: 13px; font-weight: 510 }
   & .pt-filter-item[aria-pressed='true'] {
     color: var(--picked-text);

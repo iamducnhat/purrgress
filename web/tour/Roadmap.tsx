@@ -1,4 +1,6 @@
 'use client'
+import { TemporaryBar } from '@/components/TemporarySession'
+import { temporaryTab, tabHref } from '@/lib/browser-storage'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowLeft, Download } from 'lucide-react'
 import { useAccountLanguage, useLanguage } from '@/components/Language'
@@ -24,7 +26,7 @@ function TourAccount({ cloud }: { cloud: Cloud }) {
   const [move, leave] = useState<{ id?: string; task?: string }>()
   const id = move?.id ?? cloud.current?.id
   function settings(target: 'account' | 'author') {
-    history.pushState({}, '', './?lang=' + tr.language + '&settings=' + target + '#account')
+    history.pushState({}, '', tabHref('./?lang=' + tr.language + '&settings=' + target + '#account'))
     location.reload()
   }
   useEffect(() => {
@@ -32,7 +34,7 @@ function TourAccount({ cloud }: { cloud: Cloud }) {
     history.pushState(
       { pt: { screen: 'cloud', entry: id }, focusTask: move.task },
       '',
-      './?lang=' + tr.language + '#board',
+      tabHref('./?lang=' + tr.language + '#board'),
     )
     location.reload()
   }, [move, id, tr.language])
@@ -93,6 +95,7 @@ function PracticeBoard({
         </button>
         {enabled && <TourAccount cloud={cloud} />}
       </header>
+      {temporaryTab && <TemporaryBar cloud={cloud} />}
       <p className="tour-sandbox-note">{t.sandbox}</p>
       <PlanBoard
         plan={roadmap}

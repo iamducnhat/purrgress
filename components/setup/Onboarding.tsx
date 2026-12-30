@@ -28,7 +28,7 @@ import {
 import { validateProjectPlan } from '@/lib/plan-validation'
 import type { PlanIssue, PlanMilestone, ProjectPlan } from '@/lib/types'
 import { CopyPrompt, IssueList } from '../Files'
-import BoardDialog from '../board/BoardDialog'
+import BoardDialog, { DiscardChanges } from '../board/BoardDialog'
 import ProjectPreview from './ProjectPreview'
 import { zoneName } from '@/lib/zone-name'
 import { isLanguage, LANGUAGES, LANGUAGE_NAMES } from '@/lib/languages'
@@ -38,7 +38,7 @@ import Generate from './Generate'
 import type { ProposedDraft } from '@/lib/planning/proposal'
 import Documents from './Documents'
 import Groups from './Groups'
-import { useBeforeLeave } from '../Navigation'
+import { BackButton, useBeforeLeave } from '../Navigation'
 
 const steps = ['Tổng quan', 'Lịch', 'Phân công', 'Kế hoạch']
 const headings = [
@@ -54,7 +54,7 @@ type Props = {
   step: number
   setStep: (step: number) => void
   onBack: () => void
-  settings?: { before: ProjectPlan; save: (next: ProjectPlan) => Promise<string | null> }
+  settings?: { fromSettings: boolean; before: ProjectPlan; save: (next: ProjectPlan) => Promise<string | null> }
   onReview?: (plan: ProjectPlan) => void
   onSuggestion?: (value: ProposedDraft) => void
   hasDraft?: boolean
@@ -259,7 +259,9 @@ export default function Onboarding({
   )
   return (
     <div className="pt-intake">
-      <div className="pt-intake-top">
+      <div className="pt-intake-top" data-editing={!!settings || undefined}>
+        <BackButton onBack={back} disabled={busy || docBusy}
+          label={settings ? settings.fromSettings ? tr('Quay lại cài đặt') : tr('Quay lại dự án') : tr('Quay lại')} />
         <nav
           className="pt-steps"
           aria-label={settings ? tr('Thông tin cần sửa') : tr('Các bước tạo dự án')}
@@ -571,7 +573,8 @@ export default function Onboarding({
                       <p className="microcopy">
                         {tr('Chép hướng dẫn rồi dán vào ứng dụng AI bạn dùng.')}{' '}
                         {tr('Xem lại lịch, tên thành viên và ghi chú trước khi gửi.')}
-                        {includeDocs ? ' ' + tr('Kiểm tra cả tài liệu bạn đã chọn.') : ''}
+                        {includeDocs ? ' ' + tr('Kiểm tra cả tài liệu bạn đã chọn.') : ''}{' '}
+                        {tr('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
                       </p>
                       <CopyPrompt text={prompt} title={tr('Chép hướng dẫn')} />
                       <button type="button" className="pt-quiet" onClick={() => onImport(prompt)}>
@@ -623,20 +626,8 @@ export default function Onboarding({
       </form>
       <aside className="pt-live">{preview}</aside>
       {leave && (
-        <BoardDialog title={tr('Bỏ thay đổi?')} onClose={() => setLeave(false)}>
-          <div className="pt-modal-head">
-            <h2>{tr('Bỏ thay đổi?')}</h2>
-          </div>
-          <p className="pt-hint">{tr('Thông tin dự án sẽ trở về lần lưu gần nhất.')}</p>
-          <div className="pt-actions">
-            <button type="button" className="pt-quiet" onClick={onBack}>
-              {tr('Bỏ thay đổi')}
-            </button>
-            <button type="button" className="primary-action" onClick={() => setLeave(false)}>
-              {tr('Tiếp tục sửa')}
-            </button>
-          </div>
-        </BoardDialog>
+        <DiscardChanges onKeep={() => setLeave(false)} onDiscard={onBack}
+          detail={tr('Thông tin dự án sẽ trở về lần lưu gần nhất.')} />
       )}
       {peek && (
         <BoardDialog title={tr('Xem trước dự án')} onClose={() => setPeek(false)}>

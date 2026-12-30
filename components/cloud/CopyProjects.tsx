@@ -1,4 +1,5 @@
 'use client'
+import { browserStorage, temporaryTab } from '@/lib/browser-storage'
 import { useState } from 'react'
 import { Check, CloudUpload, X } from 'lucide-react'
 import type { Cloud } from '@/lib/cloud/use-cloud'
@@ -53,7 +54,7 @@ export default function CopyProjects({
     try {
       for (const entry of queued) {
         // Never substitute a newer edit, another account or an unselected board.
-        if (!snapshotMatches(localStorage, entry)) {
+        if (!snapshotMatches(browserStorage(), entry)) {
           setIssue('Bản trên máy vừa thay đổi. Đóng cửa sổ này và chọn lại dự án.')
           return
         }
@@ -159,11 +160,11 @@ export default function CopyProjects({
         </div>
         {!finished && (
           <>
-            <p className="pt-hint">
+            {!temporaryTab && <p className="pt-hint">
               {tr(
                 'Ai dùng chung trình duyệt này cũng có thể mở bản gốc, kể cả khi bạn đã đăng xuất.',
               )}
-            </p>
+            </p>}
             {duplicate && !pending && (
               <p className="pg-login-notice">
                 {tr(

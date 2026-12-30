@@ -1,5 +1,6 @@
 'use client'
 
+import { browserStorage } from '@/lib/browser-storage'
 import { useState, useSyncExternalStore } from 'react'
 import type { PreferenceControls } from '../usePreferences'
 import {
@@ -26,10 +27,10 @@ function write(key: string | null, refs: readonly string[]) {
   if (!key) return false
   try {
     const expected = refs.length ? JSON.stringify(refs) : null
-    if (expected) localStorage.setItem(key, expected)
-    else localStorage.removeItem(key)
+    if (expected) browserStorage().setItem(key, expected)
+    else browserStorage().removeItem(key)
     window.dispatchEvent(new Event(event))
-    return localStorage.getItem(key) === expected
+    return browserStorage().getItem(key) === expected
   } catch {
     return false
   }

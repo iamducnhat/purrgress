@@ -237,22 +237,8 @@
       border-color: var(--danger);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
     }
-    & :is(.field, .wf-part-row):not(:has(> svg)) > select:not([multiple], [size]) {
-      appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23666666' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 10px center;
-      padding-inline-end: 34px;
-      text-overflow: ellipsis;
-    }
-  }
-  :root[data-theme='tabby-cat'][data-scheme='dark']
-    :is(.field, .wf-part-row):not(:has(> svg))
-    > select:not([multiple], [size]) {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23bcbcbc' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   }
 }
-
 
 /* The navigation, filters and list share edges on roomy boards. Compact
    single-list boards and narrow screens keep their original reading order. */
@@ -295,7 +281,7 @@
       padding: 6px var(--tb-inset) 13px;
     }
     & .pt-sidebar .pt-totals { min-height: 114px; gap: 11px }
-    & .pt-sidebar .pt-totals .pg-overview-trigger::before { inset-inline: -5px }
+    & .pt-sidebar .pt-totals .pg-overview-trigger::before { inset-inline: -8px }
     & .pt-sidebar .pt-filter-item { min-height: 38px; border-radius: 8px }
     & .pt-sidebar[data-folded='false'] .pt-totals .pt-dial { width: var(--normal-ring) }
     & .pt-sidebar[data-folded='false'] .pt-dial :is(.pt-dial-base,.pt-dial-fill) { stroke-width: 8px; stroke-linecap: butt }
@@ -347,7 +333,7 @@
     & .pt-sidebar { border: 1px solid var(--pt-hair); border-radius: 12px }
     & .pt-period { padding-inline: 9px }
     & .pt-period-dates { padding: 0 }
-    & .pt-totals .pg-overview-trigger::before { inset: -4px }
+    & .pt-totals .pg-overview-trigger::before { inset: -4px 0 -4px -4px }
     & .pt-status-tabs .pt-status-select { background: var(--surface-sunken) }
     & .pt-work .pt-task-meta { gap: 4px 11px }
   }
@@ -440,7 +426,7 @@
   }
 }
 @media (max-width: 440px) {
-  :root[data-theme='tabby-cat'] .topbar .choose-theme { padding-inline: 3px }
+  :root[data-theme='tabby-cat'] .topbar .choose-theme { padding-inline: 5px 8px }
 }
 @media (forced-colors: active) {
   .pt-period[aria-pressed='true'], .hub-filters button[aria-pressed='true'] { outline: 2px solid Highlight }

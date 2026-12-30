@@ -120,6 +120,21 @@ test('all policy pages are bilingual and render static text, with private report
   for (const s of ['', '-vi']) {
     for (const page of ['terms', 'privacy', 'security', 'refunds', 'help']) {
       const html = read(page + s + '.html')
+      const temporary = read(page + s + '-tab.html')
+      assert.match(temporary, /name="robots" content="noindex,nofollow"/)
+      const lang = s === '-vi' ? 'vi' : 'en'
+      assert.ok(temporary.includes('href="/?lang=' + lang + '&amp;temporary=1"'))
+      if (page !== 'help') assert.doesNotMatch(temporary, /<script/i)
+      for (const match of temporary.matchAll(/<a\b[^>]*href="(\/[^"]*)"/g)) {
+        const [path, search] = match[1].split('?')
+        if (path === '/LICENSE.txt') assert.ok(read('LICENSE.txt').length)
+        else if (path === '/') assert.equal(search, 'lang=' + lang + '&amp;temporary=1')
+        else {
+          assert.match(path, /-tab$/)
+          assert.ok(read(path.slice(1) + '.html').length)
+        }
+      }
+      assert.doesNotMatch(html, /-tab(?:\?[^"]+)?"/)
       assert.match(html, /<h1>.+<\/h1>/)
       if (page !== 'help') assert.ok(!html.includes('<script') && html.includes('<section'))
       for (const dest of ['terms', 'privacy', 'security', 'help', 'refunds'])

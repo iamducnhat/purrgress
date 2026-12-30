@@ -40,6 +40,7 @@ import './reports.css'
 import './guidance.css'
 import '../web/tour.css'
 import './site.css'
+import './pickers.css'
 
 export const metadata: Metadata = {
   title: 'Purrgress',

@@ -175,6 +175,9 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   font-size: 14px;
   letter-spacing: var(--pt-title);
 }
+.pt-totals h2 > span:last-child {
+  display: none;
+}
 .pt-totals p {
   margin-top: 3px;
   color: var(--pt-muted);
@@ -559,7 +562,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 .pt-status-select {
   position: relative;
   margin-left: auto;
-  padding: 7px;
+  padding: 7px 8px;
   background: none;
   border: 0;
   gap: 0;
@@ -1649,6 +1652,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
     font-size: var(--pt-small);
     color: var(--pt-muted);
     line-height: 1.35;
+    text-wrap: balance;
   }
   .pt-task-title h2 {
     font-size: 19px;
@@ -1998,7 +2002,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
     font-size: 12px;
     max-width: 210px;
     text-align: right;
-    padding-inline: 7px;
+    padding-inline: 8px;
   }
   .pt-filter-toggle svg:first-child {
     display: none;
@@ -2085,6 +2089,22 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 @media (max-width: 479px) {
   .pt-filter-toggle {
     max-width: 122px;
+  }
+}
+@media (max-width: 389px) {
+  .pt-totals h2 > span:first-child {
+    display: none;
+  }
+  .pt-totals h2 > span:last-child {
+    display: inline;
+  }
+  .pt-totals p > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 @media (max-width: 430px) {
@@ -2187,7 +2207,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   .pt-filter-toggle {
     max-width: 114px;
     gap: 5px;
-    padding-inline: 5px;
+    padding-inline: 6px 8px;
   }
   .pt-totals p,
   .pt-totals h2,

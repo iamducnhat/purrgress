@@ -1,3 +1,4 @@
+import { tabHref } from '@/lib/browser-storage'
 import { PolicyLinks } from '@/components/Policy'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
@@ -122,7 +123,7 @@ function Viewer() {
   return (
     <main className="pg-reader">
       <header className="pg-reader-head">
-        <a href="./" aria-label="Purrgress" className="brand-lockup pg-lockup">
+        <a href={tabHref('./')} aria-label="Purrgress" className="brand-lockup pg-lockup">
           <Brand
             theme={isThemeId(theme) ? theme : DEFAULT_THEME}
             scheme={root.dataset.scheme === 'dark' ? 'dark' : 'light'}

@@ -1,3 +1,4 @@
+import { browserStorage } from './browser-storage.ts'
 import {
   checkedPatch,
   changedFields,
@@ -161,7 +162,7 @@ export function initialPreferences(
 }
 export function readStorage(key: string) {
   try {
-    return localStorage.getItem(key)
+    return browserStorage().getItem(key)
   } catch {
     return null
   }

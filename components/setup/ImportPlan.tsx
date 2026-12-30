@@ -1,10 +1,10 @@
 'use client'
 
+import { BackButton } from '../Navigation'
 import { useLanguage } from '@/components/Language'
 import { feedback, type Feedback } from '@/lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Braces,
@@ -71,7 +71,7 @@ function ImportGuide({ prompt }: { prompt: string }) {
         <ol className="pt-how">
           <li>
             <span>1</span>
-            {tr('Chép hướng dẫn vào cuộc trò chuyện với AI bạn dùng.')}
+            {tr('Chép hướng dẫn vào cuộc trò chuyện với AI bạn dùng.')}{' '}{tr('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
           </li>
           <li>
             <span>2</span>
@@ -319,6 +319,7 @@ export default function ImportPlan({
 
   return (
     <div className="pt-import">
+      <BackButton onBack={onBack} disabled={pending} />
       <section
         className="pt-import-main"
         onDragOver={(e) => {
@@ -625,12 +626,8 @@ export default function ImportPlan({
             <p>{tr('Bạn vẫn có thể xem trước và chỉnh lại trên bảng.')}</p>
           </div>
         )}
-        <div className="pt-step-end">
-          <button className="pt-link" type="button" onClick={onBack}>
-            <ArrowLeft size={16} />
-            {tr('Quay lại')}
-          </button>
-          {!asList && (
+        {!asList && (
+          <div className="pt-step-end">
             <button
               className="primary-action"
               type="button"
@@ -640,8 +637,8 @@ export default function ImportPlan({
               {tr('Xem trước dự án')}
               <ArrowRight size={16} />
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </section>
       <ImportGuide prompt={prompt} />
     </div>

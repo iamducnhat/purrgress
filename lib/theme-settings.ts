@@ -59,7 +59,7 @@ export const themeBootScript = `(()=>{
   const trial=query.get('trial')==='1' && (hub || /^#(home|brief|import|templates)$/.test(location.hash))
   const create=location.hash==='#home'&&query.get('start')==='1'
   const search=tour||location.hash==='#demo'||((trial||create)&&themes.includes(query.get('theme')))?query:new URLSearchParams()
-  const read=key=>{if(tour)return null;try{return localStorage.getItem(key)}catch{return null}}
+  const read=key=>{if(tour||query.get('temporary')==='1')return null;try{return localStorage.getItem(key)}catch{return null}}
   const pick=(options,value,fallback)=>options.includes(value)?value:fallback
   const modes=${JSON.stringify(APPEARANCES)}
   const theme=pick(themes,search.get('theme'),pick(themes,read('${THEME_KEY}'),'${DEFAULT_THEME}'))

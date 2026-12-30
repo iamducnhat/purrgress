@@ -1,5 +1,7 @@
 'use client'
 
+import { browserStorage, temporaryTab } from '@/lib/browser-storage'
+import { temporaryLabels } from '@/lib/session-labels'
 import {
   createContext,
   useCallback,
@@ -34,11 +36,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState<Language>()
   const [synced, follow] = useState<Language>()
   const language = synced ?? selected ?? initial
-  const tr = useMemo(() => translator(language), [language])
+  const tr = useMemo(() => translator(language, temporaryTab ? temporaryLabels : undefined), [language])
   const select = useCallback((next: Language) => {
     setSelected(next)
     try {
-      localStorage.setItem(LANGUAGE_KEY, next)
+      browserStorage().setItem(LANGUAGE_KEY, next)
     } catch {
       // A private tab can still switch languages in memory.
     }

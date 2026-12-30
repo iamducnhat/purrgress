@@ -1,9 +1,12 @@
+import { tabHref } from '@/lib/browser-storage'
 import { useLanguage } from '@/components/Language'
 import CatSticker from '@/components/CatSticker'
 import {
   ArrowDown,
   ArrowRight,
   Plus,
+  BookOpen,
+  FileUp,
   FolderClosed,
   CheckCircle2,
   Circle,
@@ -16,10 +19,12 @@ import { indexPlan } from './board/board-logic'
 import { byAction, filterNames, taskState } from './board/view'
 import HomePreview from './HomePreview'
 import NightCover from './NightCover'
-import QuickStart, { type StartProps } from './QuickStart'
 import { ProgressLine } from './Progress'
 
-type Props = StartProps & {
+type Props = {
+  onImport: () => void
+  signedIn: boolean
+  quickDraft: boolean
   onTemplates: () => void
   showExercises: boolean
   returning: boolean
@@ -43,15 +48,10 @@ export default function Home({
   onProjects,
   onNew,
   onResume,
-  account,
-  busy,
+  signedIn,
+  quickDraft,
   sample,
-  onCreate,
   onImport,
-  onQuick,
-  signIn,
-  input,
-  setInput,
   onSample,
   showExercises,
   onTemplates,
@@ -90,49 +90,47 @@ export default function Home({
           </h1>
           {perch}
         </div>
-        {returning ? (
-          <>
-            <p>{tr('Mở lại dự án để xem việc tiếp theo, hoặc bắt đầu với một ý tưởng mới.')}</p>
-            <div className="pg-returning">
-              <button type="button" className="primary-action" onClick={onProjects}>
-                <FolderClosed size={17} /> {tr('Dự án của bạn')} <ArrowRight size={16} />
-              </button>
-              <button type="button" className="pt-quiet" aria-haspopup="dialog" onClick={onNew}>
-                <Plus size={16} /> {tr('Tạo dự án')}
-              </button>
-              {onResume && (
-                <button type="button" className="pt-link" onClick={onResume}>
-                  {tr('Tiếp tục bản nháp')}
-                </button>
-              )}
-            </div>
-          </>
-        ) : (
-          <>
-            <p>
-              {tr(
-                'Bắt đầu bằng một việc hoặc dán cả danh sách. Bạn có thể thêm bước duyệt sau mà vẫn giữ phần đã làm.',
-              )}
-            </p>
-            {showExercises && (
-              <a className="pg-preview-jump" href="#book">
-                {tr('Thử dời hạn, xem ai bận và xác minh đóng góp')} <ArrowDown size={15} />
-              </a>
-            )}
-            <QuickStart
-              {...{
-                onCreate,
-                onImport,
-                onQuick,
-                onTemplates,
-                input,
-                setInput,
-                signIn,
-                account,
-                busy,
-              }}
-            />
-          </>
+        <p>
+          {returning
+            ? tr('Mở lại dự án để xem việc tiếp theo, hoặc bắt đầu với một ý tưởng mới.')
+            : tr('Xem việc nào làm được ngay, ai đang chờ và điều gì thay đổi nếu bạn dời hạn.')}
+        </p>
+        <div className="pg-returning">
+          {returning && (
+            <button type="button" className="primary-action" onClick={onProjects}>
+              <FolderClosed size={17} /> {tr('Dự án của bạn')} <ArrowRight size={16} />
+            </button>
+          )}
+          <button type="button" className={returning ? 'pt-quiet' : 'primary-action'}
+            aria-haspopup="dialog" onClick={onNew}>
+            <Plus size={17} /> {quickDraft ? tr('Tiếp tục tạo dự án') : tr('Tạo dự án')}
+          </button>
+          {onResume && (
+            <button type="button" className="pt-link" onClick={onResume}>
+              {tr('Tiếp tục bản nháp')}
+            </button>
+          )}
+          {!returning && (
+            <button type="button" className="pt-quiet" onClick={onImport}>
+              <FileUp size={17} /> {tr('Nhập kế hoạch')}
+            </button>
+          )}
+        </div>
+        <div className="pg-start-links">
+          {returning && (
+            <button type="button" className="pt-link" onClick={onImport}>
+              <FileUp size={16} /> {tr('Nhập kế hoạch')}
+            </button>
+          )}
+          <button type="button" className="pt-link" onClick={onTemplates}>
+            <BookOpen size={16} /> {tr('Thư viện mẫu')}
+          </button>
+          {!signedIn && !returning && <span>{tr('Không cần đăng nhập để tạo dự án.')}</span>}
+        </div>
+        {showExercises && (
+          <a className="pg-preview-jump" href="#book">
+            {tr('Thử dời hạn, xem ai bận và xác minh đóng góp')} <ArrowDown size={15} />
+          </a>
         )}
       </div>
       <div
@@ -156,7 +154,7 @@ export default function Home({
             <HomePreview
               title={sample.project.name}
               open={() => onSample()}
-              demo={'./?lang=' + tr.language + '&theme=' + theme + '&mode=' + mode + '&show='}
+              demo={tabHref('./?lang=' + tr.language + '&theme=' + theme + '&mode=' + mode) + '&show='}
               protectInput={protectInput}
             />
           ) : (

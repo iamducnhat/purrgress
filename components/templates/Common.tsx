@@ -1,3 +1,4 @@
+import { tabHref } from '@/lib/browser-storage'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Star, Layers, GitFork, SquareLibrary, ArrowUpRight } from 'lucide-react'
 import { useLanguage } from '../Language'
@@ -90,7 +91,7 @@ export function Byline({ row, visit }: { row: Summary; visit?: (id: string) => v
   return (
     <a
       className="hub-author-link"
-      href={authorPath(id, t.language)}
+      href={tabHref(authorPath(id, t.language))}
       aria-label={t('Xem các mẫu của {0}', label)}
       onClick={(e) => {
         if (!visit || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button !== 0) return
@@ -123,6 +124,7 @@ export function Card({
     <article className="hub-card">
       <button
         className="hub-card-open"
+        data-template={row.id}
         type="button"
         onClick={open}
         aria-label={display.name + ' · ' + t.message(kinds[row.kind])}

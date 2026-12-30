@@ -1,5 +1,6 @@
 'use client'
 
+import { browserStorage } from '@/lib/browser-storage'
 import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { eligibleQuery, type FinderAccess } from '@/lib/action-suggestions'
 import { getSuggestions } from '@/lib/cloud/action-suggestions'
@@ -10,13 +11,13 @@ import type { PreferenceControls } from '../usePreferences'
 const key = 'purrgress:drex-paused'
 let pausedHere = false
 function paused() {
-  try { return pausedHere || localStorage.getItem(key) === '1' } catch { return pausedHere }
+  try { return pausedHere || browserStorage().getItem(key) === '1' } catch { return pausedHere }
 }
 function pause(value: boolean) {
   pausedHere = value
   try {
-    if (value) localStorage.setItem(key, '1')
-    else localStorage.removeItem(key)
+    if (value) browserStorage().setItem(key, '1')
+    else browserStorage().removeItem(key)
   } catch { /* The in-memory pause still applies. */ }
   window.dispatchEvent(new Event(key))
 }

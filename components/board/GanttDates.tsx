@@ -1,5 +1,6 @@
 import { useState, type Ref } from 'react'
-import { ArrowLeft, CalendarDays, Pin, PinOff, TriangleAlert, X } from 'lucide-react'
+import { BackButton } from '../Navigation'
+import { CalendarDays, Pin, PinOff, TriangleAlert, X } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { previewDates, type ScheduleOption } from '@/lib/ripple'
 import { remainingSteps, type PaceTrial } from '@/lib/pace'
@@ -7,7 +8,7 @@ import { dateConflicts, dayNumber, dayStamp } from '@/lib/timeline'
 import type { PlanTask, ProjectPlan } from '@/lib/types'
 import { keepSchedule, taskWindow } from '@/lib/task-dates'
 import ScheduleChange, { reviewSchedule } from './ScheduleChange'
-import BoardDialog from './BoardDialog'
+import BoardDialog, { DiscardChanges } from './BoardDialog'
 import { timeLabel } from './board-logic'
 
 export type EditSpan = {
@@ -159,8 +160,11 @@ export default function GanttDates({
   // A forecast changes the deadline. Do not silently save the Gantt chart's
   // inferred start as an actual start date just because the deadline moved.
   const optionalStart = !!forecast && !task.startDate
-  const [start, from] = useState(optionalStart ? '' : dayStamp(initial.start))
-  const [end, setEnd] = useState(dayStamp(initial.end))
+  const initialStart = optionalStart ? '' : dayStamp(initial.start)
+  const initialEnd = dayStamp(initial.end)
+  const [start, from] = useState(initialStart)
+  const [end, setEnd] = useState(initialEnd)
+  const [leaving, askToLeave] = useState(false)
   const [budget, setBudget] = useState<{ value: string; invalid: boolean }>()
   function to(date: string) {
     setBudget(undefined)
@@ -202,7 +206,12 @@ export default function GanttDates({
   const showChange = !invalid && !unchanged
   const title = step || back ? t('Thử dời lịch') : t('Chỉnh ngày')
   function leave() {
-    if (!pending) close()
+    if (pending) return
+    // Inferred dates are already visible on entry. Only the user's own
+    // changes and saved comparison should prompt before leaving a trial.
+    if (start !== initialStart || end !== initialEnd || budget?.invalid || pinned ||
+        moveDependents !== (initial.moveDependents ?? false)) askToLeave(true)
+    else close()
   }
   async function apply() {
     if (pending || !current || unchanged) return
@@ -220,6 +229,7 @@ export default function GanttDates({
   }
   const body = (
     <>
+      {leaving && <DiscardChanges onKeep={() => askToLeave(false)} onDiscard={close} />}
       <p className="pt-confirm-title">{task.title}</p>
       <div className="gt-before" aria-live="polite">
         <CalendarDays size={15} />
@@ -474,10 +484,7 @@ export default function GanttDates({
     return (
       <>
         <div className="pt-sheet-head">
-          <button type="button" ref={back} className="pt-prev" disabled={pending} onClick={leave}>
-            <ArrowLeft size={16} />
-            {t('Quay lại')}
-          </button>
+          <BackButton ref={back} className="pt-prev" disabled={pending} onBack={leave} />
           <h3>{title}</h3>
         </div>
         <div className="gt-sheet-dates">{body}</div>
@@ -486,6 +493,7 @@ export default function GanttDates({
   return (
     <BoardDialog title={title} onClose={leave}>
       <div className="pt-modal-head">
+        <BackButton onBack={leave} disabled={pending} />
         <h2>{title}</h2>
         <button
           type="button"

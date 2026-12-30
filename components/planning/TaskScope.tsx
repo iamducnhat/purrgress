@@ -71,7 +71,6 @@ export function TaskScope({
                     </option>
                   ))}
                 </select>
-                <ChevronDown size={15} aria-hidden="true" />
               </div>
             )}
             <input

@@ -543,7 +543,7 @@ button.primary-action,
     border: none;
     background: none;
     gap: 2px;
-    padding: 2px 1px;
+    padding: 2px 8px 2px 5px;
   }
   .topbar .choose-theme .cat-sticker {
     width: 29px;

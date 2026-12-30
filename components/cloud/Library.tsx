@@ -1,4 +1,6 @@
 'use client'
+import { EndSession } from '../TemporarySession'
+import { temporaryTab, tabHref } from '@/lib/browser-storage'
 import {PolicyLinks} from '@/components/Policy'
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
@@ -11,7 +13,6 @@ import {
   Cloud as CloudIcon,
   LogOut,
   ScanLine,
-  ChevronLeft,
   ChevronRight,
   QrCode,
   UserRound,
@@ -23,7 +24,8 @@ import {
 } from 'lucide-react'
 import { sandbox, hostedCodes, database, rpc, cloudMessage } from '@/lib/cloud/client'
 import type { Cloud } from '@/lib/cloud/use-cloud'
-import BoardDialog from '../board/BoardDialog'
+import BoardDialog, { DiscardChanges } from '../board/BoardDialog'
+import { BackButton } from '../Navigation'
 import { ProgressLine } from '../Progress'
 import { Connections } from './Connections'
 import { ScanCode } from './Code'
@@ -61,6 +63,7 @@ export default function CloudLibrary({
   onPricing,
   initialPasskeys = false,
   editDisplayName = false,
+  restore,
   afterSignIn = false,
   onSettings,
   onAuthor,
@@ -71,6 +74,7 @@ export default function CloudLibrary({
   onPricing?: () => void
   initialPasskeys?: boolean
   editDisplayName?: boolean
+  restore?: 'author' | 'settings'
   afterSignIn?: boolean
   onSettings?: () => void
   onAuthor?: () => void
@@ -90,6 +94,8 @@ export default function CloudLibrary({
   const [ticket, setTicket] = useState<Ticket | null>(initial ?? null)
   const [changing, setChanging] = useState(false)
   const [logout, setLogout] = useState(false)
+  const [leavingName, askToLeave] = useState<(() => void) | null>(null)
+  const [beforeScan, saveSection] = useState<Section | null>(null)
   const [returnToPeople, setReturnToPeople] = useState(false)
   const [display, setDisplay] = useState<string | null>(
     editDisplayName ? cloud.info?.displayName || '' : null,
@@ -108,8 +114,22 @@ export default function CloudLibrary({
       />
     )
   const disabled = cloud.busy || logout || changing
-  function dismiss() {
-    if (!disabled) close()
+  function leaveEditor(next: () => void) {
+    if (disabled) return
+    if (display !== null && display.trim() !== name) askToLeave(() => next)
+    else next()
+  }
+  const dismiss = () => leaveEditor(close)
+  function back() {
+    if (disabled) return
+    if (display !== null) {
+      leaveEditor(() => editDisplayName ? close() : move(returnToPeople ? 'people' : 'profile'))
+    } else if (section === 'passkeys') {
+      if (initialPasskeys) close()
+      else move('profile')
+    } else if (section === 'scan' && ticket && !initial) setTicket(null)
+    else if (section === 'scan' && beforeScan) move(beforeScan)
+    else dismiss()
   }
   function comparePlans() {
     if (disabled || !onPricing) return
@@ -125,8 +145,11 @@ export default function CloudLibrary({
     try {
       await rpc('profile', { displayName: display.trim() })
       await cloud.refresh()
-      setDisplay(null)
-      if (returnToPeople) move('people')
+      if (editDisplayName) close()
+      else {
+        setDisplay(null)
+        if (returnToPeople) move('people')
+      }
     } catch (err) {
       setIssue(cloudMessage(err))
     } finally {
@@ -167,6 +190,7 @@ export default function CloudLibrary({
     setDisplay(name)
   }
   function move(next: Section) {
+    if (next === 'scan' && section !== 'scan') saveSection(section)
     setSection(next)
     setReturnToPeople(false)
     setDisplay(null)
@@ -175,19 +199,18 @@ export default function CloudLibrary({
   }
   const sub = section === 'scan' || section === 'passkeys' || !!ticket
   return (
-    <BoardDialog title={title} onClose={dismiss} sheet>
+    <BoardDialog title={title} onClose={dismiss} onBack={back} sheet>
+      {leavingName && (
+        <DiscardChanges
+          onKeep={() => askToLeave(null)}
+          onDiscard={() => {
+            askToLeave(null)
+            leavingName()
+          }}
+        />
+      )}
       <div className="pt-sheet-head pg-account-head">
-        {sub && !ticket && (
-          <button
-            type="button"
-            className="pt-ghost"
-            aria-label={tr('Quay lại')}
-            disabled={disabled}
-            onClick={() => move(section === 'passkeys' ? 'profile' : 'people')}
-          >
-            <ChevronLeft size={19} />
-          </button>
-        )}
+        {((sub && !ticket) || display !== null) && <BackButton onBack={back} disabled={disabled} />}
         <h3>{title}</h3>
         <button
           type="button"
@@ -241,7 +264,7 @@ export default function CloudLibrary({
                 type="button"
                 className="pt-quiet"
                 disabled={disabled}
-                onClick={() => move('scan')}
+                onClick={() => leaveEditor(() => move('scan'))}
                 title={tr('Mở lời mời')}
                 aria-label={tr('Mở lời mời')}
               >
@@ -263,7 +286,7 @@ export default function CloudLibrary({
                   disabled={disabled}
                   aria-pressed={section === key}
                   onClick={() => {
-                    if (section !== key) move(key)
+                    if (section !== key) leaveEditor(() => move(key))
                   }}
                 >
                   {title}
@@ -302,7 +325,8 @@ export default function CloudLibrary({
                         <span className="sr-only">{tr('Tên hiển thị')}</span>
                         <input
                           type="text"
-                          autoFocus
+                          autoFocus={!editDisplayName}
+                          data-start-focus={editDisplayName || undefined}
                           autoComplete="nickname"
                           placeholder={tr('Minh')}
                           value={display}
@@ -323,13 +347,7 @@ export default function CloudLibrary({
                           type="button"
                           className="pt-quiet"
                           disabled={disabled}
-                          onClick={() => {
-                            if (returnToPeople) move('people')
-                            else {
-                              setDisplay(null)
-                              setIssue('')
-                            }
-                          }}
+                          onClick={back}
                         >
                           {tr('Hủy')}
                         </button>
@@ -351,11 +369,13 @@ export default function CloudLibrary({
                     </p>
                   )}
                 </section>
+                {display === null && <>
                 <div className="pg-account-list">
                   {onSettings && (
                     <button
                       type="button"
-                      disabled={disabled || display !== null}
+                      disabled={disabled}
+                      data-start-focus={restore === 'settings' || undefined}
                       onClick={onSettings}
                     >
                       <Settings2 size={19} />
@@ -369,7 +389,8 @@ export default function CloudLibrary({
                   {onAuthor && (
                     <button
                       type="button"
-                      disabled={disabled || display !== null}
+                      disabled={disabled}
+                      data-start-focus={restore === 'author' || undefined}
                       onClick={onAuthor}
                     >
                       <BookOpen size={19} />
@@ -380,7 +401,7 @@ export default function CloudLibrary({
                       <ChevronRight size={16} />
                     </button>
                   )}
-                  {hostedCodes && (
+                  {hostedCodes && !temporaryTab && (
                     <button type="button" disabled={disabled} onClick={() => move('passkeys')}>
                       <Fingerprint size={19} />
                       <span>
@@ -415,6 +436,8 @@ export default function CloudLibrary({
                     <ChevronRight size={16} />
                   </button>
                 </div>
+                {temporaryTab ? <EndSession cloud={cloud} disabled={disabled} /> : <>
+                <p className="pt-hint">{tr('Sau khi đăng xuất, người dùng chung trình duyệt vẫn có thể mở các dự án lưu ở đây.')}</p>
                 <button
                   type="button"
                   className="pt-quiet pg-logout"
@@ -428,6 +451,8 @@ export default function CloudLibrary({
                   <LogOut size={16} />
                   {tr('Đăng xuất')}
                 </button>
+                </>}
+                </>}
               </>
             )}
             {section === 'people' && (
@@ -515,7 +540,7 @@ export default function CloudLibrary({
                         <button type="button" className="pt-quiet pg-plans-action" disabled={disabled} onClick={comparePlans}>
                           {tr('So sánh các gói')} <ChevronRight size={15} />
                         </button>
-                      ) : <a className="pt-link" href="./pricing">{tr('So sánh các gói')} <ChevronRight size={15} /></a>
+                      ) : <a className="pt-link" href={tabHref('./pricing')}>{tr('So sánh các gói')} <ChevronRight size={15} /></a>
                     )}
                   </div>
                 )}

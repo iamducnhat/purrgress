@@ -1,5 +1,7 @@
 'use client'
 
+import { ArrowLeft } from 'lucide-react'
+import { useLanguage } from './Language'
 import { authorEntry, authorKey } from '@/lib/author-links'
 import { homeSection, pageAt, pagePath, routeSearch, type SitePage } from '@/lib/site-navigation'
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useSyncExternalStore, type ComponentProps, type RefObject } from 'react'
@@ -9,24 +11,48 @@ export type Stage =
 export type Screen = Stage | 'account'
 export type Place = { screen: Screen; step?: number; entry?: string; epoch?: number }
 type Check = () => boolean
-type Guards = Set<Check>
+type Guards = Set<{ check: Check; settings: boolean }>
+
+// Use for a child sheet or an editor with a real return destination.
+// Nested buttons also work in screens launched directly, where there is no parent.
+export function BackButton({
+  onBack, disabled, label, nested, className = '', ref,
+}: {
+  onBack: () => void
+  ref?: ComponentProps<'button'>['ref']
+  disabled?: boolean
+  label?: string
+  nested?: boolean
+  className?: string
+}) {
+  const tr = useLanguage()
+  const text = label ?? tr('Quay lại')
+  return (
+    <button ref={ref} type="button" className={'pg-back pt-link ' + className}
+      data-nested={nested || undefined} title={text} aria-label={text}
+      disabled={disabled} onClick={onBack}>
+      <ArrowLeft size={17} aria-hidden="true" />
+      <span>{text}</span>
+    </button>
+  )
+}
 
 export const Navigation = createContext<RefObject<Guards> | null>(null)
 
 // The topmost sheet gets first refusal. A form may ask the person to save
 // changes or finish an outstanding request before letting them navigate away.
-export function useBeforeLeave(check: Check, active = true) {
+export function useBeforeLeave(check: Check, active = true, settings = false) {
   const guards = useContext(Navigation)
   const checkNow = useEffectEvent(check)
   useEffect(() => {
     if (!active || !guards) return
     const stack = guards.current
-    const listener = () => checkNow()
+    const listener = { check: () => checkNow(), settings }
     stack.add(listener)
     return () => {
       stack.delete(listener)
     }
-  }, [guards, active])
+  }, [guards, active, settings])
 }
 
 export function hubEntry(hash: string) {
@@ -104,8 +130,14 @@ export function useTrackerHistory(
   const epoch = useRef(0)
 
   function allow() {
-    const check = [...guards.current].at(-1)
-    return !check || check()
+    const guard = [...guards.current].at(-1)
+    return !guard || guard.check()
+  }
+  // Opening the storage chooser is a child action, not a request to leave
+  // Settings. Still ask the board about pending edits before any transfer.
+  function allowStorage() {
+    const guard = [...guards.current].reverse().find((item) => !item.settings)
+    return !guard || guard.check()
   }
   function freshDraft() {
     epoch.current++
@@ -158,5 +190,5 @@ export function useTrackerHistory(
     last.current = here
     replacing.current = false
   }, [ready, screen, step, entry, place])
-  return { guards, allow, freshDraft, replaceNext }
+  return { guards, allow, allowStorage, freshDraft, replaceNext }
 }

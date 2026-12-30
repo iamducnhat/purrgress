@@ -1,4 +1,5 @@
 import { measure } from '../hosted/usage.ts'
+import { temporaryAuth, temporaryTab } from '../browser-storage.ts'
 import type { Evidence,Policy } from '../evidence.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ProjectPlan, TaskStatus } from '../types'
@@ -56,7 +57,9 @@ export function database() {
       createClient(
         url,
         publicKey,
-        sandbox
+        temporaryTab
+          ? { auth: temporaryAuth() }
+          : sandbox
           ? { auth: { storageKey: 'progress-tracker:sandbox:auth' } }
           : hostedCodes
             ? { auth: { detectSessionInUrl: false, experimental: { passkey: true } } }

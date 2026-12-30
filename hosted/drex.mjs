@@ -51,6 +51,8 @@ export function titleQuestions(titles, categories = redactionClasses) {
 export async function screenTitles(key, titles, categories, transport = fetch) {
   if (!key || !Array.isArray(titles) || titles.length < 1 || titles.length > maxTitles)
     throw Error('unavailable')
+  // Do not send the first batch before checking the rest of the selection.
+  if (!titles.every(eligibleTitle)) throw Error('invalid_selection')
   const clear = []
   let tokens = 0,
     requests = 0
@@ -73,7 +75,7 @@ export async function screenTitles(key, titles, categories, transport = fetch) {
       !Number.isSafeInteger(units) ||
       units < 1 ||
       units > 20000 ||
-      !result?.answers ||
+      !result?.answers || typeof result.answers !== 'object' || Array.isArray(result.answers) ||
       Object.keys(result.answers).length !== keys.length
     )
       throw Error('unavailable')
@@ -82,6 +84,7 @@ export async function screenTitles(key, titles, categories, transport = fetch) {
     for (const name of keys) {
       const answer = result.answers[name]
       if (
+        !Object.hasOwn(result.answers, name) ||
         answer?.type !== 'noul' ||
         !Number.isFinite(answer.noul) ||
         answer.noul < 0 ||

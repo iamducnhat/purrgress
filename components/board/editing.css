@@ -72,7 +72,7 @@
   position: relative;
 }
 .pt-totals {
-  padding-right: 13px;
+  padding-inline-end: 20px;
 }
 .pg-board-toggle .pg-compact-total {
   display: flex;
@@ -100,6 +100,7 @@
 .pg-overview-trigger::before {
   content: '';
   position: absolute;
+  pointer-events: none;
   inset: 10px -9px;
   border-radius: inherit;
   transition: background-color 135ms ease;
@@ -330,18 +331,19 @@
   }
 }
 @media (max-width: 929px) {
+  /* On phones this button shares a row with the filters. Its arrow,
+     focus target and hover surface must all fit inside the same column. */
   .pt-totals {
-    padding-right: 16px;
+    padding-inline-end: 28px;
     justify-self: start;
     max-width: 100%;
     width: fit-content;
   }
-  .pg-overview-trigger::before {
-    inset: -4px -5px;
+  .pt-totals .pg-overview-trigger::before {
+    inset: -4px 0 -4px -5px;
   }
   .pt-totals .pg-overview-trigger {
-    right: -8px;
-    width: auto;
+    padding-inline-end: 8px;
   }
 }
 @media (min-width: 656px) and (max-width: 1180px) {

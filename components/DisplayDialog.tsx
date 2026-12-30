@@ -1,6 +1,6 @@
+import { temporaryTab } from '@/lib/browser-storage'
 import { useId, useState, useRef, useLayoutEffect } from 'react'
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
@@ -31,7 +31,8 @@ import { displayRequest } from '@/lib/display-prompt'
 import { MCP_ENDPOINT } from '@/lib/public-links'
 import type { Message } from '@/lib/i18n'
 import { useLanguage } from './Language'
-import BoardDialog from './board/BoardDialog'
+import BoardDialog, { DiscardChanges } from './board/BoardDialog'
+import { BackButton } from './Navigation'
 import { levelsText, details, displayName, layoutNames, choice, viewName } from './display-text'
 
 function LayoutIcon({ id }: { id: Preset }) {
@@ -113,7 +114,6 @@ function Select({
             </option>
           ))}
         </select>
-        <ChevronDown size={14} />
       </span>
     </label>
   )
@@ -157,8 +157,11 @@ export function DisplayDialog({
   const [before] = useState(initial)
   const [busy, wait] = useState(false)
   const [reset, follow] = useState(false)
-  const exit = () => {
-    if (!busy) dismiss()
+  const [leaving, askToLeave] = useState(false)
+  function exit() {
+    if (busy) return
+    if (diff.length || (reset && hasOverride)) askToLeave(true)
+    else dismiss()
   }
   const [base] = useState(revision)
   const [incoming] = useState(() => readSuggestion(suggestion))
@@ -231,12 +234,13 @@ export function DisplayDialog({
     go('review')
   }
   function back() {
+    if (busy) return
     if (step === 'ai') go('main')
     else if (step === 'review' && priorDraft) {
       update(priorDraft)
       remember(null)
       go('ai')
-    } else dismiss()
+    } else exit()
   }
   async function copyRequest() {
     const target =
@@ -261,21 +265,13 @@ export function DisplayDialog({
     }
   }
   return (
-    <BoardDialog title={title} onClose={exit}>
+    <BoardDialog title={title} onClose={exit} onBack={back}>
+      {leaving && <DiscardChanges onKeep={() => askToLeave(false)} onDiscard={dismiss} />}
       <div className="pg-display-panel">
         <header>
-          {step === 'ai' ? (
-            <button
-              type="button"
-              className="pt-ghost"
-              aria-label={tr('Quay lại')}
-              onClick={() => go('main')}
-            >
-              <ArrowLeft size={18} />
-            </button>
-          ) : (
-            <SlidersHorizontal size={19} />
-          )}
+          <BackButton onBack={back} disabled={busy}
+            nested={step === 'main' || (step === 'review' && !priorDraft)} />
+          <SlidersHorizontal size={19} />
           <h2 ref={heading} tabIndex={-1}>
             {title}
           </h2>
@@ -296,7 +292,7 @@ export function DisplayDialog({
                 ? tr('Dự án · {0}', location)
                 : synced
                   ? tr('Mặc định của tài khoản')
-                  : tr('Mặc định trên trình duyệt này')}
+                  : temporaryTab ? tr('Phiên tạm') : tr('Mặc định trên trình duyệt này')}
             </p>
           )}
           {step === 'main' ? (
@@ -435,7 +431,7 @@ export function DisplayDialog({
               <p>
                 {tr(
                   'Dán yêu cầu vào ứng dụng AI bạn dùng. Yêu cầu chỉ gồm lời bạn viết và cài đặt hiển thị hiện tại.',
-                )}
+                )}{' '}{tr('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
               </p>
               <button type="button" className="pt-quiet" onClick={copyRequest}>
                 {copied ? <Check size={16} /> : <Copy size={16} />}
@@ -494,12 +490,13 @@ export function DisplayDialog({
                     ? tr('Bảng sẽ dùng lại bố cục mặc định của bạn.')
                     : synced
                       ? tr('Chỉ bạn thấy thay đổi này, kể cả khi mở dự án trên máy khác.')
+                      : temporaryTab ? tr('Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.')
                       : tr('Dự án và cách bạn xem bảng chỉ lưu trong trình duyệt này.')
                   : synced
                     ? tr(
                         'Các thiết bị đã đăng nhập dùng chung mặc định này. Dự án nào đã chỉnh riêng vẫn giữ lựa chọn đó.',
                       )
-                    : tr('Áp dụng cho các dự án trên trình duyệt này.')}
+                    : temporaryTab ? tr('Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.') : tr('Áp dụng cho các dự án trên trình duyệt này.')}
             </p>
           )}
         </div>
@@ -542,9 +539,11 @@ export function DisplayDialog({
               )}
             </div>
           ) : null}
-          <button className="pt-quiet" type="button" onClick={back} disabled={busy}>
-            {step === 'ai' || (step === 'review' && priorDraft) ? tr('Quay lại') : tr('Hủy')}
-          </button>
+          {(step === 'main' || (step === 'review' && !priorDraft)) && (
+            <button className="pt-quiet" type="button" onClick={back} disabled={busy}>
+              {tr('Hủy')}
+            </button>
+          )}
           <button
             className="primary-action"
             type="button"

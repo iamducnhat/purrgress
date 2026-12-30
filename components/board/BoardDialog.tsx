@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type KeyboardEvent as KeyEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useLanguage } from '../Language'
 import { useBeforeLeave } from '../Navigation'
 
 const focusable =
@@ -9,49 +10,64 @@ const focusable =
 
 // A proof request may be opened from another sheet. Keep focus and Escape
 // with the top layer, including when a lower layer unmounts during a save.
-const layers:HTMLElement[]=[]
-let priorOverflow=''
-let underlying:HTMLElement|null=null
-let inertBefore=false
+const layers: { panel: HTMLElement; origin: HTMLElement | null }[] = []
+let priorOverflow = ''
+let underlying: HTMLElement | null = null
+let inertBefore = false
 export default function BoardDialog({
   title,
   onClose,
   children,
   sheet = false,
+  settings = false,
+  onBack,
+  coatPicker,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   sheet?: boolean
+  settings?: boolean
+  onBack?: () => void
+  coatPicker?: (event: KeyEvent<HTMLElement>) => void
 }) {
   const panel = useRef<HTMLElement>(null)
-  const close = useRef(onClose)
-  useBeforeLeave(() => {
-    close.current()
-    return false
-  })
-  useEffect(() => {
-    close.current = onClose
-  }, [onClose])
+  const close = useRef(onBack ?? onClose)
+  useBeforeLeave(
+    () => {
+      close.current()
+      return false
+    },
+    true,
+    settings,
+  )
+  useLayoutEffect(() => {
+    close.current = onBack ?? onClose
+  }, [onClose, onBack])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const current=panel.current
-    if(!current)return
-    if(!layers.length){
-      priorOverflow=document.body.style.overflow
-      underlying=document.querySelector<HTMLElement>('main.app-shell')
-      inertBefore=!!underlying?.inert
-      if(underlying)underlying.inert=true
-      document.body.style.overflow='hidden'
+    const current = panel.current
+    if (!current) return
+    if (!layers.length) {
+      priorOverflow = document.body.style.overflow
+      underlying = document.querySelector<HTMLElement>('main.app-shell')
+      inertBefore = !!underlying?.inert
+      if (underlying) underlying.inert = true
+      document.body.style.overflow = 'hidden'
     }
-    const parent=layers.at(-1)
-    if(parent)parent.inert=true
-    layers.push(current)
-    const initial = panel.current?.querySelector<HTMLElement>('[data-start-focus]') ?? panel.current
-    initial?.focus({ preventScroll: true })
+    const parent = layers.at(-1)?.panel
+    if (parent) {
+      parent.inert = true
+      current.dataset.subdialog = 'true'
+    } else delete current.dataset.subdialog
+    const layer = { panel: current, origin: previous }
+    layers.push(layer)
+    const initial = current.querySelector<HTMLElement>('[data-start-focus]') ?? current
+    initial.focus({ preventScroll: true })
+    if (initial !== current) initial.scrollIntoView({ block: 'nearest' })
     const handleKey = (event: KeyboardEvent) => {
-      if(layers.at(-1)!==current || event.defaultPrevented)return
+      if (layers.at(-1) !== layer || event.defaultPrevented || event.isComposing) return
       if (event.key === 'Escape') {
         event.preventDefault()
         close.current()
@@ -84,23 +100,30 @@ export default function BoardDialog({
     document.addEventListener('keydown', handleKey)
     return () => {
       document.removeEventListener('keydown', handleKey)
-      const top=layers.at(-1)===current
-      const index=layers.indexOf(current)
-      if(index!==-1)layers.splice(index,1)
-      if (!top)return
-      const app=underlying
-      const older=layers.at(-1)
-      if(older)older.inert=false
-      else {
-        document.body.style.overflow=priorOverflow
-        if(app)app.inert=inertBefore
-        underlying=null
+      const index = layers.indexOf(layer)
+      if (index < 0) return
+      layers.splice(index, 1)
+      const child = layers[index]
+      if (child) {
+        // A confirmation can close both layers in a single render. Restore
+        // the surviving trigger, not the button in the disappearing editor.
+        child.origin = layer.origin
+        if (index === 0) delete child.panel.dataset.subdialog
+        return
       }
-      if (previous?.isConnected && previous !== document.body) {
-        previous.focus({ preventScroll: true })
+      const app = underlying
+      const older = layers.at(-1)?.panel
+      if (older) older.inert = false
+      else {
+        document.body.style.overflow = priorOverflow
+        if (app) app.inert = inertBefore
+        underlying = null
+      }
+      if (layer.origin?.isConnected && layer.origin !== document.body) {
+        layer.origin.focus({ preventScroll: true })
       }
       // A tour link can open a sheet before there was a trigger on the board.
-      if (document.activeElement === document.body) {
+      if (document.activeElement === document.body || current.contains(document.activeElement)) {
         const heading = older ?? app?.querySelector<HTMLElement>('h1')
         if (heading) {
           heading.tabIndex = -1
@@ -113,10 +136,25 @@ export default function BoardDialog({
   if (typeof document === 'undefined') return null
   return createPortal(
     <div className="board-dialog-layer">
-      <div className="task-editor-backdrop" onClick={onClose} aria-hidden="true" />
+      <div
+        className={coatPicker ? 'theme-onboarding-backdrop' : 'task-editor-backdrop'}
+        onClick={onClose}
+        aria-hidden="true"
+      />
       <section
         ref={panel}
-        className={'task-editor-modal board-dialog-panel' + (sheet ? ' pt-sheet' : '')}
+        className={
+          coatPicker
+            ? 'theme-onboarding-modal pt-picker'
+            : 'task-editor-modal board-dialog-panel' + (sheet ? ' pt-sheet' : '')
+        }
+        onKeyDown={coatPicker}
+        onClickCapture={(event) => {
+          // Safari doesn't always focus a clicked button before opening the next dialog.
+          const button = event.target instanceof Element ? event.target.closest('button') : null
+          if (button && event.currentTarget.contains(button) && button !== document.activeElement)
+            button.focus({ preventScroll: true })
+        }}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -126,5 +164,35 @@ export default function BoardDialog({
       </section>
     </div>,
     document.body,
+  )
+}
+
+// The same two choices protect unsaved changes in settings and editors.
+// The safe action receives focus, so Enter cannot silently discard work.
+export function DiscardChanges({
+  onKeep,
+  onDiscard,
+  detail,
+}: {
+  onKeep: () => void
+  onDiscard: () => void
+  detail?: string
+}) {
+  const tr = useLanguage()
+  return (
+    <BoardDialog title={tr('Bỏ thay đổi?')} onClose={onKeep}>
+      <div className="pt-modal-head pg-discard">
+        <h2>{tr('Bỏ thay đổi?')}</h2>
+      </div>
+      <p className="pt-hint">{detail ?? tr('Bạn còn thay đổi chưa lưu. Bỏ phần vừa sửa?')}</p>
+      <div className="pt-actions">
+        <button type="button" className="pt-quiet pt-remove" onClick={onDiscard}>
+          {tr('Bỏ thay đổi')}
+        </button>
+        <button type="button" data-start-focus className="primary-action" onClick={onKeep}>
+          {tr('Tiếp tục sửa')}
+        </button>
+      </div>
+    </BoardDialog>
   )
 }

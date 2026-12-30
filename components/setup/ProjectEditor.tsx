@@ -20,12 +20,14 @@ export type EditProject = (area: ProjectTarget['area'], id?: string) => void
 
 export default function ProjectEditor({
   target,
+  fromSettings,
   plan,
   onCancel,
   onSave,
 }: {
   plan: ProjectPlan
   target: ProjectTarget
+  fromSettings: boolean
   onCancel: () => void
   onSave: (next: ProjectPlan) => Promise<string | null>
 }) {
@@ -82,6 +84,7 @@ export default function ProjectEditor({
       setStep={setStep}
       onBack={onCancel}
       settings={{
+        fromSettings,
         before: original,
         save: (next) =>
           original !== plan

@@ -571,18 +571,7 @@
   padding: 9px 33px 9px 10px;
   color: var(--pt-ink);
   background: var(--pt-paper);
-  appearance: none;
-  cursor: pointer;
-  text-overflow: ellipsis;
   min-height: 40px;
-}
-.pa-period > svg {
-  position: absolute;
-  inset-inline-end: 11px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--pt-muted);
-  pointer-events: none;
 }
 .pa-main .pa-scope .wf-actions {
   column-gap: 15px;

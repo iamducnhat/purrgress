@@ -1,6 +1,7 @@
 'use client'
 import { PolicyLinks } from '@/components/Policy'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { temporaryTab } from '@/lib/browser-storage'
 import { measure } from '@/lib/hosted/usage'
 import {
   ArrowRight,
@@ -342,6 +343,11 @@ export default function Billing({
           </button>
         )}
       </header>
+      {temporaryTab && !compact && active && account && (
+        <p className="pg-plan-hint">
+          {tr('Khi chuyển sang Polar, bạn sẽ rời phiên tạm. Hãy xuất dự án muốn giữ trước khi thanh toán.')}
+        </p>
+      )}
       {active && test && (
         <p className="pt-sandbox-note" role="status">
           <strong>Polar Sandbox</strong> ·{' '}

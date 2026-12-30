@@ -1,5 +1,6 @@
 'use client'
 
+import { browserStorage, temporaryTab } from '@/lib/browser-storage'
 import { useEffect, useId, useRef, useState } from 'react'
 import ReportLinkNotice from './ReportLinkNotice'
 import {
@@ -29,6 +30,7 @@ import {
 } from '@/lib/cloud/client'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import BoardDialog from '../board/BoardDialog'
+import { BackButton } from '../Navigation'
 import { useLanguage } from '../Language'
 
 // Carried only in memory for a deliberate request from the board finder.
@@ -121,6 +123,8 @@ export default function StorageTransfer({
   const proposed = ready && planAccountCopies([ready.source], names).get(source.id)!
   const projectName = 'plan' in source ? source.plan.project.name : source.name
   const full = uploading && cloud.projectSlots === 0
+  // Never delete the server copy in exchange for an in-memory copy.
+  const copyOnly = temporaryTab && !uploading
   const blocked = ready?.blocker
   const move = mode === 'move'
   const busy = pending || cloud.busy
@@ -130,10 +134,11 @@ export default function StorageTransfer({
     !proposed ||
     cloud.info?.personal !== personal ||
     cloud.account !== user ||
-    !!(move && blocked)
+    (move && (!!blocked || copyOnly))
   const title = tr('Đổi nơi lưu')
-  const from = uploading ? tr('Trình duyệt này') : tr('Tài khoản của tôi')
-  const to = uploading ? tr('Tài khoản của tôi') : tr('Trình duyệt này')
+  const here = tr('Trình duyệt này')
+  const from = uploading ? here : tr('Tài khoản của tôi')
+  const to = uploading ? tr('Tài khoản của tôi') : here
   const Origin = uploading ? Laptop : CloudIcon
   const Destination = uploading ? CloudIcon : Laptop
 
@@ -154,7 +159,7 @@ export default function StorageTransfer({
         const current = () => mounted.current && signedIn()
         let storage: Storage
         try {
-          storage = window.localStorage
+          storage = browserStorage()
         } catch {
           throw new Error('browser_write')
         }
@@ -250,6 +255,7 @@ export default function StorageTransfer({
     <BoardDialog title={title} onClose={dismiss}>
       <div className="pg-transfer">
         <div className="pt-modal-head">
+          <BackButton nested onBack={dismiss} disabled={busy} />
           <h2>{title}</h2>
           <button
             type="button"
@@ -275,6 +281,7 @@ export default function StorageTransfer({
             </span>
           </div>
           <small>{user.email}</small>
+          {copyOnly && <small>{tr('Bản trong tab này sẽ mất khi tải lại hoặc đóng tab. Bản trên tài khoản vẫn còn.')}</small>}
           {proposed && proposed.project.name !== projectName && (
             <small>{tr('Tên ở nơi mới · {0}', proposed.project.name)}</small>
           )}
@@ -289,7 +296,7 @@ export default function StorageTransfer({
             {blockReason && <p className="pt-hint">{blockReason}</p>}
             <fieldset className="pg-transfer-options" aria-label={title} disabled={busy || full}>
               {(['move', 'copy'] as const).map((value) => {
-                if (value === 'move' && blocked) return null
+                if (value === 'move' && (blocked || copyOnly)) return null
                 const Icon = value === 'move' ? ArrowRightLeft : Copy
                 return (
                   <label key={value}>
@@ -321,7 +328,7 @@ export default function StorageTransfer({
                 )
               })}
             </fieldset>
-            {!uploading && (
+            {!uploading && !temporaryTab && (
               <p className="pt-hint" role="note">
                 {move
                   ? tr(

@@ -26,7 +26,8 @@ import {
 import { metrics } from '@/lib/subtasks'
 import type { PlanTask } from '@/lib/types'
 import { useLanguage } from '../Language'
-import BoardDialog from './BoardDialog'
+import BoardDialog, { DiscardChanges } from './BoardDialog'
+import { BackButton } from '../Navigation'
 import { timeLabel, type BoardIndex } from './board-logic'
 import { TaskTick, WaitingLink } from './TaskRow'
 import { PriorityControls, quadrantLabels, rule } from './PriorityControls'
@@ -67,15 +68,22 @@ function Placement({
   pending: boolean
 }) {
   const tr = useLanguage()
-  const [draft, set] = useState(() => placeIn(task, target, today))
+  // Dragging suggests a destination. Ask only after the person changes
+  // its suggested priority or urgency inside the editor.
+  const [initial] = useState(() => placeIn(task, target, today))
+  const [draft, set] = useState(initial)
+  const [leaving, askToLeave] = useState(false)
   const [error, report] = useState('')
   const saving = useRef(false)
   const selected = quadrant(draft, today)
   function dismiss() {
-    if (!saving.current && !pending) close()
+    if (saving.current || pending) return
+    if (draft.priority !== initial.priority || draft.urgency !== initial.urgency) askToLeave(true)
+    else close()
   }
   return (
     <BoardDialog title={tr('Đổi ô')} onClose={dismiss}>
+      {leaving && <DiscardChanges onKeep={() => askToLeave(false)} onDiscard={close} />}
       <form
         className="pg-placement"
         onSubmit={async (e) => {
@@ -97,6 +105,7 @@ function Placement({
         }}
       >
         <div className="pt-modal-head">
+          <BackButton onBack={dismiss} disabled={pending} />
           <h2>{tr('Đổi ô')}</h2>
           <button
             className="pt-ghost"

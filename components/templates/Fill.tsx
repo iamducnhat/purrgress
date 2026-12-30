@@ -1,3 +1,4 @@
+import { browserStorage } from '@/lib/browser-storage'
 import { useState } from 'react'
 import { Bookmark, Check, Trash2 } from 'lucide-react'
 import { useLanguage } from '../Language'
@@ -42,7 +43,7 @@ export function Variables({
   const t = useLanguage()
   const [sets, setSets] = useState<Environment[]>(() => {
     try {
-      return id ? readEnvironments(localStorage, id) : []
+      return id ? readEnvironments(browserStorage(), id) : []
     } catch {
       return []
     }
@@ -84,7 +85,7 @@ export function Variables({
     if (!id) return
     try {
       const previous = sets.find((s) => s.name === key)?.values ?? null
-      setSets(saveEnvironment(localStorage, id, key, next, previous))
+      setSets(saveEnvironment(browserStorage(), id, key, next, previous))
       select(next ? key : '')
       if (!next) change(defaults(doc))
       confirmDelete(false)
@@ -93,7 +94,7 @@ export function Variables({
       notice(next ? t('Đã lưu bộ giá trị trên máy này.') : t('Đã xóa bộ giá trị.'))
     } catch (error) {
       if (error instanceof Error && error.message === 'stale') {
-        setSets(readEnvironments(localStorage, id))
+        setSets(readEnvironments(browserStorage(), id))
         select('')
         show(false)
         confirmDelete(false)

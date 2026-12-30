@@ -513,23 +513,7 @@
   min-width: 0;
 }
 .wf-select .wf-source select {
-  appearance: none;
-  padding-inline-end: 38px;
   min-height: 40px;
-}
-.wf-source > svg {
-  position: absolute;
-  right: 11px;
-  pointer-events: none;
-  color: var(--pt-muted);
-}
-@media (forced-colors: active) {
-  .wf-source > svg {
-    display: none;
-  }
-  .wf-select .wf-source select {
-    appearance: auto;
-  }
 }
 .wf-task {
   grid-column: 1/-1;

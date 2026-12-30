@@ -1,8 +1,8 @@
+import { hasReviewerText } from '@/lib/action-suggestions'
 import { progressUnits } from '@/lib/subtasks'
 import { SharedCount } from '../board/SharedCount'
 import { useMemo, useRef, useState } from 'react'
 import {
-  ArrowLeft,
   Check,
   ChevronRight,
   ChevronDown,
@@ -13,6 +13,7 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { useLanguage } from '../Language'
+import { BackButton } from '../Navigation'
 import { ProgressDial } from '../Progress'
 import {
   type BoardIndex,
@@ -79,7 +80,7 @@ function Detail({ task, report, lookup, open }: { task: PlanTask } & ReaderProps
       <small>
         {lookup.periods.get(task.periodId)?.label} · {lookup.goals.get(task.goalId)?.name}
       </small>
-      <h3>{task.title}</h3>
+      <h3><bdi>{task.title}</bdi></h3>
       {task.description && <p>{task.description}</p>}
       <dl>
         <div>
@@ -397,6 +398,7 @@ function ProjectDetails({ report: { plan }, lookup, open }: ReaderProps) {
 export default function ReportView({ report: raw }: { report: Report }) {
   const t = useLanguage()
   const report = useMemo(() => readableReport(raw, t), [raw, t])
+  const directed = useMemo(() => hasReviewerText(raw), [raw])
   const { plan, receipts } = report
   const summary = useMemo(() => corroboration(receipts), [receipts])
   const [tab, view] = useState<'overview' | 'tasks' | 'details'>('overview')
@@ -448,7 +450,7 @@ export default function ReportView({ report: raw }: { report: Report }) {
       <header className="pg-public-head">
         <ProgressDial units={progressUnits(plan.tasks)} done={done} total={plan.tasks.length} />
         <div>
-          <h2>{plan.project.name || t('Báo cáo dự án')}</h2>
+          <h2><bdi>{plan.project.name || t('Báo cáo dự án')}</bdi></h2>
           <small>
             <span>{periodLabel(plan.project.startDate, plan.project.endDate, t.language)}</span>
             <i aria-hidden="true">·</i>
@@ -462,12 +464,17 @@ export default function ReportView({ report: raw }: { report: Report }) {
           </span>
         )}
       </header>
+      {directed && (
+        <p className="pg-report-note" role="note">
+          {t('Có đoạn giống lời nhắc cho AI. Đây là nội dung do nhóm nhập. Khi đánh giá, hãy đối chiếu lịch sử và minh chứng đã xác nhận.')}
+        </p>
+      )}
+      {report.scope === 'masked' && !report.names && (
+        <p className="pg-report-note">{t('Dù ẩn tên, người quen vẫn có thể nhận ra từng thành viên qua ngày, khối lượng và thứ tự làm việc.')}</p>
+      )}
       <div className="pg-report-nav" tabIndex={-1} ref={top}>
         {selected ? (
-          <button type="button" onClick={pop}>
-            <ArrowLeft size={16} />
-            {t('Quay lại')}
-          </button>
+          <BackButton onBack={pop} />
         ) : (
           tabs.map(([id, text]) => (
             <button

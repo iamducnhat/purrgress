@@ -1,5 +1,7 @@
 'use client'
 
+import { TemporaryBar } from './TemporarySession'
+import { browserStorage, draftStorage, temporaryTab, tabHref } from '@/lib/browser-storage'
 import type { ComponentProps, ContextType } from 'react'
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { draftKey, writeCapture } from '@/lib/capture-draft'
@@ -253,9 +255,13 @@ function Editor({ prompts }: PromptProps) {
   const [hubId, setHubId] = useState<string>()
   const [hubSeed, setSeed] = useState<ProjectPlan | Template>()
   const [route, setStage] = useState<Stage>('home')
+  const draftFrom = useRef<'home' | 'projects' | 'demo'>('home')
+  const [fromProjectSettings, setFromProjectSettings] = useState(false)
   const [accountPanel, setAccountPanel] = useState<
     | 'link'
     | 'account'
+    | 'return-settings'
+    | 'return-author'
     | 'join'
     | 'settings'
     | 'display-name'
@@ -318,7 +324,7 @@ function Editor({ prompts }: PromptProps) {
   })
   useAccountLanguage(prefs.personal.language)
   const { theme, mode } = prefs.currentTheme
-  const showSave = active && !cloud.account && localNotice === active.id
+  const showSave = !temporaryTab && active && !cloud.account && localNotice === active.id
   const latest = active && entries.find((e) => e.id === active.id)
   const changed = stage === 'board' && active && active.revision !== latest?.revision
   const [generation, setGeneration] = useState(0)
@@ -433,18 +439,16 @@ function Editor({ prompts }: PromptProps) {
       if (screen === 'projects' || screen === 'pricing') setStage(screen)
       const requested = window.history.state?.pt
       let restored = false
-      let returning = false
       try {
-        const selected = localStorage.getItem(THEME_KEY)
+        const selected = browserStorage().getItem(THEME_KEY)
         if (isThemeId(selected)) setTheme(selected)
-        const selectedMode = localStorage.getItem(APPEARANCE_KEY)
+        const selectedMode = browserStorage().getItem(APPEARANCE_KEY)
         if (isAppearance(selectedMode)) setMode(selectedMode)
-        const library = readLibrary(localStorage)
+        const library = readLibrary(browserStorage())
         const remembered =
-          (screen === 'board' && requested?.entry) || localStorage.getItem(ACTIVE_KEY)
+          (screen === 'board' && requested?.entry) || browserStorage().getItem(ACTIVE_KEY)
         const current = library.entries.find((e) => e.id === remembered)
         setEntries(library.entries)
-        returning = library.entries.length > 0
         if (current && screen === 'board' && requested?.screen !== 'cloud') {
           setActive(current)
           setStage('board')
@@ -467,7 +471,7 @@ function Editor({ prompts }: PromptProps) {
           : null
       if (!ticket && !extra) {
         try {
-          const backup = restoreDraft(sessionStorage.getItem(DRAFT_KEY))
+          const backup = restoreDraft(draftStorage().getItem(DRAFT_KEY))
           if (backup) {
             restored = true
             setKeep(true)
@@ -514,7 +518,7 @@ function Editor({ prompts }: PromptProps) {
         const url = new URL(window.location.href)
         const params = url.searchParams
         const start = screen === 'home' && params.get('start') === '1'
-        if (start && (returning || restored || enabled)) setQuickOpen(true)
+        if (start) setQuickOpen(true)
         const cat = params.get('theme')
         const appearance = params.get('mode')
         if (isThemeId(cat)) {
@@ -669,7 +673,7 @@ function Editor({ prompts }: PromptProps) {
             const suggestion = readProposal(data)
             receive(suggestion)
             try {
-              const library = readLibrary(localStorage)
+              const library = readLibrary(browserStorage())
               const matching = []
               for (const entry of library.entries) {
                 if ((await fingerprint(entry.plan)) === suggestion.base) matching.push(entry)
@@ -790,10 +794,10 @@ function Editor({ prompts }: PromptProps) {
       try {
         const raw = encodeDraft(data)
         if (raw.length > 4 * 1024 * 1024) throw new Error()
-        sessionStorage.setItem(DRAFT_KEY, raw)
+        draftStorage().setItem(DRAFT_KEY, raw)
       } catch {
         try {
-          sessionStorage.removeItem(DRAFT_KEY)
+          draftStorage().removeItem(DRAFT_KEY)
         } catch {}
         setKeep(false)
         setStorageWarning(
@@ -814,8 +818,8 @@ function Editor({ prompts }: PromptProps) {
     function syncLibrary(event: StorageEvent) {
       if (!libraryChanged(event.key)) return
       try {
-        if (event.storageArea !== localStorage) return
-        const library = readLibrary(localStorage)
+        if (event.storageArea !== browserStorage()) return
+        const library = readLibrary(browserStorage())
         setEntries(library.entries)
         if (library.skipped)
           setStorageWarning('Một số bản lưu không đọc được. Hãy kiểm tra bản sao trước khi sửa.')
@@ -860,14 +864,14 @@ function Editor({ prompts }: PromptProps) {
     if (!keep) return
     setKeep(false)
     try {
-      sessionStorage.removeItem(DRAFT_KEY)
+      draftStorage().removeItem(DRAFT_KEY)
     } catch {
       setStorageWarning('Không thể gỡ bản nháp tạm. Hãy đóng thẻ khi đã xong.')
     }
   }
   function remember(id: string) {
     try {
-      localStorage.setItem(ACTIVE_KEY, id)
+      browserStorage().setItem(ACTIVE_KEY, id)
     } catch {
       setStorageWarning('Không thể ghi nhớ màn hình đang mở trên trình duyệt này.')
     }
@@ -949,6 +953,10 @@ function Editor({ prompts }: PromptProps) {
     go(place.screen === 'board' || place.screen === 'cloud' ? 'projects' : 'home')
   }
   function go(next: Stage) {
+    // Typing the first line makes hasDraft true. That must not change where
+    // Back leads, even after switching between planning, import and review.
+    if (draftMode(next) && (stage === 'home' || stage === 'projects' || stage === 'demo'))
+      draftFrom.current = stage
     setTransferNotice('')
     setResumeRequest(undefined)
     setWarning('')
@@ -969,6 +977,15 @@ function Editor({ prompts }: PromptProps) {
   }
   function home() {
     navigatePage('home')
+  }
+  function backFromDraft() {
+    if (draftFrom.current !== 'demo') {
+      navigatePage(draftFrom.current)
+      return
+    }
+    if (cloud.busy || !navigation.allow()) return
+    if (draftMode(stage)) setLastDraftMode(stage)
+    go('demo')
   }
   function navigatePage(page: 'home' | 'projects' | 'pricing') {
     if (cloud.busy || !navigation.allow()) return
@@ -1066,7 +1083,7 @@ function Editor({ prompts }: PromptProps) {
   }
   function store(entry: Entry, onSaved?: (at: number) => void): string | null {
     try {
-      const saved = saveEntry(localStorage, entry)
+      const saved = saveEntry(browserStorage(), entry)
       onSaved?.(saved.updated)
       setActive(saved)
       setEntries((items) => [saved, ...items.filter((i) => i.id !== entry.id)])
@@ -1104,7 +1121,7 @@ function Editor({ prompts }: PromptProps) {
         else cloud.dismissOffer()
       }
       setDraft(null)
-      // The home form stays intact on Back, a failed save or another import.
+      // Keep the quick-start form on Back, a failed save or another import.
       // Clear only the exact input that led to the project just saved.
       if (origin === 'import' && carriedInput) {
         setInput(current => current === carriedInput ? { name: '', tasks: '' } : current)
@@ -1141,7 +1158,7 @@ function Editor({ prompts }: PromptProps) {
   }
   function chooseStorage(source: StorageChoice['source'], next?:NextStep) {
     if (cloud.busy || changed || ('sample' in source && source.sample)) return
-    if (!launching && !navigation.allow()) return
+    if (!launching && !navigation.allowStorage()) return
     if (!cloud.account) {
       setLoginHere({id:source.id,next})
       return
@@ -1313,7 +1330,7 @@ function Editor({ prompts }: PromptProps) {
   }
   function remove(entry: Entry) {
     try {
-      removeEntry(localStorage, entry)
+      removeEntry(browserStorage(), entry)
       writeCapture(draftKey(entry.id), null)
       setEntries((items) => items.filter((i) => i.id !== entry.id))
       return null
@@ -1342,7 +1359,7 @@ function Editor({ prompts }: PromptProps) {
     if (issue) return tr.message(issue)
     if(look) {
       const {theme,mode,preset,view}=look
-      const applied=saveLocalOverride(localStorage,overrideKey(id),null,{theme,mode,layout:mergeDisplay(presets[preset],{start:view})})
+      const applied=saveLocalOverride(browserStorage(),overrideKey(id),null,{theme,mode,layout:mergeDisplay(presets[preset],{start:view})})
       if(applied!=='ok')setWarning('Đã lưu dự án nhưng chưa áp dụng được giao diện.')
     }
     if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && allowed())
@@ -1441,7 +1458,7 @@ function Editor({ prompts }: PromptProps) {
       GitHub <ArrowUpRight size={15} aria-hidden="true" />
     </a>
   )
-  const keepOption = canKeepDraft && (
+  const keepOption = canKeepDraft && !temporaryTab && (
     <label className="pt-keep">
       <input
         type="checkbox"
@@ -1623,6 +1640,7 @@ function Editor({ prompts }: PromptProps) {
               )}
             </div>
           </header>
+          {ready && temporaryTab && <TemporaryBar cloud={cloud} />}
           {(process.env.NEXT_PUBLIC_PURRGRESS_STATIC !== '1' ||
             process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') &&
             incoming && (
@@ -1633,7 +1651,7 @@ function Editor({ prompts }: PromptProps) {
                     className="action"
                     rel="noreferrer noopener"
                     target="_blank"
-                    href={(incoming.startsWith('#recipe=') ? '/templates' : '/') + incoming}
+                    href={tabHref(incoming.startsWith('#recipe=') ? '/templates' : '/') + incoming}
                   >
                     {tr('Mở ở thẻ mới ↗')}
                   </a>
@@ -1762,18 +1780,18 @@ function Editor({ prompts }: PromptProps) {
               {enabled &&
                 cloud.hydrated &&
                 cloud.account &&
-                (accountPanel === 'settings' || accountPanel === 'author') &&
-                displayPanel === null &&
-                !preview && (
+                (accountPanel === 'settings' || accountPanel === 'author' ||
+                  accountPanel === 'display-name' || accountPanel === 'passkeys') && (
                   <AccountSettings
                     key={cloud.account.id}
                     openAuthor={accountPanel === 'author'}
                     name={cloud.info?.displayName}
                     editName={cloud.info ? () => setAccountPanel('display-name') : undefined}
                     close={() => setAccountPanel(null)}
-                    back={() => setAccountPanel('account')}
+                    back={() => setAccountPanel(fromProjectSettings ? null :
+                      accountPanel === 'author' ? 'return-author' : 'return-settings')}
                     onLanguage={saveLanguage}
-                    passkeys={hostedCodes ? () => setAccountPanel('passkeys') : undefined}
+                    passkeys={hostedCodes && !temporaryTab ? () => setAccountPanel('passkeys') : undefined}
                   />
                 )}
               {enabled &&
@@ -1781,11 +1799,13 @@ function Editor({ prompts }: PromptProps) {
                 cloud.hydrated &&
                 (!cloud.account || (accountPanel !== 'settings' && accountPanel !== 'author')) && (
                   <CloudLibrary
+                    restore={accountPanel === 'return-author' ? 'author' :
+                      accountPanel === 'return-settings' ? 'settings' : undefined}
                     initialPasskeys={accountPanel === 'passkeys'}
                     editDisplayName={accountPanel === 'display-name'}
                     afterSignIn={accountPanel === 'settings' || accountPanel === 'author'}
-                    onSettings={() => setAccountPanel('settings')}
-                    onAuthor={() => setAccountPanel('author')}
+                    onSettings={() => { setFromProjectSettings(false); setAccountPanel('settings') }}
+                    onAuthor={() => { setFromProjectSettings(false); setAccountPanel('author') }}
                     key={(cloud.account?.id ?? 'auth') + '-' + (arrival?.code ?? '')}
                     cloud={cloud}
                     initial={arrival}
@@ -1802,6 +1822,10 @@ function Editor({ prompts }: PromptProps) {
                     join={accountPanel === 'join'}
                     onPricing={showPlans}
                     close={() => {
+                      if (accountPanel === 'display-name' || accountPanel === 'passkeys') {
+                        setAccountPanel('settings')
+                        return
+                      }
                       if (accountPanel === 'link') navigation.replaceNext()
                       setArrival(null)
                       setAccountPanel(null)
@@ -1850,26 +1874,21 @@ function Editor({ prompts }: PromptProps) {
               {publicHome && (
                 <PracticeProvider>
                   <Home
-                    returning={returning && (quickOpen || (!input.name && !input.tasks))}
+                    returning={returning}
+                    signedIn={!!cloud.account}
+                    quickDraft={!!(input.name || input.tasks)}
                     onProjects={showProjects}
                     onNew={() => setQuickOpen(true)}
                     onResume={hasDraft ? openDraft : undefined}
-                    account={cloud.account ? {...cloud.account,available: !!cloud.info,
-                      full:cloud.projectSlots === 0,create:quickOnAccount} : undefined}
-                    busy={cloud.busy}
-                    signIn={enabled ? () => setCreatingLogin(true) : undefined}
                     onTemplates={() => openHub()}
-                    onQuick={onQuick}
-                    input={input}
-                    setInput={setInput}
                     sample={demo}
                     showExercises={showExercises}
                     theme={displayTheme}
                     mode={activeMode}
-                    protectInput={!!(hasDraft || input.name || input.tasks)}
+                    protectInput={!!(temporaryTab || hasDraft || input.name || input.tasks)}
                     onTheme={chooseTheme}
-                    {...launch}
-                    onImport={importQuickInput}
+                    onSample={launch.onSample}
+                    onImport={() => importQuickInput()}
                   />
                   <a href="#tour" className="pg-home-explore">{tr('Khám phá tính năng')} <ChevronDown size={16} /></a>
                   <Suspense fallback={<p role="status">{tr('Đang tải…')}</p>}>
@@ -1877,7 +1896,7 @@ function Editor({ prompts }: PromptProps) {
                       trialTheme={!!trying} choose={(theme, mode)=> tryCoat({theme,mode})}
                       approved={example === unlockedSample}
                       onPermission={showExercises ? approved => setDemo(approved ? unlockedSample : SAMPLE_PLAN) : undefined}
-                      protectInput={!!(hasDraft || input.name || input.tasks)}
+                      protectInput={!!(temporaryTab || hasDraft || input.name || input.tasks)}
                       beforeRoadmap={
                         <Suspense fallback={<PricingLoading compact />}>
                           <Pricing compact cloud={cloud} returning={returning}
@@ -1887,15 +1906,7 @@ function Editor({ prompts }: PromptProps) {
                   </Suspense>
                 </PracticeProvider>
               )}
-              {creatingLogin && (
-                <Account
-                  close={() => setCreatingLogin(false)}
-                  afterSignIn={() => {
-                    if (libraryPage || stage === 'demo' || (publicHome && !input.name && !input.tasks)) setQuickOpen(true)
-                  }}
-                />
-              )}
-              {quickOpen && !creatingLogin && (launching || stage === 'demo') && (
+              {quickOpen && (launching || stage === 'demo') && (
                 <BoardDialog
                   title={tr('Tạo dự án riêng')}
                   onClose={() => {
@@ -1952,6 +1963,14 @@ function Editor({ prompts }: PromptProps) {
                   </div>
                 </BoardDialog>
               )}
+              {creatingLogin && (
+                <Account
+                  close={() => setCreatingLogin(false)}
+                  afterSignIn={() => {
+                    if (launching || stage === 'demo') setQuickOpen(true)
+                  }}
+                />
+              )}
               {launching && restart && (
                 <BoardDialog title={tr('Đang có một bản nháp')} onClose={() => setRestart(null)}>
                   <div className="pt-modal-head">
@@ -1988,7 +2007,7 @@ function Editor({ prompts }: PromptProps) {
                   setBrief={setBrief}
                   step={step}
                   setStep={setStep}
-                  onBack={returning ? showProjects : home}
+                  onBack={backFromDraft}
                   onReview={reviseManual}
                   accountId={cloud.account?.id}
                   onSuggestion={({ plan, notes, source, coverage }) =>
@@ -2014,7 +2033,7 @@ function Editor({ prompts }: PromptProps) {
                     setIncomingFile(undefined)
                   }}
                   prompt={customPrompt || prompts[tr.language]}
-                  onBack={() => (customPrompt ? go('brief') : returning ? showProjects() : home())}
+                  onBack={customPrompt ? () => go('brief') : backFromDraft}
                   brief={customPrompt ? brief : null}
                   onValid={(value, changes) => showReview(value, 'import', changes)}
                 />
@@ -2156,7 +2175,7 @@ function Editor({ prompts }: PromptProps) {
                               !!changed ||
                               (!!cloud.account && !cloud.info) ||
                               hasNewer,
-                            account: cloud.account ? () => setAccountPanel('settings') : undefined,
+                            account: cloud.account ? () => { setFromProjectSettings(true); setAccountPanel('settings') } : undefined,
                             download: () => exportPlan(plan),
                           }
                         : undefined
@@ -2240,7 +2259,7 @@ function Editor({ prompts }: PromptProps) {
                     'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.',
                   )
                 )
-              ) : stage === 'board' && showSave ? null : stage === 'board' && active && cloud.account ? (
+              ) : temporaryTab ? null : stage === 'board' && showSave ? null : stage === 'board' && active && cloud.account ? (
                 tr('Trên trình duyệt này')
               ) : stage === 'board' && active && enabled ? (
                 <button

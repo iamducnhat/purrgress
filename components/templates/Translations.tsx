@@ -1,5 +1,7 @@
+import { BackButton } from '../Navigation'
+import { DiscardChanges } from '../board/BoardDialog'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Check, ChevronRight, Download, Languages, Pencil, X } from 'lucide-react'
+import { Check, ChevronRight, Download, Languages, Pencil, X } from 'lucide-react'
 import { LANGUAGES, LANGUAGE_NAMES, type Language } from '@/lib/languages'
 import { hubRpc, type Listing, type HubAction } from '@/lib/hub'
 import { type Template, readTemplate, parseTemplate, type Values } from '@/lib/templates'
@@ -314,6 +316,7 @@ export default function Translations({
   const [error, warn] = useState('')
   const [note, announce] = useState('')
   const [dirty, changed] = useState(false)
+  const [leaving, askToLeave] = useState(false)
   const [busy, wait] = useState(false)
   const lock = useRef(false)
   const root = useRef<HTMLHeadingElement>(null)
@@ -369,12 +372,10 @@ export default function Translations({
       top()
       return
     }
-    if (!leave()) return
-    if (job) {
-      reset()
-      return
-    }
-    exit()
+    if (lock.current) return
+    if (dirty) askToLeave(true)
+    else if (job) reset()
+    else exit()
   }
   async function run(fn: () => Promise<void>) {
     if (lock.current) return
@@ -429,10 +430,18 @@ export default function Translations({
   }
   return (
     <section className="hub-locales">
-      <button className="pt-quiet hub-back" type="button" onClick={back} disabled={busy}>
-        <ArrowLeft size={16} />
-        {preview?.job ? t('Sửa bản dịch') : job || preview ? t('Bản dịch') : t('Quay lại')}
-      </button>
+      {leaving && (
+        <DiscardChanges
+          onKeep={() => askToLeave(false)}
+          onDiscard={() => {
+            askToLeave(false)
+            if (job) reset()
+            else exit()
+          }}
+        />
+      )}
+      <BackButton className="hub-back" onBack={back} disabled={busy}
+        label={preview?.job ? t('Sửa bản dịch') : job || preview ? t('Bản dịch') : t('Quay lại')} />
       <h1 ref={root} tabIndex={-1}>
         {row.name}
       </h1>

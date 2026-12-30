@@ -51,9 +51,10 @@ const messages = {
     ],
   },
   privacy: {
+    updated: 'Cập nhật ngày 30/12/2026',
     title: 'Quyền riêng tư',
     intro:
-      'Dự án lưu trong trình duyệt sẽ ở lại máy này cho đến khi bạn chọn sao chép, di chuyển hoặc chia sẻ. Đăng nhập không tự đưa dự án lên tài khoản.',
+      'Đăng nhập không tự đưa dự án trên máy lên tài khoản. Bạn chọn từng dự án để sao chép, di chuyển hoặc chia sẻ.',
     sections: [
       [
         'Ai xử lý dữ liệu',
@@ -62,6 +63,7 @@ const messages = {
       [
         'Trên máy này',
         'Trình duyệt lưu dự án cục bộ, bản nháp, tùy chọn, phiên đăng nhập và lựa chọn chia sẻ dữ liệu sử dụng. Ai dùng cùng hồ sơ trình duyệt cũng có thể thấy công việc lưu ở đây. Xóa dữ liệu trang có thể làm mất bản cục bộ. Hãy xuất JSON trước. Tệp có thể chứa tên người, ghi chú và liên kết.',
+        'Nếu dùng máy chung, bạn có thể mở phiên tạm khi tạo dự án hoặc đăng nhập. Tab mới không mang theo các dự án trong trình duyệt. Tải lại, đóng tab hoặc kết thúc phiên sẽ xóa các bản chỉ lưu trong tab tạm. Hãy xuất JSON nếu muốn giữ một bản. Tab cũ vẫn mở. Phiên tạm không xóa lịch sử trình duyệt, tệp đã tải, dữ liệu trên tài khoản hay bản đã gửi đi.',
         'Danh sách Gần đây lưu mã của tối đa tám mục bạn đã mở trong mỗi dự án trên trình duyệt này. Danh sách không lưu câu bạn gõ. Bạn có thể xóa danh sách trong mục Tìm thao tác. Khi bạn đăng nhập, các thao tác đã đánh sao sẽ đồng bộ theo tài khoản. Với dự án trên tài khoản, các công việc đã đánh sao cũng được đồng bộ. Chỉ bạn thấy dấu sao của mình.',
         'Khi bạn mở trang, Cloudflare nhận yêu cầu và xử lý thông tin kết nối như địa chỉ IP để chuyển nội dung và hạn chế lạm dụng. Purrgress không dùng công cụ theo dõi quảng cáo.',
       ],
@@ -73,6 +75,7 @@ const messages = {
       [
         'Người khác thấy gì',
         'Thành viên có thể xem nội dung, phân công, thay đổi, trao đổi và minh chứng theo quyền của mình. Ghép vai trò liên kết một người trong dự án với tài khoản. Lịch sử có thể hiện cả người sửa và người phụ trách. Đồng đội có thể xác nhận hoặc đặt câu hỏi về cập nhật. Ai có mã kết nối đều có thể xem tên hiển thị tương ứng.',
+        'Ẩn tên trong báo cáo không đảm bảo ẩn danh. Người biết lịch của nhóm có thể nhận ra thành viên qua ngày, khối lượng và thứ tự làm việc. Hãy xem kỹ báo cáo trước khi tạo liên kết.',
         'Mẫu, tên tác giả, đánh giá, bản dịch và ghi công có thể công khai. Người đọc có thể giữ bản sao. Người có liên kết báo cáo thấy các mục trong bản xem trước. Liên kết hết hạn sau thời gian bạn chọn, tối đa 90 ngày. Thu hồi sẽ xóa bản báo cáo trên máy chủ. Hệ thống dọn các bản hết hạn trong quá trình sử dụng. Người đọc có thể đã lưu bản cũ.',
       ],
       [

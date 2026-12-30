@@ -411,12 +411,6 @@
   align-items: center;
   max-width: 60%;
 }
-.pg-display-select svg {
-  position: absolute;
-  right: 9px;
-  pointer-events: none;
-  color: var(--pt-muted);
-}
 :root[data-theme] .pg-display-panel .pg-display-select select {
   width: 100%;
   text-overflow: ellipsis;
@@ -426,7 +420,6 @@
   color: var(--text-primary);
   padding: 5px 28px 5px 12px;
   min-height: 34px;
-  appearance: none;
   font-size: 13px;
   border: 1px solid var(--pt-hair);
   border-radius: var(--control-radius);

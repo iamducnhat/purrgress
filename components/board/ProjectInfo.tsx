@@ -9,6 +9,7 @@ import { filterNames, matches, initials, type StatusFilter } from './view'
 import {ReviewEntry} from '../evidence/Entry'
 import ProjectActivity from './ProjectActivity'
 import OverviewSelect from './OverviewSelect'
+import { BackButton } from '../Navigation'
 import { useLanguage } from '@/components/Language'
 import { zoneName } from '@/lib/zone-name'
 import {
@@ -45,14 +46,17 @@ type Actions = {
 
 export function SheetHeader({
   name,
+  back,
+  backRef,
   icon: Icon,
   close,
   edit,
   pending,
-}: Actions & { name: string; icon?: LucideIcon }) {
+}: Actions & { name: string; icon?: LucideIcon; back?: () => void; backRef?: React.Ref<HTMLButtonElement> }) {
   const tr = useLanguage()
   return (
     <div className="pt-sheet-head">
+      <BackButton ref={backRef} nested={!back} onBack={back ?? close} disabled={pending} />
       <span className="pt-sheet-kind">
         {Icon && <Icon size={17} />}
         {name}
@@ -75,6 +79,7 @@ export function SheetHeader({
           type="button"
           className="pt-ghost"
           onClick={close}
+          disabled={pending}
           aria-label={tr('Đóng')}
           title={tr('Đóng')}
         >

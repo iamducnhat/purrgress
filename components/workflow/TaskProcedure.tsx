@@ -1,3 +1,5 @@
+import { BackButton } from '../Navigation'
+import { browserStorage } from '@/lib/browser-storage'
 import {
   canAddReview,
   reviewDraft,
@@ -13,7 +15,6 @@ import {
   BookOpen,
   BookmarkPlus,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Pencil,
   Plus,
@@ -70,10 +71,7 @@ function FlowUse({
   const selected = result && 'workflow' in result ? result : undefined
   return (
     <div className="wf-select">
-      <button ref={back} type="button" className="pt-ghost wf-back" onClick={close}>
-        <ChevronLeft size={16} />
-        {t('Chọn mẫu khác')}
-      </button>
+      <BackButton ref={back} className="wf-back" label={t('Chọn mẫu khác')} onBack={close} />
       <div className="wf-intro">
         <strong>{doc.name}</strong>
         <p>{doc.description}</p>
@@ -121,7 +119,7 @@ function FlowSource({
   const [scope, setScope] = useState<'originals' | 'public' | 'mine' | 'used'>('originals')
   const [device] = useState(() => {
     try {
-      return deviceItems(localStorage)
+      return deviceItems(browserStorage())
     } catch {
       return []
     }
@@ -222,15 +220,7 @@ function FlowSource({
   if (chosen && include && chosen.document.kind !== 'project')
     return (
       <div className="wf-select">
-        <button
-          ref={back}
-          type="button"
-          className="pt-ghost wf-back"
-          onClick={() => choose(undefined)}
-        >
-          <ChevronLeft size={16} />
-          {t('Chọn mẫu khác')}
-        </button>
+        <BackButton ref={back} className="wf-back" label={t('Chọn mẫu khác')} onBack={() => choose(undefined)} />
         <div className="wf-intro">
           <strong>{chosen.name}</strong>
           <p>{chosen.description}</p>
@@ -278,7 +268,6 @@ function FlowSource({
             {signed && <option value="mine">{t('Trong tài khoản')}</option>}
             {signed && <option value="used">{t('Đã dùng')}</option>}
           </select>
-          <ChevronDown size={16} />
         </span>
       )}
       <input
@@ -492,7 +481,7 @@ export default function TaskProcedure({
     try {
       const saved = tidyProcedure(extractProcedure(value))
       saveDevice(
-        localStorage,
+        browserStorage(),
         procedureTemplate(saved, t.language, saved.workflow.nodes[0].instructions.slice(0, 460)),
       )
       setInfo(t('Đã lưu vào Mẫu của tôi trên máy này.'))

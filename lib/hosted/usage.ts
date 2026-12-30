@@ -1,4 +1,5 @@
 import type { ProjectPlan } from '../types.ts'
+import { temporaryTab } from '../browser-storage.ts'
 import type { Origin } from '../draft.ts'
 import { createMeasure, referrerGroup, type Measure } from './events.ts'
 
@@ -7,7 +8,7 @@ const key = 'purrgress:usage:v4'
 
 export function privacySignal() {
   const browser = navigator as Navigator & { globalPrivacyControl?: boolean }
-  return browser.doNotTrack === '1' || browser.globalPrivacyControl === true
+  return temporaryTab || browser.doNotTrack === '1' || browser.globalPrivacyControl === true
 }
 
 export function allowed() {
@@ -18,6 +19,7 @@ export function allowed() {
   }
 }
 export function setUsage(enabled: boolean) {
+  if (temporaryTab) return !enabled
   try {
     localStorage.removeItem('purrgress:usage:v2')
     localStorage.removeItem('purrgress:usage:v3')

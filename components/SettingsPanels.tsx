@@ -1,15 +1,15 @@
 'use client'
+import { temporaryTab, tabHref } from '@/lib/browser-storage'
 import {useReview} from './evidence/Entry'
 import {ClipboardCheck, Share2} from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
+import { BackButton } from './Navigation'
 import {
   ArrowRightLeft,
   ArrowUpRight,
   BookOpen,
   CalendarDays,
   Check,
-  ChevronLeft,
   ChevronRight,
   CircleUserRound,
   CloudCheck,
@@ -31,7 +31,7 @@ import {
 } from 'lucide-react'
 import { useDisplay } from './Display'
 import { useLanguage } from './Language'
-import BoardDialog from './board/BoardDialog'
+import BoardDialog, { DiscardChanges } from './board/BoardDialog'
 import { LANGUAGES, LANGUAGE_NAMES, isLanguage, type Language } from '@/lib/languages'
 import type { Translator } from '@/lib/i18n'
 import type { Result } from '@/lib/preferences'
@@ -88,7 +88,9 @@ function Panel({
   const t = useLanguage()
   return (
     <BoardDialog
+      settings
       title={title}
+      onBack={back ? () => { if (!busy) back() } : undefined}
       onClose={() => {
         if (!busy) close()
       }}
@@ -96,15 +98,7 @@ function Panel({
       <div className="pg-prefs">
         <header>
           {back ? (
-            <button
-              type="button"
-              className="pt-ghost"
-              disabled={busy}
-              onClick={back}
-              aria-label={t('Quay lại')}
-            >
-              <ChevronLeft size={19} />
-            </button>
+            <BackButton disabled={busy} onBack={back} />
           ) : (
             <Settings2 size={19} />
           )}
@@ -132,6 +126,7 @@ function Row({
   icon: Icon,
   label,
   value,
+  restore,
   action,
   disabled,
   link,
@@ -140,6 +135,7 @@ function Row({
   icon: LucideIcon
   label: string
   value?: string
+  restore?: boolean
   action?: () => void
   disabled?: boolean
   link?: string
@@ -159,7 +155,7 @@ function Row({
     return (
       <a
         className="pg-pref-row"
-        href={link}
+        href={tabHref(link)}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={label}
@@ -173,6 +169,7 @@ function Row({
     <button
       type="button"
       className="pg-pref-row"
+      data-start-focus={restore || undefined}
       disabled={disabled}
       aria-label={label}
       aria-describedby={description}
@@ -211,10 +208,12 @@ function AuthorSettings({
   const [bio, describe] = useState(original.bio)
   const [error, fail] = useState('')
   const changed = name.trim() !== original.name || bio.trim() !== original.bio
+  const [leaving, ask] = useState<(() => void) | null>(null)
   const saved = prefs.author
   const dirty = changed && saved.revision !== original.revision
   function leave(callback: () => void) {
-    if (!changed || window.confirm(t('Bỏ những thay đổi chưa lưu?'))) callback()
+    if (changed) ask(() => callback)
+    else callback()
   }
   return (
     <Panel
@@ -223,6 +222,7 @@ function AuthorSettings({
       back={() => leave(back)}
       busy={prefs.saving}
     >
+      {leaving && <DiscardChanges onKeep={() => ask(null)} onDiscard={leaving} />}
       <form
         className="pg-author-editor"
         onSubmit={async (e) => {
@@ -344,11 +344,11 @@ export function AccountSettings({
 }) {
   const t = useLanguage()
   const { prefs, openDefaults, theme } = useDisplay()
-  const [author, edit] = useState(openAuthor)
+  const [author, edit] = useState<'open' | 'returned' | null>(openAuthor ? 'open' : null)
   const [error, report] = useState('')
   if (!prefs || !prefs.userId) return null
-  if (author && prefs.ready)
-    return <AuthorSettings prefs={prefs} close={close} back={() => edit(false)} />
+  if (author === 'open' && prefs.ready)
+    return <AuthorSettings prefs={prefs} close={close} back={openAuthor ? back : () => edit('returned')} />
   const locked = !prefs.ready || prefs.saving
   return (
     <Panel title={t('Cài đặt tài khoản')} back={back} close={close} busy={prefs.saving}>
@@ -405,7 +405,8 @@ export function AccountSettings({
           label={t('Hồ sơ tác giả')}
           value={prefs.author.name || t('Chưa đặt tên')}
           disabled={locked}
-          action={() => edit(true)}
+          restore={author === 'returned'}
+          action={() => edit('open')}
         />
         <Row icon={SquareLibrary} label={t('Mẫu của tôi')} link={personalHubPath(t.language)} />
         {prefs.author.id && prefs.author.count > 0 && (
@@ -442,12 +443,14 @@ export type BoardActions = {
 }
 export function ProjectSettings({
   plan,
+  restore,
   edit,
   actions,
   close,
   overview,
 }: {
   plan: ProjectPlan
+  restore?: string
   edit?: EditProject
   actions: BoardActions
   close: () => void
@@ -463,12 +466,8 @@ export function ProjectSettings({
   const board = prefs.project
   const overrides = !!prefs.custom.theme || !!prefs.custom.layout
   const locked = prefs.saving || !prefs.ready
-  // Storage checks the top navigation guard. Unregister this panel first so
-  // the board's unsaved-work guard can run without swallowing the action.
-  const launch = (action: () => void) => () => {
-    flushSync(close)
-    action()
-  }
+  // Child dialogs keep this parent mounted so Back returns to the same row.
+  // Navigation to a board view leaves settings entirely.
   return (
     <Panel title={t('Cài đặt dự án')} context={plan.project.name} close={close} busy={prefs.saving}>
       <Sync prefs={prefs} />
@@ -478,21 +477,21 @@ export function ProjectSettings({
           icon={SlidersHorizontal}
           label={t('Tùy chỉnh bảng')}
           value={prefs.custom.layout ? layoutLabel(t, prefs.current) : t('Theo mặc định')}
-          action={launch(open)}
+          action={open}
           disabled={locked}
         />
         <Row
           icon={Palette}
           label={t('Giao diện')}
           value={prefs.custom.theme ? coat(prefs.custom.theme) : t('Theo mặc định')}
-          action={launch(() => theme('project'))}
+          action={() => theme('project')}
           disabled={locked}
         />
         {actions.account && (
           <Row
             icon={CircleUserRound}
             label={t('Cài đặt tài khoản')}
-            action={launch(actions.account)}
+            action={actions.account}
           />
         )}
         {overrides && !confirm && (
@@ -551,6 +550,7 @@ export function ProjectSettings({
             ? t('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')
             : board.cloud
               ? t('Chỉ bạn thấy thay đổi này, kể cả khi mở dự án trên máy khác.')
+              : temporaryTab ? t('Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.')
               : t('Dự án và cách bạn xem bảng chỉ lưu trong trình duyệt này.')}
         </p>
       </section>
@@ -561,45 +561,45 @@ export function ProjectSettings({
             icon={ArrowRightLeft}
             label={t('Đổi nơi lưu')}
             value={board.cloud ? t('Tài khoản') : t('Trình duyệt')}
-            action={launch(actions.storage)}
+            action={() => actions.storage?.()}
             disabled={actions.blocked}
           />
         )}
-        <Row icon={Download} label={t('Tải JSON')} action={launch(actions.download)} />
+        <Row icon={Download} label={t('Tải JSON')} action={actions.download} />
       </section>
       <section>
         <h3>{board.cloud ? t('Cài đặt chung của nhóm') : t('Kế hoạch dự án')}</h3>
         {edit ? (
           <>
-            <Row icon={Pencil} label={t('Tên và mô tả')} action={launch(() => edit('overview'))} />
+            <Row icon={Pencil} label={t('Tên và mô tả')} restore={restore === 'overview'} action={() => edit('overview')} />
             <Row
               icon={CalendarDays}
               label={t('Lịch dự án')}
               value={t('{0} kỳ', plan.periods.length)}
-              action={launch(() => edit('schedule'))}
+              restore={restore === 'schedule'} action={() => edit('schedule')}
             />
             <Row
               icon={Users}
               label={t('Mục tiêu và thành viên')}
-              action={launch(() => edit('team'))}
+              restore={restore === 'team'} action={() => edit('team')}
             />
             <Row
               icon={Flag}
               label={t('Mốc bàn giao')}
               value={String(plan.milestones.length)}
-              action={launch(() => edit('milestones'))}
+              restore={restore === 'milestones'} action={() => edit('milestones')}
             />
           </>
         ) : (
-          <Row icon={BookOpen} label={t('Tổng quan dự án')} action={launch(overview)} />
+          <Row icon={BookOpen} label={t('Tổng quan dự án')} action={() => { close(); overview() }} />
         )}
-        {evidence&&<Row icon={ClipboardCheck} label={t('Minh chứng và xác nhận')} action={launch(()=>evidence.log())}/>}
-        {evidence?.manage&&<Row icon={Share2} label={t('Chia sẻ báo cáo')} action={launch(evidence.share)} disabled={actions.blocked}/>}
+        {evidence&&<Row icon={ClipboardCheck} label={t('Minh chứng và xác nhận')} action={() => evidence.log()}/>}
+        {evidence?.manage&&<Row icon={Share2} label={t('Chia sẻ báo cáo')} action={evidence.share} disabled={actions.blocked}/>}
         {actions.share && (
           <Row
             icon={UserRoundPlus}
             label={t('Chia sẻ và phân quyền')}
-            action={launch(actions.share)}
+            action={actions.share}
             disabled={actions.blocked}
           />
         )}

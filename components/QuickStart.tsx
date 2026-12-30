@@ -1,7 +1,8 @@
+import { temporaryTab } from '@/lib/browser-storage'
+import { TemporaryOption } from './TemporarySession'
 import { useId, useState } from 'react'
 import {
   ArrowRight,
-  BookOpen,
   CircleAlert,
   Cloud,
   Laptop,
@@ -31,7 +32,6 @@ export type StartProps = {
   busy?: boolean
   onCreate?: (name: string, seed?: ProjectPlan, onAccount?: boolean) => void
   onImport?: (onAccount?: boolean) => void
-  onTemplates?: () => void
 }
 
 export default function QuickStart({
@@ -41,7 +41,6 @@ export default function QuickStart({
   busy = false,
   onCreate,
   onImport,
-  onTemplates,
   input,
   setInput,
 }: StartProps) {
@@ -161,6 +160,7 @@ export default function QuickStart({
                     )
                   : online
                     ? tr('Mở trên thiết bị khác bằng tài khoản {0}.', account.email)
+                    : temporaryTab ? tr('Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.')
                     : tr('Chỉ mở được trong trình duyệt này, kể cả sau khi đăng xuất.')}
               </small>
             </fieldset>
@@ -175,7 +175,7 @@ export default function QuickStart({
       >
         {busy ? tr('Đang lưu…') : reviewJson ? tr('Xem trước dự án') : tr('Tạo dự án')} <ArrowRight size={17} />
       </button>
-      {!account && (
+      {!account && !temporaryTab && (
         <small className="pg-store">
           <ShieldCheck size={15} />
           {signIn
@@ -183,15 +183,9 @@ export default function QuickStart({
             : tr('Không cần tài khoản. Dự án chỉ lưu trong trình duyệt này.')}
         </small>
       )}
-      {(onCreate || onImport || onTemplates) && (
+      {!account && <TemporaryOption intent="start" />}
+      {(onCreate || onImport) && (
         <div className="pg-options">
-          {onTemplates && (
-            <button type="button" disabled={busy} onClick={onTemplates}>
-              <BookOpen size={17} />
-              <span>{tr('Thư viện mẫu')}</span>
-              <ChevronRight size={15} />
-            </button>
-          )}
           {onCreate && !reviewJson && (
             <button
               type="button"

@@ -1,6 +1,7 @@
 import { readFile, mkdir } from 'node:fs/promises'
 import { svgFile } from '../brand/purrgress/artwork.mjs'
 import { policyHref } from '../lib/policy.ts'
+import { tabHref } from '../lib/browser-storage.ts'
 import vi from '../web/policies/vi.mjs'
 import en from '../web/policies/en.mjs'
 const escape = (s) =>
@@ -26,8 +27,24 @@ function paragraph(text, lang) {
     },
   )
 }
+// Keep the reading pages script-free. A temporary guest following Help
+// from a policy must never load the regular tab's support identity. Only
+// local navigation changes. Canonical links and external contacts stay public.
+function forTemporaryTab(html, lang) {
+  return html
+    .replace('<head>', '<head><meta name="robots" content="noindex,nofollow">')
+    .replace(/(<a\b[^>]*\bhref=")(\/[^"]*)"/g, (match, prefix, raw) => {
+      const [path, query] = raw.split('?')
+      if (path === '/') {
+        const home = query ? raw : '/?lang=' + lang
+        return prefix + escape(tabHref(home, true)) + '"'
+      }
+      if (!policies.includes(path.slice(1))) return match
+      return prefix + path + '-tab' + (query ? '?' + query : '') + '"'
+    })
+}
 export async function buildPolicies(emit, out, digest, help, accounts) {
-  const sheet = await readFile('web/policies/style.css', 'utf8')
+  const sheet = [await readFile('web/policies/style.css', 'utf8'), await readFile('app/pickers.css', 'utf8')].join('\n')
   const css = 'policy-' + digest(sheet) + '.css'
   const logo = svgFile({ theme: 'calico-cat', format: 'logo' })
   const mark = 'wordmark-' + digest(logo) + '.svg'
@@ -110,7 +127,7 @@ export async function buildPolicies(emit, out, digest, help, accounts) {
         '</p>' +
         (sections
           ? '<p class="stamp">' +
-            dict.updated +
+            (dict[page].updated ?? dict.updated) +
             '</p>' +
             sections
               .map(
@@ -148,6 +165,7 @@ export async function buildPolicies(emit, out, digest, help, accounts) {
         ' ↑</a></footer></div></body></html>\n'
       if (/\]\(https?:|\]\(\//.test(doc)) throw Error('Unresolved link in ' + page)
       await emit(link(page).slice(1) + '.html', doc)
+      await emit(policyHref(page, lang, true).slice(1) + '.html', forTemporaryTab(doc, lang))
     }
   }
   await mkdir(out + '/.well-known', { recursive: true })

@@ -73,6 +73,9 @@ export default function StorageHint({
             className="pt-link"
             aria-haspopup="dialog"
             onClick={() => {
+              // The sign-in item disappears with this popover. Return focus to
+              // its visible trigger when the account dialog closes.
+              container.current?.querySelector('button')?.focus({ preventScroll: true })
               setOpen(false)
               signIn()
             }}

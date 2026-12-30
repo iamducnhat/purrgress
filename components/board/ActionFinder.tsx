@@ -1,9 +1,9 @@
 'use client'
 
+import { tabHref } from '@/lib/browser-storage'
 import { Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
@@ -45,6 +45,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useLanguage } from '../Language'
+import { BackButton } from '../Navigation'
 import { useDisplay } from '../Display'
 import { TemplatesContext } from '../templates/LibraryLink'
 import { procedureTemplate } from '@/lib/templates'
@@ -892,7 +893,7 @@ function Finder({
   function drexStatus() {
     if (drex.saving) return t('Đang lưu…')
     if (drex.failed) return t('Chưa lưu được. Gợi ý đang tắt trên trình duyệt này.')
-    if (!drex.checked) return t('Khi bật, AI chỉ nhận câu bạn gõ để tìm thao tác phù hợp.')
+    if (!drex.checked) return t('Khi bật, câu tìm kiếm được gửi cho Nace AI khi bạn ngừng gõ. Thời gian lưu theo chính sách của họ.')
     if (drex.unavailable) return t('AI chưa phản hồi. Bạn vẫn tìm được theo từ khóa.')
     if (drex.limited) return t('Đã hết lượt gợi ý. Bạn vẫn tìm được theo từ khóa.')
     if (waiting) return t('AI đang tìm thao tác…')
@@ -1016,9 +1017,7 @@ function Finder({
         <div className="pg-finder-top">
           <div className="pg-finder-head">
             {target || browsing ? (
-              <button type="button" className="pt-ghost" onClick={reset} aria-label={t('Quay lại')}>
-                <ArrowLeft size={18} />
-              </button>
+              <BackButton onBack={reset} />
             ) : (
               <Search size={19} />
             )}
@@ -1147,8 +1146,7 @@ function Finder({
                 rel="noopener noreferrer"
                 href={
                   pagePath('home', location.pathname, true, location.protocol === 'file:') +
-                  '?lang=' +
-                  t.language +
+                  tabHref('?lang=' + t.language) +
                   '&lesson=' +
                   practice +
                   (directGoal === 'weights' ? '&withReview=1' : '') +

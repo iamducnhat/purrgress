@@ -1,3 +1,6 @@
+import { browserStorage, tabHref } from '@/lib/browser-storage'
+import { BackButton } from '../Navigation'
+import { DiscardChanges } from '../board/BoardDialog'
 import { PolicyLinks } from '@/components/Policy'
 import { EditLook } from './Appearance'
 import { measure } from '@/lib/hosted/usage'
@@ -7,7 +10,6 @@ import { useFieldIssue } from '../FieldIssue'
 import { FlowPicker } from '../workflow/TaskProcedure'
 import { appendTemplate } from '@/lib/compose'
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
@@ -138,6 +140,7 @@ export function Editor({
     window.scrollTo(0, 0)
   }, [preview])
   const [busy, wait] = useState(false)
+  const [leaving, askToLeave] = useState(false)
   const [approved, accept] = useState('')
   const publishing = access === 'public'
   const locked = publishing && !!owner && (!prefs?.ready || prefs.userId !== owner || prefs.saving)
@@ -207,7 +210,7 @@ export function Editor({
     try {
       const item =
         access === 'device'
-          ? saveDevice(localStorage, preview, prior)
+          ? saveDevice(browserStorage(), preview, prior)
           : await hubRpc<Summary>('save', {
               document: preview,
               visibility: access,
@@ -238,26 +241,23 @@ export function Editor({
   }
   if (original && original.visibility !== 'device' && draft.account !== owner)
     return (
-      <button type="button" className="pt-ghost" onClick={exit}>
-        {t('Thư viện mẫu')}
-      </button>
+      <BackButton className="hub-back" onBack={exit} label={t('Thư viện mẫu')} />
     )
   return (
     <>
-      <button
-        className="pt-quiet hub-back"
-        type="button"
+      {leaving && <DiscardChanges onKeep={() => askToLeave(false)} onDiscard={exit} />}
+      <BackButton
+        className="hub-back"
+        label={preview ? t('Sửa mẫu') : t('Quay lại')}
         disabled={busy}
-        onClick={() => {
+        onBack={() => {
           if (preview) {
             show(undefined)
             alert('')
-          } else if (leave()) exit()
+          } else if (dirty) askToLeave(true)
+          else exit()
         }}
-      >
-        <ArrowLeft size={16} />
-        {preview ? t('Sửa mẫu') : t('Quay lại')}
-      </button>
+      />
       <div className="hub-detail hub-compose">
         <div className="hub-lead">
           <h1 tabIndex={-1} ref={heading}>
@@ -456,7 +456,7 @@ export function Editor({
                 <strong>{author.name || t('Dùng mã tác giả')}</strong>
                 <a
                   className="pt-link"
-                  href={authorSettingsPath(t.language)}
+                  href={tabHref(authorSettingsPath(t.language))}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

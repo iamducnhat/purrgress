@@ -109,7 +109,7 @@ export function TemplateAgent({ doc, importDoc }: { doc?: Template; importDoc?: 
         <p>
           {t(
             'Gửi yêu cầu cho AI của bạn. Mở liên kết xem trước hoặc nhập JSON để sửa mẫu trước khi lưu.',
-          )}
+          )}{' '}{t('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
         </p>
         <Connection />
       </div>
@@ -200,7 +200,7 @@ export function BoardAgent({
       <p>
         {t(
           'AI nhận nội dung việc đã chọn, tên kỳ, mục tiêu, mã tham chiếu và lịch phân công. Các việc khác được thay tên và lược bỏ ghi chú.',
-        )}
+        )}{' '}{t('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
       </p>
       <label className="pa-check">
         <input checked={names} type="checkbox" onChange={(e) => toggle(e.target.checked)} />
@@ -235,7 +235,7 @@ export function BoardAgent({
           <strong>{t('Gửi bằng mã MCP')}</strong>
           <p>
             {t(
-              'Purrgress lưu bản đã chọn dưới dạng mã hóa trong 2 giờ. Ai có mã đều đọc được bản này. Chỉ gửi cho AI bạn tin tưởng.',
+              'Purrgress lưu bản đã chọn dưới dạng mã hóa trong 2 giờ. Ai có mã đều đọc được bản này. Hết hạn mã không xóa bản AI đã nhận.',
             )}
           </p>
           {ticket ? (

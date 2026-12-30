@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react'
-import { ArrowLeft, Bot, Check, Files, GitFork, Users } from 'lucide-react'
+import { Bot, Check, Files, GitFork, Users } from 'lucide-react'
 import type { ProjectPlan } from '@/lib/types'
 import type { Translator } from '@/lib/i18n'
 import {
@@ -183,6 +183,12 @@ export default function BoardAssist({
   function done() {
     if (!locked) close()
   }
+  function previous() {
+    if (locked) return
+    offer(undefined)
+    warn('')
+    ok(false)
+  }
   async function acceptChanges() {
     if (locked || !next || !editable || !accept) return
     wait(true)
@@ -219,25 +225,11 @@ export default function BoardAssist({
   ] as const
   const title = patch ? t('Xem thay đổi') : t('Điều chỉnh kế hoạch')
   return (
-    <BoardDialog sheet title={title} onClose={done}>
-      <SheetHeader name={title} close={done} pending={locked} />
+    <BoardDialog sheet title={title} onClose={done} onBack={patch ? previous : undefined}>
+      <SheetHeader name={title} close={done} pending={locked} backRef={back} back={patch ? previous : undefined} />
       <div className="pt-sheet-content pa-main" ref={scroll}>
         {patch ? (
           <div className="pa-stack">
-            <button
-              ref={back}
-              className="pt-quiet"
-              type="button"
-              disabled={locked}
-              onClick={() => {
-                offer(undefined)
-                warn('')
-                ok(false)
-              }}
-            >
-              <ArrowLeft size={14} />
-              {t('Quay lại')}
-            </button>
             <p className="pa-reason">{patch.reason}</p>
             {checked?.problem && <p role="alert">{message(t, checked.problem)}</p>}
             {next && (

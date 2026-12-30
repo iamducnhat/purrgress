@@ -1,3 +1,4 @@
+import { browserStorage } from './browser-storage.ts'
 import type {Edition} from './template-locales.ts'
 import { database, enabled } from './cloud/client.ts'
 import { originals, libraryOriginals, type OriginalId } from './originals.ts'
@@ -258,7 +259,7 @@ function counters(row?: Summary) {
 }
 export function deviceOrOriginal(id: string, language: Language): Listing | undefined {
   if (original(id)) return localDoc(id, libraryOriginals(language)[id])
-  if (id.startsWith('device-')) return readDevice(localStorage, id)
+  if (id.startsWith('device-')) return readDevice(browserStorage(), id)
 }
 export async function getListing(id: string, language: Language, offset = 0): Promise<Listing> {
   if (!templateId(id)) throw Error('not_available')

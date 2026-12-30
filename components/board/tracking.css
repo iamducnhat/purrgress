@@ -384,6 +384,7 @@
   display: none;
 }
 .pt-build {
+  container-type: inline-size;
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
@@ -412,18 +413,42 @@
 .pt-mode-buttons {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
+  gap: 6px;
 }
 .pt-mode-buttons button {
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 6px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  border-radius: calc(var(--control-radius) * 0.7);
-  padding: 8px 2px;
-  font-size: 12px;
-  font-weight: 590;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.28;
+  font-weight: 550;
+  color: var(--pt-muted);
+  border: 1px solid var(--pt-line);
+  border-radius: var(--control-radius);
+  background: var(--pt-paper);
+  overflow-wrap: anywhere;
+}
+.pt-mode-buttons button svg {
+  flex: none;
+}
+.pt-mode-buttons button[aria-pressed='true'] {
+  background: var(--pt-soft);
+  border-color: var(--pt-ink);
+  color: var(--pt-ink);
+  font-weight: var(--pt-weight);
+}
+@container (max-width: 442px) {
+  .pt-mode-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pt-mode-buttons button {
+    justify-content: flex-start;
+    padding-inline: clamp(9px, 4cqi, 16px);
+  }
 }
 .pt-build-guide,
 .pt-part-config summary {
@@ -574,20 +599,8 @@
   .pt-build-options .pt-group-field {
     flex-basis: 100%;
   }
-  .pt-mode-buttons button {
-    font-size: 11.5px;
-  }
 }
 @media (max-width: 380px) {
-  .pt-mode-buttons {
-    grid-template-columns: 1fr 1fr;
-  }
-  .pt-mode-buttons button svg {
-    width: 27px;
-  }
-  .pt-mode-buttons button {
-    flex-direction: row;
-  }
   .pt-sheet-tools:has(.pt-parts-hint) .pt-parts-hint {
     flex: 1 1 70px;
   }

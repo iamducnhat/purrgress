@@ -1,5 +1,6 @@
 'use client'
 
+import { draftStorage } from '@/lib/browser-storage'
 import {progressUnits} from '@/lib/subtasks'
 import { useLanguage } from '@/components/Language'
 import { useDisplay } from '../Display'
@@ -21,6 +22,7 @@ import {
   useState,
   useSyncExternalStore,
   type Ref,
+  type SyntheticEvent,
 } from 'react'
 import type { ProjectPlan, PlanTask, TaskStatus } from '@/lib/types'
 import type { ThemeId } from '@/lib/themes'
@@ -222,6 +224,7 @@ export default function PlanBoard({
   const [filtersOpen, setFiltersOpen] = useState(false)
   const { settings } = useDisplay()
   const [settingsOpen, showSettings] = useState(false)
+  const [settingsRow, restoreSettingsRow] = useState<string>()
   const columns = useMemo(() => visibleColumns(settings, plan.tasks), [settings, plan.tasks])
   const [order, setOrder] = useState<TaskOrder>(null)
   if (order && !visibleFields(columns).includes(order.field)) setOrder(null)
@@ -243,14 +246,16 @@ export default function PlanBoard({
   function finishProjectEdit(next: ProjectPlan) {
     const point = returnPoint.current
     setEditingProject(null)
-    if (point?.milestone && next.milestones.some((m) => m.id === point.milestone)) {
+    if (!settingsOpen && point?.milestone && next.milestones.some((m) => m.id === point.milestone)) {
       setMilestoneId(point.milestone)
       return
     }
     needsRestore.current = true
   }
   useLayoutEffect(() => {
-    if (editingProject || pending || !needsRestore.current) return
+    // A full-page edit remounts Settings. Give its row focus first. Only
+    // return to the original board button once the person exits Settings.
+    if (editingProject || settingsOpen || pending || !needsRestore.current) return
     needsRestore.current = false
     const point = returnPoint.current
     const root = panel.current?.closest('.tracker-board')
@@ -269,7 +274,7 @@ export default function PlanBoard({
     const y = Math.min(Math.max(108, point.top), Math.max(108, window.innerHeight - 112))
     const offset = target.getBoundingClientRect().top - y
     if (Math.abs(offset) > 1) window.scrollBy(0, offset)
-  }, [editingProject, pending])
+  }, [editingProject, settingsOpen, pending])
   const [note, showNote] = useState<CaptureNote>(() =>
     recovered ? { text: recovered.text, done: recovered.done } : emptyNote,
   )
@@ -320,6 +325,7 @@ export default function PlanBoard({
     !reviewing && editable && !pending
       ? (area, id) => {
           setMilestoneId(null)
+          if (settingsOpen) restoreSettingsRow(area)
           setEditingProject({ area, id })
         }
       : undefined
@@ -358,7 +364,7 @@ export default function PlanBoard({
   const [layout, selectLayout] = useState(() => {
     let full = false
     try {
-      full = !!layoutKey && sessionStorage.getItem(layoutKey) === 'full'
+      full = !!layoutKey && draftStorage().getItem(layoutKey) === 'full'
     } catch {
       /* The board also works when storage is unavailable. */
     }
@@ -401,8 +407,8 @@ export default function PlanBoard({
     }
     try {
       if (layoutKey && start === 'auto') {
-        if (full) sessionStorage.setItem(layoutKey, 'full')
-        else sessionStorage.removeItem(layoutKey)
+        if (full) draftStorage().setItem(layoutKey, 'full')
+        else draftStorage().removeItem(layoutKey)
       }
     } catch {
       /* A session preference is optional. */
@@ -594,6 +600,18 @@ export default function PlanBoard({
     ? plan.milestones
     : plan.milestones.filter((m) => m.periodId === period.id)
   const selectedMilestone = plan.milestones.find((m) => m.id === milestoneId)
+  function rememberButton(event: SyntheticEvent<HTMLDivElement>) {
+    // Keyboard shortcuts focus the Finder trigger without clicking it.
+    // Ignore events bubbling through a portal outside the board.
+    const button = event.target instanceof Element ? event.target.closest('button') : null
+    if (!button || !event.currentTarget.contains(button)) return
+    returnPoint.current = {
+      button,
+      top: button.getBoundingClientRect().top,
+      label: button.getAttribute('aria-label'),
+      milestone: selectedMilestone?.id,
+    }
+  }
   async function save(next: ProjectPlan, change?: Change) {
     if (pending) return tr('Đang lưu thay đổi…')
     setUnlockedId('')
@@ -876,6 +894,7 @@ export default function PlanBoard({
     <ProjectEditor
       plan={plan}
       target={editingProject}
+      fromSettings={settingsOpen}
       onCancel={() => finishProjectEdit(plan)}
       onSave={async (next) => {
         const problem = await onUpdate(next)
@@ -955,27 +974,20 @@ export default function PlanBoard({
       <div
         hidden={!!editor}
         className={editor ? undefined : 'tracker-board'}
-        onClickCapture={(e) => {
-          const button = e.target instanceof Element ? e.target.closest('button') : null
-          if (button)
-            returnPoint.current = {
-              button,
-              top: button.getBoundingClientRect().top,
-              label: button.getAttribute('aria-label'),
-              milestone: selectedMilestone?.id,
-            }
-        }}
+        onClickCapture={rememberButton}
+        onFocusCapture={rememberButton}
         data-simple={compact || undefined}
         data-density={settings.density}
         data-view={mode}
         data-board-theme={activeTheme}
       >
-        {settingsOpen && projectActions && (
+        {settingsOpen && !editor && projectActions && (
           <ProjectSettings
+            restore={settingsRow}
             plan={plan}
             edit={edit}
             actions={projectActions}
-            close={() => showSettings(false)}
+            close={() => { restoreSettingsRow(undefined); showSettings(false) }}
             overview={() => visit('summary')}
           />
         )}
@@ -1273,7 +1285,7 @@ export default function PlanBoard({
                     phoneSummary={phone && !blank
                       ? entire
                         ? tr('{0} việc', periodTasks.length)
-                        : tr('{0}/{1} việc đã xong', periodDone, periodTasks.length)
+                        : tr('{0}/{1} đã xong', periodDone, periodTasks.length)
                       : undefined}
                     currentId={isSample ? plan.periods[0].id : current.periodId}
                     todayId={!isSample && !current.outside ? current.periodId : undefined}

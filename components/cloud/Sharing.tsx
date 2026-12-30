@@ -16,6 +16,7 @@ import { initials } from '../board/view'
 import { ShareCode } from './Code'
 import type { Contact, Contacts } from '@/lib/cloud/links'
 import BoardDialog from '../board/BoardDialog'
+import { BackButton } from '../Navigation'
 
 export default function Sharing({
   board,
@@ -185,6 +186,7 @@ export default function Sharing({
       sheet
     >
       <div className="pt-sheet-head">
+        <BackButton nested onBack={close} disabled={busy} />
         <h3>{tr('Chia sẻ dự án')}</h3>
         <button
           type="button"

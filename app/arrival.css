@@ -248,6 +248,7 @@
 }
 .pg-book-workflow > div {
   flex: 1 1 205px;
+  text-wrap: balance;
 }
 .pg-book-exercise .pt-quiet {
   font-size: 13px;
@@ -389,9 +390,6 @@
   }
   .pg-preview-jump svg {
     flex: none;
-  }
-  .pt-hello .pg-preview-jump + .pg-start {
-    margin-top: 10px;
   }
 }
 .pt-book-title {
@@ -786,7 +784,7 @@
   filter: drop-shadow(0 0 1px #eeeb) drop-shadow(0 0 6px #cccccc4a);
 }
 
-/* The first task and project name live together, on the welcome screen and in the library. */
+/* The home page and project library open the same quick-create form. */
 .pg-start,
 .pg-start label,
 .pg-options,

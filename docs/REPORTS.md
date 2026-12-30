@@ -34,7 +34,9 @@ A full report contains the working plan, including task descriptions and instruc
 
 A masked report keeps the dates, status, progress controls, dependencies, assignments and review counts. It replaces project and task text with neutral identifiers. You can restore selected titles and show the roster separately. Proof text, links and reviewer comments stay out of this version. Dates use UTC on masked reports. A late-night edit may appear on a different day from the team’s calendar. Even dates and unusual sequences of work can identify a project.
 
-**Optional suggestions.** Choose the titles to check, the kinds of details to look for and whether to send those titles to Nace. The service filters common contact details and credential patterns before sending. These filters and AI can miss sensitive information. Never select secrets, medical information, private student records or material you cannot send to that provider. You choose which titles may appear. Nothing is published by the suggestion step.
+**Reading a report.** The team writes the titles, descriptions, notes and comments. If a passage appears to address an AI reviewer, Purrgress shows a reminder to check the activity log and confirmed evidence. The reminder uses text patterns. It can miss unusual wording or flag an innocent example. It has no effect on credit, progress or teammate confirmations. A masked report checks only the content left in that snapshot.
+
+**Optional suggestions.** Choose the titles to check, the kinds of details to look for and whether to send those titles to Nace. Purrgress skips common contact details, credential patterns and text that looks like instructions to a reviewer. Both the filter and the AI can miss sensitive information. Never select secrets, medical information, private student records or material you cannot send to that provider. You choose which titles may appear. Nothing is published by the suggestion step.
 
 ## Update or stop access
 

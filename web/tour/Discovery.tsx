@@ -1,5 +1,6 @@
 'use client'
 
+import { tabHref } from '@/lib/browser-storage'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown, ArrowRight, ArrowUpRight, Download, Moon, RotateCcw, Sun } from 'lucide-react'
 import { useLanguage } from '@/components/Language'
@@ -139,8 +140,9 @@ export default function Discovery({
     const v = printSizes(query.get('samplePrint'))
     return v ? v.pages + 'x' + v.languages : '2x2'
   })
-  const options = '?lang=' + tr.language + '&theme=' + cat.id + '&mode=' + appearance
-  const entry = triedCat ? options + '&trial=1' : '?lang=' + tr.language
+  const language = tabHref('?lang=' + tr.language)
+  const options = language + '&theme=' + cat.id + '&mode=' + appearance
+  const entry = triedCat ? options + '&trial=1' : language
   const home = './' + entry
   const start = home + '&start=1#home'
   // Keep only the paper task in this state. Storing the rendered board would
@@ -168,7 +170,7 @@ export default function Discovery({
   const { percent } = metrics(parts)
   const steps = parts.map((item) => item.value).join(',')
   const trial =
-    (!triedCat ? '?lang=' + tr.language : options + '&trial=1') +
+    entry +
     (steps === defaultSteps ? '' : '&paper=' + steps) +
     (approved ? '&permission=1' : '') +
     (lesson === 'captions' && steps === defaultSteps ? '' : '&lesson=' + lesson) +
