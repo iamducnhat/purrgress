@@ -1,3 +1,4 @@
+import { PUBLIC_SITE } from '../lib/public-links.ts'
 import {
   checkedPatch,
   displayText,
@@ -206,7 +207,7 @@ export const extraTools = [
         type: 'string',
         enum: ['web', 'pages', 'local'],
         description:
-          'Use the same site the user opened. Web is purrgress.app, pages is GitHub Pages, local is the local preview.',
+          'Use the same site the user opened. Web is www.purrgress.app, pages is GitHub Pages, local is the local preview.',
       },
     },
   ),
@@ -433,7 +434,7 @@ export async function extraCall(name, args, options = {}) {
           ? 'https://iamducnhat.github.io/purrgress/'
           : target === 'local' || (!target && options.localPort)
             ? 'http://127.0.0.1:' + (options.localPort || 4783) + '/'
-            : 'https://purrgress.app/'
+            : PUBLIC_SITE
       return answer({
         status: 'pending_review',
         saved: false,

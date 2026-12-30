@@ -275,7 +275,7 @@ test('public HTML explains the app, storage and plan format without running Java
 test('every direct planning link contains the matching public prompt, schema or example', () => {
   assert.equal(read('ra-mat-ban-cap-nhat.vi.json'), readFileSync('docs/examples/ra-mat-ban-cap-nhat.vi.json', 'utf8'))
   const index = read('llms.txt')
-  assert.ok(index.includes('[Purrgress license (Apache 2.0)](https://purrgress.app/LICENSE.txt)'))
+  assert.ok(index.includes('[Purrgress license (Apache 2.0)](https://www.purrgress.app/LICENSE.txt)'))
   const links = [
     ...html.matchAll(/href="\.\/plan\.([a-zA-Z-]+)\.txt"/g),
   ].map((match) => match[1])

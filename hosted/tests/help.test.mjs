@@ -1,3 +1,4 @@
+import { homeHash } from '../../scripts/canonical-home.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -149,7 +150,7 @@ test('all policy pages are bilingual and render static text, with private report
     read('.well-known/security.txt'),
     /Contact: https:\/\/github.com\/iamducnhat\/purrgress\/security\/advisories\/new/,
   )
-  assert.match(read('_headers'), /script-src 'self';/)
+  assert.ok(read('_headers').includes("script-src 'self' " + homeHash + ";"))
   assert.match(read('_headers'), /frame-ancestors 'none'/)
 })
 

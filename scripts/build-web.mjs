@@ -4,6 +4,11 @@ import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises'
 import { resolve, basename } from 'node:path'
 import postcss from 'postcss'
 import tailwind from '@tailwindcss/postcss'
+import { buildGuides, guideRoutes } from './guide-pages.mjs'
+import { canonicalHome, homeHash } from './canonical-home.mjs'
+import { svgFile } from '../brand/purrgress/artwork.mjs'
+import { PUBLIC_SITE } from '../lib/public-links.ts'
+import { humans } from './field-guide.mjs'
 import { publicGuide, summary, guideText } from './public-guide.mjs'
 import {buildPolicies,policies} from './policies.mjs'
 import { LANGUAGES } from '../lib/languages.ts'
@@ -146,7 +151,7 @@ else {
     'sitemap.xml',
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      ['', 'pricing', 'templates',...policies]
+      ['', 'pricing', 'templates', ...guideRoutes, ...policies]
         .map((page) => '<url><loc>https://www.purrgress.app/' + page + '</loc></url>')
         .join('\n') +
       '\n</urlset>\n',
@@ -206,9 +211,26 @@ for (const schema of ['project-plan.v1.schema.json', 'project-plan.v1.1.schema.j
   await cp('contracts/' + schema, output + '/' + schema)
 }
 await cp('contracts/examples/tracking.json', output + '/tracking.json')
+// This is a public example from the README, never a capture of a user's board.
+const board = await sharp('docs/assets/day.jpg').resize({ width: 1080 }).png().toBuffer()
+const preview = await sharp(board).resize(1080, 437, { position: 'top' }).png().toBuffer()
+const logo = await sharp(Buffer.from(svgFile({}))).resize(478).png().toBuffer()
+await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#fcf7ee' } })
+  .composite([{ input: logo, top: 40, left: 361 }, { input: preview, top: 176, left: 60 }])
+  .jpeg({ quality: 89 }).toFile(output + '/purrgress-share.jpg')
+await buildGuides({ hosted, emit, output, digest })
 await emit('llms.txt', guideText(example, hosted))
+await emit('humans.txt', humans)
 
 function page(title, script, guide = false, templates = false, report=false, section='') {
+  const home = hosted && !guide && !report && !templates && !section
+  const pageTitle = title === 'Purrgress' ? 'Purrgress | Track tasks, progress and dependencies' : title
+  const canonical = PUBLIC_SITE + (templates ? 'templates' : section)
+  const description = templates
+    ? 'Try a project template, run a workflow or combine several branches. Change the inputs and check the steps before you create a project.'
+    : section === 'pricing'
+      ? 'Compare Purrgress Free, Pro and Team by active projects, people and report links. Browser projects are free, including full access to the local tracker.'
+      : summary
   return [
     '<!doctype html>',
     '<html lang="en" data-theme="' +
@@ -220,20 +242,30 @@ function page(title, script, guide = false, templates = false, report=false, sec
     '  <meta charset="utf-8">',
     '  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
     '  <meta name="referrer" content="no-referrer">',
-    "  <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob:" +
+    "  <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'" + (home ? ' ' + homeHash : '') + "; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob:" +
       (accounts ? ' ' + identity.url : '') +
       "; base-uri 'none'; object-src 'none'; form-action 'none'\">",
     ...(report || section === 'projects' ? ['  <meta name="robots" content="noindex,nofollow,noarchive">'] : []),
     ...(hosted&&!report&&section!=='projects'
       ? [
-          '  <link rel="canonical" href="https://www.purrgress.app/' +
-            (templates ? 'templates' : section) +
-            '">',
+          '  <link rel="canonical" href="' + canonical + '">',
+          '  <meta property="og:url" content="' + canonical + '">',
+          '  <meta property="og:type" content="website">',
+          '  <meta property="og:title" content="' + pageTitle + '">',
+          '  <meta property="og:description" content="' + description + '">',
+          '  <meta property="og:image" content="' + PUBLIC_SITE + 'purrgress-share.jpg">',
+          '  <meta property="og:image:alt" content="Purrgress and its sample photo book project">',
+          '  <meta name="twitter:card" content="summary_large_image">',
         ]
       : []),
-    '  <title>' + title + '</title>',
-    '  <meta name="description" content="' + summary + '">',
+    ...(!report && !section && !templates ? [
+      '  <link rel="alternate" type="text/plain" title="Purrgress feature guide" href="./llms.txt">',
+      '  <link rel="author" type="text/plain" href="./humans.txt">',
+    ] : []),
+    '  <title>' + pageTitle + '</title>',
+    '  <meta name="description" content="' + description + '">',
     '  <link rel="icon" href="./icon.svg" type="image/svg+xml">',
+    ...(home ? ['  <script>' + canonicalHome + '</script>'] : []),
     '  <script src="./' + boot + '"></script>',
     '  <link rel="stylesheet" href="./' + sheet + '">',
     ...(guide

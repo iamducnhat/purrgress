@@ -87,7 +87,7 @@ For a first-time user session, give the person the photo book board and ask “W
 
 ## Replay the history regression
 
-1. Open the [photo book overview](https://purrgress.app/?lang=en&show=overview#demo) in a narrow window. Check that the sidebar and board still share the page.
+1. Open the [photo book overview](https://www.purrgress.app/?lang=en&show=overview#demo) in a narrow window. Check that the sidebar and board still share the page.
 2. Open the permissions task from the first history row. Mark it done. The newest event should join the main line and every dot should still line up with a row.
 3. Reopen that task from the new event. Start it again from the handoff near the bottom of the list. The original button should keep focus even when the newest entry pushes it down to ninth place.
 4. Change the assignee to Nam. Choose **Handoffs** and check both transfers, An to Linh and Linh to Nam. Clear the filter, show more entries and resize the window. Each line should stay with its task.
@@ -118,7 +118,7 @@ These checks use sample data and desktop Chrome at different viewport sizes. The
 - PostgreSQL 17 passed 303 assertions. Isolated upgrade tests covered each version from 0.3 through 0.10, plus a restart with a saved board. Two sandbox accounts published, opened and used a template, changed a four-star review to five and removed it.
 - In Chrome, the Hub fit at 360 px in eight languages. The Vietnamese tour opened at 390 px. In the release example, writing the announcement did not unlock publishing while device testing was at 5/7. Finishing the tests and the remaining checks unlocked it.
 - On the hosted app, a private test template was saved, checked from outside the account, then removed. The public MCP endpoint listed 13 tools, built a project template with three independent 19-page sliders and proposed three 12-page task workflows. No public test reviews were posted.
-- The Gantt checks covered dragging, resizing, conflicting dates and undo. For a manual walkthrough, see [the workflow examples](../TEMPLATES.md) and [the board demo](https://purrgress.app/?lang=en&show=gantt#demo).
+- The Gantt checks covered dragging, resizing, conflicting dates and undo. For a manual walkthrough, see [the workflow examples](../TEMPLATES.md) and [the board demo](https://www.purrgress.app/?lang=en&show=gantt#demo).
 
 Payments remained in sandbox mode. These checks do not cover real charges or payouts.
 

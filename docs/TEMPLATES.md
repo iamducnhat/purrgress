@@ -1,6 +1,6 @@
 # Reuse a project or a workflow
 
-Open the [Template Hub](https://purrgress.app/templates?lang=en). Try [Release checklist](https://purrgress.app/templates?lang=en#template=release-check) if you want to see the difference between parallel work and a required handoff.
+Open the [Template Hub](https://www.purrgress.app/templates?lang=en). Try [Release checklist](https://www.purrgress.app/templates?lang=en#template=release-check) if you want to see the difference between parallel work and a required handoff.
 
 1. Enter an app name and change the device count to 7. The first slider now runs from 0 to 7.
 2. Try the announcement while the tests are still running. You can write it now. To publish, you still need the device tests, the reload check and the link check.
@@ -21,9 +21,9 @@ If someone sends you a template link, paste it in the Hub search box and press E
 
 A step can contain checkboxes, sliders or both. Within a branch, finish the previous step first. Across branches, specify which steps must finish before the current one. A dependency cannot lead back to itself. To undo a prerequisite after later work has begun, reset the dependent steps first.
 
-To make a reusable project template, start with [the photo book](https://purrgress.app/templates?lang=en#template=photo-book) and select **Edit a copy → Add a workflow to template tasks**. Select a period or individual tasks, then choose the proofreading workflow. The reader enters one page count for the project. Each task has its own progress. **Undo** removes the last addition while the tasks and variables are unchanged.
+To make a reusable project template, start with [the photo book](https://www.purrgress.app/templates?lang=en#template=photo-book) and select **Edit a copy → Add a workflow to template tasks**. Select a period or individual tasks, then choose the proofreading workflow. The reader enters one page count for the project. Each task has its own progress. **Undo** removes the last addition while the tasks and variables are unchanged.
 
-[Try a whole period](https://purrgress.app/?lang=en&show=workflow#demo). Open **AI & tools → Workflow** and select a period or a few tasks. Choose a workflow and enter its values once. Review the new steps and progress totals for each task before applying. Every task gets its own copy. An existing workflow keeps its instructions, and the new branches run alongside it. To connect branches, edit that task.
+[Try a whole period](https://www.purrgress.app/?lang=en&show=workflow#demo). Open **AI & tools → Workflow** and select a period or a few tasks. Choose a workflow and enter its values once. Review the new steps and progress totals for each task before applying. Every task gets its own copy. An existing workflow keeps its instructions, and the new branches run alongside it. To connect branches, edit that task.
 
 Batch changes leave completed tasks and manually started tasks without tracked items alone. You can still add steps to a manually started task in its own editor.
 
@@ -46,11 +46,11 @@ You can save a set before you know every answer. Leave a date blank and enter it
 
 ## Find an author
 
-Select the byline on a public template to see the author’s other projects, workflows and bundles. [Purrgress](https://purrgress.app/templates?lang=en#author=purrgress) is the author of the starter set. You can filter by type and share a link to the page.
+Select the byline on a public template to see the author’s other projects, workflows and bundles. [Purrgress](https://www.purrgress.app/templates?lang=en#author=purrgress) is the author of the starter set. You can filter by type and share a link to the page.
 
 Open **Account settings → Author profile** to choose a pen name and write a short bio. Your public templates share this byline. A name change keeps your page link intact. Leave the name blank to use a short author code. Your email and team display name stay separate.
 
-Only public templates that are visible in the Hub appear on an author page. If you make your last public template private, the page goes offline. Use [My templates](https://purrgress.app/templates?lang=en#my-templates) for the complete collection, including your private and link-only templates. Local copies appear only in the browser where you saved them.
+Only public templates that are visible in the Hub appear on an author page. If you make your last public template private, the page goes offline. Use [My templates](https://www.purrgress.app/templates?lang=en#my-templates) for the complete collection, including your private and link-only templates. Local copies appear only in the browser where you saved them.
 
 ## Share and review
 
@@ -64,7 +64,7 @@ For an agent-assisted version, see the [MCP examples](./REMOTE.md). For import l
 
 ## Scale the work without editing each task
 
-Open [Approve a photo book for print](https://purrgress.app/templates?lang=en#template=print-run). Fill in the page count and the number of languages. A number field named `quantity` calculates `pages * languages` and sets the slider target. Set pages to 8 and languages to 3. Each task you apply it to starts with its own 24 unchecked pages.
+Open [Approve a photo book for print](https://www.purrgress.app/templates?lang=en#template=print-run). Fill in the page count and the number of languages. A number field named `quantity` calculates `pages * languages` and sets the slider target. Set pages to 8 and languages to 3. Each task you apply it to starts with its own 24 unchecked pages.
 
 Number fields can use arithmetic, parentheses, `ceil`, `floor`, `round`, `abs`, `min` and `max`. Write a hyphenated field name inside double braces. A slider target must be a whole number from 2 to 10,000. Cycles, unknown inputs and division by zero stop the preview. A formula never runs JavaScript.
 

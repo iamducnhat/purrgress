@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { extname, resolve } from 'node:path'
 
 const types = {
+  '.xml': 'application/xml; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.js': 'text/javascript; charset=utf-8',
@@ -31,7 +32,7 @@ const server = createServer(async (req, res) => {
   }
   if (path === '/purrgress') return res.writeHead(308, { Location: '/purrgress/' }).end()
   const relative = path.replace(/^\/(?:purrgress\/)?/, '') || 'index.html'
-  const file = /^(?:tour|templates|pricing|projects|report|(?:help|terms|privacy|refunds|security)(?:-vi)?(?:-tab)?)$/.test(relative) ? relative+'.html' : relative
+  const file = /^(?:(?:vi\/)?(?:guides|(?:features|how-to|compare|use-cases)\/[a-z0-9-]+)|tour|templates|pricing|projects|report|(?:help|terms|privacy|refunds|security)(?:-vi)?(?:-tab)?)$/.test(relative) ? relative+'.html' : relative
   const type = types[extname(file)]
   if (!type || !/^(?:[a-z-]+\/)*[a-z0-9-][a-z0-9~_.-]*$/i.test(file)) return res.writeHead(404).end()
   try {

@@ -4,4 +4,6 @@ import { prompts } from './prompts'
 
 // The static build uses the same editor, validation and storage as the Next app.
 const root = document.getElementById('purrgress')
-if (root) createRoot(root).render(<Workspace prompts={prompts} />)
+// An apex visit must never open a second local workspace if navigation is delayed.
+if (root && !(process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && location.hostname === 'purrgress.app'))
+  createRoot(root).render(<Workspace prompts={prompts} />)

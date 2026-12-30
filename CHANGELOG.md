@@ -9,7 +9,7 @@
 
 - Open **Progress tracking** on a task to change its counter or add a review. The editor keeps your work, explains the new percentage and lets you undo the change before saving. You can weight the steps and skip corrections if the first draft passes.
 - Pin a proposed schedule in Gantt, compare another date and review affected dependencies. Recent activity can support a finish estimate without changing the deadline.
-- A new photo book workflow in the [tour](https://purrgress.app/tour?lang=en&lesson=print#practice) and library combines formula fields with conditional steps. Authors can approve translations. People using an earlier version choose which updates to bring in.
+- A new photo book workflow in the [tour](https://www.purrgress.app/tour?lang=en&lesson=print#practice) and library combines formula fields with conditional steps. Authors can approve translations. People using an earlier version choose which updates to bring in.
 - Shared boards can require proof with each task change. [Read-only reports](docs/REPORTS.md) separate assignments, updates and teammate confirmations. Full and masked reports are free. Newly created reports hide names and task titles until the owner chooses what to share.
 - Contribution calendars now use square cells and the same gap in both directions. Short filter labels stay together. Signed-in users reach their settings from the account menu.
 - The [terms](https://www.purrgress.app/terms), [privacy notice](https://www.purrgress.app/privacy), [security guide](https://www.purrgress.app/security) and [refund policy](https://www.purrgress.app/refunds) are available in English and Vietnamese.
@@ -43,13 +43,13 @@
 
 - Sort the task list by name, status, priority, estimate, assignee or due date. Click the same heading again to reverse it and once more to restore the original order.
 - **Today** opens only when it has tasks to show. Each task tells you which copy you’re opening if you also have an account. Workload rows, activity labels and the project calendar have more room around their controls.
-- On [purrgress.app](https://purrgress.app/), use an email code to sign up or sign in. Passwords still work. You can add, rename and remove passkeys in **Account**.
+- On [purrgress.app](https://www.purrgress.app/), use an email code to sign up or sign in. Passwords still work. You can add, rename and remove passkeys in **Account**.
 - Choose where to save a new project. Signing in keeps existing projects in this browser. **Copy to account** creates independent copies of the boards you select, keeping the originals and their history on this device.
 
 ## 27 December 2026 · Tabby, White Pearl and the product tour
 
 - Tabby uses a full-width board, a monochrome schedule and the system font in light and dark modes. White Pearl uses frosted controls around a quieter reading surface.
-- The [tour](https://purrgress.app/tour?lang=en) starts with **Try a cat**. Follow a handoff, take your chosen theme into project setup or open the MCP instructions directly. Mobile widgets are on the roadmap.
+- The [tour](https://www.purrgress.app/tour?lang=en) starts with **Try a cat**. Follow a handoff, take your chosen theme into project setup or open the MCP instructions directly. Mobile widgets are on the roadmap.
 - All six cats now have larger portraits in the theme picker. Tabby uses the same photo on the home page and in the tour. The board footer keeps the backup and usage controls together when they fit.
 - Extend a project while editing a deadline. A new date takes effect only when you confirm the longer schedule.
 - Reload the same tab to recover unfinished lines in Quick add. A broken dependency in a JSON import now names the affected task.
@@ -60,7 +60,7 @@
 - Start with a project name. Add tasks one at a time, paste a checklist or log finished work. Open a task to add one that depends on it.
 - Click the progress ring in the sidebar to switch between the task list and overview. Pick a day to inspect changes, follow a handoff through the history or check who has time to take on another task. Each board keeps up to 120 recent changes outside the project file.
 - Edit a task’s owner, deadline or estimate from the list. Use the pencils on the board to change the project, goals, people, schedule or milestones.
-- The [roadmap](https://purrgress.app/tour?lang=en#roadmap) now separates plans for mobile apps, handoffs and integrations from features you can try today.
+- The [roadmap](https://www.purrgress.app/tour?lang=en#roadmap) now separates plans for mobile apps, handoffs and integrations from features you can try today.
 - Preview a day with the mouse or arrow keys. History lines stay with their tasks when you save an edit, even when a new entry pushes the original row past the first eight.
 - The import preview keeps the Add task button readable in every theme. Long names and time estimates share the space on small screens.
 - Share a board by link or QR code. Pick a permission level, preview the invitation and accept once within 48 hours. You can still address an invite to one account.
@@ -69,7 +69,7 @@
 
 ## 26 December 2026
 
-- Build a project from the [Template Hub](https://purrgress.app/templates?lang=en). Share a copy by link, publish it or keep it on one device. Rate a template after you use it.
+- Build a project from the [Template Hub](https://www.purrgress.app/templates?lang=en). Share a copy by link, publish it or keep it on one device. Rate a template after you use it.
 - Turn task instructions into steps with checkboxes and sliders. Combine workflows, connect their branches and reuse named sets of values.
 - See task dates and dependencies on a Gantt chart. Compare the dates in two briefs or try another assignment before committing it.
 - Work with an AI client on a scoped set of tasks. Review proposed changes on the original board.
@@ -79,7 +79,7 @@
 
 A plan can start on a blank page, in an AI chat or in a JSON file. Once the board is open, try the photo book. One last task is waiting for you.
 
-[Take the product tour](https://purrgress.app/tour?lang=en) · [Try the last task](https://purrgress.app/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) · [Open a mixed task](https://purrgress.app/?lang=en&theme=tabby-cat&show=progress#demo)
+[Take the product tour](https://www.purrgress.app/tour?lang=en) · [Try the last task](https://www.purrgress.app/?lang=en&theme=calico-cat&mode=dark&show=finish#demo) · [Open a mixed task](https://www.purrgress.app/?lang=en&theme=tabby-cat&show=progress#demo)
 
 ## Included
 

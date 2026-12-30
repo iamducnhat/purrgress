@@ -208,13 +208,13 @@ test('both READMEs link to hands-on examples on home, the library, pricing and t
   ]) {
     const t = copy[lang]
     const readme = readFileSync(file, 'utf8')
-    const tour = 'https://purrgress.app/tour?lang=' + lang
-    const home='https://purrgress.app/?lang='+lang
+    const tour = 'https://www.purrgress.app/tour?lang=' + lang
+    const home='https://www.purrgress.app/?lang='+lang
     for (const suffix of ['#tour','#roadmap','&lesson=captions#practice','&lesson=dates&shift=08#practice'])
       assert.ok(readme.includes('](' + home + suffix + ')'),file+' '+suffix)
     assert.ok(readme.includes(']('+tour+'&view=roadmap)'))
     for (const page of ['projects','pricing'])
-      assert.ok(readme.includes('](https://purrgress.app/'+page+'?lang='+lang+')'))
+      assert.ok(readme.includes('](https://www.purrgress.app/'+page+'?lang='+lang+')'))
     assert.doesNotMatch(readme,/purrgress\.app\/tour\?lang=\w+&lesson=/)
     assert.ok(readme.includes(t.roadmapIntro), file + ' roadmap intro')
     const rows = readme

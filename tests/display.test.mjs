@@ -81,7 +81,7 @@ test('MCP suggests partial patches on all three sites without access or persiste
   const options = await call('get_display_options', {})
   assert.equal(options.currentSettings, 'unavailable')
   for (const [target, prefix] of [
-    ['web', 'https://purrgress.app/'],
+    ['web', 'https://www.purrgress.app/'],
     ['pages', 'https://iamducnhat.github.io/purrgress/'],
     ['local', 'http://127.0.0.1:4783/'],
   ]) {

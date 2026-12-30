@@ -2289,6 +2289,15 @@ function Editor({ prompts }: PromptProps) {
               {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
                 ready &&
                 (stage === 'home' || stage === 'projects' || stage === 'board') && <Privacy page={stage} />}
+              {publicHome && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && (
+                <a
+                  className="pt-link pg-roadmap-link"
+                  href={'./' + (tr.language === 'vi' ? 'vi/' : '') + 'guides' + (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' ? '' : '.html')}
+                  hrefLang={tr.language === 'vi' ? 'vi' : 'en'}
+                >
+                  {tr.language === 'en' ? 'Guides' : tr('Hướng dẫn')}
+                </a>
+              )}
               {publicHome && <a className="pt-link pg-roadmap-link" href="#roadmap">{tr('Lộ trình phát triển')}</a>}
               {launching && <SiteLink page="pricing" visit={showPlans} className="pt-link">{tr('Bảng giá')}</SiteLink>}
               {repositoryLink}

@@ -1,6 +1,6 @@
 # Using a remote AI client
 
-[Open Purrgress](https://purrgress.app/?lang=en#import) and copy the MCP address under **Import JSON**. Add `https://www.purrgress.app/mcp` in a client that supports remote MCP over Streamable HTTP. Use the full address including `www` so the client can send a POST directly. The public server needs no key.
+[Open Purrgress](https://www.purrgress.app/?lang=en#import) and copy the MCP address under **Import JSON**. Add `https://www.purrgress.app/mcp` in a client that supports remote MCP over Streamable HTTP. Use the full address including `www` so the client can send a POST directly. The public server needs no key.
 
 Try asking your agent to turn a short plan into a board.
 
@@ -24,7 +24,7 @@ Try asking your agent to turn a short plan into a board.
 | `compare_deadlines` | Locate dates and quote the source lines. Ask the person to choose the right date. |
 | `propose_changes` | Validate the edits and return them as JSON or a private link for review. |
 
-Open the link, check the dates, people and dependencies, then choose **Create project**. The default is this browser. Sign in on [purrgress.app](https://purrgress.app/) to save to your account and invite a teammate. You can also choose **Project settings → Project data → Change storage** later. Your agent has no account access. It can inspect only the information you decide to share.
+Open the link, check the dates, people and dependencies, then choose **Create project**. The default is this browser. Sign in on [purrgress.app](https://www.purrgress.app/) to save to your account and invite a teammate. You can also choose **Project settings → Project data → Change storage** later. Your agent has no account access. It can inspect only the information you decide to share.
 
 ## Suggest a layout
 
@@ -71,7 +71,7 @@ The remote service receives the JSON your AI sends. Use only content you agree t
 
 If a review link does not work immediately, open the original link again after a minute. If it expires, ask for the JSON file and import it directly. For sensitive work you can use the standalone static edition or the [local MCP server](./HOSTING.md#connect-a-local-mcp-client).
 
-Signing in leaves local boards in the browser. Moving or copying a board to your account sends its plan and progress to Supabase. Only a move includes recent task history. For an account, Supabase handles sign-in and stores the boards you select, project permissions and discussions. Resend delivers confirmation and recovery codes. Never send those codes to an AI client. Invited members can see shared content within the permissions you grant. A JSON export contains the board without account information or comments. Paid checkout is closed.
+Signing in leaves local boards in the browser. Moving or copying a board to your account sends its plan and progress to Supabase. Only a move includes recent task history. For an account, Supabase handles sign-in and stores the boards you select, project permissions and discussions. Resend delivers confirmation and recovery codes. Never send those codes to an AI client. Invited members can see shared content within the permissions you grant. A JSON export contains the board without account information or comments. Subscription checkout requires the hosted billing service. See [current plans](https://www.purrgress.app/pricing) for availability.
 
 **Usage data** starts off. If you turn it on, the hosted browser app can send a pair of fixed labels for an action. Turn it off at any time. Global Privacy Control and Do Not Track disable these optional counts. There are no tracking cookies, persistent visitor IDs or third-party analytics scripts. The edge provider still handles normal web traffic, network metadata and rate limits.
 

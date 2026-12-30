@@ -1,8 +1,8 @@
 # Running Purrgress
 
-[Purrgress.app](https://purrgress.app/) stores local boards in your browser. A free account lets you save selected boards online, invite a teammate and discuss work on each task. It also accepts [temporary proposals from MCP clients](./REMOTE.md). You can keep using the standalone static build without a server. Choose Next.js for a local agent or add Supabase for shared boards.
+[Purrgress.app](https://www.purrgress.app/) stores local boards in your browser. A free account lets you save selected boards online, invite a teammate and discuss work on each task. It also accepts [temporary proposals from MCP clients](./REMOTE.md). You can keep using the standalone static build without a server. Choose Next.js for a local agent or add Supabase for shared boards.
 
-If your projects are still on [the original GitHub Pages site](https://iamducnhat.github.io/purrgress/), open that address in the browser profile you used, export each board as JSON and import it at [purrgress.app](https://purrgress.app/?lang=en#import). The two origins have separate browser storage. Check the new copy before removing anything.
+If your projects are still on [the original GitHub Pages site](https://iamducnhat.github.io/purrgress/), open that address in the browser profile you used, export each board as JSON and import it at [purrgress.app](https://www.purrgress.app/?lang=en#import). The two origins have separate browser storage. Check the new copy before removing anything.
 
 | Feature | Static site | Next.js on your machine | Next.js with Supabase |
 | --- | --- | --- | --- |

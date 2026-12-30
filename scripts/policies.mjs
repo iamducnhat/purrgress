@@ -1,4 +1,5 @@
 import { readFile, mkdir } from 'node:fs/promises'
+import { homeHash } from './canonical-home.mjs'
 import { svgFile } from '../brand/purrgress/artwork.mjs'
 import { policyHref } from '../lib/policy.ts'
 import { tabHref } from '../lib/browser-storage.ts'
@@ -183,7 +184,7 @@ export async function buildPolicies(emit, out, digest, help, accounts) {
   )
   const rules = await readFile('hosted/headers.txt', 'utf8')
   const csp =
-    "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob:" +
+    "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; script-src 'self' " + homeHash + "; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob:" +
     (accounts ? ' ' + accounts : '') +
     "; form-action 'none'"
   await emit('_headers', rules.replace('/*\n', '/*\n  Content-Security-Policy: ' + csp + '\n'))
