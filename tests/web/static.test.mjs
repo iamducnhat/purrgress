@@ -99,9 +99,20 @@ test('the public home links to the repository with and without JavaScript', () =
   assert.ok(!read('tour.html').includes(repository))
 })
 
+const publicShell = (page, path = '') => {
+  const official = process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'iamducnhat/purrgress'
+  const canonical = '<link rel="canonical" href="https://www.purrgress.app/' + path + '">'
+  const links = [...page.matchAll(/<link rel="canonical"[^>]*>/g)].map(m => m[0])
+  assert.deepEqual(links, official ? [canonical] : [])
+  // The canonical identifies the publisher. All render dependencies still
+  // have to resolve from the current archive or Pages repository prefix.
+  return page.replace(canonical, '')
+}
+
 test('both root and project subpaths load relative resources including fonts', () => {
-  // Only the repository anchor may leave the deployment prefix.
-  const local = html.replace(`<a href="${repository}"`, '<a')
+  publicShell(read('pricing.html'), 'pricing')
+  assert.doesNotMatch(read('projects.html'), /rel="canonical"/)
+  const local = publicShell(html).replace(`<a href="${repository}"`, '<a')
   const refs = [...local.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
   assert.ok(refs.length >= 4)
   const sheet = read(refs.find(ref => ref.endsWith('.css')))
@@ -209,7 +220,7 @@ test('the old tour address uses the home styles and all assets resolve under any
   assert.doesNotMatch(pricing, /\$1\b|unlock|one.time purchase/i)
   assert.match(html, /id="roadmap"/)
   assert.doesNotMatch(html, /invitation\.jpg|notifications\.jpg/)
-  const refs = [...tour.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
+  const refs = [...publicShell(tour).matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
   assert.equal(refs.filter(path => path.endsWith('.css')).length, 1)
   for (const ref of refs) {
     assert.ok(ref.startsWith('./') && !ref.includes('..'), ref)

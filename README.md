@@ -7,7 +7,7 @@
 
 **Purrgress is a project tracker for work you figure out as you go.** Start with a name. Add tasks as they come up, see who’s waiting on whom and check off the work you’ve finished.
 
-[Open Purrgress](https://www.purrgress.app/?lang=en) · [Try it here](https://www.purrgress.app/?lang=en#tour) · [Template Hub](https://www.purrgress.app/templates?lang=en) · [Guides](https://www.purrgress.app/guides) · [All features](./docs/FEATURES.md) · [Roadmap](https://www.purrgress.app/?lang=en#roadmap) · [Host your own](./docs/HOSTING.md) · [Tiếng Việt](./README.vi.md)
+[Open Purrgress](https://www.purrgress.app/?lang=en) · [Try it here](https://www.purrgress.app/?lang=en#tour) · [Template Hub](https://www.purrgress.app/templates?lang=en) · [Free tools](https://www.purrgress.app/tools) · [Guides](https://www.purrgress.app/guides) · [All features](./docs/FEATURES.md) · [Roadmap](https://www.purrgress.app/?lang=en#roadmap) · [Host your own](./docs/HOSTING.md) · [Tiếng Việt](./README.vi.md)
 
 [Try the photo book](https://www.purrgress.app/?lang=en#demo). Linh needs permission to print the photos. Mark her task done and watch **Pick the final 12 photos for print** move from waiting to ready. Try it without signing in. Reload to reset the sample.
 
@@ -16,6 +16,10 @@
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/night.jpg">
   <img src="./docs/assets/day.jpg" alt="The Tabby board for Hanoi After 10 PM. Linh is asking for permission to print while Nam tests paper. Two tasks depend on Linh’s work.">
 </picture>
+
+## Try one tool without an account
+
+[Turn a Markdown checklist into a project](https://www.purrgress.app/tools/markdown-to-project), [see what moves if a deadline slips](https://www.purrgress.app/tools/deadline-simulator) or [check your team's workload](https://www.purrgress.app/tools/workload-calculator). The editor runs in your browser. Download a JSON file or save a new project when you're ready. If you want a starting point, try the [exam plan](https://www.purrgress.app/templates/final-exam-study-plan) or the [group assignment](https://www.purrgress.app/templates/group-assignment).
 
 ## Start with the work in front of you
 

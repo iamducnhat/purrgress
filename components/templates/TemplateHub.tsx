@@ -1,4 +1,5 @@
-import { browserStorage } from '@/lib/browser-storage'
+import { browserStorage, temporaryTab } from '@/lib/browser-storage'
+import { freeToolsHref, freeToolsName } from '@/lib/page-meta'
 import { BackButton } from '../Navigation'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronDown, Plus, Search, Upload, ListFilter } from 'lucide-react'
@@ -497,6 +498,12 @@ export default function TemplateHub(props: HubProps) {
               <p>{t('Bắt đầu cả dự án từ một mẫu, hoặc gắn từng quy trình vào việc đang làm.')}</p>
             </div>
             <div className="wf-actions">
+              {listScope === 'public' && !temporaryTab && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && (
+                <a className="pt-link" href={freeToolsHref(t.language) + '#templates'}
+                  hrefLang={t.language === 'vi' ? 'vi' : 'en'}>
+                  {freeToolsName[t.language]}
+                </a>
+              )}
               <button className="pt-quiet" type="button" data-create="import" onClick={() => change('import')}>
                 <Upload size={16} />
                 {t('Nhập JSON')}

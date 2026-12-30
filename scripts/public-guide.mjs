@@ -3,6 +3,7 @@ import { PUBLIC_SITE, REPOSITORY_URL, MCP_ENDPOINT } from '../lib/public-links.t
 import { THEMES } from '../lib/themes.ts'
 import { copy, priorities } from '../web/tour/data.ts'
 
+import { toolLinks } from './tool-pages.mjs'
 import { guideLinks, imageLinks, screenshots } from './guide-pages.mjs'
 import { picks, catalogue } from './field-guide.mjs'
 
@@ -107,6 +108,8 @@ export function guideText(example, hosted = false) {
     hosted ? 'Choose a browser project for local storage or sign in for shared boards.' : 'This standalone build keeps your boards in this browser. The five walkthroughs above open on purrgress.app.',
     '## Guides in English and Vietnamese',
     guideLinks,
+    '## Free tools and project templates',
+    toolLinks,
     '## Purrgress screenshots',
     imageLinks,
     '## ' + t.everyday,
@@ -206,7 +209,14 @@ export function publicGuide(tour, example, hosted = false) {
         '" target="_blank" rel="noopener noreferrer">GitHub ↗</a>',
     ' · <a href="./guides' + (hosted ? '' : '.html') + '">Guides</a>',
     ' · <a lang="vi" href="./vi/guides' + (hosted ? '' : '.html') + '">Hướng dẫn</a>',
+    ' · <a href="./tools' + (hosted ? '' : '.html') + '">Free tools</a>',
+    ' · <a lang="vi" href="./vi/tools' + (hosted ? '' : '.html') + '">Công cụ miễn phí</a>',
     ' · <a href="./llms.txt">Plain text overview</a>',
+    hosted ? '<nav aria-label="Policies and help"><p>' + [
+      ['help','Help','Trợ giúp'],['privacy','Privacy','Quyền riêng tư'],['security','Security','Bảo mật'],
+      ['terms','Terms','Điều khoản'],['refunds','Refunds','Hoàn tiền'],
+    ].map(([path,en,vi])=>'<a href="./'+path+'">'+en+'</a> · <a lang="vi" href="./'+path+'-vi">'+vi+'</a>').join(' · ') +
+    '</p></nav>' : '',
     '<section id="screens"><h2>Purrgress screenshots</h2><p>The Hanoi After 10 PM sample project in the browser.</p><ul>' +
       screenshots.map(item => '<li><a href="./' + item.name + '">' + escape(item.en[0]) + '</a> · ' + escape(item.en[1]) + '</li>').join('') +
       '</ul></section>',

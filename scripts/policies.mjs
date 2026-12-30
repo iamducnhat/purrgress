@@ -77,7 +77,7 @@ export async function buildPolicies(emit, out, digest, help, accounts) {
         root +
         link(page) +
         '">' +
-        ['en', 'vi']
+        ['en', 'vi','x-default']
           .map(
             (l) =>
               '<link rel="alternate" hreflang="' +

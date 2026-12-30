@@ -2,6 +2,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { svgFile } from '../brand/purrgress/artwork.mjs'
 import { PUBLIC_SITE, MCP_ENDPOINT, REPOSITORY_URL } from '../lib/public-links.ts'
+import { structuredPage } from '../lib/page-meta.ts'
 import { topics } from './guide-content.mjs'
 
 const index = {
@@ -50,6 +51,12 @@ export const guideRoutes = pages.flatMap(page => ['en','vi'].map(lang => path(pa
 export const guideLinks = [index, ...topics].map(p => '- [' + p.en.title + '](' + PUBLIC_SITE + p.slug + ') · [' + p.vi.title + '](' + PUBLIC_SITE + 'vi/' + p.slug + ')').join('\n')
 const esc = s => s.replaceAll('&', '&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"', '&quot;')
 const arrow = '<span aria-hidden="true" class="arrow">→</span>'
+const toolsByGuide = {
+  progress:'templates/final-exam-study-plan', import:'tools/markdown-to-project', gantt:'tools/deadline-simulator',
+  workflow:'templates/release-check', team:'templates/group-assignment', workload:'tools/workload-calculator',
+  ai:'tools/ai-project-planner', mcp:'tools/ai-project-planner', evidence:'tools/group-contribution-tracker',
+  local:'tools/markdown-to-project', trello:'tools/gantt-chart-maker',
+}
 const mark = '<span aria-hidden="true" class="mark">✓</span>'
 
 function example(id, [caption,...v]) {
@@ -82,6 +89,7 @@ function render(page, lang, hosted, sheet) {
   const file = p => root + p + (hosted ? '' : '.html')
   const link = (p, l=lang) => file(path(p,l))
   const home = root + '?lang=' + lang
+  const tools = file((vi?'vi/':'')+(toolsByGuide[page.id] ?? 'tools'))
   const price = file('pricing') + '?lang=' + lang
   const d = page[lang], name = esc(d.title)
   const title = name + (page === index ? '' : ' · Purrgress')
@@ -104,18 +112,18 @@ function render(page, lang, hosted, sheet) {
       '</h2><p>' + t('These screenshots show the same sample project in Purrgress. Open an image for the full-size view.',
         'Cả bốn ảnh đều chụp dự án mẫu trên Purrgress. Chọn một ảnh để xem kích thước gốc.') +
       '</p><ul>' + screenshots.map(photo).join('') + '</ul></section>'
-    body = '<div class="intro">' + headline + '<a class="see-screens" href="#screens">' +
+    body = '<div class="intro">' + headline + '<a class="see-screens" href="' + tools + '">' + t('Free tools', 'Công cụ miễn phí')+' '+arrow+'</a> &nbsp; <a class="see-screens" href="#screens">' +
       t('See screenshots', 'Xem ảnh giao diện') + ' <span aria-hidden="true">↓</span></a></div>' + list(topics) + gallery
   } else {
     const more = page.related.map(id=>topics.find(p=>p.id===id))
     const resource = page.id === 'trello'
       ? '<p><a href="' + price + '">' + t('Purrgress plans','Gói Purrgress') + '</a> · <a href="https://trello.com/pricing">' + t('Trello plans','Gói Trello') + '</a></p>'
-      : page.id === 'ai' ? '<p>MCP</p><code class="endpoint">' + MCP_ENDPOINT + '</code><p><a href="' + root + 'plan.' + lang + '.txt">' + t('Read the planning instructions','Xem hướng dẫn soạn kế hoạch') + '</a></p>' : ''
+      : (page.id === 'ai'||page.id==='mcp') ? '<p>MCP</p><code class="endpoint">' + MCP_ENDPOINT + '</code><p><a href="' + root + 'plan.' + lang + '.txt">' + t('Read the planning instructions','Xem hướng dẫn soạn kế hoạch') + '</a></p>' : ''
     const jump = '<a class="go" href="' + esc(home + page.target) + '">' + esc(d.action) + arrow + '</a>'
     body = '<article><div class="opening"><div><p class="section">' + esc(d.category) + '</p>' + headline + jump + '</div>' +
       example(page.id, d.figure) + '</div><div class="prose">' +
       d.parts.map(([title,p])=>'<section><h2>' + esc(title) + '</h2><p>' + esc(p) + '</p></section>').join('') +
-      resource + '<aside>' + esc(d.note) + '</aside></div></article><section class="next"><h2>' + t('Related guides','Đọc tiếp') + '</h2>' +
+      resource + '<p><a href="'+tools+'">'+ t('Try the example with your own work','Thử với công việc của bạn') +' '+arrow+'</a></p><aside>' + esc(d.note) + '</aside></div></article><section class="next"><h2>' + t('Related guides','Đọc tiếp') + '</h2>' +
       list(more) + '</section>'
   }
   return [
@@ -127,6 +135,12 @@ function render(page, lang, hosted, sheet) {
     '<meta name="description" content="' + esc(d.intro) + '">',
     '<link rel="canonical" href="' + route + '">',
     ...['en','vi','x-default'].map(l=>'<link rel="alternate" hreflang="' + l + '" href="' + PUBLIC_SITE + path(page,l) + '">'),
+    ...(hosted ? ['<script type="application/ld+json">' + structuredPage({
+      title: d.title + (page === index ? '' : ' · Purrgress'), url: route, language: lang,
+      description: d.intro, kind: page === index ? 'collection' : 'article', trail: d.title,
+      ...(page === index ? {} : {parent:[index[lang].title, PUBLIC_SITE + path(index,lang)]}),
+    }) + '</script>'] : []),
+    '<meta property="og:site_name" content="Purrgress">',
     '<meta property="og:type" content="' + (page === index ? 'website' : 'article') + '">',
     '<meta property="og:url" content="' + route + '"><meta property="og:title" content="' + title + '">',
     '<meta property="og:description" content="' + esc(d.intro) + '">',
@@ -155,4 +169,5 @@ export async function buildGuides({ hosted, emit, output, digest }) {
       await emit(name,render(page,lang,hosted,sheet))
     }
   }
+  return sheet
 }

@@ -53,12 +53,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ tr, select, follow }), [tr, select])
   useLayoutEffect(() => {
     document.documentElement.lang = language
-    const description = document.querySelector('meta[name="description"]')
-    description?.setAttribute(
-      'content',
-      tr('Lên kế hoạch và theo dõi công việc cho cá nhân và nhóm nhỏ.'),
-    )
-  }, [language, tr])
+  }, [language])
   return <Context.Provider value={value}>{children}</Context.Provider>
 }
 

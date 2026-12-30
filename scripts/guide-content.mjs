@@ -1,5 +1,6 @@
 // The same examples feed the public index, standalone articles, sitemap and text links.
 // Each destination opens a public sample or a blank import form. No board links.
+import { searchGuides } from './search-guides.mjs'
 export const topics = [
   {
     id: 'progress',
@@ -257,4 +258,5 @@ export const topics = [
       note: '*Giới hạn mười người của Trello áp dụng cho cả Workspace. Dự án lưu trên trình duyệt của Purrgress ở lại trên thiết bị đó. Để cùng sửa bảng, bạn cần tài khoản. Xem bảng giá của hai bên để biết giới hạn hiện hành.',
     },
   },
+  ...searchGuides,
 ]

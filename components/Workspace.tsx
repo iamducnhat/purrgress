@@ -18,6 +18,7 @@ import { captionCount, captionExample, shiftDay } from '@/lib/practice'
 import { translator } from '@/lib/i18n'
 import { browserLanguage, type Language } from '@/lib/languages'
 import { REPOSITORY_URL } from '@/lib/public-links'
+import { freeToolsName, freeToolsHref, syncPageMeta } from '@/lib/page-meta'
 import { examplePlan } from '@/lib/example-language'
 import CatSticker from '@/components/CatSticker'
 import { completion, sample, targetPeriod } from '@/brand/purrgress/sample.mjs'
@@ -857,8 +858,7 @@ function Editor({ prompts }: PromptProps) {
   }, [ready, stage, step])
 
   useEffect(() => {
-    if (ready) document.title = stage === 'pricing' ? tr('Bảng giá') + ' · Purrgress'
-      : stage === 'projects' ? tr('Dự án của bạn') + ' · Purrgress' : 'Purrgress'
+    if (ready) syncPageMeta(stage, tr.language, tr('Dự án của bạn'))
   }, [ready, stage, tr])
   function forgetDraft() {
     if (!keep) return
@@ -2296,6 +2296,12 @@ function Editor({ prompts }: PromptProps) {
                   hrefLang={tr.language === 'vi' ? 'vi' : 'en'}
                 >
                   {tr.language === 'en' ? 'Guides' : tr('Hướng dẫn')}
+                </a>
+              )}
+              {publicHome && !temporaryTab && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && (
+                <a className="pt-link pg-roadmap-link" href={freeToolsHref(tr.language)}
+                  hrefLang={tr.language === 'vi' ? 'vi' : 'en'}>
+                  {freeToolsName[tr.language]}
                 </a>
               )}
               {publicHome && <a className="pt-link pg-roadmap-link" href="#roadmap">{tr('Lộ trình phát triển')}</a>}

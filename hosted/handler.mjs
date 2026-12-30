@@ -1,4 +1,5 @@
 import { accepts, featureLabels, followupLabels, journeyLabels } from '../lib/hosted/events.ts'
+import { legacyTour } from '../lib/site-navigation.ts'
 import { help } from './help.mjs'
 import { reports } from './reports.mjs'
 import { raw } from './body.mjs'
@@ -74,6 +75,12 @@ export function createWorker(materials, { billingProvider, actionModel } = {}) {
     async fetch(request, env, context) {
       const url = new URL(request.url)
       const path = url.pathname
+      // Resolve old public tour links before rendering. Keep the roadmap working
+      // and reuse the client allowlist so account tokens never ride a redirect.
+      if (/^\/tour(?:\.html)?\/?$/.test(path) && ['GET', 'HEAD'].includes(request.method)) {
+        const target = legacyTour(url)
+        if (target) return new Response(null, { status: 301, headers: { ...headers, Location: target } })
+      }
       if (path.startsWith('/api/reports/')) return reports(request,env)
       if (path.startsWith('/api/billing/')) return billing(request, env, billingProvider)
       if (path === '/favicon.ico' && (request.method === 'GET' || request.method === 'HEAD')) {

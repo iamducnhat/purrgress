@@ -7,7 +7,7 @@
 
 **Với Purrgress, bạn có thể làm đến đâu, thêm việc đến đó.** Đặt tên cho dự án rồi bắt tay vào làm. Khi có thêm người cùng làm, bạn nhìn được ai đang phụ trách việc gì và việc nào còn phải chờ.
 
-[Mở Purrgress](https://www.purrgress.app/?lang=vi) · [Dùng thử](https://www.purrgress.app/?lang=vi#tour) · [Thư viện mẫu](https://www.purrgress.app/templates?lang=vi) · [Hướng dẫn](https://www.purrgress.app/vi/guides) · [Tra cứu tính năng bằng tiếng Anh](./docs/FEATURES.md) · [Lộ trình phát triển](https://www.purrgress.app/?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [English](./README.md)
+[Mở Purrgress](https://www.purrgress.app/?lang=vi) · [Dùng thử](https://www.purrgress.app/?lang=vi#tour) · [Thư viện mẫu](https://www.purrgress.app/templates?lang=vi) · [Công cụ miễn phí](https://www.purrgress.app/vi/tools) · [Hướng dẫn](https://www.purrgress.app/vi/guides) · [Tra cứu tính năng bằng tiếng Anh](./docs/FEATURES.md) · [Lộ trình phát triển](https://www.purrgress.app/?lang=vi#roadmap) · [Tự chạy trên máy](./docs/HOSTING.md) · [English](./README.md)
 
 [Thử trên bảng làm sách ảnh](https://www.purrgress.app/?lang=vi#demo). Linh cần xin phép những người trong ảnh trước khi nhóm chốt 12 tấm sẽ in. Tích xong việc của Linh, bạn sẽ thấy việc chọn ảnh chuyển từ **Đang chờ** sang **Sẵn sàng**. Bạn có thể thử ngay khi chưa đăng nhập. Tải lại trang để làm lại từ đầu.
 
@@ -16,6 +16,10 @@
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/night.jpg">
   <img src="./docs/assets/day.jpg" alt="Bảng sách ảnh Hà Nội sau 10 giờ với giao diện Tabby. Linh đang xin phép in ảnh, Nam có thể thử giấy trong lúc chờ.">
 </picture>
+
+## Thử ngay, không cần tài khoản
+
+[Dán danh sách Markdown để tạo dự án](https://www.purrgress.app/vi/tools/markdown-to-project), [thử dời hạn một việc](https://www.purrgress.app/vi/tools/deadline-simulator) hoặc [xem ai trong nhóm đang quá tải](https://www.purrgress.app/vi/tools/workload-calculator). Bạn có thể sửa ngay trong trình duyệt, rồi tải tệp JSON hoặc lưu thành dự án mới. Nếu chưa có kế hoạch, thử [lịch ôn thi](https://www.purrgress.app/vi/templates/final-exam-study-plan) hoặc [mẫu thuyết trình nhóm](https://www.purrgress.app/vi/templates/group-assignment).
 
 ## Bắt đầu từ việc trước mắt
 

@@ -7,6 +7,9 @@ import tailwind from '@tailwindcss/postcss'
 import { buildGuides, guideRoutes, imageSitemap } from './guide-pages.mjs'
 import { canonicalHome, homeHash } from './canonical-home.mjs'
 import { svgFile } from '../brand/purrgress/artwork.mjs'
+import { pageMeta, structuredPage } from '../lib/page-meta.ts'
+import { buildTools, toolRoutes } from './tool-pages.mjs'
+import { includeIndexKey } from './indexnow.mjs'
 import { PUBLIC_SITE } from '../lib/public-links.ts'
 import { humans } from './field-guide.mjs'
 import { publicGuide, summary, guideText } from './public-guide.mjs'
@@ -17,6 +20,10 @@ import { DEFAULT_THEME, THEMES, menuPortrait } from '../lib/themes.ts'
 import { themeBootScript } from '../lib/theme-settings.ts'
 
 const hosted = process.argv.includes('--hosted')
+// Only the official GitHub Pages mirror points its app shell at our domain.
+// A standalone checkout, a fork or a local preview keeps its own homepage.
+const mirror = !hosted && process.env.GITHUB_ACTIONS === 'true' &&
+  process.env.GITHUB_REPOSITORY === 'iamducnhat/purrgress'
 const output = hosted ? 'dist/hosted' : 'out'
 const read = (file) => readFile(file, 'utf8')
 // Both values are public client settings. Accept only a project URL and a
@@ -51,7 +58,7 @@ const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0
 // hosted model, session client, or development server is needed to run it.
 await rm(output, { force: true, recursive: true })
 await mkdir(output, { recursive: true })
-const result = await build({
+const browserBuild = {
   entryPoints: ['web/entry.tsx', 'web/tour.tsx',...(hosted?['web/report.tsx','web/help.tsx']:[])],
   outdir: output,
   entryNames: 'purrgress-[hash]',
@@ -77,8 +84,31 @@ const result = await build({
     'process.env.NEXT_PUBLIC_TRACKER_SANDBOX': 'undefined',
   },
   loader: { '.txt': 'text' },
-})
-const files = Object.entries(result.metafile.outputs)
+}
+// Only the English and Vietnamese editors use this entrypoint. Vietnamese
+// strings are the source keys. Avoid loading six unrelated app dictionaries
+// and the account client when somebody just wants to convert a checklist.
+const [result, utilities] = await Promise.all([
+  build(browserBuild),
+  build({
+    ...browserBuild,
+    entryPoints: ['web/tools.tsx'],
+    splitting: false,
+    plugins: [{
+      name: 'public-tool-locales',
+      setup(ctx) {
+        ctx.onResolve({ filter: /^\.\/locales\/[^/]+\.json$/ }, ({ importer }) =>
+          importer === resolve('lib/i18n.ts') ? { path: resolve('lib/locales/en.json') } : null
+        )
+      },
+    }],
+  }),
+])
+if (Object.keys(utilities.metafile.inputs).some(name =>
+  name.startsWith('node_modules/@supabase/') ||
+  (name.startsWith('lib/locales/') && name !== 'lib/locales/en.json')
+)) throw new Error('Unexpected tool dependency')
+const files = Object.entries({ ...result.metafile.outputs, ...utilities.metafile.outputs })
 const entry = (path) => files.find(([, item]) => item.entryPoint === path)
 const app = basename(entry('web/entry.tsx')[0])
 const [tour] = entry('web/tour.tsx')
@@ -142,6 +172,7 @@ await cp('app/icon.svg', output + '/icon.svg')
 await cp('node_modules/pdfjs-dist/build/pdf.worker.min.mjs', output + '/pdf.worker.min.mjs')
 if (!hosted) await emit('.nojekyll', '')
 else {
+  await includeIndexKey(emit)
   await buildPolicies(emit,output,digest,basename(entry('web/help.tsx')[0]),accounts?identity.url:'')
   await emit(
     'robots.txt',
@@ -151,7 +182,7 @@ else {
     'sitemap.xml',
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
-      ['', 'pricing', 'templates', ...guideRoutes, ...policies]
+      ['', 'pricing', 'templates', ...guideRoutes, ...toolRoutes, ...policies]
         .map((page) => '<url><loc>' + PUBLIC_SITE + page + '</loc>' + imageSitemap(page) + '</url>')
         .join('\n') +
       '\n</urlset>\n',
@@ -218,19 +249,18 @@ const logo = await sharp(Buffer.from(svgFile({}))).resize(478).png().toBuffer()
 await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#fcf7ee' } })
   .composite([{ input: logo, top: 40, left: 361 }, { input: preview, top: 176, left: 60 }])
   .jpeg({ quality: 89 }).toFile(output + '/purrgress-share.jpg')
-await buildGuides({ hosted, emit, output, digest })
+const guideSheet = await buildGuides({ hosted, emit, output, digest })
+await buildTools({ hosted, emit, output, digest, guideSheet, script: basename(entry('web/tools.tsx')[0]) })
 await emit('llms.txt', guideText(example, hosted))
 await emit('humans.txt', humans)
 
 function page(title, script, guide = false, templates = false, report=false, section='') {
   const home = hosted && !guide && !report && !templates && !section
-  const pageTitle = title === 'Purrgress' ? 'Purrgress | Track tasks, progress and dependencies' : title
-  const canonical = PUBLIC_SITE + (templates ? 'templates' : section)
-  const description = templates
-    ? 'Try a project template, run a workflow or combine several branches. Change the inputs and check the steps before you create a project.'
-    : section === 'pricing'
-      ? 'Compare Purrgress Free, Pro and Team by active projects, people and report links. Browser projects are free, including full access to the local tracker.'
-      : summary
+  const route = templates ? 'templates' : section === 'pricing' ? 'pricing' : 'home'
+  const meta = pageMeta(route, 'en')
+  const pageTitle = guide || report || section === 'projects' ? title : meta.title
+  const canonical = meta.url
+  const description = report || section === 'projects' ? summary : meta.description
   return [
     '<!doctype html>',
     '<html lang="en" data-theme="' +
@@ -245,12 +275,19 @@ function page(title, script, guide = false, templates = false, report=false, sec
     "  <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'" + (home ? ' ' + homeHash : '') + "; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob:" +
       (accounts ? ' ' + identity.url : '') +
       "; base-uri 'none'; object-src 'none'; form-action 'none'\">",
+    ...(hosted && !report && !guide ? ['  <meta name="purrgress-hosted" content="1">'] : []),
+    ...(hosted && !report && !guide && section !== 'projects' ? [
+      '  <script type="application/ld+json" data-page-graph>' + structuredPage({ ...meta, language: 'en',
+        kind: home ? 'home' : templates ? 'collection' : 'page' }) + '</script>',
+    ] : []),
     ...(report || section === 'projects' ? ['  <meta name="robots" content="noindex,nofollow,noarchive">'] : []),
-    ...(hosted&&!report&&section!=='projects'
+    ...(mirror && !guide ? ['  <meta name="purrgress-mirror" content="1">'] : []),
+    ...((hosted||mirror)&&!report&&section!=='projects'
       ? [
           '  <link rel="canonical" href="' + canonical + '">',
           '  <meta property="og:url" content="' + canonical + '">',
           '  <meta property="og:type" content="website">',
+          '  <meta property="og:site_name" content="Purrgress">',
           '  <meta property="og:title" content="' + pageTitle + '">',
           '  <meta property="og:description" content="' + description + '">',
           '  <meta property="og:image" content="' + PUBLIC_SITE + 'purrgress-share.jpg">',
@@ -279,7 +316,7 @@ function page(title, script, guide = false, templates = false, report=false, sec
       : section==='projects'
       ? '<main><h1>Your projects</h1><p>Enable JavaScript to open projects in this browser.</p><a href="./">Purrgress</a></main>'
       : report?'<main><h1>Purrgress</h1><noscript>Enable JavaScript to load this report.</noscript></main>':templates
-      ? '<main><h1>Purrgress Template Hub</h1><p>Find a project plan or attach a workflow to one task. Fill in the variables and check the preview. You can use the copy in this browser without an account.</p><p>Publish your own templates, send someone a private link, or review a template you have used.</p><a href="./projects">Projects</a> · <a href="./#tour">Explore Purrgress</a></main>'
+      ? '<main><h1>Purrgress Template Hub</h1><p>Find a project plan or attach a workflow to one task. Fill in the variables and check the preview. You can use the copy in this browser without an account.</p><p>Publish your own templates, send someone a private link, or review a template you have used.</p><a href="./tools#templates">Try a project template</a> · <a href="./projects">Projects</a> · <a href="./#tour">Explore Purrgress</a></main>'
       : publicGuide(guide, example, hosted),
     '</div></body>',
     '</html>',
