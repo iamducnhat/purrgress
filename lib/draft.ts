@@ -1,3 +1,5 @@
+import { quickPlan } from './quick-plan.ts'
+import { linkList, suggestLinks } from './list-links.ts'
 import { isLanguage } from './languages.ts'
 import type { Brief } from './intake.ts'
 import type { Coverage } from './planning/proposal.ts'
@@ -13,6 +15,7 @@ export type Draft = {
   origin: Origin
   source: string
   listName?: string
+  listOrder?: number[]
   step: number
   notes: string[]
   coverage: Coverage[]
@@ -88,11 +91,30 @@ export function encodeDraft(value: Draft) {
     plan,
     source: mode === 'import' ? source : '',
     listName: mode === 'import' && source ? value.listName : undefined,
+    listOrder: mode === 'import' && source ? value.listOrder : undefined,
+    // Store no second copy of the raw text once the user is in review.
+    listPreview:
+      mode === 'review' && origin === 'import' && !!source && !!value.listName ? true : undefined,
     notes,
     coverage,
     brief: brief ? { ...brief, documents: '' } : null,
   })
 }
+// Restoring the simple editor is safe only if the original tasks, IDs, links,
+// status, roles and dates all round-trip. Anything richer stays in the plan.
+function editableList(plan: ProjectPlan, brief: Brief | null) {
+  const { tasks, project } = plan
+  if (!tasks.length || tasks.some((task) => task.status === 'in_progress')) return
+  const source = tasks.map((t) => `- [${t.status === 'done' ? 'x' : ' '}] ${t.title}`).join('\n')
+  const parsed = quickPlan(project.language, project.name, source, brief)
+  if (!('plan' in parsed)) return
+  const links = suggestLinks(tasks).filter(({ before, after }) =>
+    tasks[after].dependsOn.includes(tasks[before].id),
+  )
+  if (JSON.stringify(linkList(parsed.plan, links)) !== JSON.stringify(plan)) return
+  return { source, listName: project.name, listOrder: links.map((x) => x.after) }
+}
+
 export function restoreDraft(raw: string | null): Draft | null {
   if (!raw) return null
   if (raw.length > 4 * 1024 * 1024) throw new Error('draft')
@@ -105,6 +127,15 @@ export function restoreDraft(raw: string | null): Draft | null {
     typeof v.source !== 'string' ||
     (v.listName !== undefined &&
       (v.mode !== 'import' || typeof v.listName !== 'string' || v.listName.length > 160)) ||
+    (v.listOrder !== undefined &&
+      (v.mode !== 'import' ||
+        !v.source ||
+        !Array.isArray(v.listOrder) ||
+        v.listOrder.length > 1999 ||
+        !v.listOrder.every((i) => Number.isInteger(i) && i > 0 && i < 2000) ||
+        new Set(v.listOrder).size !== v.listOrder.length)) ||
+    (v.listPreview !== undefined &&
+      (v.listPreview !== true || v.mode !== 'review' || v.origin !== 'import')) ||
     typeof v.step !== 'number' ||
     ![0, 1, 2, 3].includes(v.step) ||
     !(v.brief === null || validBrief(v.brief)) ||
@@ -125,6 +156,8 @@ export function restoreDraft(raw: string | null): Draft | null {
     plan,
     source: v.source,
     ...(typeof v.listName === 'string' && { listName: v.listName }),
+    ...(Array.isArray(v.listOrder) && { listOrder: v.listOrder }),
+    ...(v.listPreview && plan ? editableList(plan, v.brief) : undefined),
     notes: v.notes,
     coverage: v.coverage,
   }

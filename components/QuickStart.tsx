@@ -17,10 +17,10 @@ import type { ProjectPlan } from '@/lib/types'
 import StorageHint from './cloud/StorageHint'
 import { useLanguage } from './Language'
 
-type Input = { name: string; tasks: string }
+export type QuickInput = { name: string; tasks: string; listOrder?: number[] }
 export type StartProps = {
-  input: Input
-  setInput: (value: Input) => void
+  input: QuickInput
+  setInput: (value: QuickInput) => void
   onQuick: (plan: ProjectPlan) => string | null
   account?: {
     id: string
@@ -54,7 +54,10 @@ export default function QuickStart({
   const placeHint = useId()
   const full = online && account.full
   const reviewJson = onImport && looksLikePlanJson(tasks)
-  const order = useListLinks(reviewJson ? '' : tasks, tr, !!busy)
+  const order = useListLinks(reviewJson ? '' : tasks, tr, !!busy, {
+    values: input.listOrder,
+    change: (listOrder) => setInput({ ...input, listOrder }),
+  })
   function validPlace() {
     if (!destination || online) return true
     setError({ message: tr('Tài khoản đã thay đổi. Hãy chọn lại nơi lưu.') })
@@ -67,8 +70,8 @@ export default function QuickStart({
       {error.message}
     </p>
   )
-  function change(field: keyof Input, value: string) {
-    setInput({ ...input, [field]: value })
+  function change(field: 'name' | 'tasks', value: string) {
+    setInput(field === 'tasks' ? { name, tasks: value } : { ...input, name: value })
     if (!error?.field || error.field === field) setError(null)
   }
   return (

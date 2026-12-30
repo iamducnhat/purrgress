@@ -45,6 +45,8 @@ type Props = {
   initialFilename?: string
   listName?: string
   setListName: (name?: string) => void
+  listOrder?: number[]
+  setListOrder: (order?: number[]) => void
   source: string
   setSource: (value: string, newFile?: boolean) => void
   onBack: () => void
@@ -161,6 +163,8 @@ export default function ImportPlan({
   initialFilename,
   listName,
   setListName,
+  listOrder,
+  setListOrder,
   source,
   setSource,
   onBack,
@@ -178,6 +182,7 @@ export default function ImportPlan({
     text: string
     name: string
     listName?: string
+    listOrder?: number[]
   } | null>(null)
   const [dragging, setDragging] = useState(false)
   const [pending, setPending] = useState(false)
@@ -228,7 +233,10 @@ export default function ImportPlan({
   const block = alternative?.block
   const list = alternative?.list
   const asList = !!list && !jsonOnly
-  const order = useListLinks(asList && !list.error ? list.text : '', tr, pending)
+  const order = useListLinks(asList && !list.error ? list.text : '', tr, pending, {
+    values: listOrder,
+    change: setListOrder,
+  })
   const sample = tr('[x] Chọn công ty\nĐọc 20 trang báo cáo\nLàm slide sau khi đọc xong báo cáo')
   const preview = list && 'preview' in list ? list.preview : []
   const asData =
@@ -271,13 +279,14 @@ export default function ImportPlan({
       setJsonOnly(false)
       setListName(undefined)
     }
+    if (text !== source || name) setListOrder(undefined)
     setSource(text, !!name)
     setPending(false)
     setFilename(name)
     setPrevious(null)
   }
   function replace(text: string, name = '') {
-    const before = { text: source, name: filename, listName }
+    const before = { text: source, name: filename, listName, listOrder }
     change(text, name)
     if (source && text !== source) setPrevious(before)
     setValidation(text.trim() ? { value: text, result: parseProjectPlanJson(text) } : null)
@@ -414,6 +423,7 @@ export default function ImportPlan({
               onClick={() => {
                 change(previous.text, previous.name)
                 setListName(previous.listName)
+                setListOrder(previous.listOrder)
               }}
             >
               <Undo2 size={14} />

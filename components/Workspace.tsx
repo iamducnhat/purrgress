@@ -115,7 +115,7 @@ import {
   example as sampleBoard,
 } from '@/lib/hosted/usage'
 import ImportPlan from './setup/ImportPlan'
-import QuickStart from './QuickStart'
+import QuickStart, { type QuickInput } from './QuickStart'
 import QuickImport from './setup/QuickImport'
 import type { ImportSource } from '@/lib/plan-file'
 import { taskCandidate, looksLikePlanJson } from '@/lib/quick-plan'
@@ -241,7 +241,7 @@ function Editor({ prompts }: PromptProps) {
   const tr = useLanguage()
   const [displayPanel, setDisplayPanel] = useState<string | null>(null)
   const [quickOpen, setQuickOpen] = useState(false)
-  const [input, setInput] = useState({ name: '', tasks: '' })
+  const [input, setInput] = useState<QuickInput>({ name: '', tasks: '' })
   const [cue, setCue] = useState<Celebration | null>(null)
   useEffect(() => {
     if (!cue) return
@@ -352,6 +352,7 @@ function Editor({ prompts }: PromptProps) {
   const [step, setStep] = useState(0)
   const [source, setSource] = useState('')
   const [importName, setImportName] = useState<string>()
+  const [importOrder, setImportOrder] = useState<number[]>()
   const listSource = useMemo(
     () => stage === 'review' && origin === 'import' && !source.trimStart().startsWith('{') && !!taskCandidate(source,true),
     [stage, origin, source],
@@ -481,6 +482,7 @@ function Editor({ prompts }: PromptProps) {
             setOrigin(backup.origin)
             setSource(backup.source)
             setImportName(backup.listName)
+            setImportOrder(backup.listOrder)
             setStep(backup.step)
             setNotes(backup.notes)
             setCoverage(backup.coverage)
@@ -785,6 +787,7 @@ function Editor({ prompts }: PromptProps) {
       plan: draft,
       source,
       listName: importName,
+      listOrder: importOrder,
       origin,
       notes,
       coverage,
@@ -813,7 +816,7 @@ function Editor({ prompts }: PromptProps) {
       window.clearTimeout(timer)
       window.removeEventListener('pagehide', write)
     }
-  }, [keep, ready, stage, lastDraftMode, brief, draft, origin, source, importName, coverage, notes, step])
+  }, [keep, ready, stage, lastDraftMode, brief, draft, origin, source, importName, importOrder, coverage, notes, step])
   useEffect(() => {
     if (!ready) return
     function syncLibrary(event: StorageEvent) {
@@ -1128,6 +1131,7 @@ function Editor({ prompts }: PromptProps) {
       }
       setCarriedInput(undefined)
       setImportName(undefined)
+      setImportOrder(undefined)
       setSource('')
       setBrief(null)
       setStep(0)
@@ -1242,6 +1246,7 @@ function Editor({ prompts }: PromptProps) {
       if (listSource) {
         setSource(JSON.stringify(result.plan, null, 2))
         setImportName(undefined)
+        setImportOrder(undefined)
       }
       setDraft(result.plan)
       setWarning('')
@@ -1300,6 +1305,7 @@ function Editor({ prompts }: PromptProps) {
     setDraft(null)
     setCarriedInput(undefined)
     setImportName(undefined)
+    setImportOrder(undefined)
     setSource('')
     setNotes([])
     setCoverage([])
@@ -1322,6 +1328,7 @@ function Editor({ prompts }: PromptProps) {
       setSource(file.text)
       setCarriedInput(file.quickInput)
       setImportName(file.quickInput?.name.trim() || undefined)
+      setImportOrder(file.quickInput?.listOrder)
       if (file.accountId && file.accountId === cloud.account?.id && cloud.info)
         cloud.setDestination(cloud.info.personal)
     }
@@ -2026,6 +2033,8 @@ function Editor({ prompts }: PromptProps) {
                   initialFilename={incomingFile}
                   listName={importName}
                   setListName={setImportName}
+                  listOrder={importOrder}
+                  setListOrder={setImportOrder}
                   source={source}
                   setSource={(value, newFile) => {
                     setSource(value)

@@ -110,3 +110,53 @@ test('the AI response editor accepts ordinary lines, keeps malformed projects ou
   assert.ok(full.json)
   assert.deepEqual(full.plan.tasks, mixed.plan.tasks)
 })
+
+import { encodeDraft, restoreDraft } from '../lib/draft.ts'
+test('an opt-in tab draft preserves choices through Back and reload, without another copy of the source in review', () => {
+  const plan = input()
+  const linked = linkList(plan, suggestLinks(plan.tasks))
+  const initial = {
+    mode: 'import',
+    brief: null,
+    step: 0,
+    notes: [],
+    coverage: [],
+    origin: 'import',
+    listName: plan.project.name,
+    source: sample,
+    listOrder: [2],
+    plan: null,
+  }
+  assert.deepEqual(restoreDraft(encodeDraft(initial)).listOrder, [2])
+  for (const listOrder of [[0], [-1], [0.2], ['2'], {}, [2, 2], new Array(2000).fill(2)]) {
+    assert.throws(() => restoreDraft(encodeDraft({ ...initial, listOrder })), /draft/)
+  }
+  for (const original of [plan, linked]) {
+    const raw = encodeDraft({
+      ...initial,
+      mode: 'review',
+      plan: original,
+      source: '# PRIVATE HEADING\n' + sample,
+    })
+    assert.equal(raw.includes('PRIVATE HEADING'), false)
+    assert.equal(JSON.parse(raw).source, '')
+    assert.equal(JSON.parse(raw).listOrder, undefined)
+    const saved = restoreDraft(raw)
+    assert.deepEqual(saved.plan, original)
+    assert.deepEqual(saved.listOrder, original === plan ? [] : [2])
+    const fresh = input(saved.source)
+    assert.deepEqual(
+      linkList(
+        fresh,
+        suggestLinks(fresh.tasks).filter((o) => saved.listOrder.includes(o.after)),
+      ),
+      original,
+    )
+  }
+  const richer = structuredClone(linked)
+  richer.tasks[1].definitionOfDone = 'Đính kèm ghi chú'
+  const preserved = restoreDraft(encodeDraft({ ...initial, mode: 'review', plan: richer }))
+  assert.deepEqual(preserved.plan, richer)
+  assert.equal(preserved.source, '')
+  assert.equal(preserved.listName, undefined)
+})

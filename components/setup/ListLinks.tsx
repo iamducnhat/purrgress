@@ -8,7 +8,12 @@ import { linkList, suggestLinks } from '../../lib/list-links.ts'
 
 // The plain list importer, quick creation and standalone checklist preview all
 // need the same optional review, without mounting a second project editor.
-export function useListLinks(source: string, t: Translator, disabled = false) {
+export function useListLinks(
+  source: string,
+  t: Translator,
+  disabled = false,
+  selection?: { values?: number[]; change: (next?: number[]) => void },
+) {
   const suggestions = useMemo(() => {
     if (!source.trim() || source.length > 2 * 1024 * 1024) return []
     const candidate = taskCandidate(source, true)
@@ -18,7 +23,11 @@ export function useListLinks(source: string, t: Translator, disabled = false) {
   }, [source, t.language])
   const [state, select] = useState<{ source: string; selected: number[] }>()
   if (state && state.source !== source) select(undefined)
-  const current = state?.source === source ? state.selected : undefined
+  const current = selection
+    ? selection.values
+    : state?.source === source
+      ? state.selected
+      : undefined
   const links = useMemo(
     () => suggestions.filter((s) => current?.includes(s.after)),
     [suggestions, current],
@@ -37,12 +46,11 @@ export function useListLinks(source: string, t: Translator, disabled = false) {
           aria-label={t('Chờ “{0}” rồi mới làm “{1}”', first, then)}
           onChange={(event) => {
             const values = current ?? []
-            select({
-              source,
-              selected: event.target.checked
-                ? [...values, after]
-                : values.filter((n) => n !== after),
-            })
+            const selected = event.target.checked
+              ? [...values, after]
+              : values.filter((n) => n !== after)
+            if (selection) selection.change(selected.length ? selected : undefined)
+            else select({ source, selected })
           }}
         />
         <span>
