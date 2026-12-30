@@ -1916,7 +1916,7 @@
   "Chủ dự án đã bật yêu cầu minh chứng": "소유자가 증빙을 필수로 설정했어요",
   "Chủ dự án đã tắt yêu cầu minh chứng": "소유자가 증빙을 선택 사항으로 바꿨어요",
   "Dự án yêu cầu minh chứng. Mở bản mới nhất rồi lưu lại kèm minh chứng.": "증빙이 필요한 프로젝트예요. 최신 버전을 열고 증빙을 추가해 저장하세요.",
-  "Minh chứng vừa thay đổi. Hãy xem bản mới trước khi xác nhận.": "증빙이 바뀌었어요. 새 버전을 보고 확인해 주세요.",
+  "Minh chứng hoặc ý kiến vừa thay đổi. Hãy xem lại trước khi xác nhận.": "증빙이나 검토 의견이 변경됐어요. 최신 내용을 확인한 뒤 승인하세요.",
   "Kiểm tra phần mô tả và đường dẫn HTTPS.": "설명과 HTTPS 링크를 확인하세요.",
   "Minh chứng này đã được lưu.": "이미 저장한 증빙이에요.",
   "Bạn đã đánh giá bản này rồi.": "이미 검토한 버전이에요.",

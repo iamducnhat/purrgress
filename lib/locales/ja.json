@@ -1916,7 +1916,7 @@
   "Chủ dự án đã bật yêu cầu minh chứng": "オーナーが記録を必須にしました",
   "Chủ dự án đã tắt yêu cầu minh chứng": "オーナーが記録を任意にしました",
   "Dự án yêu cầu minh chứng. Mở bản mới nhất rồi lưu lại kèm minh chứng.": "このプロジェクトには作業記録が必要です。最新版を開いて記録を添えて保存してください。",
-  "Minh chứng vừa thay đổi. Hãy xem bản mới trước khi xác nhận.": "記録が更新されました。最新版を確認してください。",
+  "Minh chứng hoặc ý kiến vừa thay đổi. Hãy xem lại trước khi xác nhận.": "記録または確認内容が変更されました。承認する前に最新版をご確認ください。",
   "Kiểm tra phần mô tả và đường dẫn HTTPS.": "説明とHTTPSリンクを確認してください。",
   "Minh chứng này đã được lưu.": "この記録はすでに保存されています。",
   "Bạn đã đánh giá bản này rồi.": "この版は確認済みです。",

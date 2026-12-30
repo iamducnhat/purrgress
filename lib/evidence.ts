@@ -96,13 +96,57 @@ export function changedTasks(before: ProjectPlan, after: ProjectPlan) {
   return items.concat([...previous.values()])
 }
 export type Strength = 'unsubmitted' | 'waiting' | 'confirmed' | 'disputed'
-export function strength(receipt: Pick<Receipt, 'version' | 'checks'>) {
+// Use the event identity. A timestamp, a current assignment, or the same
+// label in two different runs cannot prove who submitted a particular step.
+export function cleanReceipts(receipts: Receipt[]) {
+  // Repeated pages are idempotent. Conflicting accounts for one revision
+  // are ambiguous even if one of them would otherwise be a valid match.
+  const unique = new Map<number, Receipt | null>()
+  for (const item of receipts) {
+    if (!Number.isSafeInteger(item.revision) || item.revision <= 0) continue
+    const seen = unique.get(item.revision)
+    if (seen === undefined) unique.set(item.revision, item)
+    else if (seen && stable(seen) !== stable(item)) unique.set(item.revision, null)
+  }
+  return receipts.flatMap((r) => {
+    // Older imports have no revision. Never collapse independent saves
+    // into a single undefined version key.
+    if (Number.isSafeInteger(r.revision) && r.revision > 0) {
+      if (unique.get(r.revision) !== r) return []
+      unique.delete(r.revision)
+    }
+    // Keep historical aliases on unversioned imports. Neither the tally nor
+    // the receipt view treats a legacy comment as a verified vote.
+    if (r.version === undefined) return [r]
+    const checks = independentChecks(r)
+    return [checks.length === r.checks.length ? r : { ...r, checks }]
+  })
+}
+
+// The server rejects self-reviews at submission. Older files, partial
+// snapshots and offline previews must not grant them credit either.
+type ReviewSource = Pick<Receipt, 'version' | 'checks'> & Partial<Pick<Receipt, 'actor'>>
+export function independentChecks(r: ReviewSource) {
+  if (!Number.isSafeInteger(r.version) || r.version < 1) return []
+  if (!r.actor) return r.checks
+  const editor = r.actor
+  return r.checks.filter(
+    (c) =>
+      c.actor.key !== editor.key &&
+      !!c.actor.person &&
+      c.actor.person !== editor.person &&
+      c.actor.role !== 'viewer',
+  )
+}
+export function strength(receipt: ReviewSource) {
+  const checks = independentChecks(receipt)
   const confirmations = new Set(
-    receipt.checks.filter((c) => c.decision === 'confirm').map((c) => c.actor.key),
+    checks.filter((c) => c.decision === 'confirm').map((c) => c.actor.key),
   ).size
-  const questions = receipt.checks.filter((c) => c.decision === 'question').length
+  const questions = new Set(checks.filter((c) => c.decision === 'question').map((c) => c.actor.key))
+    .size
   const state: Strength =
-    receipt.version === 0
+    !Number.isSafeInteger(receipt.version) || receipt.version < 1
       ? 'unsubmitted'
       : questions
         ? 'disputed'
@@ -113,7 +157,8 @@ export function strength(receipt: Pick<Receipt, 'version' | 'checks'>) {
 }
 export function eligible(me: Persona, receipt: Receipt) {
   return !!(
-    receipt.version &&
+    Number.isSafeInteger(receipt.version) &&
+    receipt.version > 0 &&
     !receipt.mine &&
     me.key !== receipt.actor.key &&
     me.role !== 'viewer' &&
@@ -124,7 +169,8 @@ export function eligible(me: Persona, receipt: Receipt) {
 
 // Count revisions and distinct tasks separately. One bulk save is one
 // attestation. A colleague checking many edits is still a single reviewer.
-export function corroboration(entries: Receipt[]) {
+export function corroboration(rows: Receipt[]) {
+  const entries = cleanReceipts(rows)
   const people = new Set<string>(),
     tasks = new Set<string>(),
     work = new Set<string>()
@@ -134,7 +180,7 @@ export function corroboration(entries: Receipt[]) {
   for (const row of entries) {
     const { state } = strength(row)
     for (const c of row.changes) work.add(c.task)
-    if (row.version) submitted++
+    if (state !== 'unsubmitted') submitted++
     if (state === 'disputed') disputed++
     if (state !== 'confirmed') continue
     confirmed++

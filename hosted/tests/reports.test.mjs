@@ -131,7 +131,8 @@ test('a bulk save is one review, changes and unique reviewers are counted separa
   assert.equal(strength({ ...r, checks: [v, v] }).confirmations, 1)
   const disputed = { ...r, checks: [v, { ...v, decision: 'question' }] }
   assert.equal(strength(disputed).state, 'disputed')
-  assert.deepEqual(corroboration([r, r, disputed]), {
+  // Three different saves of the same two tasks are three reviewable events.
+  assert.deepEqual(corroboration([r, { ...r, revision: 3 }, { ...disputed, revision: 4 }]), {
     entries: 3,
     submitted: 3,
     confirmed: 2,
@@ -140,6 +141,16 @@ test('a bulk save is one review, changes and unique reviewers are counted separa
     tasks: 2,
     verifiedTasks: 2,
   })
+  // A repeated page is not a new save. Inconsistent copies of one revision
+  // cannot justify a confirmation, regardless of the order they were read.
+  assert.deepEqual(corroboration([r, structuredClone(r)]), corroboration([r]))
+  assert.deepEqual(corroboration([r, r, disputed]), corroboration([]))
+  assert.deepEqual(corroboration([disputed, r]), corroboration([]))
+  for (const actor of [r.actor, { ...v.actor, role: 'viewer' }, { ...v.actor, person: r.actor.person }]) {
+    const invalid = { ...r, checks: [{ ...v, actor }] }
+    assert.equal(corroboration([invalid]).confirmed, 0)
+    assert.equal(strength(invalid).state, 'waiting')
+  }
   assert.equal(strength({ ...r, version: 0, checks: [] }).state, 'unsubmitted')
   assert.equal(strength({ ...r, checks: [] }).state, 'waiting')
   assert.equal(changedTasks(plan, { ...plan, tasks: [...plan.tasks].reverse() }).length, 0)

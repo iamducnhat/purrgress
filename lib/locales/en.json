@@ -1916,7 +1916,7 @@
   "Chủ dự án đã bật yêu cầu minh chứng": "The owner now requires proof",
   "Chủ dự án đã tắt yêu cầu minh chứng": "The owner made proof optional",
   "Dự án yêu cầu minh chứng. Mở bản mới nhất rồi lưu lại kèm minh chứng.": "This project requires proof. Reopen the latest version and save with proof.",
-  "Minh chứng vừa thay đổi. Hãy xem bản mới trước khi xác nhận.": "The proof changed. Check the new version before confirming.",
+  "Minh chứng hoặc ý kiến vừa thay đổi. Hãy xem lại trước khi xác nhận.": "The proof or a review changed. Check the latest version before confirming.",
   "Kiểm tra phần mô tả và đường dẫn HTTPS.": "Check the description and the HTTPS link.",
   "Minh chứng này đã được lưu.": "This proof is already saved.",
   "Bạn đã đánh giá bản này rồi.": "You’ve already reviewed this version.",

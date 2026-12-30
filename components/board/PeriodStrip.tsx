@@ -1,6 +1,6 @@
 import {progressUnits} from '@/lib/subtasks'
 import { useLanguage } from '@/components/Language'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { ProjectPlan, PlanPeriod } from '@/lib/types'
 import {
   CalendarRange,
@@ -36,6 +36,7 @@ export default function PeriodStrip({
   edit,
 }: Props) {
   const tr = useLanguage()
+  const summaryId = useId()
   const { periods } = plan
   const i = lookup.periods.get(period.id)?.index ?? 0
   const [window, setWindow] = useState({ id: period.id, page: Math.floor(i / 5) })
@@ -141,7 +142,7 @@ export default function PeriodStrip({
             {period.id ? i + 1 + '. ' + period.label
               : phoneSummary ? tr('Mọi kỳ') : tr('Tất cả các kỳ')}
           </strong>
-          <small>
+          <small id={summaryId}>
             {phoneSummary ?? (period.id
               ? periodLabel(period.startDate, period.endDate, tr.language)
               : tr(
@@ -154,7 +155,7 @@ export default function PeriodStrip({
         <ChevronDown size={15} />
         <select
           aria-label={tr('Chọn kỳ')}
-          aria-description={phoneSummary}
+          aria-describedby={phoneSummary ? summaryId : undefined}
           value={period.id}
           onChange={(e) => choose(e.target.value)}
         >

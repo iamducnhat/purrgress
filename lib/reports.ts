@@ -1,4 +1,4 @@
-import { evidenceURL, type Receipt, type Persona } from './evidence.ts'
+import { cleanReceipts, evidenceURL, type Receipt, type Persona } from './evidence.ts'
 import type { ProjectPlan, PlanTask, Workflow, Subtask } from './types.ts'
 
 export type ReportScope = 'full' | 'masked'
@@ -204,7 +204,7 @@ export function makeReport(src: ReportSource, options: ReportFilters): Report {
         '@' + key.slice(1).padStart(2, '0'),
     }
   }
-  const receipts: Receipt[] = src.receipts.map((r) => ({
+  const receipts: Receipt[] = cleanReceipts(src.receipts).map((r) => ({
     revision: r.revision,
     at: r.at,
     actor: persona(r.actor),

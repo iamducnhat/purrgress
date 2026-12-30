@@ -252,7 +252,7 @@ type RpcName =
   | 'revoke'
 const errors: Record<string, string> = {
   proof_required: 'Dự án yêu cầu minh chứng. Mở bản mới nhất rồi lưu lại kèm minh chứng.',
-  stale_proof: 'Minh chứng vừa thay đổi. Hãy xem bản mới trước khi xác nhận.',
+  stale_proof: 'Minh chứng hoặc ý kiến vừa thay đổi. Hãy xem lại trước khi xác nhận.',
   invalid_proof: 'Kiểm tra phần mô tả và đường dẫn HTTPS.',
   already_submitted: 'Minh chứng này đã được lưu.',
   already_checked: 'Bạn đã đánh giá bản này rồi.',

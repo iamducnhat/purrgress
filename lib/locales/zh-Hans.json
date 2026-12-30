@@ -1916,7 +1916,7 @@
   "Chủ dự án đã bật yêu cầu minh chứng": "项目所有者已要求提供凭证",
   "Chủ dự án đã tắt yêu cầu minh chứng": "项目所有者已将凭证改为可选",
   "Dự án yêu cầu minh chứng. Mở bản mới nhất rồi lưu lại kèm minh chứng.": "此项目需要凭证。请打开最新版本，添加凭证再保存。",
-  "Minh chứng vừa thay đổi. Hãy xem bản mới trước khi xác nhận.": "凭证刚刚有变动。请先查看新版本再确认。",
+  "Minh chứng hoặc ý kiến vừa thay đổi. Hãy xem lại trước khi xác nhận.": "凭证或审核意见已更改。请先查看最新内容，再确认。",
   "Kiểm tra phần mô tả và đường dẫn HTTPS.": "请检查说明和 HTTPS 链接。",
   "Minh chứng này đã được lưu.": "这份凭证已保存。",
   "Bạn đã đánh giá bản này rồi.": "你已审核过这个版本。",
