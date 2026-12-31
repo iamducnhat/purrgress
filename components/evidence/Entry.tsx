@@ -1,7 +1,8 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ClipboardCheck, ShieldCheck, Share2 } from 'lucide-react'
 import { useLanguage } from '../Language'
-import BoardDialog from '../board/BoardDialog'
+import BoardDialog, { DiscardChanges } from '../board/BoardDialog'
+import { BackButton } from '../Navigation'
 import type { SharedBoard } from '@/lib/cloud/client'
 import type { PlanTask, ProjectPlan } from '@/lib/types'
 import { changedTasks, evidenceURL, validNote, type Evidence } from '@/lib/evidence'
@@ -104,17 +105,24 @@ export function ProofFields({
   cancel,
   busy,
   submit,
+  review,
+  onEdit,
 }: {
+  onEdit?: (changed: boolean) => void
   initial?: Evidence
   save: (proof: Evidence) => void
   cancel: () => void
   busy?: boolean
   submit: string
+  review?: React.ReactNode
 }) {
   const tr = useLanguage()
   const [note, write] = useState(initial?.note ?? '')
   const [url, paste] = useState(initial?.url ?? '')
   const [checked, check] = useState(false)
+  useLayoutEffect(() => {
+    onEdit?.(note !== (initial?.note ?? '') || url !== (initial?.url ?? ''))
+  }, [note, url, initial?.note, initial?.url, onEdit])
   const invalidNote = !validNote(note)
   const invalidURL = !!url.trim() && !evidenceURL(url.trim())
   return (
@@ -123,7 +131,7 @@ export function ProofFields({
       noValidate
       onSubmit={(e) => {
         e.preventDefault()
-        if (busy) return
+        if (busy || review) return
         if (invalidNote || invalidURL) {
           check(true)
           e.currentTarget.querySelector<HTMLElement>(invalidNote ? 'textarea' : 'input')?.focus()
@@ -175,14 +183,15 @@ export function ProofFields({
           'Cả nhóm có thể xem. Chủ dự án có thể đưa minh chứng vào báo cáo đầy đủ. Đừng gửi mật khẩu hay liên kết riêng tư.',
         )}
       </small>
-      {initial && <small>{tr('Nếu thay minh chứng, bạn cần đồng đội xác nhận lại.')}</small>}
       <div className="pt-actions">
         <button type="button" className="pt-ghost" onClick={cancel} disabled={busy}>
           {tr('Hủy')}
         </button>
-        <button type="submit" className="primary-action" disabled={busy}>
-          {submit}
-        </button>
+        {review || (
+          <button type="submit" className="primary-action" disabled={busy}>
+            {submit}
+          </button>
+        )}
       </div>
     </form>
   )
@@ -190,11 +199,16 @@ export function ProofFields({
 export function ProofPrompt({ request }: { request: Request }) {
   const t = useLanguage()
   const title = t('Thêm minh chứng để lưu')
-  const cancel = () => request.done(null)
+  const [edited, edit] = useState(false)
+  const [discard, ask] = useState(false)
+  const cancel = () => (edited ? ask(true) : request.done(null))
   return (
     <BoardDialog title={title} onClose={cancel}>
       <div className="pg-prompt-proof">
-        <h2>{title}</h2>
+        <div className="pg-proof-title">
+          <BackButton onBack={cancel} />
+          <h2>{title}</h2>
+        </div>
         <p>
           {request.items.length === 1
             ? request.items[0].title
@@ -210,7 +224,15 @@ export function ProofPrompt({ request }: { request: Request }) {
             </ul>
           </details>
         )}
-        <ProofFields save={request.done} cancel={cancel} submit={t('Lưu và gửi nhóm xác nhận')} />
+        <ProofFields
+          onEdit={edit}
+          save={request.done}
+          cancel={cancel}
+          submit={t('Lưu và gửi nhóm xác nhận')}
+        />
+        {discard && (
+          <DiscardChanges onKeep={() => ask(false)} onDiscard={() => request.done(null)} />
+        )}
       </div>
     </BoardDialog>
   )

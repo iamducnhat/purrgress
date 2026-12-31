@@ -251,7 +251,7 @@ function Editor({ prompts }: PromptProps) {
   const [ready, setReady] = useState(false)
   const cloud = useCloud()
   const proof=useProofRequest(cloud.account?.id??'')
-  const [evidence,setEvidence]=useState<{id:string;account:string;task?:string;share?:boolean}>()
+  const [evidence,setEvidence]=useState<{id:string;account:string;task?:string;share?:boolean;sharing?:boolean}>()
   const [reopen, setReopen] = useState('')
   const [hubId, setHubId] = useState<string>()
   const [hubSeed, setSeed] = useState<ProjectPlan | Template>()
@@ -2152,7 +2152,12 @@ function Editor({ prompts }: PromptProps) {
                 </div>
               )}
               {remote && sharing && remote.role === 'owner' && (
-                <Sharing board={remote} cloud={cloud} close={() => setSharing(false)} />
+                <Sharing
+                  board={remote}
+                  cloud={cloud}
+                  report={hasReports && !remote.archived && remote.proof ? () => openLog(undefined, true) : undefined}
+                  close={() => setSharing(false)}
+                />
               )}
               {plan && remote && !prefs.ready && !prefs.offline ? (
                 <div className="loading-state" role="status">
@@ -2165,7 +2170,17 @@ function Editor({ prompts }: PromptProps) {
                     <Suspense fallback={null}>
                       {hasReports&&evidence.share&&remote.role==='owner'&&!remote.archived
                         ? <SharePanel key={remote.id} board={remote} account={evidence.account} close={()=>setEvidence(undefined)}/>
-                        : <WorkPanel key={remote.id} board={remote} task={evidence.task} close={()=>setEvidence(undefined)} update={cloud.updateProof} share={hasReports?()=>openLog(undefined,true):undefined}/>}
+                        : <WorkPanel key={remote.id} board={remote} task={evidence.task} close={()=>setEvidence(undefined)} update={cloud.updateProof} share={hasReports ? () => setEvidence({ ...evidence, sharing: true }) : undefined}/>}
+                      {hasReports && evidence.sharing && remote.role === 'owner' && !remote.archived && (
+                        <Suspense fallback={null}>
+                          <SharePanel
+                            key={remote.id}
+                            board={remote}
+                            account={evidence.account}
+                            close={() => setEvidence({ ...evidence, sharing: false })}
+                          />
+                        </Suspense>
+                      )}
 
                     </Suspense>
                   )}

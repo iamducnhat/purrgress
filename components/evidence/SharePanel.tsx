@@ -5,6 +5,7 @@ import { PolicyLinks } from '@/components/Policy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Check,
+  ChevronDown,
   Copy,
   ExternalLink,
   Link2,
@@ -81,9 +82,15 @@ function Titles({
           },
           account,
         )
-        if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (result.clear.length || result.skipped < selection.length)) measure('report_action', 'ai_checked')
+        if (
+          process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
+          (result.clear.length || result.skipped < selection.length)
+        )
+          measure('report_action', 'ai_checked')
         // Only the exact set the owner consented to may be suggested.
-        const clear = selection.filter((i) => eligibleText(board.plan.tasks[i]?.title) && result.clear.includes(i))
+        const clear = selection.filter(
+          (i) => eligibleText(board.plan.tasks[i]?.title) && result.clear.includes(i),
+        )
         suggest({ ...result, clear })
       } finally {
         agree(false)
@@ -92,11 +99,13 @@ function Titles({
     })
   return (
     <section className="pg-mask-editor">
-      <div className="pg-log-head">
-        <h3>
-          {t('Tên việc được hiện')} · {options.visible.length}/{board.plan.tasks.length}
-        </h3>
-        {access.ai && (
+      {access.ai && (
+        <div className="pg-log-head">
+          {enabled && (
+            <p className="pg-report-hint">
+              {t('Chỉ đánh dấu tên việc bạn muốn người nhận đọc được.')}
+            </p>
+          )}
           <button
             type="button"
             className="pt-quiet"
@@ -109,19 +118,20 @@ function Titles({
             <Sparkles size={15} />
             {t('Gợi ý bằng AI')}
           </button>
-        )}
-      </div>
-      <p>{t('Ban đầu mọi tên đều ẩn. Chỉ đánh dấu tên bạn muốn người xem đọc được.')}</p>
-      <input
-        type="search"
-        value={query}
-        placeholder={t('Tìm công việc')}
-        aria-label={t('Tìm công việc')}
-        onChange={(e) => {
-          search(e.target.value)
-          agree(false)
-        }}
-      />
+        </div>
+      )}
+      {board.plan.tasks.length > 6 && (
+        <input
+          type="search"
+          value={query}
+          placeholder={t('Tìm công việc')}
+          aria-label={t('Tìm công việc')}
+          onChange={(e) => {
+            search(e.target.value)
+            agree(false)
+          }}
+        />
+      )}
       <div className="pg-title-picks">
         {!tasks.length && <span>{t('Không có việc')}</span>}
         {tasks.map(({ title, i }) => (
@@ -145,13 +155,19 @@ function Titles({
               <label>
                 <input
                   type="checkbox"
-                  disabled={!eligibleText(title) || (!selection.includes(i) && selection.length >= limit)}
+                  disabled={
+                    !eligibleText(title) || (!selection.includes(i) && selection.length >= limit)
+                  }
                   checked={selection.includes(i)}
                   onChange={() => {
                     select(replace(selection, i))
                     reset()
                   }}
-                  aria-label={(eligibleText(title) ? t('Gửi tên này cho AI') : t('Không gửi cho AI')) + ' · ' + title}
+                  aria-label={
+                    (eligibleText(title) ? t('Gửi tên này cho AI') : t('Không gửi cho AI')) +
+                    ' · ' +
+                    title
+                  }
                 />
                 <span>{eligibleText(title) ? 'AI' : t('Không gửi cho AI')}</span>
               </label>
@@ -227,8 +243,15 @@ function Titles({
             </details>
           )}
           <small>
-            {t('Thời gian lưu do dịch vụ nhận dữ liệu quy định.')} {' '}
-            <a className="pt-link" href="https://www.nace.ai/policies/privacy-policy" rel="noopener noreferrer" target="_blank">{t('Quyền riêng tư')}</a>
+            {t('Thời gian lưu do dịch vụ nhận dữ liệu quy định.')}{' '}
+            <a
+              className="pt-link"
+              href="https://www.nace.ai/policies/privacy-policy"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {t('Quyền riêng tư')}
+            </a>
           </small>
           <label className="pg-opt-in">
             <input
@@ -296,6 +319,7 @@ export default function SharePanel({ account, board, close }: Props) {
   const [pending, wait] = useState(false)
   const [error, warn] = useState('')
   const [fresh, mark] = useState('')
+  const [revoked, showRevoked] = useState(false)
   const [copied, check] = useState('')
   const [fallback, manual] = useState('')
   const [opened, begin] = useState(false)
@@ -355,7 +379,7 @@ export default function SharePanel({ account, board, close }: Props) {
   }
   function chooseScope(scope: ReportScope) {
     if (scope === options.scope) return
-    write({ ...options, scope, names: scope === 'full', proof: false, visible: [] })
+    write({ ...options, scope, names: false, proof: false, visible: [] })
     warn('')
   }
   const leave = () => {
@@ -370,11 +394,13 @@ export default function SharePanel({ account, board, close }: Props) {
     begin(true)
     write({ ...defaults, ...(item && { scope: item.scope, proof: item.proof, names: item.names }) })
     mark('')
+    showRevoked(false)
     check('')
     manual('')
   }
   const prepare = () =>
     run(async () => {
+      showRevoked(false)
       const draft: PublishOptions = {
         ...options,
         id,
@@ -410,7 +436,15 @@ export default function SharePanel({ account, board, close }: Props) {
         account,
       )
       if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1')
-        measure('report_action', editing ? 'refreshed' : preview.options.scope === 'masked' ? 'publish_masked' : 'publish_full')
+        measure(
+          'report_action',
+          editing
+            ? 'refreshed'
+            : preview.options.scope === 'masked'
+              ? 'publish_masked'
+              : 'publish_full',
+        )
+      showRevoked(false)
       mark(created.id)
       reset()
       set((old) =>
@@ -450,11 +484,14 @@ export default function SharePanel({ account, board, close }: Props) {
   }
   const stale = access?.revision !== revision
   const free = !!access && access.links.length < access.capacity
+  // The first link has nothing to manage yet. Keep the review and publish
+  // actions distinct, and never fall back to an unmasked report automatically.
+  const composing = opened || (free && !stale && !access?.links.length && !!access?.masked)
   return (
-    <BoardDialog sheet title={title} onClose={leave}>
+    <BoardDialog sheet title={preview ? t('Xem trước') : title} onClose={leave}>
       <SheetHeader
         name={preview ? t('Xem trước') : title}
-        back={preview || opened || revoke ? leave : undefined}
+        back={preview || composing || revoke ? leave : undefined}
         icon={Share2}
         close={() => {
           if (!lock.current) close()
@@ -469,16 +506,6 @@ export default function SharePanel({ account, board, close }: Props) {
         )}
         {preview ? (
           <div className="pg-preview-page">
-            <div className="pg-log-head">
-              <b>{t('Đây là nội dung người nhận sẽ thấy.')}</b>
-            </div>
-            {!preview.report.receipts.length && (
-              <p className="pg-report-hint">
-                {t(
-                  'Muốn có xác nhận trong báo cáo? Khi cập nhật một việc, hãy thêm minh chứng và nhờ một đồng đội kiểm tra. Sau đó, mở lại bản xem trước.',
-                )}
-              </p>
-            )}
             <ReportView report={preview.report} />
             <div className="pg-share-rights">
               {t(
@@ -507,7 +534,7 @@ export default function SharePanel({ account, board, close }: Props) {
           <>
             <div className="pg-log-head">
               <h3>{board.plan.project.name}</h3>
-              {!opened && (
+              {!composing && (
                 <button
                   type="button"
                   className="pt-quiet"
@@ -520,6 +547,12 @@ export default function SharePanel({ account, board, close }: Props) {
               )}
             </div>
             {!access && pending && <p role="status">{t('Đang tải…')}</p>}
+            {revoked && (
+              <p role="status" className="pg-revoked">
+                <Check size={16} />
+                {t('Đã thu hồi liên kết.')}
+              </p>
+            )}
             {access && (
               <>
                 {stale && (
@@ -527,172 +560,186 @@ export default function SharePanel({ account, board, close }: Props) {
                     {t('Dự án hoặc minh chứng vừa thay đổi. Mở lại dự án và xem trước bản mới.')}
                   </p>
                 )}
-                {!opened ? (
+                {!composing ? (
                   <>
-                    <p>
-                      {t(
-                        'Giảng viên mở thẳng trang tổng quan, xem được từng việc và người xác nhận. Họ không cần đăng nhập và không sửa được dự án.',
-                      )}
-                    </p>
-                    <p className="pg-report-hint">
-                      {t(
-                        'Báo cáo giữ nguyên đến khi bạn cập nhật. Nếu minh chứng bị thay hoặc có người yêu cầu làm rõ, mọi liên kết tạm dừng.',
-                      )}
-                    </p>
-                    {access.masked && (
-                      <p className="pg-report-hint" role="status">
-                        {t('Mặc định, tên người và tên công việc đều được ẩn. Bạn có thể chọn hiện từng tên công việc trước khi chia sẻ.')}
-                      </p>
-                    )}
-                    {free && (
-                      <button
-                        type="button"
-                        className="primary-action"
-                        disabled={pending || stale}
-                        onClick={() => start()}
-                      >
-                        <Link2 size={16} />
-                        {t('Tạo liên kết')}
-                      </button>
-                    )}
-                    {!free && (
-                      <p>
-                        {t(
-                          access.links.length > access.capacity
-                            ? 'Các liên kết cũ vẫn dùng được đến khi hết hạn. Thu hồi bớt liên kết để cập nhật báo cáo.'
-                            : 'Bạn đã dùng hết số liên kết. Hãy cập nhật hoặc thu hồi một liên kết cũ.',
-                        )}
-                      </p>
-                    )}
-                    {!free && access.capacity === 1 && process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
-                      <a className="pt-link" href={tabHref('/pricing')} target="_blank" rel="noreferrer"
-                        onClick={() => { if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('billing_action', 'from_report') }}>
-                        {t('So sánh các gói')} <ExternalLink size={14} />
-                      </a>
-                    )}
-                    <section className="pg-report-links">
-                      <h3>
-                        {t('Liên kết đang dùng')} · {access.links.length}/{access.capacity}
-                      </h3>
-                      {access.links.map((item) => (
-                        <div className="pg-share-item" key={item.id}>
-                          <b>
-                            {item.scope === 'masked' ? t('Đã ẩn nội dung') : t('Bản đầy đủ')} ·{' '}
-                            {item.id.slice(0, 6)}
-                          </b>
-                          <small>
-                            {t('Hết hạn lúc {0}', stamp(item.expires, t.language))} ·{' '}
-                            {t('Bản {0}', item.revision)}
-                          </small>
-                          {item.paused ? (
-                            <strong>{t('Đang tạm dừng. Hãy xem trước rồi cập nhật.')}</strong>
-                          ) : item.old ? (
-                            <small>{t('Dự án có thay đổi mới.')}</small>
-                          ) : null}
-                          {item.id === fresh && (
-                            <strong role="status">
-                              <Check size={15} />
-                              {t('Liên kết đã sẵn sàng.')}
-                            </strong>
-                          )}
-                          {revoke?.id === item.id ? (
-                            <div>
-                              <p>
-                                {t(
-                                  'Thu hồi ngay? Người nhận sẽ không mở lại được báo cáo. Bản họ đã sao chép vẫn còn.',
-                                )}
-                              </p>
-                              <div className="wf-actions">
-                                <button
-                                  type="button"
-                                  className="pt-quiet"
-                                  disabled={pending}
-                                  onClick={() => remove(undefined)}
-                                >
-                                  {t('Hủy')}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={pending}
-                                  className="primary-action"
-                                  onClick={() =>
-                                    void run(async () => {
-                                      await requestReport(
-                                        'revoke',
-                                        { id, link: item.id, version: item.version },
-                                        account,
-                                      )
-                                      if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('report_action', 'revoked')
-                                      remove(undefined)
-                                      set({
-                                        ...access,
-                                        links: access.links.filter((a) => a.id !== item.id),
-                                      })
-                                      await refresh()
-                                    })
-                                  }
-                                >
-                                  {t('Thu hồi liên kết')}
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="wf-actions">
-                              {item.code && !item.paused && (
-                                <>
+                    {!!access.links.length && (
+                      <section className="pg-report-links">
+                        <h3>
+                          {t('Liên kết đang dùng')} · {access.links.length}/{access.capacity}
+                        </h3>
+                        {access.links.map((item) => (
+                          <div className="pg-share-item" key={item.id}>
+                            <b>
+                              {item.scope === 'masked' ? t('Đã ẩn nội dung') : t('Bản đầy đủ')}
+                              {access.links.length > 1 && ' · ' + item.id.slice(0, 6)}
+                            </b>
+                            <small>
+                              {t('Hết hạn lúc {0}', stamp(item.expires, t.language))} ·{' '}
+                              {t('Bản {0}', item.revision)}
+                            </small>
+                            {item.paused ? (
+                              <strong>{t('Đang tạm dừng. Hãy xem trước rồi cập nhật.')}</strong>
+                            ) : item.old ? (
+                              <small>{t('Dự án có thay đổi mới.')}</small>
+                            ) : null}
+                            {item.id === fresh && !revoke && !item.paused && (
+                              <strong role="status">
+                                <Check size={15} />
+                                {t('Liên kết đã sẵn sàng.')}
+                              </strong>
+                            )}
+                            {revoke?.id === item.id ? (
+                              <div>
+                                <p>
+                                  {t(
+                                    'Thu hồi ngay? Người nhận sẽ không mở lại được báo cáo. Bản họ đã sao chép vẫn còn.',
+                                  )}
+                                </p>
+                                <div className="wf-actions">
                                   <button
                                     type="button"
                                     className="pt-quiet"
                                     disabled={pending}
-                                    onClick={() => void copy(item)}
+                                    onClick={() => remove(undefined)}
                                   >
-                                    <Copy size={15} />
-                                    {copied === item.id ? t('Đã sao chép') : t('Sao chép liên kết')}
+                                    {t('Hủy')}
                                   </button>
-                                  <a
-                                    className="pt-quiet"
-                                    href={reportURL(item.code)}
-                                    target="_blank"
-                                    rel="noreferrer noopener"
-                                    aria-label={t('Mở báo cáo')}
+                                  <button
+                                    type="button"
+                                    disabled={pending}
+                                    className="primary-action"
+                                    onClick={() =>
+                                      void run(async () => {
+                                        await requestReport(
+                                          'revoke',
+                                          { id, link: item.id, version: item.version },
+                                          account,
+                                        )
+                                        if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1')
+                                          measure('report_action', 'revoked')
+                                        reset()
+                                        showRevoked(true)
+                                        mark('')
+                                        set({
+                                          ...access,
+                                          links: access.links.filter((a) => a.id !== item.id),
+                                        })
+                                        await refresh()
+                                      })
+                                    }
                                   >
-                                    <ExternalLink size={15} />
-                                  </a>
-                                </>
-                              )}
-                              <button
-                                type="button"
-                                className="pt-link"
-                                disabled={pending || stale || access.links.length > access.capacity}
-                                onClick={() => start(item)}
-                              >
-                                {t('Cập nhật liên kết')}
-                              </button>
-                              <button
-                                type="button"
-                                className="pt-link"
-                                disabled={pending}
-                                onClick={() => remove(item)}
-                              >
-                                {t('Thu hồi liên kết')}
-                              </button>
-                            </div>
+                                    {t('Thu hồi liên kết')}
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="wf-actions">
+                                {item.code && !item.paused && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="pt-quiet"
+                                      disabled={pending}
+                                      onClick={() => void copy(item)}
+                                    >
+                                      <Copy size={15} />
+                                      {copied === item.id
+                                        ? t('Đã sao chép')
+                                        : t('Sao chép liên kết')}
+                                    </button>
+                                    <a
+                                      className="pt-quiet"
+                                      href={reportURL(item.code)}
+                                      target="_blank"
+                                      rel="noreferrer noopener"
+                                      aria-label={t('Mở báo cáo')}
+                                    >
+                                      <ExternalLink size={15} />
+                                    </a>
+                                  </>
+                                )}
+                                <button
+                                  type="button"
+                                  className="pt-link"
+                                  disabled={
+                                    pending || stale || access.links.length > access.capacity
+                                  }
+                                  onClick={() => start(item)}
+                                >
+                                  {t('Cập nhật liên kết')}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="pt-link"
+                                  disabled={pending}
+                                  onClick={() => remove(item)}
+                                >
+                                  {t('Thu hồi liên kết')}
+                                </button>
+                              </div>
+                            )}
+                            {fallback === item.id && item.code && (
+                              <input
+                                aria-label={t('Sao chép liên kết')}
+                                readOnly
+                                value={reportURL(item.code)}
+                                onFocus={(e) => e.target.select()}
+                              />
+                            )}
+                          </div>
+                        ))}
+                      </section>
+                    )}
+                    {!revoke && (
+                      <>
+                        {free && (
+                          <button
+                            type="button"
+                            className="pt-quiet"
+                            disabled={pending || stale}
+                            onClick={() => start()}
+                          >
+                            <Link2 size={16} />
+                            {t('Liên kết mới')}
+                          </button>
+                        )}
+                        {access.links.length > access.capacity && (
+                          <p className="pg-report-hint">
+                            {t(
+                              'Các liên kết cũ vẫn dùng được đến khi hết hạn. Thu hồi bớt liên kết để cập nhật báo cáo.',
+                            )}
+                          </p>
+                        )}
+                        {!!access.links.length && (
+                          <p className="pg-report-hint">
+                            {t(
+                              'Báo cáo giữ nguyên đến khi bạn cập nhật. Nếu minh chứng bị thay hoặc có người yêu cầu làm rõ, mọi liên kết tạm dừng.',
+                            )}
+                          </p>
+                        )}
+                        {!free &&
+                          access.capacity === 1 &&
+                          process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
+                            <a
+                              className="pt-link pg-more-links"
+                              href={tabHref('/pricing')}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={() => measure('billing_action', 'from_report')}
+                            >
+                              {t('Cần thêm liên kết?')} <ExternalLink size={14} />
+                            </a>
                           )}
-                          {fallback === item.id && item.code && (
-                            <input
-                              aria-label={t('Sao chép liên kết')}
-                              readOnly
-                              value={reportURL(item.code)}
-                              onFocus={(e) => e.target.select()}
-                            />
-                          )}
-                        </div>
-                      ))}
-                    </section>
+                      </>
+                    )}
                   </>
                 ) : (
                   <fieldset className="pg-choose-report" disabled={pending}>
-                    {!editing && (
+                    {editing ? (
+                      <strong>
+                        {t(editing.scope === 'masked' ? 'Đã ẩn nội dung' : 'Bản đầy đủ')}
+                      </strong>
+                    ) : (
                       <div className="pt-choices">
                         <button
                           type="button"
@@ -718,11 +765,15 @@ export default function SharePanel({ account, board, close }: Props) {
                             'Người xem đọc được tên dự án, mục tiêu, tên và mô tả công việc, quy trình cùng đầu vào, đầu ra. Kiểm tra kỹ các liên kết trong nội dung.',
                           )
                         : t(
-                            'Báo cáo giữ tiến độ, lịch, phân công, các bước và xác nhận. Tên dự án, nội dung chi tiết và minh chứng được ẩn.',
+                            'Người xem thấy tiến độ, lịch, phân công và xác nhận. Tên dự án, chi tiết công việc và minh chứng được ẩn.',
                           )}
                     </p>
                     {options.scope === 'masked' && !options.names && (
-                      <p className="pg-report-note">{t('Dù ẩn tên, người quen vẫn có thể nhận ra từng thành viên qua ngày, khối lượng và thứ tự làm việc.')}</p>
+                      <p className="pg-report-note">
+                        {t(
+                          'Người quen vẫn có thể nhận ra thành viên qua lịch, thứ tự và lượng việc.',
+                        )}
+                      </p>
                     )}
                     <label className="pg-opt-in">
                       <input
@@ -749,18 +800,30 @@ export default function SharePanel({ account, board, close }: Props) {
                         </span>
                       </label>
                     ) : (
-                      <Titles
-                        options={options}
-                        write={write}
-                        access={access}
-                        board={board}
-                        account={account}
-                        pending={pending}
-                        run={run}
-                        refresh={refresh}
-                      />
+                      board.plan.tasks.length > 0 && (
+                        <details className="pg-mask-choice">
+                          <summary>
+                            <span>{t('Chọn tên việc để hiện')}</span>
+                            <span>
+                              {options.visible.length}/{board.plan.tasks.length}
+                            </span>
+                            {access.ai && <Sparkles size={15} aria-label={t('Gợi ý bằng AI')} />}
+                            <ChevronDown size={16} aria-hidden />
+                          </summary>
+                          <Titles
+                            options={options}
+                            write={write}
+                            access={access}
+                            board={board}
+                            account={account}
+                            pending={pending}
+                            run={run}
+                            refresh={refresh}
+                          />
+                        </details>
+                      )
                     )}
-                    <label className="field">
+                    <label className="field pg-mask-days">
                       <span>{t('Thời hạn liên kết')}</span>
                       <select
                         value={options.days}
@@ -768,16 +831,20 @@ export default function SharePanel({ account, board, close }: Props) {
                       >
                         {[1, 7, 30, 90].map((day) => (
                           <option key={day} value={day}>
-                            {t('Hiệu lực {0} ngày.', day)}
+                            {t('{0} ngày', day)}
                           </option>
                         ))}
                       </select>
                     </label>
-                    <p>{t('Ai có liên kết đều xem được và có thể chuyển tiếp.')} {t('Hết hạn hoặc thu hồi sẽ chặn lượt xem mới. Bản người xem đã sao chép vẫn còn.')}</p>
+                    <p className="pg-report-hint">
+                      {t(
+                        'Ai có liên kết cũng xem được. Khi liên kết hết hạn hoặc bị thu hồi, bản sao đã lưu vẫn còn.',
+                      )}
+                    </p>
                     <button
                       type="button"
                       className="primary-action"
-                      disabled={stale}
+                      disabled={stale || (options.scope === 'masked' && !access.masked)}
                       onClick={() => void prepare()}
                     >
                       {t('Xem trước')}

@@ -204,7 +204,7 @@ function Detail({ task, report, lookup, open }: { task: PlanTask } & ReaderProps
             key={item.revision}
             timeZone={report.plan.project.timeZone}
             item={item}
-            masked={!report.proof}
+            masked={report.scope !== 'full' || !report.proof}
           />
         ))}
         {rows.length > take && (
@@ -470,7 +470,7 @@ export default function ReportView({ report: raw }: { report: Report }) {
         </p>
       )}
       {report.scope === 'masked' && !report.names && (
-        <p className="pg-report-note">{t('Dù ẩn tên, người quen vẫn có thể nhận ra từng thành viên qua ngày, khối lượng và thứ tự làm việc.')}</p>
+        <p className="pg-report-note">{t('Người quen vẫn có thể nhận ra thành viên qua lịch, thứ tự và lượng việc.')}</p>
       )}
       <div className="pg-report-nav" tabIndex={-1} ref={top}>
         {selected ? (

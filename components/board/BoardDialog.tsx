@@ -122,6 +122,16 @@ export default function BoardDialog({
       if (layer.origin?.isConnected && layer.origin !== document.body) {
         layer.origin.focus({ preventScroll: true })
       }
+      // Linking a role or publishing a report can remove the trigger after
+      // React has restored focus. Never steal it from a new dialog or input.
+      if (older && layer.origin && document.activeElement === layer.origin) {
+        requestAnimationFrame(() => {
+          if (layers.at(-1)?.panel === older && older.isConnected &&
+              document.activeElement === document.body && !layer.origin?.isConnected) {
+            older.focus({ preventScroll: true })
+          }
+        })
+      }
       // A tour link can open a sheet before there was a trigger on the board.
       if (document.activeElement === document.body || current.contains(document.activeElement)) {
         const heading = older ?? app?.querySelector<HTMLElement>('h1')

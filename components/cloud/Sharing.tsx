@@ -11,7 +11,7 @@ import {
   type Invitation,
 } from '@/lib/cloud/client'
 import type { Cloud } from '@/lib/cloud/use-cloud'
-import { Link2, Link2Off, QrCode, KeyRound, MailPlus, UsersRound, X } from 'lucide-react'
+import { FileText, Link2, Link2Off, QrCode, KeyRound, MailPlus, UsersRound, X } from 'lucide-react'
 import { initials } from '../board/view'
 import { ShareCode } from './Code'
 import type { Contact, Contacts } from '@/lib/cloud/links'
@@ -20,10 +20,12 @@ import { BackButton } from '../Navigation'
 
 export default function Sharing({
   board,
+  report,
   close,
   cloud,
 }: {
   board: SharedBoard
+  report?: () => void
   close: () => void
   cloud: Cloud
 }) {
@@ -243,6 +245,15 @@ export default function Sharing({
             }}
           >
             <fieldset disabled={busy} className="form-stack">
+              {report && !created && (
+                <div className="pg-invite-head">
+                  <strong>{tr('Mời thành viên')}</strong>
+                  <button type="button" className="pt-link" aria-haspopup="dialog" onClick={report}>
+                    <FileText size={16} />
+                    {tr('Chia sẻ báo cáo')}
+                  </button>
+                </div>
+              )}
               <div className="pg-segments" role="group" aria-label={tr('Cách mời')}>
                 {(
                   [
@@ -565,7 +576,7 @@ export default function Sharing({
                       <div className="pt-pair-choice">
                         <label className="field">
                           {' '}
-                          {tr('Chọn vai trò của {0}', memberName)}{' '}
+                          {isSelf ? tr('Chọn vai trò của bạn') : tr('Chọn vai trò của {0}', memberName)}{' '}
                           <select
                             value={target}
                             onChange={(e) => setTarget(e.target.value)}

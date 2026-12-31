@@ -364,7 +364,7 @@ export default function ImportPlan({
         </div>
         <p className="pt-hint">
           {tr(
-            'Dán công việc, mỗi dòng một việc. Dấu tích cũ sẽ được giữ. Bạn có thể sửa trước khi lưu.',
+            'Dán danh sách, mỗi dòng một việc. Dấu tích sẽ được giữ lại.',
           )}
         </p>
         <input
@@ -640,7 +640,6 @@ export default function ImportPlan({
         {asList && list && preview.length > 0 ? (
           <section className="sr-list-preview">
             <h2>{tr('Khi đưa lên bảng')}</h2>
-            <p>{tr('{0}/{1} đã xong', list.done, list.count)}</p>
             <ol>
               {preview.slice(0, 7).map((t, i) => {
                 const link = order.links.find((link) => link.after === i)

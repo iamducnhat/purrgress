@@ -1,6 +1,7 @@
 // Inventory for a review, not a count of all possible runtime states.
 // Run from the repository root. No project files or live services are opened.
 import ts from 'typescript'
+import { reviewPicker } from './picker-review.mjs'
 import { readFileSync } from 'node:fs'
 import { relative } from 'node:path'
 
@@ -26,6 +27,7 @@ const unlabelled = []
 const slots = []
 const nativeDialogs = []
 const unnamedSelects = []
+const extraArrows = []
 const labels = (node) => {
   for (let p = node.parent; p; p = p.parent) {
     if (ts.isJsxElement(p) && p.openingElement.tagName.getText() === 'label') return true
@@ -120,9 +122,11 @@ for (const file of files) {
       if (name === 'select') {
         desc.selects++
         const explicit = attrs.has('aria-label') || attrs.has('aria-labelledby')
+        const check = reviewPicker(node)
+        if (check.extraArrow) extraArrows.push(ref)
         const label = explicit
           ? 'aria'
-          : labels(node)
+          : labels(node) || check.namedById
             ? 'label'
             : attrs.has('id')
               ? 'check-id'
@@ -190,7 +194,7 @@ console.log(
       selects,
       slots,
       nativeDialogs,
-      review: { unlabelled, unnamedSelects, actions, legacy },
+      review: { unlabelled, unnamedSelects, extraArrows, actions, legacy },
     },
     null,
     2,

@@ -495,20 +495,13 @@ export default function TemplateHub(props: HubProps) {
           <div className="hub-between hub-intro">
             <div>
               <h1>{t('Thư viện mẫu')}</h1>
-              <p>{t('Bắt đầu cả dự án từ một mẫu, hoặc gắn từng quy trình vào việc đang làm.')}</p>
             </div>
             <div className="wf-actions">
-              {listScope === 'public' && !temporaryTab && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && (
-                <a className="pt-link" href={freeToolsHref(t.language) + '#templates'}
-                  hrefLang={t.language === 'vi' ? 'vi' : 'en'}>
-                  {freeToolsName[t.language]}
-                </a>
-              )}
               <button className="pt-quiet" type="button" data-create="import" onClick={() => change('import')}>
                 <Upload size={16} />
                 {t('Nhập JSON')}
               </button>
-              <button className="pt-quiet" type="button" data-create="choose" onClick={() => change('choose')}>
+              <button className="primary-action" type="button" data-create="choose" onClick={() => change('choose')}>
                 <Plus size={18} />
                 {t('Tạo mẫu')}
               </button>
@@ -569,7 +562,7 @@ export default function TemplateHub(props: HubProps) {
             </span>
           </div>
           <div className="hub-between hub-filters">
-            <div className="wf-actions">
+            <div className="wf-actions hub-kinds">
               <button
                 type="button"
                 aria-pressed={!query.kind}
@@ -641,6 +634,17 @@ export default function TemplateHub(props: HubProps) {
             signIn={props.signIn}
             open={select}
           />
+          {listScope === 'public' &&
+            !temporaryTab &&
+            process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && (
+              <a
+                className="pt-link hub-related"
+                href={freeToolsHref(t.language) + '#templates'}
+                hrefLang={t.language === 'vi' ? 'vi' : 'en'}
+              >
+                {freeToolsName[t.language]}
+              </a>
+            )}
         </>
       )}
     </section>

@@ -42,7 +42,38 @@ export function weekDays(language: Language) {
 
 export function monthName(year: number, month: number, language: Language) {
   const date = asDate(String(year).padStart(4, '0') + '-' + String(month).padStart(2, '0') + '-01')
-  return new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    date,
-  )
+  return new Intl.DateTimeFormat(language, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date)
+}
+
+// Use the project's calendar for events that also appear on the activity
+// graph. Account-level dates and calendar-only deadlines use other formats.
+export function eventTime(value: string, language: Language, timeZone: string) {
+  const key = language + ':event:' + timeZone
+  if (!formats.has(key)) {
+    formats.set(
+      key,
+      new Intl.DateTimeFormat(language, {
+        timeZone,
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    )
+  }
+  return formats.get(key)!.format(new Date(value))
+}
+
+// Show the UTC offset at the time of the save, including summer time.
+export function eventOffset(value: string, language: Language, timeZone: string) {
+  const key = language + ':offset:' + timeZone
+  if (!formats.has(key)) {
+    formats.set(key, new Intl.DateTimeFormat(language, { timeZone, timeZoneName: 'shortOffset' }))
+  }
+  return formats
+    .get(key)!
+    .formatToParts(new Date(value))
+    .find((v) => v.type === 'timeZoneName')?.value
 }

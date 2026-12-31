@@ -164,7 +164,7 @@ export default function ReportActivity({
           <ReceiptCard
             item={r}
             timeZone={zone}
-            masked={!report.proof}
+            masked={report.scope !== 'full' || !report.proof}
             linkable={(id) => lookup.byId.has(id)}
             open={open}
           />

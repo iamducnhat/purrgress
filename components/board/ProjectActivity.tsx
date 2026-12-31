@@ -294,7 +294,7 @@ export default function ProjectActivity({
         <p className="pt-hint pg-grid-note">
           <SharedCount tasks={tasks} />
           {tr(
-            'Số bên tên là số việc hiện đang phụ trách. Dấu tích ghi nhận người phụ trách lúc việc hoàn tất, kể cả khi đồng đội tích giúp.',
+            'Số cạnh tên cho biết mỗi người đang phụ trách bao nhiêu việc. Dấu tích ghi cho người phụ trách lúc hoàn tất, kể cả khi đồng đội tích giúp.',
           )}
         </p>
       )}
@@ -391,19 +391,20 @@ export default function ProjectActivity({
       )}
       {!reviewing && !blank && (
         <p className="pt-hint pg-history-note">
-          {example
-            ? tr('Lịch sử minh họa. Tải lại để khôi phục bảng mẫu.')
-            : temporary
-              ? tr(
-                  'Chỉ hiện những lần bạn lưu trên bảng này từ khi mở. Đóng bảng sẽ xóa lịch sử này.',
-                )
-              : shared
+          {example ? (
+            tr('Lịch sử minh họa. Tải lại để khôi phục bảng mẫu.')
+          ) : (
+            <>
+              {temporary
                 ? tr(
-                    'Thành viên dự án xem được 120 thay đổi gần nhất của các việc còn trên bảng. Tệp JSON không chứa lịch sử.',
+                    'Chỉ hiện những lần bạn lưu trên bảng này từ khi mở. Đóng bảng sẽ xóa lịch sử này.',
                   )
-                : tr(
-                    'Trình duyệt này lưu tối đa 120 thay đổi gần nhất của các việc còn trên bảng. Tệp JSON không chứa lịch sử.',
-                  )}
+                : shared
+                  ? tr('Nhóm xem được 120 thay đổi gần nhất của các việc còn trên bảng.')
+                  : tr('Trình duyệt giữ 120 thay đổi gần nhất của các việc còn trên bảng.')}{' '}
+              {tr('Tệp JSON không kèm lịch sử sửa bảng.')}
+            </>
+          )}
         </p>
       )}
     </section>

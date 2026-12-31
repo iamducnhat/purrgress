@@ -16,6 +16,8 @@ Start with the closest task or setting in the app. Add a component here only if 
 | [TrackingEditor](../../components/board/TrackingEditor.tsx) | A task needs a single check, measured steps, a list or a mix. | Use the existing four choices with a visible selection and a text label. Allow two rows on a narrow sheet. Leave workflow details below the main choice. |
 | [TemporaryOption](../../components/TemporarySession.tsx) | A guest is about to enter a project or credentials on a shared device. | Offer a separate tab before the action. Carry language and intent only. Do not transfer a name, session, project, invite or draft. |
 | [TemporaryBar](../../components/TemporarySession.tsx) | A temporary tab is active, including inside a project. | Keep the loss warning and exit within reach. A refresh or a new document loses tab-only work. The previous tab stays open. |
+| [ReceiptCard](../../components/evidence/Receipt.tsx) in [WorkPanel](../../components/evidence/WorkPanel.tsx) | A teammate sends proof, checks a revision or asks the contributor for clarification. | Focus the first field on entry. Keep a typed message until the user sends or discards it. After saving, return to the revision or its list if the filter removed it. Show edits with their own timestamp. |
+| [SharePanel](../../components/evidence/SharePanel.tsx) | An owner prepares a read-only report. | Begin with content hidden. Preview the reader’s view before sharing. Creating an account copy or reviewing a draft never publishes a link. Keep invitation controls separate. |
 | [EndSession](../../components/TemporarySession.tsx) | A person ends a temporary session from the bar or account menu. | Explain the effect before clearing. Focus Back. End only this session, clear its memory and return to a fresh temporary tab. Keep the work available if sign-out fails. |
 
 The browser's native privacy dialog is self-contained. It has no nested editors and uses `showModal()`. The [template hub](../../components/templates/TemplateHub.tsx) changes pages in place. Its `useHubFocus` hook returns to the initiating card, even if a community template arrives after the heading. If the user has moved focus, let them continue.
@@ -27,6 +29,15 @@ The browser's native privacy dialog is self-contained. It has no nested editors 
 - Guard Back, Close, backdrop, Escape and in-app history with the same pending and dirty checks. Do not make a harmless open and close ask for confirmation.
 - Use [the shared picker rules](../../app/pickers.css) for native single-selects, including standalone support pages. A 16 px chevron sits 11 px from the edge. Reserve 36 px for the control. Keep the menu native. Only the inset, artwork and space reserved for text override theme shorthands. Preserve forced colors, multi-selects and list boxes.
 - Language, sort, overview, period and status have an invisible native select over a visible trigger. Keep one affordance on that trigger and padding on both sides. Test a long translation and a short value in the same space. Keep the visible theme menu arrow at least 8 px from its edge, including when the account button is present on a phone.
+
+- After an action removes its own trigger, return focus to a usable control in the remaining dialog. A list refresh must not put focus on the page underneath it.
+- The inventory checks visible picker arrows, adjacent labels and button names. Run `node --experimental-strip-types --test tests/picker-guard.test.mjs` before changing a shared form. Also check a translated menu at 320 px, the focus ring and the menu in system colours.
+
+## When a review changes mid-edit
+
+Open the same save as its author and as a reviewer. Confirm version 1, then start a clarification. Have the author replace the proof. Try sending the old question. The reviewer should see the new proof without the old confirmation. Keep the unsent text. Press **Keep editing** with a pointer, then repeat with Enter. Both should focus the editor without submitting. Refresh the author's sheet to verify that no question arrived. Edit and submit the new question explicitly. Only that version should appear. Try the same flow in two author tabs.
+
+Keep the review button separate from the submit button. A click that changes the same DOM element to a submit button before its default action runs can send the form. Never let a failed refresh present an old vote as a current check.
 
 ## Data boundaries
 

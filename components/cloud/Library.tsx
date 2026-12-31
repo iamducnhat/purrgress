@@ -257,8 +257,8 @@ export default function CloudLibrary({
                 {name ? initials(name) : <CircleUserRound size={26} />}
               </span>
               <div>
-                <h3>{name || tr('Tài khoản của tôi')}</h3>
-                <span>{cloud.account?.email}</span>
+                <h3>{name || cloud.account?.email || tr('Tài khoản của tôi')}</h3>
+                {name && cloud.account?.email && <span>{cloud.account.email}</span>}
               </div>
               <button
                 type="button"

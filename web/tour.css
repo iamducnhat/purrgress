@@ -353,7 +353,8 @@ main.app-shell.tour-practice .tour-sandbox-note {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    min-height: 32px;
+    padding-inline-end: 9px;
+    min-height: 38px;
     color: var(--pt-link, var(--pt-ink));
     font-size: var(--pt-small);
     font-weight: var(--pt-weight);
@@ -1065,6 +1066,7 @@ main.app-shell.tour-practice .tour-sandbox-note {
   justify-content: space-between;
   gap: 20px;
   padding: clamp(18px, 2.5vw, 26px) 0;
+  padding-inline-end: 10px;
   width: 100%;
   text-align: start;
   letter-spacing: inherit;

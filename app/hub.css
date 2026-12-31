@@ -77,9 +77,8 @@
   align-items: center;
 }
 .hub-intro > div:first-child {
-  flex: 1 1 460px;
+  flex: 1 1 auto;
 }
-.hub-intro p,
 .hub-lead > p {
   margin-top: 8px;
   font-size: 15px;
@@ -87,6 +86,12 @@
 }
 .hub .hub-intro .wf-actions > button {
   min-height: 40px;
+  font-size: 14px;
+}
+.hub .hub-related {
+  margin-top: 24px;
+  min-height: 40px;
+  padding-inline: 10px;
 }
 .hub-intro .wf-actions,
 .hub-nav > div {
@@ -978,9 +983,6 @@
   .hub-group {
     margin-top: 22px;
   }
-  .hub .hub-intro p {
-    font-size: 15px;
-  }
   .hub-nav > div {
     gap: 16px;
   }
@@ -1054,6 +1056,43 @@
   }
   .hub .hub-intro h1 {
     font-size: clamp(28px, 7.7vw, 38px);
+  }
+}
+
+/* Keep the four type filters together. A longer translation may use two
+   lines inside its own cell without pushing just one filter to another row. */
+@media (max-width: 510px) {
+  .hub .hub-intro {
+    gap: 12px;
+  }
+  .hub .hub-intro > .wf-actions,
+  .hub .hub-filters > .hub-kinds {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    align-items: stretch;
+  }
+  .hub .hub-intro > .wf-actions > button,
+  .hub .hub-filters > .hub-kinds > button {
+    justify-content: center;
+    text-align: center;
+    padding: 7px 6px;
+    font-size: 13px;
+    min-width: 0;
+    min-height: 38px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .hub .hub-intro > .wf-actions > button svg {
+    flex-shrink: 0;
+  }
+  .hub .hub-nav {
+    margin-top: 16px;
+  }
+  .hub .hub-filters {
+    margin: 12px 0 18px;
   }
 }
 
