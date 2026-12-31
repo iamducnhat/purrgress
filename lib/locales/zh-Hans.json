@@ -2472,5 +2472,6 @@
   "Mời thành viên": "邀请成员",
   "Tệp JSON không kèm lịch sử sửa bảng.": "JSON 文件不含这段更改历史。",
   "Chưa tải được bản mới. Bạn đang xem bản cũ.": "无法加载最新版本。当前显示的是旧版本。",
-  "Bản này vừa thay đổi. Đọc lại trước khi gửi.": "内容已更新。请在发送前重新核对。"
+  "Bản này vừa thay đổi. Đọc lại trước khi gửi.": "内容已更新。请在发送前重新核对。",
+  "Việc chưa có ngày bắt đầu chỉ dời hạn. Mốc bàn giao giữ nguyên.": "没有开始日期的任务只调整截止日期。里程碑不变。"
 }

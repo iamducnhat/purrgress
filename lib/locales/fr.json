@@ -2472,5 +2472,6 @@
   "Mời thành viên": "Inviter des membres",
   "Tệp JSON không kèm lịch sử sửa bảng.": "Le fichier JSON n’inclut pas cet historique.",
   "Chưa tải được bản mới. Bạn đang xem bản cũ.": "Impossible de charger la mise à jour. Vous consultez une ancienne version.",
-  "Bản này vừa thay đổi. Đọc lại trước khi gửi.": "Cette version a changé. Relisez-la avant l’envoi."
+  "Bản này vừa thay đổi. Đọc lại trước khi gửi.": "Cette version a changé. Relisez-la avant l’envoi.",
+  "Việc chưa có ngày bắt đầu chỉ dời hạn. Mốc bàn giao giữ nguyên.": "Sans date de début, seule l’échéance change. Les jalons restent en place."
 }

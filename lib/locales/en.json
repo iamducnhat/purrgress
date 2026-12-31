@@ -2472,5 +2472,6 @@
   "Mời thành viên": "Invite teammates",
   "Tệp JSON không kèm lịch sử sửa bảng.": "The JSON file leaves out this history.",
   "Chưa tải được bản mới. Bạn đang xem bản cũ.": "Couldn’t load the update. You’re viewing an older version.",
-  "Bản này vừa thay đổi. Đọc lại trước khi gửi.": "This version has changed. Read it again before sending."
+  "Bản này vừa thay đổi. Đọc lại trước khi gửi.": "This version has changed. Read it again before sending.",
+  "Việc chưa có ngày bắt đầu chỉ dời hạn. Mốc bàn giao giữ nguyên.": "Only the due date moves for tasks without a start date. Milestones stay put."
 }

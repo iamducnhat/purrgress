@@ -4,7 +4,7 @@ import { CalendarDays, Pin, PinOff, TriangleAlert, X } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { previewDates, type ScheduleOption } from '@/lib/ripple'
 import { remainingSteps, type PaceTrial } from '@/lib/pace'
-import { dateConflicts, dayNumber, dayStamp } from '@/lib/timeline'
+import { dateConflicts, dayNumber, dayStamp, type GanttGesture } from '@/lib/timeline'
 import type { PlanTask, ProjectPlan } from '@/lib/types'
 import { keepSchedule, taskWindow } from '@/lib/task-dates'
 import ScheduleChange, { reviewSchedule } from './ScheduleChange'
@@ -15,6 +15,7 @@ export type EditSpan = {
   task: PlanTask
   start: number
   end: number
+  gesture?: GanttGesture
   forecast?: PaceTrial
   moveDependents?: boolean
 }
@@ -157,11 +158,14 @@ export default function GanttDates({
   const t = useLanguage()
   const { task, forecast } = initial
   const step = forecast?.step
-  // A forecast changes the deadline. Do not silently save the Gantt chart's
-  // inferred start as an actual start date just because the deadline moved.
-  const optionalStart = !!forecast && !task.startDate
-  const initialStart = optionalStart ? '' : dayStamp(initial.start)
-  const initialEnd = dayStamp(initial.end)
+  // Dashed ends of a bar are estimates for drawing. Moving a deadline must
+  // not invent a start, or vice versa. A direct edge drag sets that edge.
+  const optionalStart = !task.startDate
+  const placed = initial.gesture === 'move' && !task.startDate && !task.dueDate
+  const initialStart =
+    task.startDate || initial.gesture === 'start' || placed ? dayStamp(initial.start) : ''
+  const initialEnd =
+    task.dueDate || forecast || initial.gesture === 'end' || placed ? dayStamp(initial.end) : ''
   const [start, from] = useState(initialStart)
   const [end, setEnd] = useState(initialEnd)
   const [leaving, askToLeave] = useState(false)
@@ -175,10 +179,11 @@ export default function GanttDates({
   const [source] = useState(plan)
   const stale = source !== plan
   const originalStart = task.startDate ?? ''
-  const unchanged = start === originalStart && end === task.dueDate
+  const unchanged = start === originalStart && end === (task.dueDate ?? '')
   const change = { ...task, ...(start && { startDate: start }), dueDate: end }
   const window = taskWindow(plan, change)
   const missing = (!start && !optionalStart) || !end
+  const warnMissing = missing && (start !== initialStart || end !== initialEnd)
   const invalid = missing || budget?.invalid || window.invalid || window.reversed
   const [moveDependents, select] = useState(initial.moveDependents ?? false)
   const [pinned, pin] = useState<ScheduleOption>()
@@ -207,8 +212,7 @@ export default function GanttDates({
   const title = step || back ? t('Thử dời lịch') : t('Chỉnh ngày')
   function leave() {
     if (pending) return
-    // Inferred dates are already visible on entry. Only the user's own
-    // changes and saved comparison should prompt before leaving a trial.
+    // Merely opening a time slot must never create an edit or a discard prompt.
     if (start !== initialStart || end !== initialEnd || budget?.invalid || pinned ||
         moveDependents !== (initial.moveDependents ?? false)) askToLeave(true)
     else close()
@@ -371,11 +375,13 @@ export default function GanttDates({
                       ? t(
                           'Một số việc sẽ vượt quá năm 9999. Chọn ngày sớm hơn hoặc chỉ dời việc này.',
                         )
-                      : scenario.changes.length
-                        ? t(
-                            'Giữ nguyên thời lượng. Việc đang làm, đã xong và mốc bàn giao vẫn giữ ngày cũ.',
-                          )
-                        : t('Với ngày này, không cần tự động dời việc nào khác.')}
+                      : !scenario.changes.length
+                        ? t('Với ngày này, không cần tự động dời việc nào khác.')
+                        : scenario.changes.some(({ before }) => !before.startDate)
+                          ? t('Việc chưa có ngày bắt đầu chỉ dời hạn. Mốc bàn giao giữ nguyên.')
+                          : t(
+                              'Giữ nguyên thời lượng. Việc đang làm, đã xong và mốc bàn giao vẫn giữ ngày cũ.',
+                            )}
                   </small>
                 </span>
               </label>
@@ -425,7 +431,7 @@ export default function GanttDates({
               plan,
               { startDate: start, dueDate: end },
               {
-                startDate: optionalStart ? undefined : (task.startDate ?? dayStamp(initial.start)),
+                startDate: task.startDate,
                 dueDate: task.dueDate ?? null,
               },
               cascade && range.end > plan.project.endDate,
@@ -449,7 +455,7 @@ export default function GanttDates({
             {!cascade && <small>{t('Các việc và mốc khác vẫn giữ ngày cũ.')}</small>}
           </div>
         )}
-        {(error || missing || stale) && (
+        {(error || warnMissing || stale) && (
           <p className="form-error" role="alert">
             {error ||
               (stale

@@ -2472,5 +2472,6 @@
   "Mời thành viên": "メンバーを招待",
   "Tệp JSON không kèm lịch sử sửa bảng.": "この変更履歴はJSONファイルに含まれません。",
   "Chưa tải được bản mới. Bạn đang xem bản cũ.": "最新版を読み込めません。以前の版を表示しています。",
-  "Bản này vừa thay đổi. Đọc lại trước khi gửi.": "内容が更新されました。送信前にもう一度確認してください。"
+  "Bản này vừa thay đổi. Đọc lại trước khi gửi.": "内容が更新されました。送信前にもう一度確認してください。",
+  "Việc chưa có ngày bắt đầu chỉ dời hạn. Mốc bàn giao giữ nguyên.": "開始日が未設定のタスクは期限だけ移動します。マイルストーンは変わりません。"
 }

@@ -199,7 +199,7 @@ export default function Gantt({
         drag.hi,
       )
       if (result.start !== drag.start || result.end !== drag.end)
-        edit({ task: drag.task, ...result })
+        edit({ task: drag.task, ...result, gesture: drag.action })
     }
     stop()
   }

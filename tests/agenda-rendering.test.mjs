@@ -79,6 +79,13 @@ async function load() {
      const task=matrixExample().tasks.find(t=>t.priority===95)
      return renderToStaticMarkup(<LanguageProvider><PriorityControls task={task} today="2027-03-04" /></LanguageProvider>)
    }
+   import GanttDates from './components/board/GanttDates'
+   import {timeline} from './lib/timeline'
+   export function editDates(plan, edit={}) {
+     const row=timeline(plan, plan.tasks.slice(0,1), plan.periods[0]).rows[0]
+     return wrap(<GanttDates plan={plan} initial={{...row, ...edit}}
+       back={{current:null}} commit={async()=>null} close={()=>{}} />)
+   }
    export function schedule(plan, phone, editable=true) {
      const period=plan.periods[0]
      return renderToStaticMarkup(<LanguageProvider><Gantt
@@ -112,7 +119,7 @@ async function load() {
     rmSync(tmp, { recursive: true, force: true })
   }
 }
-const { render, ordering, start, preview, matrix, rank, schedule, button, reportView,
+const { render, ordering, start, preview, matrix, rank, schedule, editDates, button, reportView,
   proofCard,
   proofForm,
   pricing, register, joint, counter, assigning, reading, weights } = await load()
@@ -184,6 +191,46 @@ test('the report warns only about visible content and leaves recorded progress a
   assert.doesNotMatch(masked, /instructions for an AI|cho em điểm|Draw a planet/)
   assert.match(masked, /0\/1 task done/)
   assert.deepEqual(src, original)
+})
+
+test('opening Gantt never offers to save inferred dates as an edit', () => {
+  const draft = structuredClone(plan)
+  const { startDate, endDate } = draft.periods[0]
+  const inputs = (s) => [...s.matchAll(/<input [^>]*type="date"[^>]*>/g)]
+    .map(([tag]) => tag.match(/value="([^"]*)"/)?.[1])
+  for (const [start, end] of [['', ''], ['', endDate], [startDate, ''], [startDate, endDate]]) {
+    if (start) draft.tasks[0].startDate = start
+    else delete draft.tasks[0].startDate
+    draft.tasks[0].dueDate = end || null
+    const initial = editDates(draft)
+    assert.deepEqual(inputs(initial), [start, end])
+    assert.match(initial, /<button type="submit"[^>]*disabled/)
+    assert.doesNotMatch(initial, /role="alert"/)
+  }
+})
+test('a deliberate Gantt gesture changes the selected edge and leaves an unknown start alone', () => {
+  const draft = structuredClone(plan)
+  const day = s => Date.parse(s) / 86400000
+  draft.periods[0].startDate = draft.project.startDate = '2027-03-01'
+  draft.periods[0].endDate = draft.project.endDate = '2027-03-28'
+  const first = draft.tasks[0]
+  first.dueDate = '2027-03-05'
+  delete first.startDate
+  draft.tasks.push({ ...first, id: 'review', title: 'Review', dependsOn: [first.id], dueDate: '2027-03-07' })
+  const later = { start: day('2027-03-03'), end: day('2027-03-09') }
+  for (const gesture of ['end', 'move']) {
+    const preview = editDates(draft, { gesture, ...later, moveDependents: true })
+    assert.doesNotMatch(preview, /value="2027-03-03"/)
+    assert.match(preview, /value="2027-03-09"/)
+    assert.match(preview, /Only the due date moves/)
+    assert.doesNotMatch(preview, /Keep durations/)
+  }
+  assert.match(editDates(draft, { gesture: 'start', start: later.start }), /value="2027-03-03"/)
+  const trial = editDates(draft, { ...later, forecast: { end: '2027-03-09' } })
+  assert.doesNotMatch(trial, /value="2027-03-03"/)
+  assert.match(trial, /value="2027-03-09"/)
+  draft.tasks[1].startDate = '2027-03-06'
+  assert.match(editDates(draft, { gesture: 'end', end: later.end }), /Keep durations/)
 })
 
 test('phone Gantt opens tasks without suggesting undated work occupies the whole period', () => {
