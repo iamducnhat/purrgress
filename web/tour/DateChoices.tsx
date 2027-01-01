@@ -8,14 +8,16 @@ export function DateChoices({
   day,
   update,
   short = false,
+  label,
 }: {
   day: Day
   short?: boolean
+  label?: string
   update: (n: Day) => void
 }) {
   const t = useLanguage()
   return (
-    <div className="pg-trial-dates" data-short={short} role="group" aria-label={t('Hạn')}>
+    <div className="pg-trial-dates" data-short={short} role="group" aria-label={label ?? t('Hạn')}>
       {short && (
         <b>
           {new Intl.DateTimeFormat(t.language, { month: 'short', timeZone: 'UTC' }).format(

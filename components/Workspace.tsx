@@ -2176,6 +2176,10 @@ function Editor({ prompts }: PromptProps) {
               {publicHome && (
                 <PracticeProvider>
                   <Home
+                    sample={photo}
+                    theme={displayTheme}
+                    onTheme={chooseTheme}
+                    onSample={launch.onSample}
                     returning={returning}
                     quickDraft={!!(input.name || input.tasks)}
                     onProjects={showProjects}

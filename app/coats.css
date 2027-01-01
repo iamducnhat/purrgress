@@ -141,18 +141,6 @@
   border-radius: 50%;
   background: #ea7944;
 }
-:root[data-theme='calico-cat'] .pt-night {
-  --night: #30272d;
-  --haze: #ef8960;
-  --moon: #fff5cf;
-  --ink: #261f23;
-}
-:root[data-theme='russian-blue'] .pt-night {
-  --night: #101a32;
-  --haze: #6696b1;
-  --moon: #e1f9ce;
-  --ink: #0a1427;
-}
 :root:is([data-theme='calico-cat'], [data-theme='russian-blue']) {
   & .pt-preview-text {
     --app-grid: color-mix(in srgb, var(--text-primary) 5%, transparent);

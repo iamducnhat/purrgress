@@ -28,7 +28,8 @@ import {
   type TrialBoard,
   type FilmMark,
 } from '@/lib/rehearsal'
-import { scheduleTrial } from '@/lib/practice'
+import { sampleDays as dates, scheduleTrial } from '@/lib/practice'
+import { dateInSentence } from '@/lib/calendar-format'
 import { scheduleExample } from '@/lib/sample-plan'
 import { DateChoices } from '@/web/tour/DateChoices'
 import { dayNumber } from '@/lib/timeline'
@@ -40,7 +41,6 @@ export type TakeOver = (trial: TrialBoard) => void
 const team = scheduleExample()
 // Layout, playback and manual scrubbing all read the same five simulations.
 // Don't run the scheduling engine on every animation tick.
-const dates = ['05', '06', '08', '09', '10'] as const
 const schedules = Object.fromEntries(dates.map((day) => [day, scheduleTrial(team, day)]))
 const shifting = [
   schedules['05'].initial.task,
@@ -51,13 +51,7 @@ const shifting = [
 const waitingOnPrint = Object.fromEntries(
   dates.map((d) => {
     const ids = new Set(schedules[d].result.changes.flatMap((change) => change.before.assigneeIds))
-    return [
-      d,
-      team.people
-        .filter((p) => ids.has(p.id))
-        .map((p) => p.name)
-        .join(' · '),
-    ]
+    return [d, team.people.filter((p) => ids.has(p.id)).map((p) => p.name)]
   }),
 )
 const timelineWidth = dayNumber('2027-03-18') - dayNumber('2027-03-03') + 1
@@ -87,7 +81,7 @@ function Stage({ frame, edit }: { frame: TrialFrame; edit: (next: TrialFrame) =>
           ))}
         </div>
         <div className="pr-deposits">
-          <strong>{t('Đã đặt cọc')}</strong>
+          <strong>{t('Số người đặt cọc')}</strong>
           <div className="pc-gate" role="group" aria-label={t('Bao nhiêu người đã đặt cọc?')}>
             {deposits.map((value) => (
               <button
@@ -107,7 +101,8 @@ function Stage({ frame, edit }: { frame: TrialFrame; edit: (next: TrialFrame) =>
   }
   if (frame.scene === 'move') {
     const { day } = frame
-    const { total, result } = schedules[day]
+    const { total, result, proofDate } = schedules[day]
+    const deadline = dateInSentence(proofDate, t.language)
     const start = dayNumber('2027-03-03')
     const names: Record<string, string> = {
       'xac-nhan': t('Xin phép'),
@@ -119,7 +114,12 @@ function Stage({ frame, edit }: { frame: TrialFrame; edit: (next: TrialFrame) =>
     }
     return (
       <>
-        <DateChoices short day={day} update={(next) => edit({ ...frame, day: next })} />
+        <DateChoices
+          short
+          label={t('Ngày được phép dùng ảnh')}
+          day={day}
+          update={(next) => edit({ ...frame, day: next })}
+        />
         <div className="pr-timeline">
           {shifting.map((task, i) => {
             const change = result.changes.find((a) => a.before.id === task.id)
@@ -160,12 +160,23 @@ function Stage({ frame, edit }: { frame: TrialFrame; edit: (next: TrialFrame) =>
           })}
         </div>
         <p className="pr-outcome" aria-live="polite">
+          <strong>
+            {proofDate === schedules['05'].proofDate
+              ? t('Vẫn kịp in thử ngày {0}.', deadline)
+              : t(
+                  'Dời ngày in thử từ {0} sang {1}.',
+                  dateInSentence(schedules['05'].proofDate, t.language),
+                  deadline,
+                )}
+          </strong>
           {total === 0 ? (
             <b>{t('Lịch ban đầu')}</b>
           ) : (
             <>
               <b>{t('{0} việc đổi lịch', total)}</b>
-              <span>{t('{0} mốc có thể trễ', result.milestones.length)}</span>
+              {result.milestones.length > 0 && (
+                <span>{t('{0} mốc có thể trễ', result.milestones.length)}</span>
+              )}
             </>
           )}
         </p>
@@ -185,7 +196,7 @@ function Stage({ frame, edit }: { frame: TrialFrame; edit: (next: TrialFrame) =>
       )}
       <label className="pr-scale">
         <span>
-          <b>{writing ? t('Viết chú thích') : t('Bạn đọc báo cáo')}</b>
+          <b>{writing ? t('Viết chú thích') : t('Bạn đã đọc')}</b>
           <strong>
             <span>{frame.count}</span>
             <small>
@@ -203,6 +214,11 @@ function Stage({ frame, edit }: { frame: TrialFrame; edit: (next: TrialFrame) =>
           value={frame.count}
           style={{ '--value': (frame.count * 100) / max + '%', '--n': max } as CSSProperties}
           aria-label={writing ? t('Viết chú thích') : t('Số trang đã đọc')}
+          aria-valuetext={
+            writing
+              ? t('Đã viết {0}/12 chú thích', frame.count)
+              : t('Bạn đã đọc {0}/20 trang.', frame.count)
+          }
           onChange={(e) => edit({ ...frame, count: e.currentTarget.valueAsNumber })}
         />
       </label>
@@ -229,7 +245,7 @@ function Stage({ frame, edit }: { frame: TrialFrame; edit: (next: TrialFrame) =>
       ) : (
         <div className="pr-next" data-ready={done} role="status">
           {done ? <ArrowRight size={18} /> : <Hourglass size={16} />}
-          {done ? t('An có thể làm slide') : t('An chờ làm slide')}
+          {done ? t('An có thể làm slide') : t('An đang chờ bạn')}
         </div>
       )}
     </>
@@ -244,7 +260,9 @@ type Props = {
   close?: () => void
   viewReport?: (count: number) => void
 }
-function Film({ take, scene, close, viewReport, resume, mark }: Props) {
+// A standalone example and the full demo share the player. Use one title
+// for the visible heading and dialog, including when resuming a single scene.
+export default function Rehearsal({ take, scene, close, viewReport, resume, mark }: Props) {
   const t = useLanguage()
   const scenes: readonly Scene[] = scene ? [scene] : screening
   const length = scenes.length * runTime
@@ -273,6 +291,27 @@ function Film({ take, scene, close, viewReport, resume, mark }: Props) {
     read: t('Báo cáo tài chính'),
   }
   const label = labels[current]
+  const action = {
+    move: t('Mở lịch mẫu'),
+    write: t('Mở công việc mẫu'),
+    print: t('Mở việc hỏi giá'),
+    read: frame.scene === 'read' && frame.count === 20 ? t('Mở việc của An') : t('Mở việc của tôi'),
+  }[current]
+  const caption =
+    frame.scene === 'write'
+      ? frame.review
+        ? frame.count
+          ? t('Đã thêm bước duyệt. Bạn vẫn giữ {0}/12 chú thích đã viết.', frame.count)
+          : t('Đã thêm bước duyệt.')
+        : t('Bạn viết chú thích cho 12 ảnh. Thử thêm bước duyệt trước khi in.')
+      : frame.scene === 'move'
+        ? t(
+            'Thử lùi ngày được phép in ảnh từ {0}.',
+            dateInSentence(schedules['05'].initial.task.dueDate!, t.language),
+          )
+        : frame.scene === 'print'
+          ? t('Nếu in {0} cuốn, còn bao nhiêu cuốn chưa ai đặt?', printRun)
+          : undefined
   const jumps = {
     write: t('Chú thích'),
     move: t('Xin phép'),
@@ -348,7 +387,8 @@ function Film({ take, scene, close, viewReport, resume, mark }: Props) {
     return () => cancelAnimationFrame(id)
   }, [ended, playing])
   const title = ended || hand ? t('Phát lại') : running ? t('Tạm dừng') : t('Phát')
-  return (
+  const heading = scene ? label : t('Sách ảnh Hà Nội')
+  const film = (
     <div
       className="pr-film"
       data-reel={scene ? undefined : true}
@@ -358,7 +398,7 @@ function Film({ take, scene, close, viewReport, resume, mark }: Props) {
     >
       {(close || current !== 'move') && (
         <div className="pr-caption">
-          <strong>{current === 'write' ? t('In {0} cuốn sách ảnh', printRun) : label}</strong>
+          <strong>{heading}</strong>
           {!scene && (
             <span className="pr-position">
               {index + 1}/{scenes.length}
@@ -394,7 +434,7 @@ function Film({ take, scene, close, viewReport, resume, mark }: Props) {
           aria-hidden
           style={
             {
-              '--train': 50 + Math.min(1, Math.max(0, seconds / length)) * 495 + 'px',
+              '--train': -96 + Math.min(1, Math.max(0, seconds / length)) * 280 + 'px',
             } as CSSProperties
           }
         >
@@ -408,6 +448,7 @@ function Film({ take, scene, close, viewReport, resume, mark }: Props) {
         onFocusCapture={stop}
         onKeyDownCapture={stop}
       >
+        {close && caption && <p className="pr-situation">{caption}</p>}
         <Stage frame={frame} edit={interact} />
       </div>
       <div className="pr-scrub">
@@ -467,34 +508,28 @@ function Film({ take, scene, close, viewReport, resume, mark }: Props) {
           <button
             type="button"
             className="pt-link"
+            aria-haspopup="dialog"
             onFocus={stop}
             onPointerDown={stop}
             onClick={() => viewReport(frame.count)}
           >
             {t('Xem đóng góp')}
           </button>
-        ) : (
-          <small>
-            {frame.scene === 'print' ? (
-              t('Hỏi giá {0} và {1} cuốn', quoteSize(frame.paid), printRun)
-            ) : frame.scene === 'write' && frame.review ? (
-              t('Giữ nguyên {0}/12', frame.count)
-            ) : frame.scene === 'move' ? (
-              waitingOnPrint[frame.day] ? (
-                <span className="pr-waiting" title={t('Người cần đổi lịch')}>
-                  <UsersRound size={16} aria-label={t('Người cần đổi lịch')} />
-                  {waitingOnPrint[frame.day]}
-                </span>
-              ) : (
-                t('Chọn ngày duyệt')
-              )
-            ) : hand || ended ? (
-              t('Thử trên bảng mẫu')
-            ) : (
-              t('Thử kéo thanh tiến độ')
+        ) : frame.scene === 'print' ? (
+          <small>{t('Hỏi giá {0} và {1} cuốn', quoteSize(frame.paid), printRun)}</small>
+        ) : frame.scene === 'move' && waitingOnPrint[frame.day].length > 0 ? (
+          <small className="pr-waiting" title={t('Người cần đổi lịch')}>
+            <UsersRound size={16} aria-hidden />
+            {t(
+              '{0} cần đổi lịch',
+              new Intl.ListFormat(t.language, { type: 'conjunction', style: 'short' }).format(
+                waitingOnPrint[frame.day],
+              ),
             )}
           </small>
-        )}
+        ) : frame.scene === 'write' && !frame.review && !hand ? (
+          <small>{t('Thử kéo thanh tiến độ')}</small>
+        ) : null}
         <button
           type="button"
           className="primary-action"
@@ -509,23 +544,17 @@ function Film({ take, scene, close, viewReport, resume, mark }: Props) {
             close?.()
           }}
         >
-          {t('Dùng ngay')}
+          {action}
           <ArrowRight size={16} />
         </button>
       </div>
     </div>
   )
-}
-
-// A visitor can step into a film from the hero, or interact with a
-// single, stationary example without ever opening a dialog.
-export default function Rehearsal(props: Props) {
-  const t = useLanguage()
-  return props.close ? (
-    <BoardDialog title={t('Xem thử')} onClose={props.close}>
-      <Film {...props} />
+  return close ? (
+    <BoardDialog title={heading} onClose={close}>
+      {film}
     </BoardDialog>
   ) : (
-    <Film {...props} />
+    film
   )
 }

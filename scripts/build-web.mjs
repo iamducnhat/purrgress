@@ -6,8 +6,10 @@ import postcss from 'postcss'
 import tailwind from '@tailwindcss/postcss'
 import { buildGuides, guideRoutes, imageSitemap } from './guide-pages.mjs'
 import { canonicalHome, homeHash } from './canonical-home.mjs'
+import { hanoiPoster } from '../brand/purrgress/hanoi.mjs'
 import { svgFile } from '../brand/purrgress/artwork.mjs'
 import { pageMeta, structuredPage } from '../lib/page-meta.ts'
+import { previewMeta } from './link-preview.mjs'
 import { buildTools, toolRoutes } from './tool-pages.mjs'
 import { includeIndexKey } from './indexnow.mjs'
 import { PUBLIC_SITE } from '../lib/public-links.ts'
@@ -242,13 +244,14 @@ for (const schema of ['project-plan.v1.schema.json', 'project-plan.v1.1.schema.j
   await cp('contracts/' + schema, output + '/' + schema)
 }
 await cp('contracts/examples/tracking.json', output + '/tracking.json')
-// This is a public example from the README, never a capture of a user's board.
-const board = await sharp('docs/assets/day.jpg').resize({ width: 1080 }).png().toBuffer()
-const preview = await sharp(board).resize(1080, 437, { position: 'top' }).png().toBuffer()
-const logo = await sharp(Buffer.from(svgFile({}))).resize(478).png().toBuffer()
-await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#fcf7ee' } })
-  .composite([{ input: logo, top: 40, left: 361 }, { input: preview, top: 176, left: 60 }])
-  .jpeg({ quality: 89 }).toFile(output + '/purrgress-share.jpg')
+// The same night print appears on the sample and in link previews. A new
+// filename refreshes social caches. Old direct image links still resolve.
+const sharePrint = hanoiPoster(svgFile({ scheme: 'dark' }))
+await sharp(Buffer.from(sharePrint), { density: 144 })
+  .resize(1200, 630, { fit: 'fill' })
+  .jpeg({ quality: 93, chromaSubsampling: '4:4:4' })
+  .toFile(output + '/purrgress-hanoi.jpg')
+await cp(output + '/purrgress-hanoi.jpg', output + '/purrgress-share.jpg')
 const guideSheet = await buildGuides({ hosted, emit, output, digest })
 await buildTools({ hosted, emit, output, digest, guideSheet, script: basename(entry('web/tools.tsx')[0]) })
 await emit('llms.txt', guideText(example, hosted))
@@ -290,9 +293,7 @@ function page(title, script, guide = false, templates = false, report=false, sec
           '  <meta property="og:site_name" content="Purrgress">',
           '  <meta property="og:title" content="' + pageTitle + '">',
           '  <meta property="og:description" content="' + description + '">',
-          '  <meta property="og:image" content="' + PUBLIC_SITE + 'purrgress-share.jpg">',
-          '  <meta property="og:image:alt" content="Purrgress and its sample photo book project">',
-          '  <meta name="twitter:card" content="summary_large_image">',
+          ...previewMeta().map((tag) => '  ' + tag),
         ]
       : []),
     ...(!report && !section && !templates ? [

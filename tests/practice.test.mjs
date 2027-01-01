@@ -72,6 +72,11 @@ test('calendar trial previews real dependency changes and never rewrites dates',
     rows.map((r) => r.total),
     [0, 1, 4, 5, 6],
   )
+  // A later approval can move several tasks without moving the print proof itself.
+  assert.deepEqual(
+    rows.map((r) => r.proofDate),
+    ['17', '17', '17', '17', '18'].map((day) => '2027-03-' + day),
+  )
   assert(rows.every((r) => r.initial.moveDependents))
   assert.deepEqual(
     rows.map((r) => dayStamp(r.initial.end)),

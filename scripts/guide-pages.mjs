@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { svgFile } from '../brand/purrgress/artwork.mjs'
 import { PUBLIC_SITE, MCP_ENDPOINT, REPOSITORY_URL } from '../lib/public-links.ts'
 import { structuredPage } from '../lib/page-meta.ts'
+import { previewMeta } from './link-preview.mjs'
 import { topics } from './guide-content.mjs'
 
 const index = {
@@ -144,9 +145,7 @@ function render(page, lang, hosted, sheet) {
     '<meta property="og:type" content="' + (page === index ? 'website' : 'article') + '">',
     '<meta property="og:url" content="' + route + '"><meta property="og:title" content="' + title + '">',
     '<meta property="og:description" content="' + esc(d.intro) + '">',
-    '<meta property="og:image" content="' + PUBLIC_SITE + 'purrgress-share.jpg">',
-    '<meta property="og:image:alt" content="' + esc(screenshots[0][lang][1]) + '">',
-    '<meta name="twitter:card" content="summary_large_image">',
+    ...previewMeta(lang),
     '<link rel="icon" type="image/svg+xml" href="' + root + 'icon.svg">',
     '<link rel="stylesheet" href="' + root + sheet + '"></head><body>',
     nav, '<main>' + body + '</main>',

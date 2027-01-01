@@ -193,7 +193,7 @@ export function structuredPage({
         author: { '@id': author['@id'] },
         sameAs: [REPOSITORY_URL],
         inLanguage: Object.keys(copy),
-        image: PUBLIC_SITE + 'purrgress-share.jpg',
+        image: PUBLIC_SITE + 'purrgress-hanoi.jpg',
         screenshot: PUBLIC_SITE + 'purrgress-task-list.jpg',
         // The local tracker is free. Never invent an aggregate rating or a review.
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', url: PUBLIC_SITE + 'pricing' },
@@ -221,7 +221,7 @@ export function structuredPage({
     description,
     inLanguage: language,
     isPartOf: { '@id': siteId },
-    image: image || PUBLIC_SITE + 'purrgress-share.jpg',
+    image: image || PUBLIC_SITE + 'purrgress-hanoi.jpg',
     ...(home ? { mainEntity: { '@id': appId } } : { about: { '@id': appId } }),
     ...(kind === 'collection' && lists?.length
       ? {

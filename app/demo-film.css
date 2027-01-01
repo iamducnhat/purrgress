@@ -285,3 +285,108 @@
     display: inline;
   }
 }
+
+/* The controls are shared by the three scenes. Anchor them to one place
+   while the material above them changes. Long translations can still grow. */
+@media (min-height: 561px) {
+  .board-dialog-panel .pr-film[data-reel] .pr-scene:not([hidden]) {
+    min-height: clamp(253px, 100dvh - 365px, 302px);
+    padding-block: 11px;
+    gap: 12px;
+  }
+}
+@media (min-height: 561px) and (max-height: 710px) {
+  .board-dialog-panel .pr-film[data-reel] .pr-scene:not([hidden]) {
+    min-height: 262px;
+    gap: 8px;
+    padding-block: 5px;
+  }
+  .pr-film[data-reel] .pr-scrub {
+    margin-top: 0;
+  }
+  .pr-film[data-reel] .pr-take {
+    margin-top: 5px;
+    padding-block: 9px;
+  }
+  .pr-film[data-reel] .pr-caption {
+    min-height: 50px;
+    padding-block: 5px;
+  }
+}
+@media (max-width: 849px) and (min-height: 561px) and (max-height: 710px) {
+  .pr-film[data-reel] .pr-cover {
+    height: clamp(62px, 100dvh - 553px, 96px);
+  }
+}
+/* At phone landscape heights, put the date and the result beside the
+   chart. Leaving the time bar below it keeps the active step in sight. */
+@media (min-width: 540px) and (max-height: 560px) {
+  :root[data-theme] .board-dialog-layer .board-dialog-panel:has(> .pr-film[data-reel]) {
+    width: min(810px, 100% - 24px);
+    max-width: 810px;
+  }
+  .pr-film[data-reel] {
+    --pad: clamp(15px, 2.6vw, 24px);
+  }
+  .board-dialog-panel .pr-film[data-reel] .pr-scene:not([hidden]) {
+    min-height: clamp(144px, 100dvh - 186px, 194px);
+    gap: 5px 18px;
+    padding-block: 4px;
+  }
+  .pr-film[data-reel][data-scene='move'] .pr-scene {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-areas: 'caption chart' 'days chart' 'result chart';
+  }
+  .pr-film[data-reel][data-scene='move'] .pr-situation {
+    grid-area: caption;
+  }
+  .pr-film[data-reel] .pr-timeline {
+    grid-area: chart;
+    align-self: center;
+    column-gap: 8px;
+    row-gap: clamp(2px, 1.4dvh, 8px);
+  }
+  .pr-film[data-reel] .pg-trial-dates {
+    grid-area: days;
+    gap: 4px;
+  }
+  .pr-film[data-reel] .pr-outcome {
+    grid-area: result;
+    justify-content: flex-start;
+    gap: 1px 11px;
+  }
+  .pr-film[data-reel] .pr-scrub {
+    margin-top: 0;
+  }
+  .pr-film[data-reel] .pr-situation {
+    max-width: none;
+    line-height: 1.36;
+  }
+  .pr-film[data-reel] .pr-take {
+    margin-top: 0;
+    padding-block: 6px;
+  }
+  .pr-film[data-reel] .pr-books {
+    height: clamp(50px, 100dvh - 298px, 72px);
+  }
+}
+@media (max-width: 539px) and (max-height: 615px) {
+  .pr-film[data-reel] .pr-take {
+    margin-top: 4px;
+  }
+}
+
+@media (min-width: 540px) and (max-height: 365px) {
+  .board-dialog-panel .pr-film[data-reel] .pr-scene:not([hidden]) {
+    padding-block: 2px;
+    gap: 4px;
+    min-height: 132px;
+  }
+  .pr-film[data-reel] .pr-books {
+    margin-block-end: 0;
+    height: 41px;
+  }
+  .pr-film[data-reel] .pr-timeline {
+    row-gap: 3px;
+  }
+}

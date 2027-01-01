@@ -47,7 +47,12 @@ export function scheduleTrial(plan: ProjectPlan, day: (typeof sampleDays)[number
   const task = plan.tasks.find((item) => item.id === 'xac-nhan')!
   const dueDate = '2027-03-' + day
   const preview = previewDates(plan, { ...task, dueDate }, true)
+  // The proof deadline in the example is a consequence of this exact
+  // schedule, including its slack. Delaying permission need not delay print.
+  const proof = plan.tasks.find((item) => item.id === 'in-thu')!
+  const proofDate = preview.shifts.changes.find((c) => c.before.id === proof.id)?.after.dueDate ?? proof.dueDate!
   return {
+    proofDate,
     initial: {
       task,
       start: dayNumber(task.startDate!),

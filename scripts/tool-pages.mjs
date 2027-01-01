@@ -6,6 +6,7 @@ import { icons } from 'lucide-react'
 import { svgFile } from '../brand/purrgress/artwork.mjs'
 import { PUBLIC_SITE, REPOSITORY_URL } from '../lib/public-links.ts'
 import { structuredPage } from '../lib/page-meta.ts'
+import { previewMeta } from './link-preview.mjs'
 import { libraryOriginals, originals } from '../lib/originals.ts'
 import { tools, starters } from './tool-copy.mjs'
 import { topics } from './guide-content.mjs'
@@ -386,10 +387,9 @@ function render(page, lang, { hosted, script, guideSheet, sheet, shareScript, gr
       '">',
     '<meta property="og:description" content="' +
       intro +
-      '"><meta property="og:image" content="' +
-      PUBLIC_SITE +
-      'purrgress-share.jpg">',
-    '<meta name="twitter:card" content="summary_large_image"><link rel="icon" href="' +
+      '">',
+    ...previewMeta(lang),
+    '<link rel="icon" href="' +
       root +
       'icon.svg">',
     '<link rel="stylesheet" href="' +

@@ -1,14 +1,14 @@
 import type { Language } from './languages'
 
 const formats = new Map<string, Intl.DateTimeFormat>()
-function formatter(language: Language, year: boolean) {
-  const key = language + (year ? '-full' : '-short')
+function formatter(language: Language, year: boolean, month: 'short' | '2-digit' = 'short') {
+  const key = language + (year ? '-full-' : '-short-') + month
   if (!formats.has(key)) {
     formats.set(
       key,
       new Intl.DateTimeFormat(language, {
-        day: 'numeric',
-        month: 'short',
+        day: month === '2-digit' ? '2-digit' : 'numeric',
+        month,
         year: year ? 'numeric' : undefined,
         timeZone: 'UTC',
       }),
@@ -22,6 +22,16 @@ export function timeLabel(value: string, language: Language = 'vi', year = true)
   if (language !== 'vi') return formatter(language, year).format(asDate(value))
   const [y, month, day] = value.split('-')
   return day + '/' + month + (year ? '/' + y : '')
+}
+
+// In short schedule explanations a pair of dates has to fit in a line.
+// Numeric day/month avoids double stops after abbreviations such as “mar.”.
+// Keep the month name where a numeric date would be ambiguous in English.
+export function dateInSentence(value: string, language: Language) {
+  if (language === 'pt' || language === 'es') {
+    return formatter(language, false, '2-digit').format(asDate(value))
+  }
+  return timeLabel(value, language, false)
 }
 
 export function periodLabel(start: string, end: string, language: Language = 'vi', full = true) {

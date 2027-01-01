@@ -82,41 +82,48 @@
   overflow: hidden;
 }
 .pt-night {
-  --night: #101727;
-  --haze: #66788f;
-  --moon: #ffffeb;
-  --ink: #070d17;
-  aspect-ratio: 600/226;
-}
-:root[data-theme='white-pearl'] .pt-night {
-  --night: #2d2066;
-  --haze: #b1aae7;
-  --moon: #fff2cd;
-  --ink: #211748;
-}
-:root[data-theme='black-cat'] .pt-night {
-  --night: #080808;
-  --haze: #8a8a8a;
-  --moon: #fff;
-  --ink: #000;
-  outline: 1px solid var(--pt-line);
+  aspect-ratio: 1500 / 565;
+  background: #1c1931;
 }
 :root[data-theme='ginger-cat'] .pt-night {
-  --night: #40262a;
-  --haze: #ce8543;
-  --moon: #ffedbd;
-  --ink: #29161a;
+  --hn-sky: #281b29;
+  --hn-blue: #553039;
+  --hn-dusk: #be5d31;
+  --hn-apricot: #ffc265;
+  --hn-water: #623029;
+  --hn-shadow: #311d22;
+  --hn-ink: #20141c;
 }
-.pt-train {
-  transform: translateX(380px);
-  animation: pt-crossing 23s linear -9s infinite;
+:root[data-theme='white-pearl'] .pt-night {
+  --hn-sky: #241b48;
+  --hn-blue: #564d94;
+  --hn-dusk: #af79a6;
+  --hn-water: #4a427b;
+  --hn-train: #dd5262;
+  --hn-ink: #15152b;
+}
+:root[data-theme='russian-blue'] .pt-night {
+  --hn-sky: #0c1c33;
+  --hn-blue: #2c4c7b;
+  --hn-dusk: #597d97;
+  --hn-shadow: #0e2232;
+  --hn-water: #153558;
+  --hn-cream: #fff9d8;
+}
+:root[data-theme='black-cat'] .pt-night {
+  filter: grayscale(1);
+  outline: 1px solid var(--pt-line);
+}
+/* The still cover always shows the train. Only the interactive cover
+   and the visitor-controlled demo move it. */
+@media (prefers-reduced-motion: no-preference) {
+  .pt-cover:is(:hover, :focus-visible) .pt-train {
+    animation: pt-crossing 3.8s ease-in-out forwards;
+  }
 }
 @keyframes pt-crossing {
-  from {
-    transform: translateX(-4px);
-  }
   to {
-    transform: translateX(715px);
+    transform: translateX(390px);
   }
 }
 .pt-perch {

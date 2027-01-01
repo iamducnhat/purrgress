@@ -762,11 +762,7 @@
   }
 }
 :root[data-theme='tabby-cat'] {
-  & .pt-night {
-    --night: #161616;
-    --haze: #878787;
-    --moon: #fff;
-    --ink: #080808;
+  & :is(.pt-night, .pr-print) {
     filter: grayscale(1);
   }
   & .pt-hello h1 {

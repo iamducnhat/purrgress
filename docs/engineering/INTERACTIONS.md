@@ -70,9 +70,16 @@ Explain a transfer at the action that sends it. A user can still choose to share
 
 ## Fit the current decision
 
-Keep visible interface copy within **200 characters on a phone and 350 on larger screens**. Count headings, hints, examples, placeholder text, navigation, selected options, units, buttons and spaces together. Check each scroll position and each open sheet. Test the page with the longest translations and with large type. The limits exclude the reader’s own data and the body of a document opened to read in detail. Keep the controls around them in the count.
+Use **200 characters on phones and 350 on larger screens** as review thresholds. Count the whole viewport, including navigation, placeholder text, examples, selected options, controls, units and spaces. Record both the first view and the busiest scroll position. Check open dialogs separately. Only exclude the reader’s own data and the body of a document opened for detailed reading.
 
-When a screen has too much to say, remove repeated explanations and group related choices. Keep the current outcome and the next action in view. Give occasional tools a clear way in and a way back. Preserve every name, evidence item, date and warning. A smaller font or a clipped label does not fix a crowded screen.
+First check what someone can do without scrolling or guessing.
+
+- A familiar action needs a clear label. A short worked example can replace instructions. Paste three lines with one checked item and compare the preview with the input.
+- A decision needs context. Keep the situation, the control and the consequence together. Try changing the day permission arrives from 8 to 10 March. The test print should move from 17 to 18 March. Open the schedule and check the proposed date there too.
+- For a screen above the threshold, remove repetition first. Keep a sentence if removing it makes the action, outcome or risk unclear. Record why in the review. Check wide translations, larger text and a short landscape viewport. Trade decorative space for room before shortening a meaningful label.
+- Keep controls reachable while paused. Step into the example, then resume. The visible title and the accessible name must identify the same example. Verify that the choice survives the handoff and no project was saved without permission.
+
+The word counts locate screens worth reading. They cannot test comprehension. See [W3C’s guidance on manageable amounts of content](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o5p03-manageable-quantity/) and [NN/g’s study on separating related information](https://www.nngroup.com/articles/content-dispersion/).
 
 Let one neighbor own the divider. Check the narrow and wide layout with hover and focus, including the boundary between a card and the section after it. A second line can come from a different component with a different width.
 

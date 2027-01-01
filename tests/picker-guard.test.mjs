@@ -178,3 +178,25 @@ test('the template actions use pairs on narrow screens, with room for translated
     ),
   )
 })
+
+test('the night cover stays with its project and the sample leaves room for the sticker', () => {
+  const opening = cssRules('app/product.css', (r) =>
+    r.selector.endsWith('> .pt-welcome.pc-opening'),
+  )
+  assert.ok(opening.some(r => r['grid-template-columns']?.match(/fr.*fr/)))
+  assert.ok(opening.some(r => r['grid-template-columns'] === 'minmax(0, 1fr)'))
+  assert.ok(opening.every(r => !r.width?.includes('--shell-edge')))
+  const samples = cssRules('app/product.css', (r) => r.selector === '.pc-opening .pt-sample')
+  for (const sample of samples) {
+    assert.ok(Number.parseFloat(sample.margin.split(' ')[1]) >= 12)
+  }
+  const rows = cssRules('app/product.css', (r) => r.selector === '.pc-opening .pt-peek button')
+  const gutters = rows.map((r) => r['padding-inline']).filter(Boolean)
+  assert.ok(gutters.length)
+  for (const gutter of gutters) {
+    assert.ok(Number.parseFloat(gutter.split(' ').at(-1)) >= 10, 'keep the chevron inside the row')
+  }
+  const source = readFileSync('components/Home.tsx', 'utf8')
+  assert.match(source, /className="pt-sample"[\s\S]*?className="pt-cover"[\s\S]*?<NightCover/)
+  assert.doesNotMatch(source, /pc-daybreak|pc-jacket/)
+})

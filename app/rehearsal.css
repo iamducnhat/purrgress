@@ -104,9 +104,10 @@ main.app-shell .pt-hello .pc-play span {
   flex: none;
   margin-inline-end: -8px;
 }
-.pr-film .pr-cover .pt-train {
-  animation: none;
-  transform: translateX(var(--train));
+@media (prefers-reduced-motion: no-preference) {
+  .pr-film .pr-cover .pt-train {
+    transform: translateX(var(--train));
+  }
 }
 .pr-cover {
   margin: 0 var(--pad);
@@ -133,6 +134,14 @@ main.app-shell .pt-hello .pc-play span {
   align-content: center;
   padding: 16px var(--pad) 8px;
   gap: 16px;
+}
+.pr-film .pr-situation {
+  margin: 0;
+  max-width: 56ch;
+  text-wrap: pretty;
+  font-size: 15px;
+  color: var(--text-primary);
+  line-height: 1.47;
 }
 .board-dialog-panel .pr-scene:not([hidden]) {
   min-height: 221px;
@@ -286,6 +295,9 @@ main.app-shell .pt-hello .pc-play span {
   padding: 16px var(--pad);
   border-top: 1px solid var(--rule);
 }
+.pr-take > .primary-action:only-child {
+  margin-inline-start: auto;
+}
 .pr-take small {
   color: var(--text-secondary);
   font-size: 13px;
@@ -370,6 +382,17 @@ main.app-shell .pt-hello .pc-play span {
   margin: 0;
   line-height: 1.45;
   color: var(--text-secondary);
+}
+.pr-film .pr-outcome {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.pr-outcome strong {
+  flex-basis: 100%;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--text-primary);
 }
 .pr-outcome b {
   color: var(--text-primary);
