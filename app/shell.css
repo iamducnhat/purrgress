@@ -125,8 +125,8 @@ main.app-shell .topbar {
   border-bottom: 1px solid var(--pt-hair);
   box-shadow: none;
   background: var(--page-band);
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 :root:is([data-theme='ginger-cat'], [data-theme='calico-cat']) main.app-shell .topbar {
   box-shadow:

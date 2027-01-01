@@ -115,8 +115,8 @@
 :root[data-theme='white-pearl'] .pt-intake .pt-live {
   border-color: #fff;
   background: linear-gradient(125deg, #fffb, #fff6), var(--surface);
-  backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   box-shadow: var(--shadow-panel);
 }
 .pt-setup-heading {

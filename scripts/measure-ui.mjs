@@ -41,6 +41,7 @@ export function measureInterface() {
       ? sc.scrollHeight - h
       : 0
     : Math.max(0, document.documentElement.scrollHeight - h)
+  const scrollBox = sc && rect(sc)
   const label = (e) => (e.getAttribute('class') || e.tagName || '').slice(0, 48)
   function collect(
     e,
@@ -80,9 +81,20 @@ export function measureInterface() {
       // Closed outlines (inputs and cards) can sit near one another.
       // Two open rules with no content between them are one seam.
       const rule = !Number.parseFloat(st.borderLeftWidth) && !Number.parseFloat(st.borderRightWidth)
+      const scrolling = !!sc && sc !== e && sc.contains(e) && !fixed
       const add = (pos, k) => {
-        if (pos >= minY && pos <= maxY)
-          lines.push([r.x, r.right, Math.round((pos + delta) * 10) / 10, k, main || parent, rule])
+        if (pos < minY || pos > maxY) return
+        const clipped = scrolling && (pos < scrollBox.top || pos >= scrollBox.bottom)
+        lines.push([
+          r.x,
+          r.right,
+          Math.round((pos + delta) * 10) / 10,
+          k,
+          main || parent,
+          rule,
+          scrolling,
+          clipped,
+        ])
       }
       if (
         Number.parseFloat(st.borderTopWidth) > 0 &&
@@ -233,6 +245,9 @@ export function visibleInterface({
     for (let j = i + 1; j < lines.length && lines[j][2] - a[2] <= 32; j++) {
       const b = lines[j],
         overlap = Math.min(a[1], b[1]) - Math.max(a[0], b[0])
+      // A row below the scrollport cannot collide with its fixed footer.
+      // Still compare it with its neighbors, including rows below the fold.
+      if ((a[7] || b[7]) && a[6] !== b[6]) continue
       if (
         b[2] - a[2] > 5 &&
         !(

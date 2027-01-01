@@ -202,8 +202,8 @@
   }
   .pt-fold {
     pointer-events: auto;
-    backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
   }
   .pt-desk:has(.pt-task:nth-of-type(6), .pt-expanded) .pt-fold {
     background: color-mix(in srgb, var(--pt-paper) 85%, transparent);

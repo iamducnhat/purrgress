@@ -81,8 +81,8 @@
 :root[data-theme='white-pearl'] :is(.pt-entry, .pt-recent-draft, .pt-no-projects, .pt-limit-info) {
   background: linear-gradient(121deg, #fff8, #fff3), var(--surface);
   border-color: #fffa;
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 .pt-no-projects,
 .pt-hint {

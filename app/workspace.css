@@ -1959,8 +1959,8 @@ fieldset,
   padding: 0;
   overflow-wrap: anywhere;
   border-radius: 0;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .mobile-peek > .project-peek > .panel-eyebrow {
   display: none;

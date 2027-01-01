@@ -66,6 +66,16 @@ test('report the old pricing to roadmap seam even at different widths, not neigh
   assert.deepEqual(screen({ lines: [bottom, [10, 1114, 632, 't', 'section']] }).fences, [])
 })
 
+test('the scroll boundary hides only out-of-view collisions across layers', () => {
+  const footer = [10, 290, 511, 'b', 'panel', false, false, false]
+  const step = [28, 272, 507, 't', 'row', true, true, true]
+  const neighbor = [28, 272, 506, 'b', 'row', true, true, true]
+  const fences = (...lines) => screen({ modal: true, lines }).fences.length
+  assert.equal(fences(step, footer), 0)
+  assert.equal(fences(step, footer, neighbor), 1)
+  assert.equal(fences([...step.slice(0, 7), false], footer), 1)
+})
+
 test('two bare section rules stay detectable across an empty margin, including sheets', () => {
   const before = [34, 357, 435, 'b', 'pg-transfer-route', true]
   const after = [34, 357, 456, 't', 'pg-transfer-pick', true]

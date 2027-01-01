@@ -17,6 +17,17 @@ test('public entry pages start in Calico before any scripts run', () => {
   }
 })
 
+test('the built stylesheet keeps a standard backdrop filter for sheet edges', () => {
+  const sheet = postcss.parse(read(html.match(/href="([^"]+\.css)"/)[1]))
+  const fallbacks = []
+  sheet.walkDecls('-webkit-backdrop-filter', decl => {
+    const standard = decl.parent.nodes.find(d => d.prop === 'backdrop-filter')
+    assert.equal(standard?.value, decl.value, decl.parent.selector)
+    fallbacks.push(decl.parent.selector)
+  })
+  assert.ok(fallbacks.includes('.board-dialog-layer .task-editor-backdrop'))
+})
+
 test('the navbar leaves the page pattern visible immediately below it', () => {
   const sheet = read(html.match(/href="([^"]+\.css)"/)[1])
   const patterns = new Map()

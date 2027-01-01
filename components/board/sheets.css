@@ -3,8 +3,8 @@
 .board-dialog-layer .task-editor-backdrop {
   --pg-blur: 5px;
   background: rgba(15, 15, 20, 0.23);
-  backdrop-filter: blur(var(--pg-blur));
   -webkit-backdrop-filter: blur(var(--pg-blur));
+  backdrop-filter: blur(var(--pg-blur));
 }
 .board-dialog-layer:has(> .pt-sheet) .task-editor-backdrop {
   --pg-blur: 2px;
@@ -65,8 +65,8 @@
   padding: 14px var(--pt-pad);
   margin: 0;
   background: var(--pt-paper);
-  backdrop-filter: blur(15px);
   -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
 }
 .pt-sheet .pt-sheet-head,
 .pt-sheet .task-editor-head {
