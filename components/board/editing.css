@@ -23,6 +23,11 @@
   overflow: hidden;
   text-wrap: balance;
 }
+@media (max-width: 365px) {
+  .tracker-board .pt-project-head .pg-name h1 {
+    -webkit-line-clamp: 3;
+  }
+}
 .tracker-board .pt-project-head .pt-project-tools:empty {
   display: none;
 }

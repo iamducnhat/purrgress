@@ -736,7 +736,7 @@ main.app-shell .topbar :is(.choose-theme, .pg-trial) .lucide-chevron-down {
   }
 }
 /* Name the sample here only while the board breadcrumb is icon-only. */
-@media (max-width: 640px) {
+@media (max-width: 655px) {
   .pg-trial .pr-guest {
     display: inline;
   }

@@ -1333,6 +1333,12 @@
 /* The period picker already offers “All periods”. Use this one control for
    the scope and its count, alongside the view picker and the filter button. */
 @media (max-width: 655px) {
+  /* A matched pair of buttons at the end of the two toolbar rows.
+     The select below still reads out each status count in its menu. */
+  .pt-work:has(.pt-periods) .pg-refine span,
+  .pt-work:has(.pt-period-short) .pt-status-select:has(option[value='all']:checked) .pt-status-value span {
+    display: none;
+  }
   .tracker-board .pt-work:has(.pg-refine) > .pt-periods {
     grid-column: 1;
     align-self: stretch;
@@ -1357,7 +1363,7 @@
     min-height: 48px;
     align-self: stretch;
     padding: 6px var(--pg-pair-gap);
-    gap: 4px;
+    gap: clamp(2px, calc(100vw - 320px), 4px);
   }
   .pt-work:has(.pg-refine) .pt-selected-period strong {
     font-size: 13px;
@@ -1377,7 +1383,7 @@
      controls sit directly under the view and filter that opened them. */
   @supports (grid-template-columns: subgrid) {
     .tracker-board .pt-work:has(> .pt-periods):has(.pg-refine) {
-      grid-template-columns: minmax(0, 1fr) clamp(114px, 32%, 150px) minmax(var(--pg-touch), max-content);
+      grid-template-columns: minmax(0, 1fr) clamp(112px, 32%, 150px) minmax(var(--pg-touch), max-content);
       column-gap: var(--pg-pair-gap);
     }
     .tracker-board .pt-work:has(.pg-refine) > .pt-periods {
@@ -1415,21 +1421,30 @@
 }
 /* Keep the full localized sentence as the select's accessible description.
    On the narrowest phones use the same fraction as the period rail. */
-.pt-selected-period .pt-period-short {
-  display: none;
-}
-@media (max-width: 375px) {
-  .pt-work:has(.pg-refine) .pt-selected-period strong {
-    font-size: 12px;
-  }
-  .pt-selected-period .pt-period-short {
-    display: block;
+@media (max-width: 655px) {
+  .pt-work:has(.pg-refine) .pt-selected-period {
+    container: pg-period-label / inline-size;
   }
   .pt-selected-period .pt-period-short + small {
     display: none;
   }
+  /* With filters open, their status row takes over from the sentence.
+     With filters closed, let the available column decide. */
+  @container pg-period-label (min-width: 128px) {
+    .pt-work:has(.pg-refine[aria-expanded='false']) .pt-selected-period .pt-period-short {
+      display: none;
+    }
+    .pt-work:has(.pg-refine[aria-expanded='false']) .pt-selected-period .pt-period-short + small {
+      display: block;
+    }
+  }
+  @container pg-period-label (max-width: 68px) {
+    .pt-work:has(.pg-refine) .pt-selected-period strong {
+      font-size: 12px;
+    }
+  }
 }
-@media (max-width: 479px) {
+@media (max-width: 520px) {
   .pt-work:has(.pt-periods) .pg-view-trigger svg:first-child {
     display: none;
   }

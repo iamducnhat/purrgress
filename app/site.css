@@ -1004,7 +1004,7 @@ main.app-shell .pt-task-meta .pt-parts-inline bdi {
 :root[data-theme] .pg-finder-head:has(input:focus-visible) {
   box-shadow: inset 0 -2px var(--pt-ink);
 }
-@media (max-width: 640px) {
+@media (max-width: 655px) {
   :root[data-theme]
     main.app-shell:is([data-stage='board'], [data-stage='cloud'], [data-stage='demo'])
     .pg-nav

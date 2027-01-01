@@ -416,7 +416,9 @@ export function measureControls() {
   // A narrow, centered picker can split a word without overflowing its box.
   // Check word geometry without recording any text or rejecting CJK line breaks.
   const split = []
-  const labels = [...root.querySelectorAll('.pg-view-trigger > span')].filter(visible)
+  const labels = [
+    ...root.querySelectorAll('.pg-view-trigger > span, .pt-selected-period small'),
+  ].filter(visible)
   for (const [index, label] of labels.entries()) {
     const range = document.createRange()
     for (const node of label.childNodes) {
