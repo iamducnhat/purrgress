@@ -146,6 +146,13 @@ test('compare visible buttons within one row and keep the inset on an outlined p
   assert.deepEqual(header(peer, 8).closeToEdge, [])
 })
 
+test('a single close target must stay clear of the edge, even without a Back button', () => {
+  const inspect = (...insets) => controlDifferences([], [], insets).issues
+  assert.deepEqual(inspect(10, 8, 7.75), [])
+  assert.deepEqual(inspect(0), [{ kind: 'header', index: 0, diff: ['inset'], gap: 0 }])
+  assert.deepEqual(inspect(9, -1)[0].index, 1)
+})
+
 test('action gutters use the rendered gap in either direction, not a CSS declaration', () => {
   const item = { top: 0, bottom: 44, left: 0, right: 88, radius: '11px', icon: '16x16' }
   const pair = (gap, reverse = false, wrap = false) => {

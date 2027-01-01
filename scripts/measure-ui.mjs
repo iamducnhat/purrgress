@@ -301,9 +301,25 @@ export function measureControls() {
   ]
   const parents = new Set()
   const indicators = []
+  const headerInsets = []
   for (const element of root.querySelectorAll('button,a[href],summary')) {
     if (!visible(element)) continue
     parents.add(element.parentElement)
+    // A button can be centered on its icon and still touch the dialog wall.
+    // Compare the actual hit area against the panel, including nested sheets.
+    if (
+      element.matches('button.pg-back,button.pt-ghost:has(> .lucide-x)') &&
+      element.closest(
+        '.pt-sheet-head,.pt-modal-head,.pg-prefs>header,.pg-display-panel>header,.pg-create-dialog>div:first-child,.task-editor-head',
+      )
+    ) {
+      const panel = element.closest('.board-dialog-panel')
+      if (panel) {
+        const surface = box(panel)
+        const target = box(element)
+        headerInsets.push(Math.min(target.left - surface.left, surface.right - target.right))
+      }
+    }
     const indicator = element.querySelector(
       ':scope > :is(.lucide-chevron-right,.lucide-chevron-down,.lucide-chevrons-up-down):last-child',
     )
@@ -356,13 +372,16 @@ export function measureControls() {
         }),
       })
     }
-  return controlDifferences(groups, indicators)
+  return controlDifferences(groups, indicators, headerInsets)
 }
 
 // Wrapped labels can legitimately make the next row taller. Compare height
 // and alignment only within a row. The buttons can have different widths.
-export function controlDifferences(groups, indicators = []) {
+export function controlDifferences(groups, indicators = [], headerInsets = []) {
   const issues = []
+  for (const [index, gap] of headerInsets.entries()) {
+    if (gap < 7.5) issues.push({ kind: 'header', index, diff: ['inset'], gap })
+  }
   for (const { kind, items } of groups) {
     for (const [index, item] of items.entries()) {
       if (item.square && Math.abs(item.right - item.left - (item.bottom - item.top)) > 1) {

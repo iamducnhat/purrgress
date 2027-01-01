@@ -107,6 +107,16 @@ test('the trial save arrow stays inset before the hover background appears', () 
   assert.equal(save['margin-inline-end'], undefined)
 })
 
+test('the header does not subtract its own inset after positioning the close button', () => {
+  for (const [file, selector, inset] of [
+    ['app/quickstart.css', '.pg-create-dialog > div:first-child', '--pg-start-inset'],
+    ['components/board/sheets.css', '.pc-focus .pt-sheet-head', '--pg-panel-inset'],
+  ]) {
+    const [rule] = cssRules(file, (r) => r.selector === selector && !r.parent.params)
+    assert.equal(rule.padding, `var(--pg-bar-pad) var(${inset})`, selector)
+  }
+})
+
 test('secondary dialogs pair Back with the same close target as a sheet', () => {
   const [close] = cssRules(
     'components/board/sheets.css',

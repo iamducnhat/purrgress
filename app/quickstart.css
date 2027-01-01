@@ -17,8 +17,7 @@
   margin: 0;
 }
 .pg-create-dialog > div:first-child {
-  padding: var(--pg-bar-pad) max(6px, calc(var(--pg-start-inset) - 10px)) var(--pg-bar-pad)
-    var(--pg-start-inset);
+  padding: var(--pg-bar-pad) var(--pg-start-inset);
   flex: none;
 }
 .pg-create-dialog .pg-start {

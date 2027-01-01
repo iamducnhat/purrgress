@@ -972,8 +972,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: var(--pg-bar-pad) max(6px, calc(var(--pg-panel-inset) - 10px)) var(--pg-bar-pad)
-    var(--pg-panel-inset);
+  padding: var(--pg-bar-pad) var(--pg-panel-inset);
   border: 0;
   border-bottom: 1px solid var(--pt-hair);
 }
