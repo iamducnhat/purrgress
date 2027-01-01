@@ -1,5 +1,15 @@
 import { useState } from 'react'
-import { Bot, ChevronDown, Clipboard, Link2, Download, Check, Upload } from 'lucide-react'
+import FocusPanel, { leavePanel } from '../board/FocusPanel'
+import {
+  Bot,
+  ChevronRight,
+  ChevronDown,
+  Clipboard,
+  Link2,
+  Download,
+  Check,
+  Upload,
+} from 'lucide-react'
 import { useLanguage } from '../Language'
 import { changePrompt, templatePrompt, mcpEndpoint } from '@/lib/assistant-guide'
 import { downloadDoc } from '../templates/Common'
@@ -50,70 +60,96 @@ function Copy({ text, title }: { text: string; title: string }) {
 }
 export function Connection() {
   const t = useLanguage()
+  const [opened, show] = useState(false)
+  const close = () => show(false)
   return (
-    <details className="pa-connect">
-      <summary>
-        {t('Kết nối agent qua MCP')} <ChevronDown size={16} />
-      </summary>
-      <p>
-        {t(
-          'Thêm địa chỉ này vào mục máy chủ MCP của ứng dụng AI. Sau đó gửi yêu cầu đã sao chép vào cuộc trò chuyện.',
-        )}
-      </p>
-      <div className="wf-actions">
-        <code>{mcpEndpoint}</code>
-        <Copy title={t('Sao chép địa chỉ')} text={mcpEndpoint} />
-      </div>
-    </details>
+    <>
+      <button
+        className="pt-link pa-how"
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => show(true)}
+      >
+        {t('Cài MCP')} <ChevronRight size={15} />
+      </button>
+      {opened && (
+        <FocusPanel title={t('Cài MCP')} back={close} close={close}>
+          <div className="pa-connect pc-sheet-inset">
+            <p>{t('Thêm địa chỉ máy chủ này vào phần MCP trong ứng dụng AI.')}</p>
+            <code>{mcpEndpoint}</code>
+            <Copy title={t('Sao chép địa chỉ')} text={mcpEndpoint} />
+          </div>
+        </FocusPanel>
+      )}
+    </>
   )
 }
 export function TemplateAgent({ doc, importDoc }: { doc?: Template; importDoc?: () => void }) {
   const t = useLanguage()
+  const [opened, show] = useState(false)
   const [goal, type] = useState('')
   const [include, share] = useState(false)
-  const prompt = goal.trim()
-    ? templatePrompt(t.language, goal.trim(), doc && include ? JSON.stringify(doc) : undefined)
-    : ''
+  const close = () => {
+    show(false)
+    share(false)
+  }
+  const prompt =
+    opened && goal.trim()
+      ? templatePrompt(t.language, goal.trim(), doc && include ? JSON.stringify(doc) : undefined)
+      : ''
   return (
-    <details className="pa-template">
-      <summary>
-        <Bot size={18} />
-        {t('Tạo mẫu với AI')}
-        <ChevronDown size={16} />
-      </summary>
-      <div className="pa-stack">
-        <label className="field">
-          <span>{t('Bạn muốn dùng lại quy trình nào?')}</span>
-          <textarea
-            rows={3}
-            maxLength={2000}
-            value={goal}
-            placeholder={t('Ví dụ, chuẩn bị một số podcast, từ hẹn khách đến đăng tập mới.')}
-            onChange={(e) => type(e.target.value)}
-          />
-        </label>
-        {doc && (
-          <label className="pa-check">
-            <input type="checkbox" checked={include} onChange={(e) => share(e.target.checked)} />
-            {t('Đưa cả nội dung và giá trị mặc định của mẫu vào yêu cầu.')}
-          </label>
-        )}
-        <div className="wf-actions">
-          <Copy title={t('Chép yêu cầu cho AI')} text={prompt} />
-          {importDoc && (
-            <button className="pt-quiet" type="button" onClick={importDoc}>
-              {t('Nhập JSON')}
-            </button>
-          )}
-        </div>
-        <p>
-          {t(
-            'Gửi yêu cầu cho AI của bạn. Mở liên kết xem trước hoặc nhập JSON để sửa mẫu trước khi lưu.',
-          )}{' '}{t('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
-        </p>
-        <Connection />
-      </div>
-    </details>
+    <>
+      <button
+        type="button"
+        className="pt-link pa-make"
+        aria-haspopup="dialog"
+        onClick={() => show(true)}
+      >
+        <Bot size={17} />
+        <span>{t('Tạo mẫu với AI')}</span>
+        <ChevronRight size={16} />
+      </button>
+      {opened && (
+        <FocusPanel title={t('Lời nhắn cho AI')} back={close} close={close}>
+          <div className="hub hub-sheet-body pa-template">
+            <label className="field">
+              <span>{t('Mục tiêu')}</span>
+              <textarea
+                rows={3}
+                maxLength={2000}
+                value={goal}
+                placeholder={t('Tập podcast đầu tiên')}
+                onChange={(e) => type(e.target.value)}
+              />
+            </label>
+            {doc && (
+              <label className="pa-check">
+                <input
+                  type="checkbox"
+                  checked={include}
+                  onChange={(e) => share(e.target.checked)}
+                />
+                {t('Kèm mẫu và giá trị mặc định')}
+              </label>
+            )}
+            <p>{t('AI lưu nội dung bạn dán theo chính sách của họ.')}</p>
+            <div className="wf-actions">
+              <Copy title={t('Chép yêu cầu')} text={prompt} />
+              {importDoc && (
+                <button
+                  className="pt-quiet"
+                  type="button"
+                  onClick={() => leavePanel(close, importDoc)}
+                >
+                  {t('Nhập JSON')}
+                </button>
+              )}
+            </div>
+            <Connection />
+          </div>
+        </FocusPanel>
+      )}
+    </>
   )
 }
 
@@ -200,7 +236,8 @@ export function BoardAgent({
       <p>
         {t(
           'AI nhận nội dung việc đã chọn, tên kỳ, mục tiêu, mã tham chiếu và lịch phân công. Các việc khác được thay tên và lược bỏ ghi chú.',
-        )}{' '}{t('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
+        )}{' '}
+        {t('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
       </p>
       <label className="pa-check">
         <input checked={names} type="checkbox" onChange={(e) => toggle(e.target.checked)} />

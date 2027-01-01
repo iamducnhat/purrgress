@@ -42,10 +42,10 @@ export function CopyPrompt({
               await navigator.clipboard.writeText(text)
               if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1')
                 measure('tool_used', filename === 'purrgress-fix.txt' ? 'repair_copy' : 'prompt_copy')
-              setNotice('Đã sao chép. Dán nội dung vào cuộc trò chuyện với AI của bạn.')
+              setNotice('Đã sao chép')
             } catch {
               setNotice(
-                'Trình duyệt chưa cho phép sao chép. Hãy tải tệp hướng dẫn hoặc chọn văn bản bên dưới.',
+                'Tải tệp hoặc chép thủ công.',
               )
             }
           }}
@@ -64,10 +64,11 @@ export function CopyPrompt({
       )}
       <details className="prompt-view">
         <summary>
-          {tr('Xem nội dung trước khi chia sẻ')} <ChevronDown size={16} />
+          {tr('Xem trước')} <ChevronDown size={16} />
         </summary>
         <textarea
           aria-label={tr('Nội dung gửi cho AI')}
+          data-reading
           readOnly
           value={text}
           rows={9}

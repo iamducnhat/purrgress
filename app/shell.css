@@ -15,8 +15,26 @@
   --pt-weight: 660;
   --pt-body: 14px;
   --pt-small: 12px;
+  /* Use the coat's corner shapes. Inner controls fit inside their parent
+     even for the square and small-radius coats. */
+  --pg-panel-radius: var(--surface-radius);
+  --pg-inset-radius: min(8px, var(--control-radius));
+  --pg-panel-inset: clamp(16px, 3vw, 24px);
+  --pg-row-space: 12px;
+  --pg-icon: 18px;
+  --pg-label-icon: 16px;
+  --pg-disclosure: 16px;
+  --pg-control: 40px;
+  --pg-touch: 44px;
+  --pg-pair-gap: 8px;
+  --pg-small-control: 32px;
+  --pg-bar-pad: 12px;
   --pt-page-title: clamp(30px, 3.2vw, 43px);
   --pt-page-offset: clamp(36px, 7svh, 84px);
+  --pg-shelf-width: min(1160px, 100%);
+  --pg-shelf-top: var(--pt-page-offset);
+  --pg-shelf-gap: 24px;
+  --pg-search-height: var(--pg-control);
   --pt-gutter: clamp(16px, 3.75vw, 56px);
   --pt-inset: clamp(16px, 2.05vw, 32px);
 }
@@ -58,6 +76,35 @@ main.app-shell > :not(.topbar) {
   stroke-width: 1.8;
   pointer-events: none;
 }
+/* Size the glyph by its job. A label and its disclosure get the same
+   baseline across the site, the workspace and dialogs rendered in portals.
+   Keep status marks, tiny metadata and artwork under their own controls. */
+:where(
+    .pt-link,
+    .pt-quiet,
+    .primary-action,
+    .pg-repo,
+    .pg-shared,
+    .pt-status-select,
+    .pc-next,
+    .pc-dispatch,
+    .pg-plan-info
+  )
+  > .lucide,
+:where(a, button, summary) > .lucide:where(.lucide-arrow-right, .lucide-arrow-up-right) {
+  width: var(--pg-label-icon);
+  height: var(--pg-label-icon);
+}
+:where(button, summary, a, .pg-ov-select)
+  > .lucide:where(.lucide-chevron-down, .lucide-chevron-right, .lucide-chevron-up) {
+  width: var(--pg-disclosure);
+  height: var(--pg-disclosure);
+}
+:is(.pt-pages button, .pg-back, .pg-privacy-open, .pg-layout-help, .pg-use-review) > .lucide,
+.pt-ghost > :is(.lucide-x, .lucide-circle-question-mark) {
+  width: var(--pg-icon);
+  height: var(--pg-icon);
+}
 main.app-shell .topbar {
   display: flex;
   align-items: center;
@@ -81,8 +128,7 @@ main.app-shell .topbar {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-:root:is([data-theme='ginger-cat'], [data-theme='calico-cat'])
-  main.app-shell .topbar {
+:root:is([data-theme='ginger-cat'], [data-theme='calico-cat']) main.app-shell .topbar {
   box-shadow:
     0 2px 5px -3px color-mix(in srgb, var(--text-primary) 10%, transparent),
     0 6px 16px -9px color-mix(in srgb, var(--text-primary) 12%, transparent);
@@ -204,9 +250,13 @@ button.primary-action,
     color: var(--pt-ink);
   }
 }
-@media (max-width: 1280px) {
-  .pt-keep .keep-short { display: block; }
-  .pt-keep .keep-long { display: none; }
+@media screen {
+  .pt-keep .keep-short {
+    display: block;
+  }
+  .pt-keep .keep-long {
+    display: none;
+  }
   .pt-keep input {
     grid-row: auto;
   }
@@ -293,7 +343,7 @@ button.primary-action,
     display: none;
   }
   .app-shell[data-stage='demo'] .topbar .export-action {
-    width: 38px;
+    width: var(--pg-control);
     padding: 0;
   }
 }
@@ -367,7 +417,9 @@ button.primary-action,
 }
 :root[data-theme] button.primary-action {
   padding: 9px 16px;
-  min-height: 40px;
+  /* The parent sets the action row height for the whole group, including
+     the theme-specific primary button. */
+  min-height: var(--pg-action-height, var(--pg-control));
   font-weight: var(--pt-weight);
 }
 :root[data-theme='white-pearl'] button.primary-action {
@@ -485,6 +537,10 @@ button.primary-action,
 }
 @media (max-width: 760px) {
   :root {
+    --pg-nav-gap: 4px;
+    --pg-shelf-top: 24px;
+    --pg-shelf-gap: 16px;
+    --pg-search-height: var(--pg-touch);
     --pt-gutter: 16px;
     --pt-inset: 16px;
   }
@@ -505,8 +561,8 @@ button.primary-action,
   .app-shell:has(.pt-current) .choose-theme span {
     display: none;
   }
-  .topbar .topbar-actions {
-    gap: 5px;
+  main.app-shell .topbar .topbar-actions {
+    gap: var(--pg-nav-gap);
   }
   .topbar .choose-theme {
     gap: 4px;
@@ -514,8 +570,8 @@ button.primary-action,
     font-size: 12px;
   }
   .topbar .export-action {
-    min-height: 40px;
-    width: 39px;
+    min-height: var(--pg-control);
+    width: var(--pg-control);
     padding: 0;
   }
   .pt-current {
@@ -555,15 +611,13 @@ button.primary-action,
 }
 @media (max-width: 374px) {
   :root {
+    --pg-nav-gap: 2px;
     --pt-gutter: 12px;
     --pt-inset: 12px;
   }
   .topbar .brand-mark {
     width: 27px;
     height: 27px;
-  }
-  .topbar .topbar-actions {
-    gap: 2px;
   }
 }
 @media (max-height: 520px) {
@@ -638,5 +692,55 @@ main.app-shell h1[tabindex='-1']:focus {
 @media (max-width: 550px) {
   .pt-duration > div {
     max-width: none;
+  }
+}
+
+.pg-trial .pr-guest {
+  display: none;
+}
+.topbar:has(.pg-trial) .export-action > span {
+  display: none;
+}
+.topbar:has(.pg-trial) .export-action {
+  padding-inline: 10px;
+}
+/* Header actions share a baseline, with smaller chevrons than leading icons. */
+main.app-shell
+  .topbar
+  :is(.choose-theme, .pg-language, .export-action, .pt-home-link, .pg-trial button.pt-quiet) {
+  min-height: var(--pg-control);
+  border-radius: var(--control-radius);
+}
+main.app-shell
+  .topbar
+  :is(.pg-language, .export-action, .pt-home-link, .pg-open-projects, .pg-invite-button)
+  > .lucide,
+main.app-shell .topbar .pg-trial button > .lucide-circle-play {
+  height: var(--pg-icon);
+  width: var(--pg-icon);
+  flex: none;
+}
+main.app-shell .topbar :is(.choose-theme, .pg-trial) .lucide-chevron-down {
+  width: var(--pg-disclosure);
+  height: var(--pg-disclosure);
+  flex: none;
+}
+@media (max-width: 929px) {
+  main.app-shell .topbar .pg-trial button.pt-quiet {
+    min-height: 36px;
+  }
+}
+@media (max-width: 480px) {
+  main.app-shell .topbar .pt-breadcrumb .pt-home-link {
+    min-width: var(--pg-control);
+  }
+}
+/* Name the sample here only while the board breadcrumb is icon-only. */
+@media (max-width: 640px) {
+  .pg-trial .pr-guest {
+    display: inline;
+  }
+  .pg-trial .pr-unsaved {
+    display: none;
   }
 }

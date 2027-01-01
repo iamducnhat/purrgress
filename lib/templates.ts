@@ -412,6 +412,30 @@ export function previewForUse(doc: Template, options: FillOptions) {
   }
 }
 
+function nameFilter(rename: Map<string, string>) {
+  const words = [...rename.keys()].sort((a, b) => b.length - a.length)
+  const word = /[\p{L}\p{M}\p{N}_]/u
+  const clean = (s: string) =>
+    words.reduce(
+      (line, w) =>
+        line
+          .split(/(\{\{[^{}]*\}\})/g)
+          .map((part) =>
+            part.startsWith('{{')
+              ? part
+              : part.replaceAll(w, (value, at: number) => {
+                  // Don't replace “An” inside “Analysis” or the middle of another name.
+                  if (word.test(part[at - 1] ?? '') || word.test(part[at + w.length] ?? ''))
+                    return value
+                  return rename.get(w)!
+                }),
+          )
+          .join(''),
+      s,
+    )
+  return clean
+}
+
 // A shared project starts with neutral person slots. Role links, conversations,
 // activity and account IDs belong to the workspace, never to a template.
 export function shareDraft(source: ProjectPlan, person: (index: number) => string) {
@@ -437,26 +461,7 @@ export function shareDraft(source: ProjectPlan, person: (index: number) => strin
       assigneeIds: task.assigneeIds.map((id) => people.get(id)!),
     })),
   }
-  const words = [...rename.keys()].sort((a, b) => b.length - a.length)
-  const word = /[\p{L}\p{M}\p{N}_]/u
-  const clean = (s: string) =>
-    words.reduce(
-      (line, w) =>
-        line
-          .split(/(\{\{[^{}]*\}\})/g)
-          .map((part) =>
-            part.startsWith('{{')
-              ? part
-              : part.replaceAll(w, (value, at: number) => {
-                  // Don't replace “An” inside “Analysis” or the middle of another name.
-                  if (word.test(part[at - 1] ?? '') || word.test(part[at + w.length] ?? ''))
-                    return value
-                  return rename.get(w)!
-                }),
-          )
-          .join(''),
-      s,
-    )
+  const clean = nameFilter(rename)
   const neutral = mapWords(plan, clean)
   return {
     ...draft,
@@ -465,4 +470,32 @@ export function shareDraft(source: ProjectPlan, person: (index: number) => strin
     plan: neutral,
     fields: inferFields(neutral, fields),
   } as Template
+}
+
+// Reset assignments to neutral slots when copying to another project.
+// Only the user can opt in to keeping real member names in a local copy.
+// The visible default must match the copy. Replace names in a single pass
+// through role tokens so a nickname inside a placeholder never changes it.
+export function copyTitle(source:ProjectPlan,member:(i:number)=>string,keepNames=false){
+  if (keepNames || !source.people.length) return source.project.name
+  const roles=new Map<string,string>()
+  const labels=new Map<string,string>()
+  source.people.forEach((p,i)=>{
+    if(!p.name.trim())return
+    let key='copyRole'+i
+    while(source.project.name.includes(key)) key+='x'
+    roles.set(p.name.trim(),'{{'+key+'}}')
+    labels.set(key,member(i+1))
+  })
+  return nameFilter(roles)(source.project.name).replace(token,(match,k)=>labels.get(k)??match)
+}
+
+export function localCopy(source: ProjectPlan,name:string,start:string,member:(i:number)=>string,keepNames=false){
+  if (keepNames||!source.people.length) return fromTemplate(source,name,start)
+  const draft=shareDraft(source,member)
+  if(draft.kind!=='project') throw Error('invalid_template')
+  const roles=new Map(draft.plan.people.map((person,i)=>[person.name,member(i+1)]))
+  const neutral=mapWords(draft.plan,s=>s.replace(token,(match)=>roles.get(match)??match))
+  // A deliberately edited name wins. Otherwise don't reinsert names into the new title.
+  return fromTemplate(neutral, name.trim()===source.project.name.trim()?neutral.project.name:name,start)
 }

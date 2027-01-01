@@ -1123,3 +1123,85 @@
     margin-left: auto;
   }
 }
+
+/* One member, outcome or date range at a time. The parent form is a
+   draft, and does not acquire a new row until the user chooses Add. */
+.pt-entry-list,
+.pt-entry-row>span:not(.pt-avatar),
+.pt-one-entry.pt-setup,
+.pt-one-entry .field {display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+.pt-entry-list {gap:5px}
+.pt-entry-row,
+.pt-entry-actions,
+.pt-setup-zone.pt-link {display:flex;gap:10px;align-items:center}
+.pt-entry-row,.pt-setup-zone.pt-link {
+  line-height:1.4;min-height:44px;
+  text-align:start;
+  white-space:normal;
+  padding:8px 10px;
+  margin-inline:-8px;
+  overflow-wrap:anywhere;
+  border-radius:var(--control-radius)
+}
+.pt-entry-row>span:not(.pt-avatar){flex:1;gap:2px}
+.pt-entry-row small {font-size:13.5px;color:var(--pt-muted)}
+.pt-entry-row>svg,.pt-setup-zone>svg:last-child{color:var(--text-tertiary);flex:none;margin-left:auto}
+@media(hover:hover){
+  .pt-entry-row:hover,.pt-link.pt-setup-zone:hover{background:var(--pt-over)}
+}
+.pt-one-entry.pt-setup {
+  padding:20px clamp(16px,4vw,24px) 22px;
+  margin:0;
+  gap:15px;
+  overflow-wrap:anywhere;
+  border:none;
+  box-shadow:none;
+  background:none;
+}
+.pt-one-entry .field {gap:7px}
+.pt-one-entry .field :is(input,textarea,select){max-width:100%;min-width:0}
+.pt-entry-actions{justify-content:flex-end;margin-top:4px}
+.pt-one-entry.pt-setup .primary-action{min-height:42px;justify-content:center}
+.pt-entry-actions .pt-link {margin-right:auto;white-space:normal;text-align:start}
+.pt-entry-actions .primary-action{min-width:100px}
+.pt-step-end>.primary-action:only-child{margin-left:auto}
+.pt-setup .pt-step-end {flex-wrap:wrap;row-gap:10px}
+.pt-setup .pt-alt-methods button{white-space:normal;min-height:44px;justify-content:center}
+.pt-setup .pt-alt-methods button svg{flex:none}
+.pt-entry-list .pt-pages:last-child {margin-top:2px}
+.pt-setup:has(.pt-entry-list) .pt-group-title {margin-bottom:0}
+.pt-setup:has(.pt-entry-list) .pt-group-title +.pt-entry-list{margin-top:-4px}
+@media(max-width:655px){
+  .pt-one-entry .form-pair{display:grid;grid-template-columns:minmax(0,1fr);row-gap:14px}
+  .pt-step-end>.primary-action:only-child{width:100%;justify-content:center}
+  .pt-one-entry .field :is(input,select,textarea){font-size:16px}
+}
+
+
+.pt-preview-text h2:first-child{margin-block-start:0}
+.pt-preview-text p,.pt-preview .pt-checks{max-height:none;overflow:visible}
+.pt-preview-range {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:11px;
+  color:var(--pt-muted);
+  font-size:var(--pt-small);
+  margin:-9px;
+  padding:10px;
+  width:calc(100% + 18px);
+  border-radius:var(--control-radius);
+  text-align:start;
+  line-height:1.6;
+  min-height:44px;
+}
+.pt-preview-range strong{display:block;color:var(--pt-ink);font-size:15px}
+.pt-preview-range>svg:first-child{color:var(--pt-ink)}
+.pt-bands{grid-column:1/-1;height:7px;border-radius:3px;display:block;position:relative}
+.pt-bands i{background:var(--pt-ink);position:absolute;top:0;bottom:0;clip-path:inset(0 min(1.5px,10%) round 2px)}
+.pt-bands i:nth-child(even){opacity:.58}
+.pt-month+.pt-preview-range{margin-top:6px}
+.pc-focus>.pt-schedule{margin:0;padding:18px 22px 22px}
+@media (hover:hover){
+  .pt-preview-range:hover{background:var(--pt-over)}
+}

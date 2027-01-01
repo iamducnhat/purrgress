@@ -1,15 +1,20 @@
 import { useLanguage } from '@/components/Language'
 import DurationField from '../DurationField'
-import { Plus, Target, UsersRound } from 'lucide-react'
+import { Target, UsersRound } from 'lucide-react'
 import { initials } from '../board/view'
 import { blankMember, type Brief } from '@/lib/intake'
+import { duration } from '@/lib/duration'
+import type { ProjectTarget } from './ProjectEditor'
+import EntryList from './EntryList'
 
 export default function Groups({
   brief,
   patch,
+  target,
 }: {
   brief: Brief
   patch: (data: Partial<Brief>) => void
+  target?: ProjectTarget
 }) {
   const tr = useLanguage()
   const { people, goals } = brief
@@ -20,164 +25,123 @@ export default function Groups({
           <UsersRound size={18} />
           {tr('Người tham gia')}
         </h2>
-        <p>
-          {people.length
-            ? tr('Thêm tên và vai trò để phân công.')
-            : tr('Bạn làm một mình? Cứ để trống phần này.')}
-        </p>
       </div>
-      {people.map((person, i) => (
-        <div key={person.id} className="repeat-item pt-person-editor" data-editor-id={person.id}>
-          <div className="item-heading">
-            <h3>
-              <span className="pt-avatar" data-tint={i % 3}>
-                {initials(person.name) || i + 1}
-              </span>{' '}
-              {tr('Thành viên {0}', i + 1)}{' '}
-            </h3>
-            <button
-              className="text-action"
-              type="button"
-              onClick={() => patch({ people: people.filter((_, j) => j !== i) })}
-            >
-              {tr('Bỏ thành viên')}
-            </button>
-          </div>
-          <div className="form-pair">
+      <EntryList
+        items={people}
+        set={(people) => patch({ people })}
+        initial={
+          target?.area === 'newMember'
+            ? 'new'
+            : target?.area === 'team' && target.id
+              ? { id: target.id }
+              : undefined
+        }
+        label={(i) => tr('Thành viên {0}', i + 1)}
+        add={{ label: tr('Thêm thành viên'), create: blankMember, limit: 200 }}
+        remove={tr('Bỏ thành viên')}
+        name={(p) => p.name}
+        leading={(p, i) => (
+          <span className="pt-avatar" data-user-content data-tint={i % 3}>
+            {initials(p.name) || i + 1}
+          </span>
+        )}
+        detail={(p) => (
+          <small>
+            <span data-user-content>{p.role}</span>
+            {p.capacityMinutesPerWeek !== null && (
+              <> · {tr('{0}/tuần', duration(p.capacityMinutesPerWeek, tr.language))}</>
+            )}
+          </small>
+        )}
+      >
+        {(p, update) => (
+          <>
             <label className="field">
               {tr('Tên hiển thị')}
               <input
+                data-start-focus
                 maxLength={160}
                 required
                 placeholder="An"
-                value={person.name}
-                onChange={(e) =>
-                  patch({
-                    people: people.map((p, j) => (j === i ? { ...p, name: e.target.value } : p)),
-                  })
-                }
+                value={p.name}
+                onChange={(e) => update({ name: e.target.value })}
               />
             </label>
             <label className="field">
-              {tr('Vai trò công việc')}
+              {tr('Vai trò')}
               <input
                 maxLength={160}
                 required
                 placeholder={tr('Biên tập')}
-                value={person.role}
-                onChange={(e) =>
-                  patch({
-                    people: people.map((p, j) => (j === i ? { ...p, role: e.target.value } : p)),
-                  })
-                }
+                value={p.role}
+                onChange={(e) => update({ role: e.target.value })}
               />
             </label>
-          </div>
-          <DurationField
-            label={tr('Thời gian mỗi tuần')}
-            limit={10080}
-            value={person.capacityMinutesPerWeek}
-            onChange={(value) =>
-              patch({
-                people: people.map((p, j) =>
-                  j === i ? { ...p, capacityMinutesPerWeek: value } : p,
-                ),
-              })
-            }
-          />
-          {person.capacityMinutesPerWeek === 0 && (
-            <span className="pt-hint">
-              {tr('AI sẽ không giao việc cho người có 0 giờ mỗi tuần.')}
-            </span>
-          )}
-        </div>
-      ))}
-      <button
-        className="pt-quiet pt-add-line"
-        type="button"
-        disabled={people.length >= 200}
-        onClick={() =>
-          patch({
-            people: [...people, blankMember()],
-          })
-        }
-      >
-        <Plus size={16} />
-        {tr('Thêm thành viên')}
-      </button>
+            <DurationField
+              label={tr('Thời gian mỗi tuần')}
+              limit={10080}
+              value={p.capacityMinutesPerWeek}
+              onChange={(value) => update({ capacityMinutesPerWeek: value })}
+            />
+            {p.capacityMinutesPerWeek === 0 && (
+              <span className="pt-hint">
+                {tr('AI sẽ không giao việc cho người có 0 giờ mỗi tuần.')}
+              </span>
+            )}
+          </>
+        )}
+      </EntryList>
       <div className="pt-group-title pt-separated" data-editor-area="goals" tabIndex={-1}>
         <h2>
           <Target size={18} />
           {tr('Mục tiêu')}
         </h2>
-        <p>
-          {goals.length
-            ? tr('Bảng sẽ theo dõi tiến độ của từng mục tiêu.')
-            : tr(
-                'Bạn có thể theo dõi riêng từng phần, chẳng hạn nội dung và thiết kế. Để nguyên nếu cả dự án có chung một mục tiêu.',
-              )}
-        </p>
       </div>
-      {goals.map((goal, i) => (
-        <div className="repeat-item" key={goal.id} data-editor-id={goal.id}>
-          <div className="item-heading">
-            <h3>{tr('Mục tiêu {0}', i + 1)}</h3>
-            <button
-              className="text-action"
-              type="button"
-              onClick={() => patch({ goals: goals.filter((_, j) => j !== i) })}
-            >
-              {tr('Bỏ mục tiêu')}
-            </button>
-          </div>
-          <label className="field">
-            {tr('Tên mục tiêu')}
-            <input
-              required
-              maxLength={160}
-              placeholder={tr('Nội dung')}
-              value={goal.name}
-              onChange={(e) =>
-                patch({
-                  goals: goals.map((g, j) => (j === i ? { ...g, name: e.target.value } : g)),
-                })
-              }
-            />
-          </label>
-          <label className="field">
-            {tr('Điều kiện đạt')}
-            <input
-              required
-              maxLength={1000}
-              placeholder={tr('Bài đã qua biên tập và được duyệt.')}
-              value={goal.successCriteria}
-              onChange={(e) =>
-                patch({
-                  goals: goals.map((g, j) =>
-                    j === i ? { ...g, successCriteria: e.target.value } : g,
-                  ),
-                })
-              }
-            />
-          </label>
-        </div>
-      ))}
-      <button
-        className="pt-quiet pt-add-line"
-        type="button"
-        disabled={goals.length >= 100}
-        onClick={() =>
-          patch({
-            goals: [
-              ...goals,
-              { id: 'g-' + crypto.randomUUID().slice(0, 12), name: '', successCriteria: '' },
-            ],
-          })
-        }
+      <EntryList
+        items={goals}
+        set={(goals) => patch({ goals })}
+        initial={target?.area === 'goals' && target.id ? { id: target.id } : undefined}
+        label={(i) => tr('Mục tiêu {0}', i + 1)}
+        add={{
+          label: goals.length ? tr('Thêm mục tiêu') : tr('Chia mục tiêu riêng'),
+          limit: 100,
+          create: () => ({
+            id: 'g-' + crypto.randomUUID().slice(0, 12),
+            name: '',
+            successCriteria: '',
+          }),
+        }}
+        remove={tr('Bỏ mục tiêu')}
+        name={(g) => g.name}
+        detail={(g) => <small data-user-content>{g.successCriteria}</small>}
       >
-        <Plus size={16} />
-        {goals.length ? tr('Thêm mục tiêu') : tr('Chia mục tiêu riêng')}
-      </button>
+        {(g, update) => (
+          <>
+            <label className="field">
+              {tr('Tên mục tiêu')}
+              <input
+                data-start-focus
+                required
+                maxLength={160}
+                placeholder={tr('Nội dung')}
+                value={g.name}
+                onChange={(e) => update({ name: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              {tr('Điều kiện đạt')}
+              <textarea
+                rows={3}
+                required
+                maxLength={1000}
+                placeholder={tr('Bài đã qua biên tập và được duyệt.')}
+                value={g.successCriteria}
+                onChange={(e) => update({ successCriteria: e.target.value })}
+              />
+            </label>
+          </>
+        )}
+      </EntryList>
     </>
   )
 }

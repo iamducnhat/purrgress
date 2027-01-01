@@ -10,9 +10,18 @@ Start with the closest task or setting in the app. Add a component here only if 
 | --- | --- | --- |
 | [BackButton](../../components/Navigation.tsx) | A child screen has a real destination, such as Board settings, Edit project, Edit task or a template translation. | Pass the destination as a callback. It is a button, never a form submitter. The name survives when the text is hidden. Use `nested` for a shared header that can also open directly. |
 | [BoardDialog](../../components/board/BoardDialog.tsx) | A board, theme, account or setup action needs a modal or sheet. | Use the existing header. Keep the opener mounted where possible. Only the front layer responds to Tab and Escape. Inactive layers are inert. Closing restores focus and releases page scrolling after the last layer. |
-| [SheetHeader](../../components/board/ProjectInfo.tsx) | A board sheet needs a title, Back and Close. | Pass a separate return callback if the parent is a screen inside the sheet. Otherwise the nested header follows the dialog stack. |
+| [SheetHeader](../../components/board/SheetHeader.tsx) | A board sheet needs a title, Back and Close. | Pass a separate return callback if the parent is a screen inside the sheet. Otherwise the nested header follows the dialog stack. |
 | [DiscardChanges](../../components/board/BoardDialog.tsx) | Leaving an editor would destroy unsaved changes. | Ask only after a change. Keep editing gets focus. Escape returns to the draft. Never save or discard on a failed request. |
-| [QuickStart](../../components/QuickStart.tsx) | Someone chooses Create project from Home, Projects, a sample board or Pricing. | Open the same form. Keep its text on a failed save. A list can also enter through Import. Preserve checked items and review before saving. |
+| [FocusPanel](../../components/board/FocusPanel.tsx) | A menu, a short example or an optional setting needs its own space. | Reuse BoardDialog and SheetHeader. Escape and Back follow the same return path. Use `leavePanel` only when navigating away from a read-only sheet. |
+| [PageTurn](../../components/board/PageTurn.tsx) and [readingPages](../../lib/reading-pages.ts) | A collection has long names, uneven page sizes or a server window, as in the [template gallery](../../components/templates/Gallery.tsx). | Keep whole items together and the current item in view when resizing. Announce the visible range. Leave the arrows focusable at either end. |
+| [EntryList](../../components/setup/EntryList.tsx) | Creating or editing a person, goal, period or milestone in setup. | Edit one draft at a time. Back offers to keep changes. Return to the saved row, a neighbor after removal, or Add if the list is empty. Enter from the board by ID. |
+| [ImportPlan](../../components/setup/ImportPlan.tsx) | Someone pastes a list or a plan. | Keep the same box for both. Show a preview before saving. Put repair, file examples and agent settings behind explicit actions. Preserve the original input on return. |
+| [GanttDates](../../components/board/GanttDates.tsx) | Compare a delay with or without moving dependent work. | Preserve the policy during date edits. Show the policy, the count affected and the late milestones for each choice. Pinning or inspecting a date does not apply it. |
+| [Rehearsal and Stage](../../components/product/Rehearsal.tsx) | A first-time visitor wants to see a real decision before creating a project. | Offer the same film on Home, in an empty library and at `#watch`. Pause on input, when the tab leaves the foreground and when the visitor takes over. Keyboard users can seek with the range control. Escape closes the film. |
+| [PhotoPrint](../../components/product/PhotoPrint.tsx) and [trialFrame](../../lib/rehearsal.ts) | The demonstration needs to reflect a seek or a visitor changing a choice. | Render the current choice and the actual board from the same sample. The illustration carries no extra instructions. The controls remain available with reduced motion. |
+| [SettingsRow](../../components/board/SettingsRow.tsx) | A setting takes you to another screen or sheet. | Include the current value when useful. Restore focus to the same setting after Back. Make the entire row a button. |
+| [ActivityRails](../../components/board/ActivityRails.tsx) | A project history or a shared report needs to connect related events. | Keep the event IDs, attribution and text with the caller. Draw the connectors from the measured centers as rows wrap. |
+| [QuickStart](../../components/QuickStart.tsx) | Someone chooses Create project from Home, Projects, a sample board or Pricing. | Open the same form. Keep the draft on a failed save. A list can also enter through Import. Preserve checked items and review before saving. |
 | [TrackingEditor](../../components/board/TrackingEditor.tsx) | A task needs a single check, measured steps, a list or a mix. | Use the existing four choices with a visible selection and a text label. Allow two rows on a narrow sheet. Leave workflow details below the main choice. |
 | [TemporaryOption](../../components/TemporarySession.tsx) | A guest is about to enter a project or credentials on a shared device. | Offer a separate tab before the action. Carry language and intent only. Do not transfer a name, session, project, invite or draft. |
 | [TemporaryBar](../../components/TemporarySession.tsx) | A temporary tab is active, including inside a project. | Keep the loss warning and exit within reach. A refresh or a new document loses tab-only work. The previous tab stays open. |
@@ -33,6 +42,17 @@ The browser's native privacy dialog is self-contained. It has no nested editors 
 - After an action removes its own trigger, return focus to a usable control in the remaining dialog. A list refresh must not put focus on the page underneath it.
 - The inventory checks visible picker arrows, adjacent labels and button names. Run `node --experimental-strip-types --test tests/picker-guard.test.mjs` before changing a shared form. Also check a translated menu at 320 px, the focus ring and the menu in system colours.
 
+## Keep the controls aligned
+
+Use the measurements in [shell.css](../../app/shell.css) for shared controls. The theme supplies the corner radius. A square theme keeps its square controls. Give a selected segment a smaller inner radius so its curve follows the outer edge.
+
+- A sheet uses the same 16–24 px side inset for its title, fields and actions. Back and Close share a 40 px target and an 18 px icon. One header owns the divider.
+- Give adjacent actions an 8 px gap. Keep both buttons the same height, usually 40 px on desktop and 44 px in phone forms. Leave room for a translated label to wrap.
+- Use an 18 px icon for a standalone action or the start of a settings row. Use 16 px for a label companion, a disclosure arrow or a small inline edit. Align the next line with the label above it.
+- Open and close a section next to its neighbors. Check the divider and hover background on the first and last row. Leave space between a focus ring and the edge of its scroll area.
+
+Run [measure-ui.mjs](../../scripts/measure-ui.mjs) in a local browser as a development module. `measureInterface()` checks visible copy and likely double dividers. `measureControls()` compares all four corners and icon sizes, checks action gaps and overlaps, and flags arrows within 8 px of an edge. Check each finding in the actual theme, including pressed and disabled states. The app ships neither check.
+
 ## When a review changes mid-edit
 
 Open the same save as its author and as a reviewer. Confirm version 1, then start a clarification. Have the author replace the proof. Try sending the old question. The reviewer should see the new proof without the old confirmation. Keep the unsent text. Press **Keep editing** with a pointer, then repeat with Enter. Both should focus the editor without submitting. Refresh the author's sheet to verify that no question arrived. Edit and submit the new question explicitly. Only that version should appear. Try the same flow in two author tabs.
@@ -45,6 +65,14 @@ The temporary option isolates Purrgress state for this document. Its [storage ad
 
 Explain a transfer at the action that sends it. A user can still choose to share a report, copy to an account or hand a draft to an AI. A masked report can reveal a person's identity through dates or workload. See [the report guide](../REPORTS.md) for limits.
 
+## Fit the current decision
+
+Keep visible interface copy within **200 characters on a phone and 350 on larger screens**. Count headings, hints, examples, placeholder text, navigation, selected options, units, buttons and spaces together. Check each scroll position and each open sheet. Test the page with the longest translations and with large type. The limits exclude the reader’s own data and the body of a document opened to read in detail. Keep the controls around them in the count.
+
+When a screen has too much to say, remove repeated explanations and group related choices. Keep the current outcome and the next action in view. Give occasional tools a clear way in and a way back. Preserve every name, evidence item, date and warning. A smaller font or a clipped label does not fix a crowded screen.
+
+Let one neighbor own the divider. Check the narrow and wide layout with hover and focus, including the boundary between a card and the section after it. A second line can come from a different component with a different width.
+
 ## Check a change
 
 Run `node scripts/ui-inventory.mjs` from the repository root to list TSX files, component owners, render sites, direct parent and child pairs, dynamic slots, dialogs, buttons and picker labels. The review section flags candidates for manual inspection. It cannot establish runtime accessibility, the behavior of a slot or coverage of every state.
@@ -55,5 +83,7 @@ Run `node scripts/ui-inventory.mjs` from the repository root to list TSX files, 
 4. From both Home and an empty Projects library, open Import and go back. Paste a four-line checklist with two checks. Return, reopen the draft, preview and save. The board should show 2/4.
 5. In a separate temporary tab create a project, save template values and end the session. Reopen both tabs. Check that the temporary tab is empty and the original library is unchanged. Use a disposable local account for cross-tab sign-in tests.
 6. Render a full report containing a synthetic instruction to a reviewer. Compare the masked version and a normal report. Confirm that progress and review records are unchanged. Use a fake transport for AI tests.
+7. On Home, open the film, change the caption count and add a review. Continue on the board. Verify the count, then edit it. Try another scene. Return to the work you just edited. Repeat with the dates of March 8 and 9. Expect four and five affected tasks, respectively. Neither preview changes the schedule by itself.
+8. In the last scene select 24 deposits. The next action asks for quotes on 25 and 50 books. Open the sample and choose Save. Keeping the sample preserves its progress. Starting from a template resets progress. Closing the dialog creates nothing. Exercise each option on a phone and a desktop.
 
 Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:hosted`, `npm run build:hosted`, `npm run build:web`, `npm run test:web` and `npm run build`. Verify the static build under its subpath and the hosted build from its root.

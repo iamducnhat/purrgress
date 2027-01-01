@@ -2,7 +2,7 @@
 import { useLanguage } from '@/components/Language'
 import { useState, useEffect, useRef } from 'react'
 import type { ProjectPlan } from '@/lib/types'
-import { briefForEditing, blankMember, blankMilestone } from '@/lib/intake'
+import { briefForEditing } from '@/lib/intake'
 import Onboarding from './Onboarding'
 
 const section = {
@@ -35,34 +35,16 @@ export default function ProjectEditor({
   const [original] = useState(plan)
   const [step, setStep] = useState<number>(section[target.area])
   const firstVisit = useRef(true)
-  const [initial] = useState(() => {
-    const draft = briefForEditing(plan)
-    if (target.area === 'newMember' && draft.people.length < 200) {
-      const person = blankMember()
-      return { draft: { ...draft, people: [...draft.people, person] }, focusId: person.id }
-    }
-    if (target.area === 'newMilestone' && draft.milestones.length < 500) {
-      const period = plan.periods.find((p) => p.id === target.id) ?? plan.periods.at(-1)
-      const milestone = blankMilestone(period?.id ?? '')
-      return {
-        draft: { ...draft, milestones: [...draft.milestones, milestone] },
-        focusId: milestone.id,
-      }
-    }
-    return { draft, focusId: target.id }
-  })
-  const [brief, setBrief] = useState(initial.draft)
+  const [brief, setBrief] = useState(() => briefForEditing(plan))
   useEffect(() => {
     window.scrollTo(0, 0)
     const first = firstVisit.current
     firstVisit.current = false
     if (first) {
       const panel = document.querySelector<HTMLElement>('main .setup-panel')
-      const anchor = initial.focusId
-        ? [...(panel?.querySelectorAll<HTMLElement>('[data-editor-id]') ?? [])].find(
-            (node) => node.dataset.editorId === initial.focusId,
-          )
-        : panel?.querySelector<HTMLElement>('[data-editor-area="' + target.area + '"]')
+      // An entry opened directly from a row already owns keyboard focus.
+      if (document.querySelector('.pt-one-entry')) return
+      const anchor = panel?.querySelector<HTMLElement>('[data-editor-area="' + target.area + '"]')
       const focus = anchor?.querySelector<HTMLElement>('input, textarea') ?? anchor
       if (focus) {
         focus.focus({ preventScroll: true })
@@ -75,7 +57,7 @@ export default function ProjectEditor({
       heading.tabIndex = -1
       heading.focus({ preventScroll: true })
     }
-  }, [step, target, initial])
+  }, [step, target])
   return (
     <Onboarding
       brief={brief}
@@ -85,6 +67,7 @@ export default function ProjectEditor({
       onBack={onCancel}
       settings={{
         fromSettings,
+        target,
         before: original,
         save: (next) =>
           original !== plan

@@ -1,10 +1,10 @@
-import { useState, useLayoutEffect, useRef, useMemo } from 'react'
-import { ArrowUpRight, Check, MessageCircleQuestion, RotateCcw, Eye, ArrowLeft } from 'lucide-react'
+import { useState, useLayoutEffect, useRef, useMemo, type Ref } from 'react'
+import { ArrowUpRight, Check, MessageCircleQuestion, RotateCcw, Eye } from 'lucide-react'
 import { Steps } from '@/components/workflow/Steps'
 import { PeerStrength } from '@/components/evidence/Receipt'
 import { useLanguage } from '@/components/Language'
 import { reviewReceipt, reviewChoice, reviewExample, type TrialReview } from '@/lib/report-trial'
-import ReportView from '@/components/evidence/ReportView'
+import ReportView, { type ReportReturn } from '@/components/evidence/ReportView'
 import type { ReportScope } from '@/lib/reports'
 import { SAMPLE_PLAN } from '@/lib/sample-plan'
 import { printChoices, printSizes } from '@/lib/print-trial'
@@ -52,12 +52,7 @@ export function PrintTrial({
   return (
     <section className="tour-sample pg-print-trial" aria-labelledby="tour-print-title">
       <div className="tour-intro">
-        <h2 id="tour-print-title">{template.name}</h2>
-        <p>
-          {t(
-            'Thử đổi số trang, rồi kéo thanh đến cuối. Bước soát ảnh chiếm phần lớn công việc. Chọn “Cần sửa” để xem bước nào xuất hiện.',
-          )}
-        </p>
+        <h2 className="visually-hidden" id="tour-print-title">{template.name}</h2>
         <div className="pg-print-size">
           {(['pages', 'languages'] as const).map((k) => (
             <label key={k}>
@@ -78,11 +73,9 @@ export function PrintTrial({
               </select>
             </label>
           ))}
-          <output aria-label={t('Tổng số trang cần soát')}>
-            {run.pages} × {run.languages} = {parts[0].steps} {parts[0].unit}
-          </output>
+
         </div>
-        {changed && <small>{t('Đặt lại để đổi số trang hoặc số ngôn ngữ.')}</small>}
+
         <a
           className="tour-link"
           href={href + '&samplePrint=' + run.pages + 'x' + run.languages + '#template=print-run'}
@@ -91,14 +84,12 @@ export function PrintTrial({
         </a>
       </div>
       <div className="tour-test">
-        <div className="tour-task">
-          <h2>{t('Tiến độ')}</h2>
-          <output>{percent}%</output>
-        </div>
+        <output className="pg-trial-progress" aria-label={t('Tiến độ')}>{percent}%</output>
         <div className="pt-rollup" aria-hidden>
           <i style={{ width: percent + '%' }} />
         </div>
         <Steps
+          rehearsal
           key={run.version}
           workflow={task.workflow!}
           subtasks={parts}
@@ -106,10 +97,9 @@ export function PrintTrial({
           onProgress={(id, value) => setTask((last) => advance(last, id, value))}
         />
         <div className="tour-hint">
-          <span>{t('Bảng mẫu')}</span>
-          <button type="button" onClick={() => configure(run.pages, run.languages)}>
-            <RotateCcw size={14} />
-            {reset}
+          <span>{run.pages} × {run.languages} = {parts[0].steps} {parts[0].unit}</span>
+          <button type="button" aria-label={reset} title={reset} onClick={() => configure(run.pages, run.languages)}>
+            <RotateCcw size={16} />
           </button>
         </div>
       </div>
@@ -120,11 +110,11 @@ export function PrintTrial({
 function SampleReport({
   trial,
   onChange,
-  back,
+  route,
 }: {
   trial: TrialReview & { view: ReportScope }
   onChange: (next: TrialReview) => void
-  back: () => void
+  route?: Ref<ReportReturn>
 }) {
   const t = useLanguage()
   const report = useMemo(
@@ -133,59 +123,40 @@ function SampleReport({
   )
   return (
     <section className="pg-tour-report" aria-label={t('Xem như giảng viên')}>
-      <div className="pg-report-controls">
-        <button className="pt-quiet" type="button" onClick={back}>
-          <ArrowLeft size={16} />
-          {t('Quay lại minh chứng')}
-        </button>
-        <div className="pt-choices" role="group" aria-label={t('Nội dung báo cáo')}>
-          <button
-            type="button"
-            aria-pressed={trial.view === 'full'}
-            onClick={() => onChange({ ...trial, view: 'full' })}
-          >
-            {t('Bản đầy đủ')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={trial.view === 'masked'}
-            onClick={() => onChange({ ...trial, view: 'masked' })}
-          >
-            {t('Ẩn nội dung')}
-          </button>
-        </div>
-      </div>
-      <p className="pg-demo-only">
-        {t('Đây là dự án mẫu. Bạn có thể thử cả hai bản mà không tạo liên kết chia sẻ.')}
-      </p>
-      <ReportView key={trial.view} report={report} />
+      <ReportView route={route} key={trial.view} report={report} switcher={
+          <select className="pg-read-scope" aria-label={t('Nội dung báo cáo')} value={trial.view} onChange={e=>onChange({...trial, view:e.target.value==='full'?'full':'masked'})}>
+            <option value="full">{t('Đầy đủ')}</option>
+            <option value="masked">{t('Đã ẩn chi tiết')}</option>
+          </select>
+      }/>
     </section>
   )
 }
 
 export function CheckTrial({
+  route,
   reset,
   trial,
   onChange,
 }: {
   reset: string
   trial: TrialReview
+  route?: Ref<ReportReturn>
   onChange: (next: TrialReview) => void
 }) {
   const t = useLanguage()
   const item = reviewReceipt(t, trial.votes)
   const checks = item.checks
-  const moved = useRef(false)
+  const previous = useRef(trial.view)
   const panel = useRef<HTMLDivElement>(null)
   function changeView(view: TrialReview['view']) {
-    moved.current = true
     onChange({ ...trial, view })
   }
   useLayoutEffect(() => {
-    if (!moved.current) return
-    moved.current = false
+    if (previous.current===trial.view) return
+    previous.current = trial.view
     panel.current
-      ?.querySelector<HTMLButtonElement>('.pg-report-controls > button, .pg-open-sample')
+      ?.querySelector<HTMLElement>('.pg-read-scope, .pg-open-sample')
       ?.focus({ preventScroll: true })
     panel.current?.closest('#practice')?.scrollIntoView({ block: 'start' })
   }, [trial.view])
@@ -195,22 +166,11 @@ export function CheckTrial({
         <SampleReport
           trial={{ ...trial, view: trial.view }}
           onChange={onChange}
-          back={() => changeView(null)}
+          route={route}
         />
       ) : (
         <section className="tour-sample pg-proof-trial" aria-labelledby="tour-check-title">
           <div className="tour-intro">
-            <h2 id="tour-check-title">{t('Ai đã kiểm tra?')}</h2>
-            <p>
-              {t(
-                'Linh vừa gửi minh chứng. Thử cho An xác nhận, rồi xem điều gì xảy ra khi Nam thắc mắc.',
-              )}
-            </p>
-            <p>
-              {t(
-                'Cần một thành viên khác xác nhận. Nếu còn thắc mắc, báo cáo sẽ ghi là cần làm rõ.',
-              )}
-            </p>
             <button
               type="button"
               className="tour-link pg-open-sample"
@@ -221,12 +181,8 @@ export function CheckTrial({
             </button>
           </div>
           <div className="tour-test">
-            <div className="tour-task">
-              <h2>{item.changes[0].title}</h2>
-              <output>{t('Đã xong')}</output>
-            </div>
             <blockquote>
-              <strong>Linh</strong>
+              <strong id="tour-check-title">Linh · {t('Chú thích')}</strong>
               <p>{item.note}</p>
             </blockquote>
             {['An', 'Nam'].map((name) => (
@@ -243,22 +199,20 @@ export function CheckTrial({
                       }
                     >
                       {a === 'confirm' ? <Check size={15} /> : <MessageCircleQuestion size={15} />}
-                      {a === 'confirm' ? t('Xác nhận') : t('Cần làm rõ')}
+                      {a === 'confirm' ? t('Xác nhận') : t('Hỏi thêm')}
                     </button>
                   ))}
                 </div>
-                {checks.find((c) => c.actor.key === name)?.reason && (
-                  <p>{t('Bản tiếng Anh đã sửa chưa?')}</p>
-                )}
+
               </div>
             ))}
+            {checks.some(c=>c.reason)&&<p>{t('Bản tiếng Anh đã sửa chưa?')}</p>}
             <div className="tour-hint">
               <span role="status">
                 <PeerStrength item={item} />
               </span>
-              <button type="button" onClick={() => onChange({ ...trial, votes: 'nn' })}>
-                <RotateCcw size={14} />
-                {reset}
+              <button type="button" aria-label={reset} title={reset} onClick={() => onChange({ ...trial, votes: 'nn' })}>
+                <RotateCcw size={16} />
               </button>
             </div>
           </div>

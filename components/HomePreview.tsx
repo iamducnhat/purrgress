@@ -23,7 +23,7 @@ import { PeerStrength } from './evidence/Receipt'
 import Tracking from './board/Tracking'
 import { useLanguage } from './Language'
 
-function WorkflowPreview() {
+export function WorkflowPreview() {
   const t = useLanguage()
   const { captions, setCaptions, reviewCaptions, addReview } = usePractice()
   const { task, written } = captionExample(t, captions, reviewCaptions)
@@ -61,7 +61,7 @@ function WorkflowPreview() {
   )
 }
 
-function SchedulePreview() {
+export function SchedulePreview() {
   const t = useLanguage()
   const { day, pickDay } = usePractice()
   const { initial, total, result } = scheduleTrial(examplePlan(scheduleExample(), t.language), day)
@@ -89,17 +89,18 @@ function SchedulePreview() {
   )
 }
 
-function WorkloadPreview() {
+export function WorkloadPreview({ tasks }: { tasks?: typeof SAMPLE_PLAN.tasks }={}) {
   const t = useLanguage()
-  const { rows } = assessWorkload(examplePlan(SAMPLE_PLAN, t.language))
-  const people = rows.map(({ person, assignments }) => ({
+  const plan = examplePlan(SAMPLE_PLAN, t.language)
+  const { rows } = assessWorkload(tasks ? {...plan,tasks} : plan)
+  const people = rows.filter(row=>row.assignments.length>0).map(({ person, assignments }) => ({
     person,
     minutes: assignments.reduce((sum, a) => sum + a.minutes, 0),
   }))
   const longest = Math.max(1, ...people.map((row) => row.minutes))
   return (
     <>
-      <strong>{t('Ai cần nhiều thời gian nhất?')}</strong>
+      <strong>{tasks?t('Giờ dự kiến'):t('Ai cần nhiều thời gian nhất?')}</strong>
       <ul className="pg-book-load">
         {people.map(({ person, minutes }) => (
           <li key={person.id}>
@@ -111,12 +112,12 @@ function WorkloadPreview() {
           </li>
         ))}
       </ul>
-      <small>{t('Số giờ dự kiến cho cả dự án. Việc chung được chia đều.')}</small>
+      <small>{t('Chia đều giờ làm chung.')}</small>
     </>
   )
 }
 
-function ProofPreview() {
+export function ProofPreview() {
   const t = useLanguage()
   const { review, setReview } = usePractice()
   const item = reviewReceipt(t, review.votes)

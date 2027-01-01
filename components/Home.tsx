@@ -1,196 +1,108 @@
-import { tabHref } from '@/lib/browser-storage'
-import { useLanguage } from '@/components/Language'
-import CatSticker from '@/components/CatSticker'
-import {
-  ArrowDown,
-  ArrowRight,
-  Plus,
-  BookOpen,
-  FileUp,
-  FolderClosed,
-  CheckCircle2,
-  Circle,
-  CircleDot,
-  Hourglass,
-} from 'lucide-react'
-import { THEMES, type ThemeId, type Appearance } from '@/lib/themes'
-import type { ProjectPlan } from '@/lib/types'
-import { indexPlan } from './board/board-logic'
-import { byAction, filterNames, taskState } from './board/view'
-import HomePreview from './HomePreview'
 import NightCover from './NightCover'
-import { ProgressLine } from './Progress'
-
+import { useLanguage } from '@/components/Language'
+import { Play, ArrowRight, Plus, BookOpen, FileUp, FolderClosed } from 'lucide-react'
 type Props = {
   onImport: () => void
-  signedIn: boolean
   quickDraft: boolean
   onTemplates: () => void
-  showExercises: boolean
   returning: boolean
   onProjects: () => void
   onNew: () => void
+  film: () => void
   onResume?: () => void
-  theme: ThemeId
-  mode: Appearance
-  protectInput: boolean
-  sample: ProjectPlan
-  onSample: (taskId?: string, periodId?: string) => void
-  onTheme: () => void
+  onResumeTrial?: () => void
 }
-const marks = { done: CheckCircle2, ready: Circle, blocked: Hourglass, in_progress: CircleDot }
-
 export default function Home({
-  theme,
-  mode,
-  protectInput,
   returning,
   onProjects,
   onNew,
+  film,
   onResume,
-  signedIn,
+  onResumeTrial,
   quickDraft,
-  sample,
   onImport,
-  onSample,
-  showExercises,
   onTemplates,
-  onTheme,
 }: Props) {
   const tr = useLanguage()
-  const current = THEMES.find((t) => t.id === theme) ?? THEMES[1]
-  const index = indexPlan(sample)
-  const tasks = byAction(sample.tasks, index, true)
-  const done = tasks.filter((t) => t.status === 'done').length
-  // Preview one line of work, including its hand-off where possible.
-  const first = tasks.find((t) => t.status !== 'done') ?? tasks[0]
-  const after =
-    first &&
-    (index.next.get(first.id)?.find((t) => t.status !== 'done') ??
-      tasks.find((t) => t.id !== first.id))
-  const perch = (
-    <button
-      className="pt-perch"
-      type="button"
-      onClick={onTheme}
-      aria-label={tr('Đổi giao diện {0}', current.name)}
-      aria-haspopup="dialog"
-      title={tr('Chọn giao diện')}
-    >
-      <CatSticker cat={current} />
-    </button>
-  )
+  const [before, emphasis, afterWord, lead] = (
+    {
+      en: ['Start with ', 'one task', '.', 'Split it into steps and keep your progress.'],
+      vi: ['Bắt đầu từ ', 'một việc', '.', 'Chia nhỏ việc đang làm. Phần đã xong vẫn được tính.'],
+      'zh-Hans': ['从', '一件事', '开始。', '中途加步骤，做过的工作依然算数。'],
+      ja: ['', 'ひとつのタスク', 'から。', '途中で手順を増やしても、進めた分はそのままです。'],
+      ko: ['', '할 일 하나', '로 시작하세요.', '단계를 더해도 이미 한 일은 그대로 남아요.'],
+      es: ['Empieza con ', 'una tarea', '.', 'Añade pasos sin perder lo hecho.'],
+      pt: ['Comece com ', 'uma tarefa', '.', 'Inclua uma etapa sem recomeçar.'],
+      fr: ['Commencez par ', 'une tâche', '.', 'Ajoutez une étape sans tout refaire.'],
+    } as const
+  )[tr.language]
   return (
-    <section className="pt-welcome">
-      <div className="pt-hello">
-        <div className="pg-greeting">
-          <h1>
-            {tr('Bạn đang làm')} <br />
-            {tr('dự án gì?')}
-          </h1>
-          {perch}
-        </div>
-        <p>
-          {returning
-            ? tr('Mở lại dự án để xem việc tiếp theo, hoặc bắt đầu với một ý tưởng mới.')
-            : tr('Xem việc nào làm được ngay, ai đang chờ và điều gì thay đổi nếu bạn dời hạn.')}
-        </p>
-        <div className="pg-returning">
-          {returning && (
-            <button type="button" className="primary-action" onClick={onProjects}>
-              <FolderClosed size={17} /> {tr('Dự án của bạn')} <ArrowRight size={16} />
-            </button>
-          )}
-          <button type="button" className={returning ? 'pt-quiet' : 'primary-action'}
-            aria-haspopup="dialog" onClick={onNew}>
-            <Plus size={17} /> {quickDraft ? tr('Tiếp tục tạo dự án') : tr('Tạo dự án')}
-          </button>
-          {onResume && (
-            <button type="button" className="pt-link" onClick={onResume}>
-              {tr('Tiếp tục bản nháp')}
-            </button>
-          )}
-          {!returning && (
-            <button type="button" className="pt-quiet" onClick={onImport}>
-              <FileUp size={17} /> {tr('Nhập kế hoạch')}
-            </button>
-          )}
-        </div>
-        <div className="pg-start-links">
-          {returning && (
-            <button type="button" className="pt-link" onClick={onImport}>
-              <FileUp size={16} /> {tr('Nhập kế hoạch')}
-            </button>
-          )}
-          <button type="button" className="pt-link" onClick={onTemplates}>
-            <BookOpen size={16} /> {tr('Thư viện mẫu')}
-          </button>
-          {!signedIn && !returning && <span>{tr('Không cần đăng nhập để tạo dự án.')}</span>}
-        </div>
-        {showExercises && (
-          <a className="pg-preview-jump" href="#book">
-            {tr('Thử dời hạn, xem ai bận và xác minh đóng góp')} <ArrowDown size={15} />
-          </a>
-        )}
-      </div>
-      <div
-        className="pt-sample"
-        id="book"
-        data-unlocked={
-          showExercises && sample.tasks.some((t) => t.id === 'xac-nhan' && t.status === 'done')
-        }
-      >
-        <div className="pt-book">
-          <button
-            className="pt-cover"
-            type="button"
-            onClick={() => onSample()}
-            aria-label={tr('Mở bảng mẫu {0}', sample.project.name)}
-          >
-            <NightCover />
-          </button>
-          {perch}
-          {showExercises ? (
-            <HomePreview
-              title={sample.project.name}
-              open={() => onSample()}
-              demo={tabHref('./?lang=' + tr.language + '&theme=' + theme + '&mode=' + mode) + '&show='}
-              protectInput={protectInput}
-            />
-          ) : (
-            <>
-              <div className="pt-book-body">
-                <button type="button" className="pt-book-title" onClick={() => onSample()}>
-                  <strong>{sample.project.name}</strong>
-                  <span> {tr('{0}/{1} việc', done, tasks.length)} </span>
-                </button>
-                <ProgressLine done={done} total={tasks.length} label={tr('Tiến độ bảng mẫu')} />
-                <div className="pt-peek">
-                  {[first, after].map((t) => {
-                    if (!t) return null
-                    const state = taskState(t, index),
-                      Icon = marks[state]
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => onSample(t.id, t.periodId)}
-                        title={t.title}
-                        aria-haspopup="dialog"
-                      >
-                        <Icon size={16} />
-                        <strong>{t.title}</strong>
-                        <span>{tr.message(filterNames[state])}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-              <button type="button" className="pt-try" onClick={() => onSample()}>
-                {tr('Thử bảng mẫu')} <ArrowRight size={17} />
+    <section className="pt-welcome pc-opening">
+      <div className="pc-jacket">
+        <div className="pt-hello">
+          <div className="pg-greeting">
+            <h1>
+              {before}
+              <span className="pc-pencil">
+                {emphasis}
+                <svg aria-hidden="true" viewBox="0 0 206 18" preserveAspectRatio="none">
+                  <path
+                    fill="currentColor"
+                    d="M2 13Q51 1 113 2T204 10Q207 13 200 13Q122 2 9 16L1 16Z"
+                  />
+                </svg>
+              </span>
+              {afterWord}
+            </h1>
+          </div>
+          <p>{lead}</p>
+          <div className="pg-returning">
+            {returning && (
+              <button type="button" className="primary-action" onClick={onProjects}>
+                <FolderClosed size={16} /> {tr('Dự án của bạn')} <ArrowRight size={16} />
               </button>
-            </>
-          )}
+            )}
+            <button
+              type="button"
+              className={returning ? 'pt-quiet' : 'primary-action'}
+              aria-haspopup="dialog"
+              onClick={onNew}
+            >
+              <Plus size={16} /> {quickDraft ? tr('Tiếp tục tạo dự án') : tr('Tạo dự án')}
+            </button>
+            {onResume && (
+              <button type="button" className="pt-link" onClick={onResume}>
+                {tr('Tiếp tục bản nháp')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="pt-quiet pc-play"
+              aria-haspopup="dialog"
+              onClick={film}
+            >
+              <Play size={16} fill="currentColor" />
+              {tr('Xem và thử')} <span>0:24</span>
+            </button>
+          </div>
+          <div className="pg-start-links">
+            {onResumeTrial && (
+              <button type="button" className="pt-link" onClick={onResumeTrial}>
+                {tr('Tiếp tục bản thử')}
+                <ArrowRight size={15} />
+              </button>
+            )}
+            <button type="button" className="pt-link" onClick={onImport}>
+              <FileUp size={16} />
+              {tr('Dán danh sách')}
+            </button>
+            <button type="button" className="pt-link" onClick={onTemplates}>
+              <BookOpen size={16} /> {tr('Mẫu')}
+            </button>
+          </div>
+        </div>
+        <div className="pc-daybreak">
+          <NightCover spread />
         </div>
       </div>
     </section>

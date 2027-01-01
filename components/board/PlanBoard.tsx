@@ -5,7 +5,7 @@ import {progressUnits} from '@/lib/subtasks'
 import { useLanguage } from '@/components/Language'
 import { useDisplay } from '../Display'
 import { Settings2 } from 'lucide-react'
-import { ProjectSettings, type BoardActions } from '../SettingsPanels'
+import { ProjectSettings, ProjectCopyPanel, type BoardActions } from '../SettingsPanels'
 import { available, visibleColumns, type View } from '@/lib/display'
 import Eisenhower from './Eisenhower'
 import ViewChooser, { type BoardLayout } from './ViewChooser'
@@ -21,12 +21,15 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type Ref,
+  type Ref, type RefObject,
   type SyntheticEvent,
 } from 'react'
 import type { ProjectPlan, PlanTask, TaskStatus } from '@/lib/types'
 import type { ThemeId } from '@/lib/themes'
 import BoardDialog from './BoardDialog'
+import FocusPanel from './FocusPanel'
+import { PageTurn } from './PageTurn'
+import { atAnchor,readingPages } from '@/lib/reading-pages'
 import ProjectEditor, { type EditProject, type ProjectTarget } from '../setup/ProjectEditor'
 import { useBeforeLeave } from '../Navigation'
 import { photoActivity } from '@/lib/sample-plan'
@@ -68,7 +71,7 @@ import { ProgressDial, ProgressLine } from '../Progress'
 import PeriodStrip from './PeriodStrip'
 import Gantt from './Gantt'
 import GanttDates, { type EditSpan } from './GanttDates'
-import { scheduleTrial, type sampleDays } from '@/lib/practice'
+import { keepSamplePlace, samplePlace, type SamplePlace, scheduleTrial, type sampleDays } from '@/lib/practice'
 import { dayNumber, timeline } from '@/lib/timeline'
 import BoardFilters from './BoardFilters'
 import Dependencies from './Dependencies'
@@ -78,7 +81,7 @@ import Inspector from './Inspector'
 import ProjectInfo, { MilestoneInfo, type OverviewTab } from './ProjectInfo'
 import { countHint, reviewDecision } from '@/lib/task-presets'
 import { matchesProgress, progressQuery } from '@/lib/find-actions'
-import TaskRow, { type EditField } from './TaskRow'
+import TaskRow, { statusIcons, type EditField } from './TaskRow'
 import ActionFinder from './ActionFinder'
 import FirstTask from './FirstTask'
 
@@ -134,7 +137,8 @@ export default function PlanBoard({
   pending,
   initialTaskId,
   initialPeriodId,
-  initialView,
+  initialView: requestedView,
+  samplePositionRef,
   sampleShift,
   patch,
   dismissPatch,
@@ -154,6 +158,7 @@ export default function PlanBoard({
   undatedSample?: boolean
   sampleTimeline?: boolean
   initialView?: DemoView
+  samplePositionRef?: RefObject<SamplePlace | undefined>
   sampleShift?: typeof sampleDays[number]
   patch?: Proposal
   dismissPatch?: () => void
@@ -200,6 +205,12 @@ export default function PlanBoard({
       return { periodId: plan.periods[0].id, outside: true }
     }
   }, [plan.periods, plan.project.timeZone])
+  const sampleId = isSample && !sampleTimeline && !reviewing && !sharedProject ? tools?.id : undefined
+  const [returnTo] = useState(() =>
+    sampleId && !initialTaskId && initialPeriodId===undefined && !requestedView
+      ? samplePlace(sampleId,plan) : undefined,
+  )
+  const initialView=requestedView??returnTo?.view
   const firstTask = initialTaskId ? lookup.byId.get(initialTaskId) : undefined
   const captureKey =
     editable && tools && !reviewing && !isSample && (!sharedProject || draftAccount)
@@ -210,6 +221,7 @@ export default function PlanBoard({
   const [periodId, setPeriodId] = useState(
     firstTask?.periodId ??
       initialPeriodId ??
+      returnTo?.periodId ??
       (restorePlace?.periodId || undefined) ??
       (reviewing && plan.periods.length > 1 && plan.tasks.length
         ? ''
@@ -224,6 +236,12 @@ export default function PlanBoard({
   const [filtersOpen, setFiltersOpen] = useState(false)
   const { settings } = useDisplay()
   const [settingsOpen, showSettings] = useState(false)
+  const [copyOpen, showCopy] = useState(false)
+  const boardActions =
+    projectActions && tools
+      ? { ...projectActions, duplicate: () => showCopy(true) }
+      : projectActions
+
   const [settingsRow, restoreSettingsRow] = useState<string>()
   const columns = useMemo(() => visibleColumns(settings, plan.tasks), [settings, plan.tasks])
   const [order, setOrder] = useState<TaskOrder>(null)
@@ -340,7 +358,7 @@ export default function PlanBoard({
   const [recent, setRecent] = useState<string[]>([])
   const [message, setMessage] = useState('')
   const [dateTrial, tryDates] = useState<EditSpan|undefined>(()=>
-    isSample && initialView==='gantt' && sampleShift && sampleShift!=='05'
+isSample && initialView === 'gantt' && sampleShift
       ? scheduleTrial(plan, sampleShift).initial
       : undefined
   )
@@ -375,6 +393,12 @@ export default function PlanBoard({
     }
   })
   const { view: mode, full: fullBoard } = layout
+  useLayoutEffect(()=>{
+    if (!sampleId && !samplePositionRef)return
+    const place:SamplePlace={periodId, view:overview==='summary'?'overview':(overview??mode)}
+    if (samplePositionRef) samplePositionRef.current=place
+    if(sampleId)keepSamplePlace(sampleId,place)
+  },[mode,overview,periodId,sampleId,samplePositionRef])
   // Reset just the view when the default changes. Keep filters, edits and drafts.
   if (layout.start !== start) {
     selectLayout({ start, full: start !== 'auto', view: start === 'auto' ? 'list' : start })
@@ -599,6 +623,14 @@ export default function PlanBoard({
   const milestones = entire
     ? plan.milestones
     : plan.milestones.filter((m) => m.periodId === period.id)
+const [mileAnchor,moveMile]=useState(0)
+  const sections=readingPages(milestones,phone?3:6,()=>1)
+  const landing=atAnchor(sections,Math.min(mileAnchor,milestones.length-1))
+  const openMile=(id:string)=>{
+    logView('milestone')
+    setMilestoneId(id)
+  }
+  const closeMiles=()=>setAllMilestones(false)
   const selectedMilestone = plan.milestones.find((m) => m.id === milestoneId)
   function rememberButton(event: SyntheticEvent<HTMLDivElement>) {
     // Keyboard shortcuts focus the Finder trigger without clicking it.
@@ -936,9 +968,56 @@ export default function PlanBoard({
       />
     </label>
   )
+// A chart already owns a time axis. Bring period and status into the
+  // view controls so the first rows are usable without scrolling past a second timeline.
+  const lensBar = !phone && !blank && !compact && (reviewing || mode!=='list')
+  const datesBar = (!smallList && !(isSample && undatedSample && plan.periods.length === 1) && (
+    <PeriodStrip
+      key={period.id}
+      plan={plan}
+      lookup={lookup}
+      period={period}
+      phoneSummary={
+        (phone || lensBar) && !blank
+          ? entire
+            ? tr('{0} việc', periodTasks.length)
+            : tr('{0}/{1} đã xong', periodDone, periodTasks.length)
+          : undefined
+      }
+      currentId={isSample ? plan.periods[0].id : current.periodId}
+      todayId={!isSample && !current.outside ? current.periodId : undefined}
+      choose={choosePeriod}
+      edit={edit && (() => edit('schedule'))}
+    />
+  ))
+  const statusSelector = (
+    <label className="pt-status-select" title={tr('Lọc trạng thái')}>
+      <ListFilter size={15} />
+      <span className="pt-status-label" aria-hidden="true">
+        {tr('Lọc')}
+      </span>
+      <span className="visually-hidden">{tr('Lọc theo trạng thái')}</span>
+      <span className="pt-status-value" aria-hidden="true">
+        {tr.message(filterNames[status])} <span>({totals[status]})</span>
+      </span>
+      <select
+        value={status}
+        onChange={(e) => chooseStatus(e.target.value as StatusFilter)}
+      >
+        {Object.entries(filterNames).map(([key, label]) => (
+          <option key={key} value={key}>
+            {tr.message(label)} ({totals[key as StatusFilter]})
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={14} />
+    </label>
+  )
   const orderField = canSort && <OrderMenu columns={columns} order={order} change={sortTasks} />
   const calendarReady = typeof notice !== 'string' && notice.offerCalendar && exportCalendar
-  const announceOnly = compact && !overview && !unlockedId && typeof notice !== 'string' && !calendarReady
+const announceOnly =
+    ((compact && !overview) || (overview && typeof notice !== 'string' && notice.key==='Đã lưu “{0}”.')) &&
+    !unlockedId && typeof notice !== 'string' && !calendarReady
   const feedback = notice && (
     <div className={announceOnly ? 'sr-only' : 'pt-board-message'} role="status">
       <span>
@@ -981,20 +1060,32 @@ export default function PlanBoard({
         data-view={mode}
         data-board-theme={activeTheme}
       >
-        {settingsOpen && !editor && projectActions && (
+        {settingsOpen && !editor && boardActions && (
           <ProjectSettings
             restore={settingsRow}
             plan={plan}
             edit={edit}
-            actions={projectActions}
+            actions={boardActions}
             close={() => { restoreSettingsRow(undefined); showSettings(false) }}
             overview={() => visit('summary')}
           />
         )}
-        <header className="pt-project-head">
+        {copyOpen && tools && (
+          <ProjectCopyPanel
+            plan={plan}
+            tools={tools}
+            back={settingsOpen ? () => showCopy(false) : undefined}
+            close={() => {
+              showCopy(false)
+              restoreSettingsRow(undefined)
+              showSettings(false)
+            }}
+          />
+        )}
+<header className="pt-project-head">
           <div className="pg-name">
             <h1 title={plan.project.name}>
-              {plan.project.name}
+<span data-user-content={!isSample||undefined}>{plan.project.name}</span>
               {isSample && <span className="visually-hidden"> {tr('· Bản mẫu')}</span>}
             </h1>
             {edit && (
@@ -1041,7 +1132,7 @@ export default function PlanBoard({
                 {...availability}
                 overload={load.overloads.length>0}
                 cloud={!!sharedProject}
-                actions={projectActions}
+                actions={boardActions}
                 calendar={exportCalendar}
                 edit={edit}
                 add={add}
@@ -1079,7 +1170,7 @@ export default function PlanBoard({
                 className="pt-quiet pt-info pa-open"
                 type="button"
                 disabled={pending}
-                title={tr('Điều chỉnh kế hoạch')}
+title={tr('AI và công cụ')}
                 aria-label={tr('AI và công cụ')}
                 aria-haspopup="dialog"
                 onClick={() =>
@@ -1095,7 +1186,7 @@ export default function PlanBoard({
                 }
               >
                 <WandSparkles size={16} />
-                <span>{tr('AI và công cụ')}</span>
+<span>AI</span>
               </button>
             )}
             {((!blank && !compact) || overview) && editable && (
@@ -1108,7 +1199,7 @@ export default function PlanBoard({
                 onClick={add}
               >
                 <Plus size={17} />
-                <span>{tr('Thêm công việc')}</span>
+<span>{lensBar?tr('Thêm'):tr('Thêm việc')}</span>
               </button>
             )}
           </div>
@@ -1183,6 +1274,7 @@ export default function PlanBoard({
             {overview && feedback}
             {overview ? (
               <ProjectInfo
+assignedOnly={role === 'contributor'}
                 plan={plan}
                 tools={tools}
                 lookup={lookup}
@@ -1219,7 +1311,7 @@ export default function PlanBoard({
                     {!compact && (
                       <span className="pg-single-period">
                         <CalendarRange size={16} />
-                        <span>
+                        <span data-user-content>
                           {periodLabel(plan.project.startDate, plan.project.endDate, tr.language)}
                         </span>
                         {edit && (
@@ -1276,30 +1368,14 @@ export default function PlanBoard({
                     )}
                   </div>
                 )}
-                {!smallList && !(isSample && undatedSample && plan.periods.length === 1) && (
-                  <PeriodStrip
-                    key={period.id}
-                    plan={plan}
-                    lookup={lookup}
-                    period={period}
-                    phoneSummary={phone && !blank
-                      ? entire
-                        ? tr('{0} việc', periodTasks.length)
-                        : tr('{0}/{1} đã xong', periodDone, periodTasks.length)
-                      : undefined}
-                    currentId={isSample ? plan.periods[0].id : current.periodId}
-                    todayId={!isSample && !current.outside ? current.periodId : undefined}
-                    choose={choosePeriod}
-                    edit={edit && (() => edit('schedule'))}
-                  />
-                )}
-                {!blank && !compact && (
-                  <>
-                    <div className="pt-board-actions">
-                      <div className="pt-task-title" data-single={smallList || undefined}>
-                        <h2>
+{!lensBar && datesBar}
+                  {!blank && !compact && (
+                    <>
+                      <div className="pt-board-actions" data-toolbar={lensBar||undefined}>
+                        {lensBar&&datesBar ? datesBar : <div className="pt-task-title" data-single={smallList || undefined}>
+                        <h2 data-user-content={(!smallList && !!period.id) || undefined}>
                           {!smallList
-                            ? period.label
+                            ? entire ? tr('Mọi kỳ') : period.label
                             : mode === 'io'
                               ? tr('Đầu vào và đầu ra')
                               : mode === 'map'
@@ -1324,16 +1400,17 @@ export default function PlanBoard({
                             {tr('{0} việc', periodTasks.length)}
                           </span>
                         )}
-                      </div>
+</div>}
                       <div className="pt-task-tools">
                         {!phone && searchField}
+{lensBar&&statusSelector}
                         <div className="pg-view-tools">
                           <ViewChooser
                             mode={mode}
                             simple={smallList}
                             change={changeLayout}
                             demo={demoView}
-                            short={phone}
+short={phone||lensBar}
                           />
                           {phone ? (
                             <button
@@ -1354,7 +1431,7 @@ export default function PlanBoard({
                         </div>
                       </div>
                     </div>
-                    <div
+{!lensBar&&<div
                       id={refineId}
                       className="pt-status-tabs"
                       data-refine={phone ? refining : undefined}
@@ -1367,40 +1444,24 @@ export default function PlanBoard({
                         }
                       }}
                     >
-                      {phone ? searchField : (['all', 'in_progress', 'ready', 'blocked', 'done'] as const).map((key) => (
-                        <button
-                          type="button"
-                          key={key}
-                          aria-pressed={status === key}
-                          onClick={() => chooseStatus(key)}
-                        >
-                          {tr.message(filterNames[key])}
-                          <span>{totals[key]}</span>
-                        </button>
-                      ))}
-                      <label className="pt-status-select" title={tr('Lọc trạng thái')}>
-                        <ListFilter size={15} />
-                        <span className="pt-status-label" aria-hidden="true">
-                          {tr('Lọc')}
-                        </span>
-                        <span className="visually-hidden">{tr('Lọc theo trạng thái')}</span>
-                        <span className="pt-status-value" aria-hidden="true">
-                          {tr.message(filterNames[status])} <span>({totals[status]})</span>
-                        </span>
-                        <select
-                          value={status}
-                          onChange={(e) => chooseStatus(e.target.value as StatusFilter)}
-                        >
-                          {Object.entries(filterNames).map(([key, label]) => (
-                            <option key={key} value={key}>
-                              {tr.message(label)} ({totals[key as StatusFilter]})
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown size={14} />
-                      </label>
+                      {phone ? searchField : (['all', 'in_progress', 'ready', 'blocked', 'done'] as const).map((key) => {
+                            const Icon = key === 'all' ? null : statusIcons[key]
+                            return (
+                              <button
+                                type="button"
+                                key={key}
+                                aria-pressed={status === key}
+                                onClick={() => chooseStatus(key)}
+                              >
+                                {Icon && <Icon size={16} aria-hidden="true" />}
+                                {tr.message(filterNames[key])}
+                                <span>{totals[key]}</span>
+                              </button>
+                            )
+                          })}
+                        {statusSelector}
                       {phone && orderField}
-                    </div>
+</div>}
                     {listOrder && (
                       <ActiveOrder
                         order={listOrder}
@@ -1557,11 +1618,12 @@ export default function PlanBoard({
                           lookup={lookup}
                           columns={columns}
                           priorityAlways={settings.priority === 'show'}
-                          showPeriod={entire}
+showPeriod={entire&&plan.periods.length>1}
                           compact={compact}
+                            showStateLabel={phone}
                           forecast={forecasts.get(t.id)}
                           count={t === countable ? countHint(t.title) : undefined}
-                          showGoal={!smallList}
+showGoal={!smallList&&(plan.goals.length>1||plan.goals[0]?.name!==plan.project.name)}
                           restricted={restricted(t)}
                           onOpen={openTask}
                           pending={pending}
@@ -1610,66 +1672,42 @@ export default function PlanBoard({
                     {tr('Xem thêm {0} việc', Math.min(60, visible.length - shown))}{' '}
                   </button>
                 )}
-                {milestones.length > 0 && (
-                  <section className="pt-deadlines">
-                    <div className="pt-section-title">
-                      <Flag size={14} />
-                      {tr('Mốc bàn giao')}
-                      {edit && (
-                        <button
-                          type="button"
-                          className="pg-pen"
-                          aria-label={tr('Sửa mốc bàn giao')}
-                          title={tr('Sửa mốc bàn giao')}
-                          onClick={() => edit('milestones')}
-                        >
-                          <Pencil size={13} />
-                        </button>
-                      )}
-                    </div>
-                    <div>
-                      {milestones.slice(0, allMilestones ? undefined : 3).map((m) => {
-                        const count = m.taskIds.filter(
-                          (id) => lookup.byId.get(id)?.status === 'done',
-                        ).length
-                        return (
-                          <button
-                            type="button"
-                            key={m.id}
-                            className="pt-deadline"
-                            aria-haspopup="dialog"
-                            onClick={() => {
-                              logView('milestone')
-                              setMilestoneId(m.id)
-                            }}
-                          >
-                            {m.dueDate && <span>{timeLabel(m.dueDate, tr.language, false)}</span>}
-                            <strong>{m.name}</strong>
-                            {m.taskIds.length > 0 && (
-                              <small>
-                                {count === m.taskIds.length
-                                  ? tr('Đủ điều kiện duyệt')
-                                  : tr('{0}/{1} đã xong', count, m.taskIds.length)}
-                              </small>
-                            )}
-                            <ChevronRight size={16} />
+{milestones.length>0&&<section className="pt-mile-shelf">
+                    <button type="button" className="pt-mile-index" aria-haspopup="dialog"
+                      onClick={()=>{
+                        if(milestones.length===1){openMile(milestones[0].id);return}
+                        moveMile(0)
+                        setAllMilestones(true)
+                      }}>
+                      <Flag size={16}/>
+                      <span className="pt-mile-body">
+                        <strong>{tr('Mốc bàn giao')}</strong>
+                      {milestones.length>1?<b>{milestones.length}</b>:<>
+                        <span data-user-content>{milestones[0].name}</span>
+                        {milestones[0].dueDate&&<time data-user-content dateTime={milestones[0].dueDate}>
+                          {timeLabel(milestones[0].dueDate,tr.language,false)}
+                        </time>}
+                      </>}
+                      </span>
+                      <ChevronRight size={16}/>
+                    </button>
+                    {edit&&<button type="button" className="pg-pen" aria-label={tr('Sửa mốc bàn giao')}
+                       title={tr('Sửa mốc bàn giao')} onClick={()=>edit('milestones')}><Pencil size={14}/></button>}
+                    {allMilestones&&sections[landing]&&<FocusPanel title={tr('Mốc bàn giao')} back={closeMiles} close={closeMiles}>
+                      <div className="pt-mile-list">
+                        {sections[landing].rows.map(m=>{
+                          const count=m.taskIds.filter(id=>lookup.byId.get(id)?.status==='done').length
+                          return <button type="button" key={m.id} className="pt-deadline" aria-haspopup="dialog" onClick={()=>openMile(m.id)}>
+                            {m.dueDate&&<time data-user-content dateTime={m.dueDate}>{timeLabel(m.dueDate,tr.language,false)}</time>}
+                            <strong data-user-content>{m.name}</strong>
+                            {m.taskIds.length>0&&<small>{count===m.taskIds.length?tr('Đủ điều kiện duyệt'):tr('{0}/{1} đã xong',count,m.taskIds.length)}</small>}
+                            <ChevronRight size={16}/>
                           </button>
-                        )
-                      })}
-                    </div>
-                    {milestones.length > 3 && (
-                      <button
-                        className="pt-quiet"
-                        type="button"
-                        onClick={() => setAllMilestones(!allMilestones)}
-                      >
-                        {allMilestones
-                          ? tr('Thu gọn')
-                          : tr('Xem thêm {0} mốc', milestones.length - 3)}
-                      </button>
-                    )}
-                  </section>
-                )}
+                        })}
+                        <PageTurn pages={sections} index={landing} total={milestones.length} move={moveMile}/>
+                      </div>
+                    </FocusPanel>}
+                  </section>}
               </>
             )}
           </section>

@@ -197,3 +197,16 @@ export function corroboration(rows: Receipt[]) {
     verifiedTasks: tasks.size,
   }
 }
+
+// work_actor pins this key to the project/account pair at the time
+// of the action. A short label is for recognition only. Permissions,
+// history grouping and review always compare the complete key.
+// Shared reports supply separate labels, and never receive these keys.
+export function memberCode(key: string) {
+  return /^[a-f0-9]{64}$/.test(key) ? key.slice(0, 6).toUpperCase() : ''
+}
+export async function boardMemberCode(project: string, account: string) {
+  const bytes = new TextEncoder().encode(project + '/' + account)
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return memberCode(Array.from(digest, (n) => n.toString(16).padStart(2, '0')).join(''))
+}

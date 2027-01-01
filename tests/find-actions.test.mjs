@@ -535,3 +535,17 @@ test('board tools keep literal shortcuts in each supported language', () => {
   for (const [goal, labels] of Object.entries(terms))
     for (const value of labels) assert.equal(requestGoal(value), goal, value)
 })
+
+test('short queries do not match the middle of unrelated Latin words',()=>{
+  assert.equal(matchScore('ảnh','Danh sách','thanh trượt'),0)
+  assert.equal(matchScore('nhờ AI','Mục tiêu và thành viên','nhóm vai trò'),0)
+  assert.equal(requestGoal('nhờ AI'),'scope')
+  assert.equal(matchScore('anh','Xin phép dùng ảnh'),4)
+  assert.equal(matchScore('ai','Ngày mai'),0)
+  assert.ok(matchScore('trư','Hạn trước ngày in')>0)
+  assert.ok(matchScore('文字','我的文字資料')>0)
+  assert.ok(matchScore('研修','今期の研修')>0)
+  assert.ok(matchScore('확인','다시확인')>0)
+  assert.equal(matchScore('??','Hạn'),0)
+  assert.equal(matchScore('','Hạn'),1)
+})

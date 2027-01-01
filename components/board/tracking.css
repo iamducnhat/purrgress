@@ -413,7 +413,7 @@
 .pt-mode-buttons {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--pg-pair-gap);
 }
 .pt-mode-buttons button {
   min-width: 0;
@@ -433,6 +433,8 @@
   overflow-wrap: anywhere;
 }
 .pt-mode-buttons button svg {
+  width: var(--pg-icon);
+  height: var(--pg-icon);
   flex: none;
 }
 .pt-mode-buttons button[aria-pressed='true'] {
@@ -447,7 +449,8 @@
   }
   .pt-mode-buttons button {
     justify-content: flex-start;
-    padding-inline: clamp(9px, 4cqi, 16px);
+    padding-inline: var(--pg-row-space);
+    min-height:var(--pg-touch);
   }
 }
 .pt-build-guide,

@@ -56,7 +56,6 @@
 .pt-inbox-receipt,
 .pt-feed-head,
 .pt-self-role,
-.pt-local-actions,
 .pt-pair-choice > div {
   display: flex;
   align-items: center;
@@ -331,74 +330,65 @@
   text-overflow: ellipsis;
 }
 .pt-local-save {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: 10px 14px;
-  padding: 14px 18px;
-  border-radius: var(--surface-radius);
-  background: var(--pt-paper);
-  border: 1px solid var(--pt-hair);
-  margin: 16px 0 0;
+  gap: 8px;
   font-size: 13px;
-  line-height: 1.52;
+  line-height: 1.45;
+  color: var(--pt-muted);
+  margin-top: 10px;
+}
+.pt-local-save > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pt-local-save > svg,
+.pt-local-save > button {
+  flex: none;
 }
 .pt-local-save > svg {
   color: var(--pt-ink);
-  margin-top: 2px;
-  align-self: start;
 }
-.pt-local-save strong {
-  font-size: 15px;
-  letter-spacing: var(--pt-title);
-  font-weight: var(--pt-weight);
+.pt-local-save .pt-ghost {
+  width: 36px;
+  height: 36px;
 }
-.pt-local-save p {
-  color: var(--pt-muted);
-  max-width: 90ch;
-  margin-top: 3px;
-}
-.pt-local-actions {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.pt-local-actions button.pt-quiet {
-  min-height: 38px;
-}
-.pt-local-actions .pt-use-local {
-  padding-inline: 8px;
+.pt-local-save .pt-link {
   font-size: 13px;
-  min-height: 40px;
+  min-height: 38px;
+  padding-inline: 6px;
+}
+.pg-backup-options {
+  display: grid;
+  gap: 16px;
+  padding: 18px 22px;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.pg-backup-options .pt-actions {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.pg-backup-options h3 {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.pg-backup-options p {
+  font-size: 14px;
 }
 @media (max-width: 1100px) {
-  .pt-local-save {
-    gap: 10px 13px;
-  }
-  .pt-local-actions {
-    grid-column: 2/-1;
-  }
   .pt-sync:has(.pt-self-role) {
     max-width: 48%;
   }
 }
 @media (max-width: 660px) {
   .pt-local-save {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 14px 14px 9px;
+    gap: 5px;
   }
   .pt-local-save > svg {
     display: none;
   }
-  .pt-local-actions {
-    grid-column: 1/-1;
-    gap: 4px;
-  }
-  :root[data-theme] .pt-local-actions :is(.pt-quiet, .primary-action, .pt-use-local) {
-    font-size: 12px;
-    padding-inline: 8px;
-    min-height: 40px;
-  }
-  .pt-local-save p { font-size: 12.5px; }
   .pt-linked-person > .pt-link,
   .pt-linked-person > small {
     margin-left: 38px;
@@ -441,9 +431,6 @@
 }
 @media (max-width: 400px) {
   .app-shell .topbar:has(.pt-bell) .brand-lockup strong {
-    display: none;
-  }
-  .pt-local-actions button svg {
     display: none;
   }
   .pt-invite-actions > :is(.pt-quiet, .primary-action) {
@@ -492,4 +479,20 @@
     flex-wrap: wrap;
     gap: 4px;
   }
+}
+
+/* A link to a member and the sync status can share one line on a phone. */
+@media (max-width:1100px){
+ .shared-head .pt-sync:has(.pt-self-role) {max-width:none;flex:1;min-width:0;gap:3px 8px}
+ .shared-head .pt-sync .pt-self-role {min-width:0;width:auto;max-width:100%;flex:0 1 auto}
+}
+
+
+/* On small screens the linked account opens the full permissions and has
+   its own role icon. The cloud check replaces only a successful save. */
+@media (max-width:655px) {
+ .shared-head .pt-sync:has(.pt-self-role) > strong {display:none}
+ .shared-head .pt-sync[data-synced=true] > svg {display:block;flex:none;color:var(--pt-muted)}
+ .shared-head .pt-sync[data-synced=true] > .pt-save-label {display:none}
+ .shared-head .pt-sync .pt-self-role {min-height:36px;width:fit-content;max-width:calc(100% - 28px)}
 }

@@ -4,7 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { captionCount, shiftDay, type sampleDays } from '@/lib/practice'
 import { trialReview } from '@/lib/report-trial'
 
-const lessons = ['captions', 'paper', 'print', 'dates', 'history', 'proof'] as const
+const lessons = ['captions', 'paper', 'print', 'dates', 'history', 'proof', 'workload'] as const
 
 // The book, the exercises and the sample links share only fictional choices.
 // A draft or a real project never supplies these values.
@@ -14,6 +14,7 @@ function useTrial() {
   )
   const [lesson, pickLesson] = useState<string>(
     () =>
+      (query.get('book')==='workload' && typeof location!=='undefined' && location.hash==='#book'?'workload':undefined) ??
       lessons.find((key) => key === query.get('lesson')) ??
       (query.has('paper') ? 'paper' : 'captions'),
   )
@@ -46,6 +47,9 @@ function useTrial() {
     setReview,
   }
 }
+
+// Present only inside the matching, unsaved demo board. The public
+// brochure and real, imported or copied projects never seed an answer.
 
 const PracticeContext = createContext<ReturnType<typeof useTrial> | null>(null)
 

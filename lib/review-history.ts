@@ -1,4 +1,4 @@
-import { strength, type Receipt, type Strength } from './evidence.ts'
+import { cleanReceipts, strength, type Receipt, type Strength } from './evidence.ts'
 
 export type HistoryScope = { id: string; day?: string }
 export type HistoryFilter = 'all' | 'multiple' | Strength
@@ -40,4 +40,64 @@ export function reviewHistory(
     })
   }
   return { entries, multiple, confirmed }
+}
+
+// One team save may touch several tasks. A task page counts that save once,
+// even when one operation changed multiple steps. These sets overlap, so
+// global summaries must continue to use the ungrouped receipt list.
+export function byTask(receipts: Receipt[]) {
+  const groups = new Map<string, Receipt[]>()
+  for (const row of cleanReceipts(receipts)) {
+    for (const task of new Set(row.changes.map((c) => c.task))) {
+      const rows = groups.get(task) ?? []
+      rows.push(row)
+      groups.set(task, rows)
+    }
+  }
+  return groups
+}
+
+// Rebuild responsibility from the changes that are actually available. A
+// role is not an account, and assigning a task doesn't mean the person sent
+// a command to an external agent. Never consult today's task.assigneeIds.
+// The same algorithm sees only pseudonyms on the public reader.
+export function assignmentHistory(
+  rows: Receipt[],
+  people: readonly { id: string; name: string }[],
+) {
+  type Line = Receipt['changes'][number]
+  const roster = new Map(people.map((p) => [p.id, p.name]))
+  const ordered = [...rows].sort((a, b) => a.revision - b.revision)
+  const sources = new Map<string, { at: Pick<Receipt, 'actor' | 'revision'>; ids: string }>()
+  const byLine = new Map<Line, Pick<Receipt, 'actor' | 'revision'>>()
+  for (const [i, at] of ordered.entries()) {
+    if (
+      !Number.isSafeInteger(at.revision) ||
+      at.revision <= 0 ||
+      at.revision === ordered[i - 1]?.revision ||
+      at.revision === ordered[i + 1]?.revision
+    ) {
+      // Conflicting pages cannot establish who assigned an item.
+      for (const line of at.changes) sources.delete(line.task)
+      continue
+    }
+    for (const line of at.changes) {
+      if (line.kind === 'removed' || line.kind === 'created' || !line.assignees?.length) {
+        sources.delete(line.task)
+        continue
+      }
+      const ids = JSON.stringify([...line.assignees].sort())
+      const prior = sources.get(line.task)
+      if (line.kind === 'assigned' || line.fields?.includes('assigneeIds')) {
+        sources.set(line.task, { at, ids })
+      } else if (prior && prior.ids === ids) {
+        byLine.set(line, prior.at)
+      } else sources.delete(line.task)
+    }
+  }
+  return (line: Line) => {
+    const roles = line.assignees?.map((id) => roster.get(id))
+    if (!roles?.length || !roles.every(Boolean)) return
+    return { roles: roles.join(', '), by: byLine.get(line) }
+  }
 }

@@ -656,7 +656,7 @@ export default function TaskProcedure({
                 disabled={value.status === 'done'}
                 onClick={() => merge(newProcedure(t, value), independent)}
               >
-                <GitFork size={15} />
+                <GitFork size={16} />
                 {t('Tạo quy trình')}
               </button>
             )}

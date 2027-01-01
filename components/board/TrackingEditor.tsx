@@ -24,7 +24,7 @@ const modes = [
   { id: 'mixed', label: 'Kết hợp', Icon: LayoutGrid },
 ] as const
 
-function CounterPreview({ part }: { part: Subtask }) {
+function CounterPreview({ part, inline }: { part: Subtask; inline?: boolean }) {
   const tr = useLanguage()
   const { steps, value } = part
   const unit = part.unit?.trim()
@@ -43,15 +43,19 @@ function CounterPreview({ part }: { part: Subtask }) {
     )
   return (
     <div className="pg-counter-read">
-      <div>
-        <strong>
-          {value}/{steps}
-          {unit && ' ' + unit}
-        </strong>
-        {unit && (
-          <span>{value === steps ? tr('Đã xong') : tr('Còn {0} {1}', steps - value, unit)}</span>
-        )}
-      </div>
+      {(unit || !inline) && (
+        <div>
+          {!inline && (
+            <strong>
+              {value}/{steps}
+              {unit && ' ' + unit}
+            </strong>
+          )}
+          {unit && (
+            <span>{value === steps ? tr('Đã xong') : tr('Còn {0} {1}', steps - value, unit)}</span>
+          )}
+        </div>
+      )}
       <div className="pg-counter-scale" aria-hidden="true">
         {steps <= 20 ? (
           Array.from({ length: steps }, (_, n) => (
@@ -238,7 +242,7 @@ export default function TrackingEditor({
   const heading = (
     <>
       <h4>
-        {focused && title ? title : tr('Cách theo dõi')}
+        {focused && title ? <span data-user-content>{title}</span> : tr('Cách theo dõi')}
         {items.length > 1 && (
           <small>
             {' '}
@@ -259,10 +263,18 @@ export default function TrackingEditor({
             placeholder="0"
             aria-label={tr('Đã làm')}
             aria-invalid={!validCount(first)}
+            aria-describedby={listId + '-count'}
             value={first.value || ''}
             onChange={(event) => patch(0, { value: Number(event.currentTarget.value) })}
           />
-          <span>/ {first.steps} {first.unit}</span>
+          <span aria-hidden="true">
+            / {first.steps} {first.unit}
+          </span>
+          <span className="visually-hidden" id={listId + '-count'}>
+            {validCount(first)
+              ? [first.value + '/' + first.steps, first.unit].filter(Boolean).join(' ')
+              : undefined}
+          </span>
         </label>
       )}
     </>
@@ -271,8 +283,12 @@ export default function TrackingEditor({
     return (
       <section className="pt-build" inert={paused} aria-label={tr('Cách theo dõi')}>
         {heading}
-        <CounterPreview part={first} />
-        <button className="pt-quiet pg-change-tracking" type="button" onClick={() => setCustomize(true)}>
+        <CounterPreview part={first} inline />
+        <button
+          className="pt-quiet pg-change-tracking"
+          type="button"
+          onClick={() => setCustomize(true)}
+        >
           <Pencil size={15} /> {tr('Đổi cách theo dõi')}
         </button>
       </section>
@@ -280,11 +296,7 @@ export default function TrackingEditor({
   return (
     <section className="pt-build" inert={paused} aria-label={tr('Cách theo dõi')}>
       {heading}
-      <div
-        className="pt-mode-buttons"
-        role="group"
-        aria-label={tr('Chọn cách theo dõi')}
-      >
+      <div className="pt-mode-buttons" role="group" aria-label={tr('Chọn cách theo dõi')}>
         {modes.map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -304,17 +316,6 @@ export default function TrackingEditor({
           <span>{tr('Theo dõi {0} {1}', hint.steps, hint.unit)}</span>
           <strong>0/{hint.steps}</strong>
         </button>
-      )}
-      {!!items.length && !one && (
-        <p className="pt-build-guide">
-          {mode === 'linear'
-            ? hint
-              ? tr('Bạn có thể sửa số nấc và đơn vị bên dưới.')
-              : tr('Đọc một cuốn sách 12 chương? Đặt 12 nấc, mỗi nấc một chương.')
-            : mode === 'list'
-              ? tr('Đánh dấu từng việc con khi làm xong. Xong hết thì việc chính cũng hoàn thành.')
-              : tr('Theo dõi từng phần bằng ô tích hoặc thanh trượt.')}
-        </p>
       )}
       {warning && (
         <div className="pt-build-warning" role="alert">
@@ -347,7 +348,7 @@ export default function TrackingEditor({
       <div className="pt-build-list" inert={!!warning}>
         {items.map((part, i) => (
           <div key={part.id} className="pt-build-item">
-            {one && <CounterPreview part={part} />}
+            {one && <CounterPreview part={part} inline={!!first} />}
             {!sharedTitle && (
               <div className="pt-build-line">
                 {part.kind === 'check' ? (

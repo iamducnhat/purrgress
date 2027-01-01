@@ -181,7 +181,7 @@ export default function BoardFilters({
         <div className="pt-filters" data-open={opened}>
           <section>
             <h3 className="pt-section-title">
-              <Target size={15} />
+              <Target size={16} />
               {tr('Mục tiêu')}
               {edit && (
                 <button
@@ -222,11 +222,11 @@ export default function BoardFilters({
                     onClick={() => setGoal(goal === g.id ? '' : g.id)}
                   >
                     {!g.id ? (
-                      <LayoutGrid size={15} />
+                      <LayoutGrid size={16} />
                     ) : (
                       <Glyph className="pt-goal-icon" size={16} aria-hidden="true" />
                     )}
-                    <span>{g.name}</span>
+                    <span data-user-content={!!g.id||undefined}>{g.name}</span>
                     <small title={g.id ? tr('Đã xong / tổng số việc') : tr('Tổng số việc')}>
                       {g.id
                         ? summary?.total
@@ -242,7 +242,7 @@ export default function BoardFilters({
           {(!!plan.people.length || edit) && (
             <section>
               <h3 className="pt-section-title">
-                <Users size={15} />
+                <Users size={16} />
                 {tr('Thành viên')}
                 {edit && (
                   <button
@@ -279,14 +279,14 @@ export default function BoardFilters({
                   >
                     <span
                       aria-hidden="true"
-                      className="pt-avatar"
+                      className="pt-avatar" data-user-content
                       data-tint={i % 3}
                       data-person-tone={tintFor(i)}
                     >
                       {initials(p.name)}
                     </span>
                     <span>
-                      {p.name}
+                      <span data-user-content>{p.name}</span>
                       {p.id === person ? ' ' + tr('(bạn)') : ''}
                     </span>
                     <small>{people.get(p.id) ?? 0}</small>
@@ -317,12 +317,12 @@ export default function BoardFilters({
                 >
                   {overload ? (
                     <>
-                      <AlertCircle size={14} /> <span>{overload}</span>
+                      <AlertCircle size={16} /> <span>{overload}</span>
                     </>
                   ) : (
                     <>
-                      <ChartNoAxesColumn className="pt-load-icon" size={17} />
-                      <span>{tr('Xem phân bổ thời gian')}</span>
+                      <ChartNoAxesColumn className="pt-load-icon" size={16} />
+                      <span>{tr('Khối lượng')}</span>
                     </>
                   )}
                 </button>
@@ -342,10 +342,10 @@ export default function BoardFilters({
           onClick={toggleRail}
         >
           {folded ? (
-            <PanelLeftOpen size={17} />
+            <PanelLeftOpen size={18} />
           ) : (
             <>
-              <PanelLeftClose size={17} />
+              <PanelLeftClose size={18} />
               <span>{tr('Thu gọn')}</span>
             </>
           )}

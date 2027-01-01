@@ -3,6 +3,7 @@
 export const sections = [
   'book',
   'tour',
+  'watch',
   'cats',
   'practice',
   'features',

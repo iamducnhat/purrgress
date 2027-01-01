@@ -1,6 +1,6 @@
 import { temporaryTab } from '@/lib/browser-storage'
 import { TemporaryOption } from './TemporarySession'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   ArrowRight,
   CircleAlert,
@@ -9,14 +9,14 @@ import {
   CalendarDays,
   ChevronRight,
   FileUp,
+  Link2,
   ShieldCheck,
 } from 'lucide-react'
 import { useListLinks } from './setup/ListLinks'
 import { looksLikePlanJson, quickPlan } from '@/lib/quick-plan'
 import type { ProjectPlan } from '@/lib/types'
-import StorageHint from './cloud/StorageHint'
+import FocusPanel, { leavePanel } from './board/FocusPanel'
 import { useLanguage } from './Language'
-
 export type QuickInput = { name: string; tasks: string; listOrder?: number[] }
 export type StartProps = {
   input: QuickInput
@@ -45,13 +45,18 @@ export default function QuickStart({
   input,
   setInput,
 }: StartProps) {
-  const tr = useLanguage()
+  const msg = useLanguage()
+
+  const tr = msg
   const { name, tasks } = input
   const [destination, setDestination] = useState('')
   const online = !!destination && destination === account?.id
   const [error, setError] = useState<{ field?: string; message: string } | null>(null)
   const errorId = useId()
   const placeHint = useId()
+  const [panel, open] = useState<'order' | 'place' | 'more'>()
+  const close = () => open(undefined)
+  const form = useRef<HTMLFormElement>(null)
   const full = online && account.full
   const reviewJson = onImport && looksLikePlanJson(tasks)
   const order = useListLinks(reviewJson ? '' : tasks, tr, !!busy, {
@@ -77,8 +82,10 @@ export default function QuickStart({
   return (
     <form
       className="pg-start"
+      ref={form}
       onSubmit={async (event) => {
         event.preventDefault()
+        if (event.target !== event.currentTarget || panel) return
         if (busy || full || !validPlace()) return
         if (reviewJson) return onImport(online)
         const result = quickPlan(tr.language, name, tasks)
@@ -92,47 +99,90 @@ export default function QuickStart({
         if (message) setError({ message })
       }}
     >
-      <div className="pg-field">
-        <label>
-          <span>{tr('Tên dự án')}</span>
-          <input
-            data-start-focus
-            name="name"
-            maxLength={160}
-            placeholder={tr('Sinh nhật của Mơ')}
-            autoComplete="off"
-            readOnly={busy}
-            value={name}
-            onChange={(e) => change('name', e.target.value)}
-            aria-describedby={error?.field === 'name' ? errorId : undefined}
-            aria-invalid={error?.field === 'name'}
-          />
-        </label>
-        {error?.field === 'name' && issue}
-      </div>
-      <div className="pg-field">
-        <label>
-          <span>
-            {tr('Việc cần làm')} <small>{tr('Có thể để trống · Mỗi dòng một việc')}</small>
-          </span>
-          <textarea
-            name="tasks"
-            rows={Math.max(2, tasks.split('\n', 5).length)}
-            placeholder={tr('Chọn ngày') + '\n' + tr('Mời bạn bè')}
-            readOnly={busy}
-            value={tasks}
-            onChange={(e) => change('tasks', e.target.value)}
-            aria-describedby={error?.field === 'tasks' ? errorId : undefined}
-            aria-invalid={error?.field === 'tasks'}
-          />
-        </label>
-        {error?.field === 'tasks' && issue}
-      </div>
-      {order.field}
-      {(account || signIn) && (
-        <div className="pg-create-place">
-          <StorageHint signIn={account ? undefined : signIn} />
-          {account && (
+      <div className="pg-start-scroll">
+        {reviewJson ? (
+          <p className="pg-file-note">{msg('Xem trước rồi chọn nơi lưu.')}</p>
+        ) : (
+          <>
+            <div className="pg-field">
+              <label>
+                <span>{tr('Tên dự án')}</span>
+                <input
+                  data-start-focus
+                  name="name"
+                  maxLength={160}
+                  placeholder={error?.field === 'name' ? undefined : tr('Sinh nhật của Mơ')}
+                  autoComplete="off"
+                  readOnly={busy}
+                  value={name}
+                  onChange={(e) => change('name', e.target.value)}
+                  aria-describedby={error?.field === 'name' ? errorId : undefined}
+                  aria-invalid={error?.field === 'name'}
+                />
+              </label>
+              {error?.field === 'name' && issue}
+            </div>
+            <div className="pg-field">
+              <label>
+                <span>
+                  {tr('Việc cần làm')}{' '}
+                  {!error && <small>{tr(tasks ? 'Mỗi dòng một việc' : 'Có thể thêm sau')}</small>}
+                </span>
+                <textarea
+                  name="tasks"
+                  rows={Math.max(2, tasks.split('\n', 5).length)}
+                  placeholder={error ? undefined : tr('Chọn ngày') + '\n' + tr('Mời bạn bè')}
+                  readOnly={busy}
+                  value={tasks}
+                  onChange={(e) => change('tasks', e.target.value)}
+                  aria-describedby={error?.field === 'tasks' ? errorId : undefined}
+                  aria-invalid={error?.field === 'tasks'}
+                />
+              </label>
+              {error?.field === 'tasks' && issue}
+            </div>
+          </>
+        )}
+        {!reviewJson && order.count === 1 && order.field}
+        {!reviewJson && (order.count > 1 || onCreate || onImport) && (
+          <div className="qs-links">
+            {order.count > 1 && (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className="pt-link"
+                onClick={() => open('order')}
+              >
+                <Link2 size={16} />
+                {msg('Xem thứ tự')} · {order.links.length}/{order.count}
+              </button>
+            )}
+            {!reviewJson && (onCreate || onImport) && (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className="pt-link"
+                onClick={() => open('more')}
+              >
+                <CalendarDays size={16} />
+                {msg('Tùy chọn khác')}
+                <ChevronRight size={16} />
+              </button>
+            )}
+          </div>
+        )}
+        {order.field && panel === 'order' && (
+          <FocusPanel title={msg('Xem thứ tự')} back={close} close={close}>
+            <div className="qs-subform">
+              {order.field}
+              <button type="button" className="primary-action" onClick={close}>
+                {tr('Xong')}
+              </button>
+            </div>
+          </FocusPanel>
+        )}
+        {account && (
+          <div className="pg-create-place">
             <fieldset
               className="pg-save-location"
               aria-label={tr('Nơi lưu')}
@@ -161,70 +211,124 @@ export default function QuickStart({
                 ))}
               </div>
               <small id={placeHint} aria-live="polite" className={full ? 'pg-issue' : undefined}>
-                {full
-                  ? tr(
-                      'Đã đủ số dự án trên tài khoản. Hãy lưu trữ bớt dự án hoặc chọn “Trình duyệt này”.',
-                    )
-                  : online
-                    ? tr('Mở trên thiết bị khác bằng tài khoản {0}.', account.email)
-                    : temporaryTab ? tr('Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.')
-                    : tr('Chỉ mở được trong trình duyệt này, kể cả sau khi đăng xuất.')}
+                {full ? (
+                  tr('Đã đủ dự án. Hãy lưu trên trình duyệt hoặc lưu trữ bớt dự án.')
+                ) : online ? (
+                  <span data-user-content>{account.email}</span>
+                ) : temporaryTab ? (
+                  tr('Tab tạm. Tải lại hoặc đóng tab sẽ xóa bản này.')
+                ) : (
+                  tr('Vẫn ở đây sau khi đăng xuất.')
+                )}
               </small>
             </fieldset>
-          )}
-        </div>
-      )}
-      {!error?.field && issue}
-      <button
-        type="submit"
-        className="primary-action"
-        disabled={busy || full || (online && !account.available)}
-      >
-        {busy ? tr('Đang lưu…') : reviewJson ? tr('Xem trước dự án') : tr('Tạo dự án')} <ArrowRight size={17} />
-      </button>
-      {!account && !temporaryTab && (
-        <small className="pg-store">
-          <ShieldCheck size={15} />
-          {signIn
-            ? tr('Không cần đăng nhập để tạo dự án.')
-            : tr('Không cần tài khoản. Dự án chỉ lưu trong trình duyệt này.')}
-        </small>
-      )}
-      {!account && <TemporaryOption intent="start" />}
-      {(onCreate || onImport) && (
-        <div className="pg-options">
-          {onCreate && !reviewJson && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={(event) => {
-                if (!validPlace()) return
-                if (!tasks.trim()) return onCreate(name.trim(), undefined, online)
-                const result = quickPlan(tr.language, name, tasks)
-                if ('field' in result) {
-                  setError(result)
-                  event.currentTarget.form
-                    ?.querySelector<HTMLElement>('[name="' + result.field + '"]')
-                    ?.focus()
-                  return
-                }
-                onCreate(name.trim(), result.plan, online)
-              }}
-            >
-              <CalendarDays size={17} />
-              <span>{tr('Lên lịch và phân công')}</span>
-              <ChevronRight size={15} />
-            </button>
-          )}
-          {onImport && !reviewJson && (
-            <button type="button" disabled={busy} onClick={() => validPlace() && onImport(online)}>
-              <FileUp size={17} />
-              <span>{tr('Dùng kế hoạch từ AI hoặc tệp JSON')}</span>
-              <ChevronRight size={15} />
-            </button>
-          )}
-        </div>
-      )}
+          </div>
+        )}
+        {panel === 'more' && (
+          <FocusPanel title={msg('Tùy chọn khác')} back={close} close={close}>
+            <div className="pg-options">
+              {onCreate && !reviewJson && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (!validPlace()) {
+                      close()
+                      return
+                    }
+                    close()
+                    if (!tasks.trim()) return onCreate(name.trim(), undefined, online)
+                    const result = quickPlan(tr.language, name, tasks)
+                    if ('field' in result) {
+                      setError(result)
+                      form.current
+                        ?.querySelector<HTMLElement>('[name="' + result.field + '"]')
+                        ?.focus()
+                      return
+                    }
+                    onCreate(name.trim(), order.apply(result.plan), online)
+                  }}
+                >
+                  <CalendarDays size={16} />
+                  <span>{tr('Lịch và nhóm')}</span>
+                  <ChevronRight size={16} />
+                </button>
+              )}
+              {onImport && !reviewJson && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    leavePanel(close, () => {
+                      if (validPlace()) onImport(online)
+                    })
+                  }
+                >
+                  <FileUp size={16} />
+                  <span>{tr('Nhập kế hoạch')}</span>
+                  <ChevronRight size={16} />
+                </button>
+              )}
+            </div>
+          </FocusPanel>
+        )}
+      </div>
+      <div className="pg-start-dock">
+        {!error?.field && issue}
+        <button
+          type="submit"
+          className="primary-action"
+          disabled={busy || full || (online && !account.available)}
+        >
+          {busy ? tr('Đang lưu…') : reviewJson ? tr('Xem trước dự án') : tr('Tạo')}{' '}
+          <ArrowRight size={16} />
+        </button>
+        {!account && (
+          <div className="qs-place">
+            {temporaryTab ? (
+              <small className="pg-store">
+                <ShieldCheck size={16} />
+                {msg('Tab tạm. Tải lại hoặc đóng tab sẽ xóa bản này.')}
+              </small>
+            ) : signIn ? (
+              <button
+                type="button"
+                className="pt-link"
+                aria-haspopup="dialog"
+                aria-label={tr('Đổi nơi lưu') + ' · ' + tr('Trình duyệt này')}
+                disabled={busy}
+                onClick={() => open('place')}
+              >
+                <Laptop size={16} />
+                {tr('Trình duyệt này')}
+                <ChevronRight size={16} />
+              </button>
+            ) : (
+              <small className="pg-store">
+                <Laptop size={15} />
+                {tr('Chỉ lưu trên trình duyệt này')}
+              </small>
+            )}
+            <TemporaryOption intent="start" />
+          </div>
+        )}
+        {panel === 'place' && signIn && (
+          <FocusPanel title={tr('Nơi lưu')} back={close} close={close}>
+            <div className="pg-plan-body">
+              <strong>{msg('Chỉ lưu trên trình duyệt này')}</strong>
+              <p>{tr('Để chuyển hoặc sao chép dự án, mở Cài đặt dự án rồi chọn Đổi nơi lưu.')}</p>
+              <button
+                type="button"
+                className="primary-action"
+                onClick={() => leavePanel(close, signIn)}
+              >
+                <Cloud size={16} />
+                {tr('Đăng nhập để chọn nơi lưu')}
+              </button>
+            </div>
+          </FocusPanel>
+        )}
+      </div>
     </form>
   )
 }

@@ -459,7 +459,7 @@
   display: grid;
   justify-items: start;
   gap: 3px;
-  margin-block: 0 16px;
+  margin-block: 12px 16px;
   padding: 12px 14px;
   border-radius: var(--control-radius);
   background: var(--pt-soft);
@@ -572,7 +572,9 @@
   .gt-tools[data-short] .gt-scale {
     flex: 1 1 208px;
   }
-  .pt-task-title[data-single] .pt-compact-progress { display: none }
+  .pt-task-title[data-single] .pt-compact-progress {
+    display: none;
+  }
   .pt-task-title[data-single] h2 {
     display: block;
     font-size: 17px;
@@ -592,7 +594,9 @@
   display: none;
 }
 :root[data-theme='tabby-cat'] {
-  & .gt-board .gt-note .gt-waiting-key { display: inline-flex }
+  & .gt-board .gt-note .gt-waiting-key {
+    display: inline-flex;
+  }
   & .gt-waiting-key i {
     flex: none;
     width: 19px;
@@ -602,8 +606,13 @@
   }
   /* Stipple for waiting, diagonal marks for schedule conflicts. Solid bars
      and a check still mark completed work in both colour schemes. */
-  & .gt-lane .gt-bar[data-state='blocked'], & .gt-waiting-key i {
-    background-image: radial-gradient(circle at 2px 2px, color-mix(in srgb, var(--text-primary) 21%, transparent) .8px, transparent 1px);
+  & .gt-lane .gt-bar[data-state='blocked'],
+  & .gt-waiting-key i {
+    background-image: radial-gradient(
+      circle at 2px 2px,
+      color-mix(in srgb, var(--text-primary) 21%, transparent) 0.8px,
+      transparent 1px
+    );
     background-size: 5px 5px;
     border-color: color-mix(in srgb, var(--pt-muted) 68%, var(--pt-paper));
   }
@@ -666,10 +675,18 @@
 .gt-phone-row > svg {
   color: var(--pt-muted);
 }
-.gt-phone-row[data-state='done'] { --range-ink: var(--success) }
-.gt-phone-row[data-state='blocked'] { --range-ink: var(--warning) }
-.gt-phone-row[data-state='late'] { --range-ink: var(--danger) }
-.gt-phone-row[data-state='in_progress'] { --range-ink: var(--pt-ink) }
+.gt-phone-row[data-state='done'] {
+  --range-ink: var(--success);
+}
+.gt-phone-row[data-state='blocked'] {
+  --range-ink: var(--warning);
+}
+.gt-phone-row[data-state='late'] {
+  --range-ink: var(--danger);
+}
+.gt-phone-row[data-state='in_progress'] {
+  --range-ink: var(--pt-ink);
+}
 .gt-phone-meta {
   grid-column: 1/-1;
   display: flex;
@@ -741,3 +758,136 @@
     background: Highlight;
   }
 }
+
+/* Dates stay editable while impact and alternatives open independently. */
+.gt-rule {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pg-ripple.gt-rule > label {
+  flex: 1;
+  align-items: center;
+  min-height: 44px;
+}
+.gt-rule > button,
+.gt-decisions button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--control-radius);
+  color: var(--pt-muted);
+  text-align: start;
+}
+.gt-rule > button {
+  min-width: 44px;
+  justify-content: center;
+}
+.gt-decisions {
+  grid-column: 1/-1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.gt-decisions button {
+  font-weight: var(--pt-weight);
+  color: var(--pt-ink);
+  line-height: 1.4;
+  font-size: var(--pt-small);
+  overflow-wrap: anywhere;
+}
+.gt-decisions svg {
+  flex: none;
+}
+.gt-decisions button > span {
+  flex: 1;
+  min-width: 0;
+}
+.gt-decisions [data-warning] {
+  color: var(--text-primary);
+}
+.gt-decisions [data-warning] svg:first-child {
+  color: var(--pt-ink);
+}
+.gt-options,
+.gt-explain {
+  padding: 16px var(--pt-pad, 20px) var(--pt-pad, 20px);
+}
+.gt-options th,
+.gt-options td {
+  padding-block: 10px;
+}
+.gt-explain {
+  display: grid;
+  line-height: 1.6;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.gt-explain p,
+.gt-explain ul {
+  margin: 0;
+}
+.gt-explain ul {
+  padding-inline-start: 18px;
+}
+.gt-explain .gt-shift-list {
+  padding: 0;
+  list-style: none;
+}
+.gt-shift-list li {
+  padding: 10px 0;
+  display: grid;
+  gap: 5px;
+}
+.gt-shift-list li:first-child {
+  padding-top: 0;
+}
+.gt-shift-list li:last-child {
+  padding-bottom: 0;
+}
+.gt-shift-list li + li {
+  border-top: 1px solid var(--pt-hair);
+}
+.gt-explain small {
+  display: grid;
+  gap: 4px;
+  color: var(--pt-muted);
+  font-size: var(--pt-small);
+  font-variant-numeric: tabular-nums;
+}
+.gt-match {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-top: 12px;
+}
+.gt-match .pt-link {
+  margin-inline-end: auto;
+}
+.gt-dates .field small {
+  font-size: var(--pt-small);
+  font-weight: 400;
+  color: var(--pt-muted);
+}
+.gt-dates .pg-compare-actions .pt-link,
+.gt-match .pt-link {
+  min-height: 40px;
+}
+@media (hover: hover) {
+  .gt-rule > button:hover,
+  .gt-decisions button:hover {
+    background: color-mix(in srgb, var(--pt-ink) 8%, transparent);
+  }
+}
+.gt-rule small[hidden]{display:none}
+
+
+/* The frame owns the closing rule, including the final title cell. */
+.gt-scroll .gt-lane:last-of-type{border-bottom:0}
+.gt-scroll .gt-titles button:last-child{box-shadow:none}
+.pt-work>.pt-board-message+.gt-phone>.gt-phone-axis:first-child,
+.pt-work>.pt-filter-summary+.gt-phone>.gt-phone-axis:first-child {border-top:0}

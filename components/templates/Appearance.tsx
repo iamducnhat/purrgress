@@ -113,7 +113,7 @@ export function EditLook({ doc, change }: { doc: Template; change: (next: Templa
               </select>
             </label>
           </div>
-          <small>{t('Người dùng mẫu tự chọn có áp dụng cho dự án mới hay không.')}</small>
+
         </>
       )}
     </div>

@@ -84,7 +84,7 @@ export default function ThemePicker({
         <div className="pg-coat-scope">
           <span>
             {sample
-              ? tr('Tải lại để khôi phục bảng mẫu')
+              ? tr('Bảng mẫu')
               : location
                 ? tr('Dự án · {0}', location)
                 : tr('Mặc định của tài khoản')}

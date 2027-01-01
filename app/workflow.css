@@ -721,3 +721,32 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
   }
 }
+
+/* One live step in the inspector. The overview picker keeps native keyboard
+   navigation. Long step names wrap in its visible label on narrow screens. */
+.wf-outline {min-width:0;font-size:14px;overflow-wrap:anywhere}
+.pt-inspect-menu .pt-warn-pace {display:inline-flex;align-items:center;color:var(--pt-ink)}
+.wf-current .pg-ov-select {
+  position:relative;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;min-height:44px;padding:9px 12px;font-weight:var(--pt-weight);
+  font-size:15px;background:var(--pt-paper);border:1px solid var(--pt-line);
+  border-radius:var(--control-radius);color:var(--pt-ink);line-height:1.4;
+}
+.wf-current .pg-ov-select>span {white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.wf-current .pg-ov-select>svg {flex:none}
+.wf-current .pg-ov-select:hover {background:var(--pt-hover)}
+.wf-current-info:empty {display:none}
+.wf-current-info {display:grid;gap:6px;margin-bottom:10px;color:var(--pt-muted)}
+.wf-current-info small {display:flex;gap:6px;line-height:1.42;font-size:13px;align-items:baseline}
+.wf-run[data-current="true"] .wf-detail {padding:0;margin:0}
+.wf-run[data-current="true"] .wf-detail .pt-parts {margin-inline:0}
+.pt-inspector .pt-inspect-menu button>small[data-late='true'] {color:var(--pt-ink);font-weight:650;align-items:center;gap:6px}
+
+
+.wf-current-next {display:flex;justify-content:end;gap:8px;padding-block-start:6px}
+.wf-current-next button.pt-link {min-height:38px;padding:8px 10px;gap:8px}
+.wf-current-next button svg{flex:none}
+.wf-run[data-current='true'] .wf-current-info:has(>.sr-only:only-child) {margin:0}
+.pt-method>.pt-weights[open] ~ :is(.wf-save-recipe,.wf-outline){display:none}
+.pt-method .pt-weight-list .pt-weight-row{grid-template-columns:minmax(0,1fr) auto 4.25em}
+.pt-method .pt-weight-row>:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}

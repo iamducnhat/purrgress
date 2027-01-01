@@ -1,8 +1,18 @@
 'use client'
 
 import { tabHref } from '@/lib/browser-storage'
-import { useEffect, useState, type ReactNode } from 'react'
-import { ChevronDown, ArrowRight, ArrowUpRight, Download, Moon, RotateCcw, Sun } from 'lucide-react'
+import { useEffect, useState, useRef, type ReactNode } from 'react'
+import {
+  Compass,
+  BookOpen,
+  Route,
+  ArrowRight,
+  ArrowUpRight,
+  Download,
+  Moon,
+  RotateCcw,
+  Sun,
+} from 'lucide-react'
 import { useLanguage } from '@/components/Language'
 import { TOUR_PATH, TOUR_RESOURCES } from '@/lib/public-links'
 import CatSticker from '@/components/CatSticker'
@@ -22,55 +32,29 @@ import { printSizes } from '@/lib/print-trial'
 import { trialParameters } from '@/lib/report-trial'
 import SampleStep from '@/components/SampleStep'
 import { usePractice } from './PracticeState'
+import type { ReportReturn } from '@/components/evidence/ReportView'
 import { CheckTrial, PrintTrial } from './Lessons'
 import { Captions, Dates } from './Practice'
+import { WorkloadPreview } from '@/components/HomePreview'
+import { PageTurn } from '@/components/board/PageTurn'
+import FocusPanel, { leavePanel } from '@/components/board/FocusPanel'
 import { practiceKeys } from '@/lib/site-navigation'
 
-function Guide({
-  id,
-  title,
-  hint,
-  children,
-}: {
-  id: string
-  title: string
-  hint?: string
-  children: ReactNode
-}) {
-  const here = () => location.hash === '#' + id
-  const [open, toggle] = useState(
-    () =>
-      here() ||
-      (id === 'features' &&
-        !['#planning', '#changes', '#people', '#everyday'].includes(location.hash)),
-  )
-  useEffect(() => {
-    const navigate = () => {
-      if (location.hash === '#' + id) toggle(true)
-    }
-    window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
-  }, [id])
-  return (
-    <section className="tour-guide" id={id} aria-labelledby={id + '-heading'}>
-      <h2 id={id + '-heading'}>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id + '-topics'}
-          onClick={() => toggle((value) => !value)}
-        >
-          <span>{title}</span>
-          <ChevronDown size={20} aria-hidden />
-        </button>
-      </h2>
-      <div className="tour-group" id={id + '-topics'} hidden={!open}>
-        {hint && <p>{hint}</p>}
-        {children}
-      </div>
-    </section>
-  )
-}
+const topics = [
+  'practice',
+  'features',
+  'people',
+  'changes',
+  'planning',
+  'everyday',
+  'hosting',
+  'future',
+] as const
+type Panel = (typeof topics)[number] | 'directory' | 'more' | 'templates'
+const atPanel = (book = false) =>
+  book && typeof location !== 'undefined' && location.hash === '#book'
+    ? ('practice' as const)
+    : topics.find((id) => typeof location !== 'undefined' && location.hash === '#' + id)
 
 const example = progressExample()!
 const defaultPaper = example.plan.tasks.find((task) => task.id === example.taskId)!
@@ -100,6 +84,7 @@ function TourPhoto({
 
 export default function Discovery({
   theme,
+  openSample,
   appearance,
   scheme,
   choose,
@@ -110,6 +95,7 @@ export default function Discovery({
   protectInput,
 }: {
   theme: ThemeId
+  openSample?: () => void
   appearance: Appearance
   scheme: 'light' | 'dark'
   choose: (theme: ThemeId, mode: Appearance) => void
@@ -121,8 +107,52 @@ export default function Discovery({
 }) {
   const tr = useLanguage()
   const t = copy[tr.language]
-  const { query, lesson, pickLesson, captions, setCaptions, reviewCaptions, addReview,
-    day, pickDay, review, setReview, bookTab } = usePractice()
+  // Older #book and #practice links enter the same exercise. The standalone
+  // edition still has an inline book, so its original anchor keeps working.
+  const single = !!openSample
+  const [panel, selectPanel] = useState<Panel | undefined>(() => atPanel(single))
+  const [source, restore] = useState<Panel>()
+  const [historyIndex, readEvent] = useState(0)
+  const [partIndex, readPart] = useState(0)
+  const [tip, setTip] = useState('grow')
+  const [article, setArticle] = useState('team')
+  const [period, choosePeriod] = useState(0)
+  useEffect(() => {
+    function deepLink() {
+      restore(undefined)
+      selectPanel(atPanel(single))
+    }
+    window.addEventListener('hashchange', deepLink)
+    return () => window.removeEventListener('hashchange', deepLink)
+  }, [single])
+  // Public fragments should always open the requested example. Replace the
+  // in-panel destination without writing exercise text into the address.
+  function select(next?: Panel) {
+    restore(panel)
+    selectPanel(next)
+    const fragment =
+      next && next !== 'directory' && next !== 'more' && next !== 'templates' && next !== 'future'
+        ? '#' + next
+        : ''
+    if (atPanel(single) || fragment)
+      history.replaceState(history.state, '', location.pathname + location.search + fragment)
+  }
+  const close = () => select()
+
+  const {
+    query,
+    lesson,
+    pickLesson,
+    captions,
+    setCaptions,
+    reviewCaptions,
+    addReview,
+    day,
+    pickDay,
+    review,
+    setReview,
+    bookTab,
+  } = usePractice()
   // A separate exercise must not reset someone’s modified sample board.
   const [trialApproved, markApproved] = useState(() => query.get('permission') === '1')
   const approved = onPermission ? boardApproved : trialApproved
@@ -135,6 +165,7 @@ export default function Discovery({
     ['dates', tr('Dời lịch')],
     ['history', tr('Bàn giao')],
     ['proof', tr('Minh chứng')],
+    ['workload', tr('Khối lượng')],
   ]
   const [printSize, choosePrintSize] = useState(() => {
     const v = printSizes(query.get('samplePrint'))
@@ -206,48 +237,93 @@ export default function Discovery({
     {
       id: 'features',
       title: t.tryIt,
-      intro: t.fresh,
       rows: [
-        [
-          tr('Danh sách'),
-          approved ? tr('Bỏ tích “{0}”. Việc nào phải chờ?', permission.title) : t.list,
-          '',
-        ],
-        [tr('Sơ đồ phụ thuộc'), t.graph, 'map'],
-        [tr('Tiến độ từng phần'), t.mixed, 'progress'],
-        [tr('Mốc bàn giao'), t.checkpoint, 'milestone'],
-        [t.finish, t.finishText, 'finish'],
+        [tr('Danh sách'), ''],
+        [tr('Sơ đồ phụ thuộc'), 'map'],
+        [tr('Tiến độ từng phần'), 'progress'],
+        [tr('Mốc bàn giao'), 'milestone'],
+        [t.finish, 'finish'],
       ],
     },
     {
       id: 'people',
       title: t.who,
       rows: [
-        [tr('Tổng quan dự án'), t.overview, 'overview'],
-        [tr('Phân bổ thời gian'), t.load, 'workload'],
-        [t.capacity[0], t.capacity[1], 'assign'],
-        [tr('Đầu vào và đầu ra'), t.io, 'io'],
-        [tr('Gắn quy trình'), t.batch, 'workflow'],
+        [tr('Tổng quan dự án'), 'overview'],
+        [tr('Phân bổ thời gian'), 'workload'],
+        [t.capacity[0], 'assign'],
+        [tr('Đầu vào và đầu ra'), 'io'],
+        [tr('Gắn quy trình'), 'workflow'],
       ],
     },
     {
       id: 'changes',
       title: t.changes,
       rows: [
-        [tr('Thông tin dự án'), t.details, 'details'],
-        ['Eisenhower', t.eisenhower, 'eisenhower'],
-        [
-          tr('Biểu đồ Gantt'),
-          tr(
-            'Dời một việc trên biểu đồ. Ghim lịch mới, thử một ngày khác rồi xem những việc nào phải dời theo trước khi lưu.',
-          ),
-          'gantt',
-        ],
-        [t.sources[0], t.sources[1], 'deadline'],
-        [t.replan[0], t.replan[1], 'assist'],
+        [tr('Thông tin dự án'), 'details'],
+        ['Eisenhower', 'eisenhower'],
+        [tr('Biểu đồ Gantt'), 'gantt'],
+        [t.sources[0], 'deadline'],
+        [t.replan[0], 'assist'],
       ],
     },
+  ] as const
+  const directory: [Panel, string][] = [
+    ['practice', tr('Thử một việc')],
+    ...sections.map(({ id, title }): [Panel, string] => [id, title]),
+    ['more', tr('Bài hướng dẫn')],
   ]
+  const more: [Panel, string][] = [
+    ['planning', t.start],
+    ['everyday', t.everyday],
+    ['hosting', t.host],
+  ]
+  const tips: [string, string, string, string[]?][] = [
+    [
+      'grow',
+      tr('Từ một việc đến cả quy trình'),
+      tr(
+        'Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.',
+      ),
+    ],
+    [
+      'estimate',
+      tr('Thay đổi mỗi ngày'),
+      tr(
+        'Sau vài ngày cập nhật đều đặn, bạn có thể xem ngày dự kiến hoàn thành. Hạn đã đặt vẫn giữ nguyên.',
+      ),
+    ],
+    [
+      'language',
+      tr('Bản dịch và phiên bản'),
+      tr(
+        'Cho phép người khác dịch mẫu. Bạn duyệt từng bản dịch, còn người dịch tự chọn tên ghi công. Người đã dùng mẫu có thể chọn phần muốn cập nhật.',
+      ),
+    ],
+    ['today', t.today[0], t.today[1], [tr('Dự án'), tr('Hôm nay')]],
+    ['repeat', t.repeat[0], t.repeat[1], [tr('Sửa công việc'), tr('Lặp lại')]],
+    ['undo', t.undo[0], t.undo[1], [tr('Hoàn tác')]],
+    ['templates', t.templates[0], t.templates[1], [tr('Cài đặt dự án'), tr('Dùng làm mẫu')]],
+    ['calendar', t.calendar[0], t.calendar[1], [tr('Tìm thao tác'), tr('Tải lịch (.ics)')]],
+  ]
+  const hint = tips.find(([id]) => id === tip) ?? tips[0]
+  const articles: [string, string, string?][] = [
+    ['team', t.team],
+    ['proof', tr('Minh chứng và xác nhận')],
+    ['contacts', t.contacts, t.contactText],
+    ['comments', t.comments[0], t.comments[1]],
+    ['account', t.accounts[0], t.accounts[1]],
+    ['agent', t.agent, t.agentText],
+  ]
+  const reader = useRef<ReportReturn>(null)
+  const reading = panel === 'practice' && lesson === 'proof' && !!review.view
+  const heading = reading
+    ? tr('Báo cáo mẫu')
+    : panel === 'practice'
+      ? tr('Dùng thử')
+      : ([...directory, ...more].find(([key]) => key === panel)?.[1] ??
+        (panel === 'future' ? t.roadmap : tr('Tất cả ví dụ')))
+  const roadmap = priorities[period]
   return (
     <div
       className="tour-page pg-discovery"
@@ -267,13 +343,17 @@ export default function Discovery({
         window.open(anchor.href, '_blank', 'noopener,noreferrer')
       }}
     >
+      <div className="pg-try-index">
+        <button type="button" aria-haspopup="dialog" onClick={() => select('directory')}>
+          <Compass size={18} />
+          {tr('Khám phá tính năng')}
+          <ArrowRight size={16} />
+        </button>
+      </div>
       <section className="tour-themes" aria-labelledby="cats">
         <div className="tour-theme-settings">
           <div className="tour-theme-heading">
             <h2 id="cats">{t.themes}</h2>
-            <a className="tour-skip-cats" href="#practice">
-              {tr('Thử một việc')} <ChevronDown size={14} />
-            </a>
           </div>
           {dualCoat(cat.id) ? (
             <AppearanceSwitcher
@@ -283,7 +363,7 @@ export default function Discovery({
               }}
             />
           ) : (
-            <span className="tour-mode">
+            <span className="tour-mode" title={scheme === 'dark' ? tr('Tối') : tr('Sáng')}>
               {scheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
               <span>{scheme === 'dark' ? tr('Tối') : tr('Sáng')}</span>
             </span>
@@ -308,356 +388,421 @@ export default function Discovery({
           ))}
         </div>
       </section>
-      <div id="practice" className="pg-tour-lessons">
-        <div className="pg-lesson-choose" role="group" aria-label={tr('Thử một việc')}>
-          {lessons.map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              onClick={() => pickLesson(key)}
-              aria-pressed={lesson === key}
-              aria-controls={'lesson-' + key}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div id="lesson-captions" hidden={lesson !== 'captions'}>
-          {lesson === 'captions' && (
-            <Captions
-              done={captions}
-              update={setCaptions}
-              review={reviewCaptions}
-              toggle={addReview}
-              href={
-                './' +
-                entry +
-                '&show=captions&captions=' +
-                captions +
-                (reviewCaptions ? '&withReview=1' : '') +
-                '#demo'
-              }
-            />
-          )}
-        </div>
-        <div id="lesson-dates" hidden={lesson !== 'dates'}>
-          {lesson === 'dates' && (
-            <Dates
-              day={day}
-              update={pickDay}
-              href={'./' + entry + '&show=gantt&shift=' + day + '#demo'}
-            />
-          )}
-        </div>
-        <div id="lesson-paper" hidden={lesson !== 'paper'}>
-          <section className="tour-sample pg-paper">
-            <div className="tour-intro">
-              <h2>{tr('Tiến độ từng phần')}</h2>
-              <p>{t.hint}</p>
-              <a className="tour-link" href={demo('progress')}>
-                {t.board} <ArrowRight size={16} />
-              </a>
-            </div>
-            <div className="tour-test">
-              <div className="tour-task">
-                <h2>{task.title}</h2>
-                <output aria-label={tr('Tiến độ')}>{percent}%</output>
+      {beforeRoadmap}
+      <section id="roadmap" className="pc-future" aria-labelledby="roadmap-heading">
+        <button
+          id="roadmap-heading"
+          aria-label={t.roadmap}
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => select('future')}
+        >
+          <Route size={20} />
+          {tr('Dự kiến')}
+          <ArrowRight size={17} />
+        </button>
+        <a href={TOUR_PATH + trial + '&view=roadmap&idea=mobile'}>
+          {'iOS · Android · Widget'} <ArrowUpRight size={15} />
+        </a>
+      </section>
+      {panel && (
+        <FocusPanel
+          key={panel}
+          title={heading}
+          back={
+            reading
+              ? () => {
+                  if (!reader.current?.back()) setReview({ ...review, view: null })
+                }
+              : panel === 'directory' || panel === 'future'
+                ? undefined
+                : () => select(more.some(([key]) => key === panel) ? 'more' : 'directory')
+          }
+          close={close}
+        >
+          <div className="pc-tour-focus tour-page">
+            {(panel === 'directory' || panel === 'more') && (
+              <div className="pc-catalog">
+                {panel === 'directory' &&
+                  (openSample ? (
+                    <button type="button" onClick={() => leavePanel(close, openSample)}>
+                      {tr('Mở bảng mẫu')}
+                      <BookOpen size={17} />
+                    </button>
+                  ) : (
+                    <a href="#book" onClick={close}>
+                      <span>{tr('Mở bảng mẫu')}</span>
+                      <BookOpen size={17} />
+                    </a>
+                  ))}
+                {(panel === 'directory' ? directory : more).map(([key, title]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    data-start-focus={key === source || undefined}
+                    onClick={() => select(key)}
+                  >
+                    {title}
+                    <ArrowRight size={16} />
+                  </button>
+                ))}
               </div>
-              <div className="pt-rollup" aria-hidden="true">
-                <i style={{ width: percent + '%' }} />
+            )}
+            {panel === 'practice' && (
+              <div id="practice" className="pg-tour-lessons">
+                {!reading && (
+                  <select
+                    aria-label={tr('Thử một việc')}
+                    value={lesson}
+                    onChange={(e) => pickLesson(e.target.value)}
+                  >
+                    {lessons.map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <div id="lesson-captions" hidden={lesson !== 'captions'}>
+                  {lesson === 'captions' && (
+                    <Captions
+                      done={captions}
+                      update={setCaptions}
+                      review={reviewCaptions}
+                      toggle={addReview}
+                      href={
+                        './' +
+                        entry +
+                        '&show=captions&captions=' +
+                        captions +
+                        (reviewCaptions ? '&withReview=1' : '') +
+                        '#demo'
+                      }
+                    />
+                  )}
+                </div>
+                <div id="lesson-dates" hidden={lesson !== 'dates'}>
+                  {lesson === 'dates' && (
+                    <Dates
+                      day={day}
+                      update={pickDay}
+                      href={'./' + entry + '&show=gantt&shift=' + day + '#demo'}
+                    />
+                  )}
+                </div>
+                <div id="lesson-paper" hidden={lesson !== 'paper'}>
+                  <section className="tour-sample pg-paper">
+                    <div className="tour-intro">
+                      <a className="tour-link" href={demo('progress')}>
+                        {tr('Mở bảng mẫu')} <ArrowRight size={16} />
+                      </a>
+                    </div>
+                    <div className="tour-test">
+                      <div className="tour-task">
+                        <h2>{task.title}</h2>
+                        <output aria-label={tr('Tiến độ')}>{percent}%</output>
+                      </div>
+                      <div className="pt-rollup" aria-hidden="true">
+                        <i style={{ width: percent + '%' }} />
+                      </div>
+                      <Tracking
+                        key={resetCount}
+                        parts={parts}
+                        shownPart={parts[partIndex].id}
+                        locked={false}
+                        pending={false}
+                        onProgress={(id, value) =>
+                          setPaper((current) => advance(current, id, value))
+                        }
+                      />
+                      <div className="tour-hint">
+                        <PageTurn
+                          pages={parts.map((_, first) => ({ first }))}
+                          index={partIndex}
+                          total={parts.length}
+                          move={readPart}
+                        />
+                        <button
+                          type="button"
+                          aria-label={t.reset + ' · ' + task.title}
+                          onClick={() => {
+                            readPart(0)
+                            setPaper(defaultPaper)
+                            setResetCount((n) => n + 1)
+                          }}
+                        >
+                          <RotateCcw size={14} /> {t.reset}
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+                <div id="lesson-print" hidden={lesson !== 'print'}>
+                  <PrintTrial
+                    size={printSize}
+                    onSize={choosePrintSize}
+                    key={tr.language}
+                    reset={t.reset}
+                    href={
+                      process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
+                        ? './templates' + entry
+                        : home
+                    }
+                  />
+                </div>
+                {lesson === 'workload' && (
+                  <section className="pg-book-exercise pg-share-time">
+                    <WorkloadPreview />
+                    <a className="tour-link" href={demo('workload')}>
+                      {tr('Phân bổ thời gian')}
+                      <ArrowRight size={16} />
+                    </a>
+                  </section>
+                )}
+                <div id="lesson-history" hidden={lesson !== 'history'}>
+                  <section className="tour-sample pg-history-trial" aria-labelledby="history-title">
+                    <div className="tour-intro">
+                      <h2 className="visually-hidden" id="history-title">
+                        {t.historyTitle}
+                      </h2>
+
+                      <SampleStep
+                        compact
+                        sample={book}
+                        onChange={(value) => {
+                          readEvent(0)
+                          ;(onPermission ?? markApproved)(value)
+                        }}
+                      />
+                      <a className="tour-link" href={demo('overview')}>
+                        {tr('Mở tổng quan')} <ArrowRight size={16} />
+                      </a>
+                    </div>
+                    <div className="tour-test">
+                      <div className="tour-task">
+                        <h2>{tr('Lịch sử')}</h2>
+                        <PageTurn
+                          pages={story.map((_, first) => ({ first }))}
+                          index={Math.min(historyIndex, story.length - 1)}
+                          total={story.length}
+                          move={readEvent}
+                        />
+                      </div>
+                      <ActivityHistory
+                        lookup={indexPlan(book)}
+                        changes={[story[Math.min(historyIndex, story.length - 1)]].filter(Boolean)}
+                        team={book.people.map((p) => p.id)}
+                        timeZone={book.project.timeZone}
+                        date={(d) => timeLabel(d, tr.language, false)}
+                        linkFor={(id) => demo(id === permission.id ? 'permission' : 'selection')}
+                      />
+                    </div>
+                  </section>
+                </div>
+                <div id="lesson-proof" hidden={lesson !== 'proof'}>
+                  <CheckTrial route={reader} reset={t.reset} trial={review} onChange={setReview} />
+                </div>
               </div>
-              <Tracking
-                key={resetCount}
-                parts={parts}
-                locked={false}
-                pending={false}
-                onProgress={(id, value) => setPaper((current) => advance(current, id, value))}
-              />
-              <div className="tour-hint">
-                <p role="status">
-                  {percent === 100
-                    ? t.result
-                    : tr(
-                        '{0}/{1} việc đã xong',
-                        parts.filter((p) => p.value === p.steps).length,
-                        parts.length,
-                      )}
-                </p>
-                <button
-                  type="button"
-                  aria-label={t.reset + ' · ' + task.title}
-                  onClick={() => {
-                    setPaper(defaultPaper)
-                    setResetCount((n) => n + 1)
-                  }}
+            )}
+            {sections.map(
+              ({ id, rows }) =>
+                id === panel && (
+                  <div key={id} className="pc-catalog" id={id}>
+                    {rows.map(([label, view]) => (
+                      <a key={view} href={demo(view)}>
+                        {label}
+                        <ArrowRight size={17} />
+                      </a>
+                    ))}
+                  </div>
+                ),
+            )}
+            {panel === 'planning' && (
+              <div id="planning" className="pc-catalog">
+                <a href={start}>
+                  <strong>{t.quickTitle}</strong>
+                  <ArrowUpRight size={17} />
+                </a>
+                <a
+                  href={
+                    process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
+                      ? './templates' + entry
+                      : home + '#templates'
+                  }
                 >
-                  <RotateCcw size={14} /> {t.reset}
+                  <strong>{tr('Thư viện mẫu')}</strong>
+                  <ArrowUpRight size={17} />
+                </a>
+                <a
+                  href={
+                    (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
+                      ? './templates' + entry
+                      : home) + '#template=release-check'
+                  }
+                >
+                  <strong>{tr('Bộ quy trình')}</strong>
+                  <ArrowUpRight size={17} />
+                </a>
+                <a href={home + '#brief'}>
+                  <strong>{tr('Lên lịch và phân công')}</strong>
+                  <ArrowUpRight size={17} />
+                </a>
+                <a
+                  href={TOUR_RESOURCES + 'plan.' + tr.language + '.txt'}
+                  download={'purrgress-' + tr.language + '.txt'}
+                >
+                  <strong>{t.ai}</strong>
+                  <Download size={17} />
+                </a>
+                <a href={home + '#import'}>
+                  <strong>{tr('Nhập dự án')}</strong>
+                  <ArrowUpRight size={17} />
+                </a>
+                {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
+                  <a href={home + '&focus=mcp#import'}>
+                    <strong>{hostedCopy[tr.language].connect}</strong>
+                    <ArrowUpRight size={17} />
+                  </a>
+                )}
+                <button onClick={() => download(book, 'hanoi-' + tr.language + '.json')}>
+                  <strong>{t.save}</strong>
+                  <Download size={17} />
                 </button>
               </div>
-            </div>
-          </section>
-        </div>
-        <div id="lesson-print" hidden={lesson !== 'print'}>
-          <PrintTrial
-            size={printSize}
-            onSize={choosePrintSize}
-            key={tr.language}
-            reset={t.reset}
-            href={process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' ? './templates' + entry : home}
-          />
-        </div>
-        <div id="lesson-history" hidden={lesson !== 'history'}>
-          <section className="tour-sample pg-history-trial" aria-labelledby="history-title">
-            <div className="tour-intro">
-              <h2 id="history-title">{t.historyTitle}</h2>
-              <p>{t.historyText}</p>
-              <SampleStep sample={book} onChange={onPermission ?? markApproved} />
-              <a className="tour-link" href={demo('overview')}>
-                {tr('Mở tổng quan')} <ArrowRight size={16} />
-              </a>
-            </div>
-            <div className="tour-test">
-              <div className="tour-task">
-                <h2>{tr('Lịch sử')}</h2>
-                <output>{tr('{0} thay đổi', story.length)}</output>
-              </div>
-              <ActivityHistory
-                lookup={indexPlan(book)}
-                changes={story}
-                team={book.people.map((p) => p.id)}
-                timeZone={book.project.timeZone}
-                date={(d) => timeLabel(d, tr.language, false)}
-                linkFor={(id) => demo(id === permission.id ? 'permission' : 'selection')}
-              />
-            </div>
-          </section>
-        </div>
-        <div id="lesson-proof" hidden={lesson !== 'proof'}>
-          <CheckTrial reset={t.reset} trial={review} onChange={setReview} />
-        </div>
-      </div>
-      {sections.map(({ id, title, intro, rows }) => (
-        <Guide key={id} id={id} title={title} hint={intro}>
-          <div className="tour-rows">
-            {rows.map(([label, description, view]) => (
-              <a key={view} href={demo(view)}>
-                <strong>{label}</strong>
-                <span>{description}</span>
-                <ArrowUpRight size={17} />
-              </a>
-            ))}
-          </div>
-        </Guide>
-      ))}
-      <Guide id="planning" title={t.start}>
-        <div className="tour-rows">
-          <a href={start}>
-            <strong>{t.quickTitle}</strong>
-            <span>{t.quick}</span>
-            <ArrowUpRight size={17} />
-          </a>
-          <a
-            href={
-              process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1'
-                ? './templates' + entry
-                : home + '#templates'
-            }
-          >
-            <strong>{tr('Thư viện mẫu')}</strong>
-            <span>{t.hub}</span>
-            <ArrowUpRight size={17} />
-          </a>
-          <a
-            href={
-              (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' ? './templates' + entry : home) +
-              '#template=release-check'
-            }
-          >
-            <strong>{tr('Bộ quy trình')}</strong>
-            <span>{t.bundle}</span>
-            <ArrowUpRight size={17} />
-          </a>
-          <a href={home + '#brief'}>
-            <strong>{tr('Lên lịch và phân công')}</strong>
-            <span>{t.brief}</span>
-            <ArrowUpRight size={17} />
-          </a>
-          <a
-            href={TOUR_RESOURCES + 'plan.' + tr.language + '.txt'}
-            download={'purrgress-' + tr.language + '.txt'}
-          >
-            <strong>{t.ai}</strong>
-            <span>{t.aiText}</span>
-            <Download size={17} />
-          </a>
-          <a href={home + '#import'}>
-            <strong>{tr('Nhập dự án')}</strong>
-            <span>{t.json}</span>
-            <ArrowUpRight size={17} />
-          </a>
-          {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && (
-            <a href={home + '&focus=mcp#import'}>
-              <strong>{hostedCopy[tr.language].connect}</strong>
-              <span>{hostedCopy[tr.language].teaser}</span>
-              <ArrowUpRight size={17} />
-            </a>
-          )}
-          <button onClick={() => download(book, 'hanoi-' + tr.language + '.json')}>
-            <strong>{t.save}</strong>
-            <span>{t.saveText}</span>
-            <Download size={17} />
-          </button>
-        </div>
-      </Guide>
-      <Guide id="everyday" title={t.everyday}>
-        <div className="tour-rows tour-tips">
-          <div>
-            <strong>{tr('Từ một việc đến cả quy trình')}</strong>
-            <span>
-              {tr(
-                'Thử nhập “Quay 6 cảnh”. Purrgress gợi ý một thanh có 6 nấc. Khi cần người duyệt, thêm bước duyệt và bàn giao mà vẫn giữ số cảnh đã quay.',
-              )}
-            </span>
-          </div>
-          <div>
-            <strong>{tr('Thay đổi mỗi ngày')}</strong>
-            <span>
-              {tr(
-                'Sau vài ngày cập nhật đều đặn, bạn có thể xem ngày dự kiến hoàn thành. Hạn đã đặt vẫn giữ nguyên.',
-              )}
-            </span>
-          </div>
-          <div>
-            <strong>{tr('Bản dịch và phiên bản')}</strong>
-            <span>
-              {tr(
-                'Cho phép người khác dịch mẫu. Bạn duyệt từng bản dịch, còn người dịch tự chọn tên ghi công. Người đã dùng mẫu có thể chọn phần muốn cập nhật.',
-              )}
-            </span>
-          </div>
-          {(
-            [
-              ['today', [tr('Dự án'), tr('Hôm nay')]],
-              ['repeat', [tr('Sửa công việc'), tr('Lặp lại')]],
-              ['undo', [tr('Hoàn tác')]],
-              ['templates', [tr('Tiến độ dự án'), tr('Thông tin dự án'), tr('Dùng làm mẫu')]],
-              ['calendar', [tr('Tiến độ dự án'), tr('Thông tin dự án'), tr('Tải lịch (.ics)')]],
-            ] as const
-          ).map(([id, path]) => (
-            <div key={id}>
-              <strong>{t[id][0]}</strong>
-              <span>
-                {t[id][1]}
-                <small>{path.join('  →  ')}</small>
-              </span>
-            </div>
-          ))}
-        </div>
-      </Guide>
-      <section className="tour-host" id="hosting">
-        <h2>{t.host}</h2>
-        <div>
-          <div className="tour-host-copy">
-            <h3>{t.team}</h3>
-            <p>{t.hostedTeam}</p>
-            <p>{t.teamText}</p>
-            <p>{t.rolePair}</p>
-          </div>
-          <TourPhoto
-            caption={tr('Chia sẻ dự án')}
-            src={TOUR_RESOURCES + 'invitation.jpg'}
-            height={838}
-            alt={
-              tr('Chia sẻ dự án') + ' · ' + tr('Quyền trên bảng') + ' · ' + tr('Tạo liên kết và QR')
-            }
-          />
-          <TourPhoto
-            caption={'An · ' + tr('Thông báo')}
-            src={TOUR_RESOURCES + 'notifications.jpg'}
-            height={838}
-            alt={
-              tr('Thông báo') +
-              ' · ' +
-              tr('Kết nối') +
-              ' · ' +
-              tr('Lời mời') +
-              ' · ' +
-              tr('Nhận vai trò')
-            }
-          />
-          <div className="tour-host-copy">
-            <h3>{tr('Minh chứng và xác nhận')}</h3>
-            <p>
-              {tr(
-                'Trên dự án chung, chủ dự án có thể yêu cầu minh chứng mỗi khi sửa việc. Mỗi người chỉ xác nhận được phần của người khác.',
-              )}
-            </p>
-            <p>
-              {tr(
-                'Gửi giảng viên một bản chỉ đọc. Họ thấy ai cập nhật, ai xác nhận và những điểm còn cần làm rõ. Bạn chọn nội dung cần ẩn, đặt hạn xem và có thể thu hồi liên kết.',
-              )}
-            </p>
-            <a className="tour-link" href="#practice" onClick={() => pickLesson('proof')}>
-              {tr('Ai đã kiểm tra?')} <ArrowRight size={16} />
-            </a>
-          </div>
-          <div className="tour-host-copy">
-            <h3>{t.contacts}</h3>
-            <p>{t.contactText}</p>
-            <h3>{t.comments[0]}</h3>
-            <p>{t.comments[1]}</p>
-          </div>
-          <div className="tour-host-copy">
-            <h3>{t.accounts[0]}</h3>
-            <p>{t.accounts[1]}</p>
-            <h3>{t.agent}</h3>
-            <p>{t.agentText}</p>
-          </div>
-        </div>
-      </section>
+            )}
 
-      {beforeRoadmap}
-      <section className="tour-roadmap" id="roadmap" aria-labelledby="roadmap-heading">
-        <div>
-          <div>
-            <h2 id="roadmap-heading">{t.roadmap}</h2>
-            <p>{t.roadmapIntro}</p>
+            {panel === 'everyday' && (
+              <div id="everyday" className="tour-tips">
+                <select
+                  aria-label={t.everyday}
+                  value={tip}
+                  onChange={(e) => setTip(e.target.value)}
+                >
+                  {tips.map(([key, name]) => (
+                    <option key={key} value={key}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+                <p data-reading>{hint[2]}</p>
+                {hint[3] && <small>{hint[3].join(' → ')}</small>}
+              </div>
+            )}
+            {panel === 'hosting' && (
+              <section className="tour-host" id="hosting">
+                <select
+                  aria-label={t.host}
+                  value={article}
+                  onChange={(e) => setArticle(e.target.value)}
+                >
+                  {articles.map(([value, name]) => (
+                    <option value={value} key={value}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+                {article === 'team' && (
+                  <>
+                    <div data-reading className="tour-host-copy">
+                      <p>{t.hostedTeam}</p>
+                      <p>{t.teamText}</p>
+                      <p>{t.rolePair}</p>
+                    </div>
+                    <details className="pg-reader-note tour-photos">
+                      <summary>{tr('Xem ví dụ')}</summary>
+                      <TourPhoto
+                        caption={tr('Chia sẻ dự án')}
+                        src={TOUR_RESOURCES + 'invitation.jpg'}
+                        height={838}
+                        alt={
+                          tr('Chia sẻ dự án') +
+                          ' · ' +
+                          tr('Quyền trên bảng') +
+                          ' · ' +
+                          tr('Tạo liên kết và QR')
+                        }
+                      />
+                      <TourPhoto
+                        caption={'An · ' + tr('Thông báo')}
+                        src={TOUR_RESOURCES + 'notifications.jpg'}
+                        height={838}
+                        alt={
+                          tr('Thông báo') +
+                          ' · ' +
+                          tr('Kết nối') +
+                          ' · ' +
+                          tr('Lời mời') +
+                          ' · ' +
+                          tr('Nhận vai trò')
+                        }
+                      />
+                    </details>
+                  </>
+                )}
+                {article === 'proof' && (
+                  <div className="tour-host-copy">
+                    <p data-reading>
+                      {tr(
+                        'Trên dự án chung, chủ dự án có thể yêu cầu minh chứng mỗi khi sửa việc. Mỗi người chỉ xác nhận được phần của người khác.',
+                      )}
+                    </p>
+                    <p data-reading>
+                      {tr(
+                        'Gửi giảng viên một bản chỉ đọc. Họ thấy ai cập nhật, ai xác nhận và những điểm còn cần làm rõ. Bạn chọn nội dung cần ẩn, đặt hạn xem và có thể thu hồi liên kết.',
+                      )}
+                    </p>
+                    <a
+                      className="tour-link"
+                      href="#practice"
+                      onClick={(event) => {
+                        event.preventDefault()
+                        pickLesson('proof')
+                        select('practice')
+                      }}
+                    >
+                      {tr('Ai đã kiểm tra?')} <ArrowRight size={16} />
+                    </a>
+                  </div>
+                )}
+                {article !== 'team' && article !== 'proof' && (
+                  <p data-reading>{articles.find(([value]) => value === article)?.[2]}</p>
+                )}
+              </section>
+            )}
+            {panel === 'future' && (
+              <div className="pc-previews">
+                <select
+                  aria-label={t.priority}
+                  value={period}
+                  onChange={(e) => choosePeriod(Number(e.target.value))}
+                >
+                  {priorities.map(({ id }, i) => (
+                    <option value={i} key={id}>
+                      {t[id]}
+                    </option>
+                  ))}
+                </select>
+                <p data-reading="">{t.roadmapIntro}</p>
+                <div className="pc-catalog">
+                  {roadmap.items.map((key) => (
+                    <a key={key} href={TOUR_PATH + trial + '&view=roadmap&idea=' + key}>
+                      <span>
+                        {t[key][0]}
+                        <small data-reading="">{t[key][1]}</small>
+                      </span>
+                      <ArrowRight size={16} />
+                    </a>
+                  ))}
+                </div>
+                <a className="tour-link" href={TOUR_PATH + trial + '&view=roadmap'}>
+                  {t.roadBoard}
+                  <ArrowRight size={17} />
+                </a>
+              </div>
+            )}
           </div>
-          <a className="tour-link" href={TOUR_PATH + trial + '&view=roadmap'}>
-            {t.roadBoard} <ArrowRight size={17} />
-          </a>
-        </div>
-        <div className="tour-plans">
-          <table>
-            <thead>
-              <tr>
-                <th>{t.priority}</th>
-                <th>{t.feature}</th>
-                <th>{t.outcome}</th>
-              </tr>
-            </thead>
-            {priorities.map(({ id, items }) => (
-              <tbody key={id}>
-                {items.map((key, i) => (
-                  <tr key={key}>
-                    {i === 0 && (
-                      <th scope="rowgroup" rowSpan={items.length}>
-                        {t[id]}
-                      </th>
-                    )}
-                    <th scope="row">
-                      <a href={TOUR_PATH + trial + '&view=roadmap&idea=' + key}>
-                        {t[key][0]} <ArrowRight size={15} aria-hidden="true" />
-                      </a>
-                    </th>
-                    <td>{t[key][1]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            ))}
-          </table>
-        </div>
-      </section>
+        </FocusPanel>
+      )}
     </div>
   )
 }

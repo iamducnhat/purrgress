@@ -108,7 +108,7 @@ export default function TicketReview({
               {data.kind === 'join' ? <FolderOpen size={23} /> : <UserRound size={24} />}
             </div>
             <div>
-              <h3>{data.name}</h3>
+              <h3 data-user-content>{data.name}</h3>
             </div>
           </div>
           {data.kind === 'join' ? (
@@ -121,16 +121,18 @@ export default function TicketReview({
                 <dl className="pg-receive-rows">
                   <div>
                     <dt>{tr('Người mời')}</dt>
-                    <dd>{data.sender === 'Member' ? tr('Chủ dự án') : data.sender}</dd>
+                    <dd data-user-content={data.sender !== 'Member' || undefined}>
+                      {data.sender === 'Member' ? tr('Chủ dự án') : data.sender}
+                    </dd>
                   </div>
                   <div>
-                    <dt>{tr('Quyền trên bảng')}</dt>
+                    <dt>{tr('Quyền')}</dt>
                     <dd>{tr.message(roleText[data.role])}</dd>
                   </div>
                   {data.person && (
                     <div>
-                      <dt>{tr('Người trên bảng')}</dt>
-                      <dd>
+                      <dt>{tr('Ghép với')}</dt>
+                      <dd data-user-content>
                         {data.person} · {data.title}
                       </dd>
                     </div>
@@ -140,17 +142,15 @@ export default function TicketReview({
                   {data.role === 'viewer'
                     ? tr('Đọc công việc và xem tiến độ. Không thể sửa bảng.')
                     : data.role === 'editor'
-                      ? tr(
-                          'Sửa thông tin, lịch, danh sách thành viên và công việc. Chỉ chủ dự án được cấp hoặc gỡ quyền truy cập.',
-                        )
-                      : tr('Bạn chỉ được cập nhật những việc giao cho vai trò này.')}
+                      ? tr('Có thể sửa cả kế hoạch. Chỉ chủ dự án được cấp quyền.')
+                      : tr('Chỉ cập nhật tiến độ việc được giao.')}
                 </p>
                 <small className="pg-expiry">
                   <Clock3 size={14} />
                   {tr(
                     'Hết hạn {0}',
                     new Date(data.expiresAt).toLocaleString(tr.language, {
-                      dateStyle: 'medium',
+                      dateStyle: 'short',
                       timeStyle: 'short',
                     }),
                   )}
@@ -196,7 +196,7 @@ export default function TicketReview({
         </p>
       )}
       {data && !pass && !joined && (
-        <div className="pg-account-line">
+        <div className="pg-account-line" data-user-content>
           <Users size={15} />
           {cloud.account?.email}
         </div>

@@ -15,19 +15,27 @@ export function searchKey(value: string) {
     .trim()
 }
 
+// Once accents are folded, “ảnh” is also the tail of “danh” and “thanh”.
+// Match word starts, including partial typing, without imposing spaces on CJK.
+function containsTerm(text:string,term:string) {
+  return /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(term)
+    ? text.includes(term)
+    : (' '+text).includes(' '+term)
+}
+
 export function matchScore(query: string, title: string, extra = '') {
   const needle = searchKey(query)
-  if (!needle) return 1
+  if (!needle) return query.trim()?0:1
   const name = searchKey(title)
   if (name === needle) return 6
   if (name.startsWith(needle)) return 5
-  if (name.includes(needle)) return 4
+  if (containsTerm(name,needle)) return 4
   const keywords = name + ' ' + searchKey(extra)
-  if (keywords.includes(needle)) return 3
+  if (containsTerm(keywords,needle)) return 3
   // Accept a question as well as a label. Keep the literal first, since
   // these same words can be part of a real task name.
   const words = question(needle)
-  return words && words.split(' ').every((t) => keywords.includes(t)) ? 2 : 0
+  return words && words.split(' ').every((t) => containsTerm(keywords,t)) ? 2 : 0
 }
 
 export type TaskDestination =
@@ -147,7 +155,7 @@ const questions = {
     '우선순위 매트릭스',
     '优先级矩阵',
   ],
-  scope: ['ai và mcp', 'mcp', 'ask ai', 'nhờ ai sửa kế hoạch', 'replan with ai'],
+  scope: ['nhờ ai', 'hỏi ai', 'ai và mcp', 'mcp', 'ask ai', 'nhờ ai sửa kế hoạch', 'replan with ai'],
   compare: [
     'so hạn',
     'so sánh hạn',

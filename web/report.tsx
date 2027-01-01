@@ -135,11 +135,14 @@ function Viewer() {
       </header>
       {data ? (
         <article className="pg-reader-body">
-          <div className="pg-report-stamp">
-            <LockKeyhole size={15} />
-            {t('Chỉ xem')} · {t('Cập nhật lúc {0}', stamp(data.published))}
-            <span>{t('Hết hạn lúc {0}', stamp(data.expires))}</span>
-          </div>
+          <details className="pg-reader-note pg-report-clock">
+            <summary><LockKeyhole size={15} />{t('Chỉ xem')}</summary>
+            <div className="pg-report-stamp">
+              <time dateTime={data.published}>{t('Cập nhật lúc {0}', stamp(data.published))}</time>
+              <span><time dateTime={data.expires}>{t('Hết hạn lúc {0}', stamp(data.expires))}</time></span>
+            </div>
+            <PolicyLinks mode="report" />
+          </details>
           <ReportView key={data.version} report={data.report} />
         </article>
       ) : (
@@ -174,9 +177,9 @@ function Viewer() {
           )}
         </div>
       )}
-      <footer className="pg-report-end">
+      {!data && problem && <footer className="pg-report-end">
         <PolicyLinks mode="report" />
-      </footer>
+      </footer>}
     </main>
   )
 }

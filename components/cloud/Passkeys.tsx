@@ -4,6 +4,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { Fingerprint, Pencil, Plus, Trash2 } from 'lucide-react'
 import { database, passkeysAvailable } from '@/lib/cloud/client'
 import type { Message } from '@/lib/i18n'
+import FocusPanel from '../board/FocusPanel'
+import { PageTurn } from '../board/PageTurn'
+import { atAnchor, readingPages } from '@/lib/reading-pages'
 import { useLanguage } from '../Language'
 
 type Key = NonNullable<
@@ -26,6 +29,7 @@ export default function Passkeys({
 }) {
   const tr = useLanguage()
   const [keys, setKeys] = useState<Key[] | null>(null)
+  const [anchor, goTo] = useState(0)
   const [revision, setRevision] = useState(0)
   const [error, setError] = useState<Message | ''>('')
   const [intent, setIntent] = useState<Intent | null>(null)
@@ -74,6 +78,7 @@ export default function Passkeys({
         if (!controller.signal.aborted) setError(registerFailed)
         return
       }
+      goTo(0)
       setKeys([data, ...keys.filter((k) => k.id !== data.id)])
       setLabel(data.friendly_name ?? '')
       setIntent({ mode: 'rename', key: data.id })
@@ -117,17 +122,24 @@ export default function Passkeys({
     }
   }
 
+  const pages = readingPages(keys ?? [], 3, () => 1)
+  const index = atAnchor(pages, anchor)
+  function cancel() {
+    if (disabled) return
+    setIntent(null)
+    setError('')
+  }
   return (
     <section className="pg-passkeys">
-      <p className="pt-hint">
-        {supported
-          ? tr(
-              'Dùng vân tay, khuôn mặt hoặc mã mở khóa thiết bị để đăng nhập. Bạn có thể lưu passkey trong Apple Passwords hoặc trình quản lý mật khẩu khác.',
-            )
-          : tr(
-              'Trình duyệt này chưa dùng được passkey. Bạn vẫn có thể đăng nhập bằng mã qua email.',
-            )}
-      </p>
+      {(!supported || !keys?.length) && (
+        <p className="pt-hint">
+          {supported
+            ? tr('Dùng Apple Passwords hoặc trình quản lý mật khẩu của bạn.')
+            : tr(
+                'Trình duyệt này chưa dùng được passkey. Bạn vẫn có thể đăng nhập bằng mã qua email.',
+              )}
+        </p>
+      )}
       {supported &&
         (registering ? (
           <button type="button" className="pt-quiet" onClick={() => ceremony.current?.abort()}>
@@ -149,8 +161,7 @@ export default function Passkeys({
           {tr('Đang tải…')}
         </p>
       )}
-      {keys?.length === 0 && <p className="pt-hint">{tr('Tài khoản này chưa có passkey.')}</p>}
-      {keys?.map((item) => {
+      {pages[index]?.rows.map((item) => {
         const created = date.format(new Date(item.created_at))
         const name = item.friendly_name || tr('Passkey · {0}', created)
         const edit = intent?.key === item.id ? intent.mode : null
@@ -159,7 +170,7 @@ export default function Passkeys({
             <div className="pg-key-row">
               <Fingerprint size={20} />
               <div>
-                <strong>{name}</strong>
+                <strong data-user-content={!!item.friendly_name || undefined}>{name}</strong>
                 <small>
                   {item.last_used_at
                     ? tr('Dùng lần cuối {0}', date.format(new Date(item.last_used_at)))
@@ -168,93 +179,99 @@ export default function Passkeys({
                       : tr('Chưa dùng để đăng nhập')}
                 </small>
               </div>
-              {!edit && (
-                <>
-                  <button
-                    type="button"
-                    className="pt-ghost"
-                    aria-label={tr('Đổi tên passkey {0}', name)}
-                    title={tr('Tên passkey')}
-                    disabled={disabled || !!intent || registering}
-                    onClick={() => {
-                      setError('')
-                      setLabel(item.friendly_name ?? '')
-                      setIntent({ mode: 'rename', key: item.id })
-                    }}
-                  >
-                    <Pencil size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    className="pt-ghost pt-remove"
-                    aria-label={tr('Gỡ passkey {0}', name)}
-                    title={tr('Gỡ passkey')}
-                    disabled={disabled || !!intent || registering}
-                    onClick={() => {
-                      setError('')
-                      setIntent({ mode: 'remove', key: item.id })
-                    }}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </>
-              )}
+              <>
+                <button
+                  type="button"
+                  className="pt-ghost"
+                  aria-label={tr('Đổi tên passkey {0}', name)}
+                  title={tr('Tên passkey')}
+                  disabled={disabled || registering}
+                  onClick={() => {
+                    setError('')
+                    setLabel(item.friendly_name ?? '')
+                    setIntent({ mode: 'rename', key: item.id })
+                  }}
+                >
+                  <Pencil size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="pt-ghost pt-remove"
+                  aria-label={tr('Gỡ passkey {0}', name)}
+                  title={tr('Gỡ passkey')}
+                  disabled={disabled || registering}
+                  onClick={() => {
+                    setError('')
+                    setIntent({ mode: 'remove', key: item.id })
+                  }}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </>
             </div>
             {edit && (
-              <form
-                className="form-stack"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void save()
-                }}
+              <FocusPanel
+                title={edit === 'rename' ? tr('Sửa tên passkey') : tr('Gỡ passkey')}
+                back={cancel}
+                close={cancel}
               >
-                {edit === 'rename' ? (
-                  <label className="field">
-                    {tr('Tên passkey')}
-                    <input
-                      type="text"
-                      autoFocus
-                      required
-                      maxLength={120}
-                      value={label}
-                      disabled={disabled}
-                      autoComplete="off"
-                      onChange={(e) => setLabel(e.currentTarget.value)}
-                    />
-                  </label>
-                ) : (
-                  <p className="pt-hint">
-                    {tr(
-                      'Passkey này sẽ không đăng nhập được vào Purrgress nữa. Bản trong trình quản lý mật khẩu vẫn còn. Bạn vẫn có thể dùng mã qua email.',
-                    )}
-                  </p>
-                )}
-                <div className="pg-confirm">
-                  <button
-                    type="button"
-                    className="pt-quiet"
-                    disabled={disabled}
-                    onClick={() => {
-                      setIntent(null)
-                      setError('')
-                    }}
-                  >
-                    {tr('Hủy')}
-                  </button>
-                  <button
-                    type="submit"
-                    className={edit === 'remove' ? 'pt-quiet pt-remove' : 'primary-action'}
-                    disabled={disabled || (edit === 'rename' && !label.trim())}
-                  >
-                    {edit === 'remove' ? tr('Gỡ passkey') : tr('Lưu tên')}
-                  </button>
-                </div>
-              </form>
+                <form
+                  className="form-stack"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void save()
+                  }}
+                >
+                  {edit === 'rename' ? (
+                    <label className="field">
+                      {tr('Tên passkey')}
+                      <input
+                        type="text"
+                        data-start-focus
+                        placeholder={tr('Máy cá nhân')}
+                        required
+                        maxLength={120}
+                        value={label}
+                        disabled={disabled}
+                        autoComplete="off"
+                        onChange={(e) => setLabel(e.currentTarget.value)}
+                      />
+                    </label>
+                  ) : (
+                    <>
+                      <strong data-user-content={!!item.friendly_name || undefined}>{name}</strong>
+                      <p className="pt-hint">
+                        {tr(
+                          'Passkey này sẽ ngừng hoạt động. Bản trên thiết bị vẫn còn. Bạn vẫn đăng nhập được bằng email.',
+                        )}
+                      </p>
+                    </>
+                  )}
+                  {error && (
+                    <p role="alert" className="form-error">
+                      {tr(error)}
+                    </p>
+                  )}
+                  <div className="pg-confirm">
+                    <button type="button" className="pt-quiet" disabled={disabled} onClick={cancel}>
+                      {tr('Hủy')}
+                    </button>
+                    <button
+                      type="submit"
+                      className={edit === 'remove' ? 'pt-quiet pt-remove' : 'primary-action'}
+                      disabled={disabled || (edit === 'rename' && !label.trim())}
+                    >
+                      {edit === 'remove' ? tr('Gỡ passkey') : tr('Lưu tên')}
+                    </button>
+                  </div>
+                </form>
+              </FocusPanel>
             )}
           </div>
         )
       })}
-      {error && (
+      <PageTurn index={index} pages={pages} move={goTo} total={keys?.length ?? 0} />
+      {error && !intent && (
         <p role="alert" className="form-error">
           {tr(error)}
         </p>

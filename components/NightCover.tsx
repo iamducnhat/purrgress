@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useId } from 'react'
 
 // A small two-ink book cover for the photo project. Seeded marks stay still
 // between renders and are batched into paths rather than thousands of nodes.
@@ -74,29 +74,32 @@ function girders() {
 }
 const beams = girders()
 
-export default memo(function NightCover() {
+export default memo(function NightCover({ spread = false }: { spread?: boolean }) {
+  // A cover in the player can sit over another in the page below it.
+  // SVG fragment references are document-wide, even inside a modal.
+  const prefix = useId()
   return (
     <svg
       className="pt-night"
       aria-hidden="true"
       viewBox="0 0 600 232"
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio={spread ? 'xMinYMid slice' : 'xMidYMid slice'}
       fill="none"
     >
       <defs>
-        <linearGradient id="hn-sky" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={prefix+'-sky'} x1="0" y1="0" x2="0" y2="1">
           <stop stopColor="var(--night)" />
           <stop offset="1" stopColor="var(--haze)" />
         </linearGradient>
-        <linearGradient id="hn-water" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={prefix+'-water'} x1="0" y1="0" x2="0" y2="1">
           <stop stopColor="var(--haze)" />
           <stop offset=".95" stopColor="var(--night)" />
         </linearGradient>
-        <pattern id="hn-screen" width="3" height="3" patternUnits="userSpaceOnUse">
+        <pattern id={prefix+'-screen'} width="3" height="3" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r=".57" fill="var(--moon)" />
         </pattern>
         <pattern
-          id="hn-grain"
+          id={prefix+'-grain'}
           width="3"
           height="5"
           patternTransform="rotate(24)"
@@ -104,7 +107,7 @@ export default memo(function NightCover() {
         >
           <path d="M0 0V5" stroke="var(--ink)" strokeWidth="1" />
         </pattern>
-        <g id="hn-span">
+        <g id={prefix+'-span'}>
           <path d="M0 118Q49 114 80 56Q110 114 160 118" strokeWidth="3.4" />
           <path d={beams} strokeWidth="1.25" />
           <path d="M0 129H160M77 62L80 128L83 62" strokeWidth="2" />
@@ -118,7 +121,7 @@ export default memo(function NightCover() {
           />
         </g>
       </defs>
-      <rect width="600" height="160" fill="url(#hn-sky)" />
+      <rect width="600" height="160" fill={'url(#'+prefix+'-sky)'} />
       <path
         d={print.stars}
         stroke="var(--moon)"
@@ -128,7 +131,7 @@ export default memo(function NightCover() {
       />
       <path d={print.spark} stroke="var(--moon)" strokeWidth=".8" />
       <circle cx="178" cy="75" r="46" fill="var(--moon)" />
-      <circle cx="178" cy="75" r="46" fill="url(#hn-grain)" opacity=".15" />
+      <circle cx="178" cy="75" r="46" fill={'url(#'+prefix+'-grain)'} opacity=".15" />
       <g stroke="var(--moon)" opacity=".32" strokeWidth=".8">
         <path d="M52 74h104m-85 3h54m-26 3h46M195 53h83m-70 3h86m-67 3h33M319 83h96m-70 3h88M8 33h49m-66 3h53" />
         <circle cx="178" cy="75" r="50" />
@@ -143,11 +146,11 @@ export default memo(function NightCover() {
       <path d={print.shade} stroke="var(--ink)" />
       <path d={print.windows} stroke="var(--moon)" strokeWidth="1.1" opacity=".64" />
       <path d={print.roofs} fill="var(--ink)" />
-      <rect y="150" width="600" height="86" fill="url(#hn-water)" />
+      <rect y="150" width="600" height="86" fill={'url(#'+prefix+'-water)'} />
       <path d={print.river} stroke="var(--ink)" strokeWidth="1" opacity=".6" />
       <g stroke="var(--ink)">
         {spans.map((x) => (
-          <use key={x} href="#hn-span" x={x} />
+          <use key={x} href={'#'+prefix+'-span'} x={x} />
         ))}
         <path d="M-1 131H601" strokeWidth="6" />
         <path d="M-1 121H601M-1 124H601" strokeWidth="1" />
@@ -167,7 +170,7 @@ export default memo(function NightCover() {
       <path d="M265 193h65l-6 4h-52z M288 192v-6l4-2h19l5 8z" fill="var(--ink)" />
       <path d="M291 189h20" stroke="var(--moon)" strokeWidth="2" strokeDasharray="3 2" />
       <g opacity=".17">
-        <rect width="600" height="232" fill="url(#hn-screen)" />
+        <rect width="600" height="232" fill={'url(#'+prefix+'-screen)'} />
         <path d={print.etch} stroke="var(--moon)" strokeWidth=".8" />
       </g>
     </svg>

@@ -81,7 +81,7 @@ export default function Reviews({
       return (
         <button type="button" className="pt-quiet hub-flag" onClick={() => report(id)}>
           <Flag size={13} />
-          {t('Báo cáo')}
+          {t('Báo cáo vi phạm')}
         </button>
       )
     return (

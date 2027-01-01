@@ -72,20 +72,18 @@ test('no mobile account or theme rule squeezes the visible theme arrow against i
   assert.ok(compact)
 })
 
-test('both desktop pricing grids use the number of benefits rendered by Billing', () => {
-  // The last two features used to share one subgrid row above the mobile
-  // breakpoint. Check the shipped CSS as well as the rendered tier markup.
-  const sheet = read(html.match(/href="([^"]+\.css)"/)[1])
-  const spans = new Map()
-  postcss.parse(sheet).walkRules(rule => {
-    if (!rule.selector.includes('.pg-tier')) return
-    rule.walkDecls('grid-row', decl => {
-      spans.set(rule.selector.replace(/['"]/g, ''), decl.value)
+test('plan columns share rows and remain full width at every breakpoint', () => {
+  const sheet = postcss.parse(read(html.match(/href="([^"]+\.css)"/)[1]))
+  const found = new Set()
+  sheet.walkRules(rule=>{
+    if(!rule.selector.includes('.pg-compare'))return
+    rule.walkDecls(decl=>{
+      if(rule.selector==='.pg-compare') found.add(decl.prop+'='+decl.value)
+      if(/\b(?:td|th|tr)\b/.test(rule.selector))assert.notEqual(decl.prop,'display',rule.selector)
     })
   })
-  assert.equal(spans.get('.pg-tier ul'), 'span var(--pg-benefits)')
-  assert.equal(spans.get('.pg-tier'), 'span calc(var(--pg-benefits) + 3)')
-  assert.equal(spans.get('.pg-pricing[data-compact=true] .pg-tier'), 'span calc(var(--pg-benefits) + 2)')
+  assert.ok(found.has('table-layout=fixed'))
+  assert.ok(found.has('width=100%'))
 })
 
 test('the public home links to the repository with and without JavaScript', () => {

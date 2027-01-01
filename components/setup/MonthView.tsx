@@ -3,9 +3,9 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { calendarPage, monthIndex } from '@/lib/month-view'
 import type { PlanPeriod } from '@/lib/types'
-import { periodLabel, timeLabel } from '../board/board-logic'
+import { timeLabel } from '../board/board-logic'
 
-import { weekDays, monthName } from '@/lib/calendar-format'
+import { dayHeads, weekDays, monthName, shortPeriod } from '@/lib/calendar-format'
 
 export default function MonthView({
   periods,
@@ -17,6 +17,7 @@ export default function MonthView({
   end: string
 }) {
   const tr = useLanguage()
+  const labels=dayHeads(tr.language)
   const [cursor, setCursor] = useState(start)
   const [month, setMonth] = useState(monthIndex(start))
   const calendar = useRef<HTMLDivElement>(null)
@@ -77,8 +78,10 @@ export default function MonthView({
         </button>
       </div>
       <div ref={calendar} className="pt-days" role="group" aria-label={tr('Chọn ngày để xem kỳ')}>
-        {weekDays(tr.language).map((d) => (
-          <span key={d}>{d}</span>
+        {weekDays(tr.language).map((d,i) => (
+          <span key={d} title={d} aria-label={d}>
+            {labels[i]}
+          </span>
         ))}
         {days.map((d, i) => {
           const p = periods[d.index]
@@ -112,7 +115,7 @@ export default function MonthView({
         <strong>{period?.label ?? tr('Khoảng nghỉ')}</strong>
         <span>
           {period
-            ? periodLabel(period.startDate, period.endDate, tr.language)
+            ? shortPeriod(period.startDate,period.endDate,tr.language,false)
             : active && timeLabel(active.date, tr.language)}
         </span>
       </div>

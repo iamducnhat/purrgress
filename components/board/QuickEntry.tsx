@@ -69,9 +69,7 @@ export default function QuickEntry({
       setSaving(false)
     }
   }
-  const placeholder = first
-    ? tr('Bạn muốn làm gì trước?')
-    : tr('Gõ việc tiếp theo hoặc dán danh sách')
+  const placeholder = first ? tr('Bạn muốn làm gì trước?') : tr('Gõ hoặc dán danh sách')
   return (
     <form
       className="pg-capture"

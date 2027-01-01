@@ -1,15 +1,17 @@
-import {PaceNote} from './Pace'
-import {pace} from '@/lib/pace'
-import {progressUnits} from '@/lib/subtasks'
+import { usePhoneBoard } from './usePhoneBoard'
+import { PaceNote } from './Pace'
+import { pace } from '@/lib/pace'
+import { progressUnits } from '@/lib/subtasks'
 import { useMemo } from 'react'
 import type { TaskEvent } from '@/lib/task-history'
 import type { EditProject } from '../setup/ProjectEditor'
 import { branches, nextActions, type Branch } from './overview-data'
 import { filterNames, matches, initials, type StatusFilter } from './view'
-import {ReviewEntry} from '../evidence/Entry'
-import ProjectActivity from './ProjectActivity'
 import OverviewSelect from './OverviewSelect'
-import { BackButton } from '../Navigation'
+import { ReviewEntry } from '../evidence/Entry'
+import ProjectActivity from './ProjectActivity'
+import { SheetHeader } from './SheetHeader'
+export { SheetHeader } from './SheetHeader'
 import { useLanguage } from '@/components/Language'
 import { zoneName } from '@/lib/zone-name'
 import {
@@ -26,7 +28,6 @@ import {
   Flag,
   Pencil,
   Target,
-  X,
   type LucideIcon,
 } from 'lucide-react'
 import type { PlanMilestone, ProjectPlan } from '@/lib/types'
@@ -38,58 +39,6 @@ import Workload from './Workload'
 import { PlanTools, type NewCopy } from '../PlannerTools'
 import { TaskReference } from './Inspector'
 
-type Actions = {
-  edit?: () => void
-  pending?: boolean
-  close: () => void
-}
-
-export function SheetHeader({
-  name,
-  back,
-  backRef,
-  icon: Icon,
-  close,
-  edit,
-  pending,
-}: Actions & { name: string; icon?: LucideIcon; back?: () => void; backRef?: React.Ref<HTMLButtonElement> }) {
-  const tr = useLanguage()
-  return (
-    <div className="pt-sheet-head">
-      <BackButton ref={backRef} nested={!back} onBack={back ?? close} disabled={pending} />
-      <span className="pt-sheet-kind">
-        {Icon && <Icon size={17} />}
-        {name}
-      </span>
-      <div>
-        {edit && (
-          <button
-            type="button"
-            className="pt-quiet pt-edit-info"
-            title={tr('Sửa thông tin')}
-            aria-label={tr('Sửa thông tin')}
-            disabled={pending}
-            onClick={edit}
-          >
-            <Pencil size={15} />
-            <span>{tr('Sửa thông tin')}</span>
-          </button>
-        )}
-        <button
-          type="button"
-          className="pt-ghost"
-          onClick={close}
-          disabled={pending}
-          aria-label={tr('Đóng')}
-          title={tr('Đóng')}
-        >
-          <X size={20} />
-        </button>
-      </div>
-    </div>
-  )
-}
-
 export type OverviewTab = 'summary' | 'workload' | 'details'
 type InfoProps = {
   example: boolean
@@ -100,11 +49,12 @@ type InfoProps = {
   load: ReturnType<typeof assessWorkload>
   today: string
   person: string | null
+  assignedOnly?: boolean
   current: OverviewTab
   periodId: string
   choosePeriod: (id: string) => void
   visit: (tab: OverviewTab) => void
-  close: () => void
+  close?: () => void
   open: (id: string) => void
   milestone: (id: string) => void
   edit?: EditProject
@@ -125,6 +75,7 @@ export default function ProjectInfo({
   lookup,
   load,
   today,
+  assignedOnly,
   person,
   current,
   periodId,
@@ -144,23 +95,33 @@ export default function ProjectInfo({
   shared,
 }: InfoProps) {
   const tr = useLanguage()
+  const backLabel = tr('Quay lại bảng việc')
+  const phone = usePhoneBoard()
   const { project, goals, periods } = plan
   const selected = lookup.periods.get(periodId)
+  const milestones = plan.milestones.filter((m) => !selected || m.periodId === selected.id)
   const tasks = useMemo(
     () => (selected ? plan.tasks.filter((t) => t.periodId === selected.id) : plan.tasks),
     [selected, plan],
   )
   const rows = useMemo(() => branches(plan, tasks, lookup, today), [plan, tasks, lookup, today])
   const late = tasks.filter((t) => matches(t, lookup, 'late', today)).length
-  const forecast=useMemo(()=>pace(tasks,events,project.timeZone,today,selected?.endDate??project.endDate),[tasks,events,project,today,selected])
-  const next = nextActions(tasks, lookup, today, person)
+  const forecast = useMemo(
+    () => pace(tasks, events, project.timeZone, today, selected?.endDate ?? project.endDate),
+    [tasks, events, project, today, selected],
+  )
+  // A contributor can read the project but can only advance an assigned task.
+  const own = assignedOnly
+    ? tasks.filter((task) => person && task.assigneeIds.includes(person))
+    : tasks
+  const next = nextActions(own, lookup, today, person)
   const outside = next && selected && next.periodId !== selected.id
   const filter = (row: Branch, period?: string, status?: StatusFilter) =>
     inspect(row.byGoal ? { goal: row.id, period, status } : { member: row.id, period, status })
   const tabs: [OverviewTab, string, LucideIcon][] = [
     ['summary', tr('Tổng quan'), PanelsTopLeft],
-    ['workload', tr('Phân bổ thời gian'), ChartNoAxesColumn],
-    ['details', tr('Thông tin dự án'), Info],
+    ['workload', tr('Khối lượng'), ChartNoAxesColumn],
+    ['details', tr('Chi tiết'), Info],
   ]
   const title = tr('Tổng quan dự án')
   const risks = load.overloads.filter((a) => !selected || a.period.id === selected.id)
@@ -180,16 +141,26 @@ export default function ProjectInfo({
     <div className="pg-overview">
       <header className="pg-ov-header">
         <div className="pg-ov-nav">
-          <button
-            type="button"
-            className="pg-back"
-            onClick={close}
-            aria-label={tr('Quay lại bảng việc')}
-            title={tr('Quay lại bảng việc')}
-          >
-            <ArrowLeft size={17} />
-            <span>{tr('Bảng việc')}</span>
-          </button>
+          {close && (
+            <button
+              type="button"
+              className="pg-back"
+              onClick={close}
+              aria-label={backLabel}
+              title={backLabel}
+            >
+              <ArrowLeft size={17} />
+              <span>{tr('Bảng việc')}</span>
+            </button>
+          )}
+          {phone && (
+            <ProgressDial
+              units={progressUnits(tasks)}
+              done={tasks.filter((task) => task.status === 'done').length}
+              total={tasks.length}
+              label={selected?.label}
+            />
+          )}
           <div className="pg-ov-tabs" role="group" aria-label={title}>
             {tabs.map(([key, label, Icon]) => (
               <button
@@ -229,7 +200,9 @@ export default function ProjectInfo({
                       onClick={() => inspect({ status })}
                     >
                       <strong>{n}</strong>
-                      <span>{tr.message(filterNames[status])}</span>
+                      <span>
+                        {status === 'ready' ? tr('Sẵn sàng') : tr.message(filterNames[status])}
+                      </span>
                       {!!n && <ArrowUpRight size={14} />}
                     </button>
                   )
@@ -246,19 +219,22 @@ export default function ProjectInfo({
                 {tr('{0} việc quá hạn', late)} <ChevronRight size={14} />
               </button>
             )}
+            {assignedOnly && !own.length && !selected && !!tasks.length && (
+              <p className="pt-hint pg-unassigned">{tr('Bạn chưa được giao việc.')}</p>
+            )}
             {next && (
               <section className="pg-up-next">
                 <h3>
-                  {outside
+                  {outside || (assignedOnly && (!person || !next.assigneeIds.includes(person)))
                     ? tr('Việc cần xong trước')
                     : person && next.assigneeIds.includes(person)
                       ? tr('Việc tiếp theo của bạn')
-                      : tr('Việc tiếp theo')}
+                      : tr('Tiếp theo')}
                 </h3>
-                <TaskReference item={next} lookup={lookup} open={open} />
+                <TaskReference item={next} lookup={lookup} open={open} compact={phone} />
               </section>
             )}
-            <PaceNote pace={forecast}/>
+            <PaceNote pace={forecast} compact />
             <ProjectActivity
               key={periodId}
               events={events}
@@ -273,27 +249,26 @@ export default function ProjectInfo({
               timeZone={project.timeZone}
               period={selected}
             />
-            <ReviewEntry/>
-
+            <ReviewEntry />
           </div>
         )}
         {current === 'details' && (
           <div className="pg-overview-main">
             <section className="pg-ov-brief">
-              <div className="pg-ov-line">
-                <h3>{tr('Mô tả')}</h3>
-                {editButton(tr('Sửa dự án'), 'overview')}
-              </div>
               {project.objective !== project.name ? (
-                <p>{project.objective}</p>
+                <>
+                  <div className="pg-ov-line">
+                    <h3>{tr('Mô tả')}</h3>
+                    {editButton(tr('Sửa dự án'), 'overview')}
+                  </div>
+                  <p data-user-content>{project.objective}</p>
+                </>
               ) : edit ? (
                 <button type="button" className="pg-ov-more" onClick={() => edit('overview')}>
                   {tr('Thêm mô tả dự án')} <ChevronRight size={15} />
                 </button>
-              ) : (
-                <p>{project.name}</p>
-              )}
-              <div className="pg-ov-dates">
+              ) : null}
+              <div className="pg-ov-dates" data-user-content>
                 <span>
                   <CalendarDays size={15} />
                   {periodLabel(
@@ -314,7 +289,7 @@ export default function ProjectInfo({
                 <div className="pg-ov-line">
                   <h3>
                     <Target size={16} />
-                    {tr('Tiến độ theo mục tiêu')}
+                    {tr('Mục tiêu')}
                   </h3>
                   {editButton(tr('Sửa mục tiêu'), 'goals')}
                 </div>
@@ -329,28 +304,34 @@ export default function ProjectInfo({
                       onClick={() => inspect({ goal: g.id })}
                     >
                       <span>
-                        <strong>{g.name}</strong>
+                        <strong data-user-content>{g.name}</strong>
                         <small>{group.length ? n + '/' + group.length : tr('Chưa có việc')}</small>
                       </span>
                       {!!group.length && (
-                        <ProgressLine done={progressUnits(group)} total={group.length} label={g.name} />
+                        <ProgressLine
+                          done={progressUnits(group)}
+                          total={group.length}
+                          label={g.name}
+                        />
                       )}
                       {g.successCriteria &&
                         !project.successCriteria.includes(g.successCriteria) && (
-                          <small>{g.successCriteria}</small>
+                          <small data-user-content>{g.successCriteria}</small>
                         )}
                     </button>
                   )
                 })}
               </section>
               <section>
-                <div className="pg-ov-line">
-                  <h3>
-                    <ChartNoAxesColumn size={16} />
-                    {tr('Thành viên')}
-                  </h3>
-                  {editButton(tr('Sửa thành viên'), 'team')}
-                </div>
+                {(!!plan.people.length || !edit) && (
+                  <div className="pg-ov-line">
+                    <h3>
+                      <ChartNoAxesColumn size={16} />
+                      {tr('Thành viên')}
+                    </h3>
+                    {editButton(tr('Sửa thành viên'), 'team')}
+                  </div>
+                )}
                 {plan.people.length ? (
                   <>
                     {rows.slice(0, 5).map((r) => (
@@ -361,10 +342,15 @@ export default function ProjectInfo({
                         data-person-tone={r.tint}
                         onClick={() => filter(r)}
                       >
-                        <span className="pt-avatar" aria-hidden="true" data-person-tone={r.tint}>
+                        <span
+                          className="pt-avatar"
+                          data-user-content
+                          aria-hidden="true"
+                          data-person-tone={r.tint}
+                        >
                           {initials(r.name) || '–'}
                         </span>
-                        <strong>
+                        <strong data-user-content={!!r.name || undefined}>
                           {r.name || tr('Chưa phân công')}
                           {lookup.people.get(r.id)?.role && (
                             <small>{lookup.people.get(r.id)?.role}</small>
@@ -406,32 +392,37 @@ export default function ProjectInfo({
                 </div>
                 <ul>
                   {project.successCriteria.map((text, i) => (
-                    <li key={i}>{text}</li>
+                    <li
+                      key={i}
+                      data-user-content={text !== tr('Hoàn thành tất cả công việc.') || undefined}
+                    >
+                      {text}
+                    </li>
                   ))}
                 </ul>
               </section>
               <section>
-                <div className="pg-ov-line">
-                  <h3>
-                    <Milestone size={16} />
-                    {tr('Mốc bàn giao')}
-                  </h3>
-                  {editButton(tr('Sửa mốc bàn giao'), 'milestones')}
-                </div>
-                {plan.milestones
-                  .filter((m) => !selected || m.periodId === selected.id)
-                  .map((m) => (
-                    <div key={m.id} className="pg-ov-milestone">
-                      <button type="button" aria-haspopup="dialog" onClick={() => milestone(m.id)}>
-                        <strong>{m.name}</strong>
-                        <span>
-                          {m.dueDate ? timeLabel(m.dueDate, tr.language) : tr('Chưa đặt hạn')}
-                        </span>
-                        <ChevronRight size={14} />
-                      </button>
-                    </div>
-                  ))}
-                {!plan.milestones.some((m) => !selected || m.periodId === selected.id) &&
+                {(!!milestones.length || !edit) && (
+                  <div className="pg-ov-line">
+                    <h3>
+                      <Milestone size={16} />
+                      {tr('Mốc bàn giao')}
+                    </h3>
+                    {editButton(tr('Sửa mốc bàn giao'), 'milestones')}
+                  </div>
+                )}
+                {milestones.map((m) => (
+                  <div key={m.id} className="pg-ov-milestone">
+                    <button type="button" aria-haspopup="dialog" onClick={() => milestone(m.id)}>
+                      <strong data-user-content>{m.name}</strong>
+                      <span data-user-content={!!m.dueDate || undefined}>
+                        {m.dueDate ? timeLabel(m.dueDate, tr.language) : tr('Chưa đặt hạn')}
+                      </span>
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+                ))}
+                {!milestones.length &&
                   (edit ? (
                     <button
                       type="button"
@@ -491,8 +482,10 @@ export function MilestoneInfo({
       <div className="pt-inspector pt-project-info">
         <div className="pt-description">
           <div className="pt-detail-title">
-            <h2>{item.name}</h2>
-            {!!work.length && <ProgressDial units={progressUnits(work)} done={done} total={work.length} />}
+            <h2 data-user-content>{item.name}</h2>
+            {!!work.length && (
+              <ProgressDial units={progressUnits(work)} done={done} total={work.length} />
+            )}
           </div>
           <div className="pt-project-dates">
             <span>
@@ -509,7 +502,7 @@ export function MilestoneInfo({
             <CheckCheck size={17} />
             {tr('Tiêu chí nghiệm thu')}
           </h3>
-          <p>{item.criteria}</p>
+          <p data-user-content>{item.criteria}</p>
         </div>
         <section>
           <h3>

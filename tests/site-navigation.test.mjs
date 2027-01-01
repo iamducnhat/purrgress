@@ -39,7 +39,12 @@ test('returning through another page never replays a demo, registration or check
   assert.equal(routeSearch('home', '?lang=bad&trial=1&private=1'), '?' + 'trial=1')
   assert.equal(routeSearch('home', '?lesson=' + 'v'.repeat(110)), '')
   assert.equal(homeSection('#book'), 'book')
-  assert.equal(routeSearch('home', '?book=workload&name=private&captions=7'), '?book=workload&captions=7')
+  assert.equal(homeSection('#watch'), 'watch')
+  assert.equal(homeSection('#watch=private'), undefined)
+  assert.equal(
+    routeSearch('home', '?book=workload&name=private&captions=7'),
+    '?book=workload&captions=7',
+  )
   assert.equal(routeSearch('home', '?book=private'), '')
   assert.equal(routeSearch('projects', '?book=workload&captions=7'), '')
   for (const id of sections) assert.equal(homeSection('#' + id), id)

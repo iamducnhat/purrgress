@@ -63,7 +63,7 @@ export function reviewReceipt(t: Translator, votes: string): Receipt {
     earlierQuestions: 0,
     actor: person('Linh'),
     checks,
-    note: t('Mình đã đối chiếu chú thích ở trang 2 với ảnh gốc và sửa tên phố.'),
+    note: t('Đã sửa tên phố ở trang 2.'),
     changes: [
       {
         task: 'chuthich',

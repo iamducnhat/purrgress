@@ -19,10 +19,12 @@ import { parseTicket, ticketURL, type Ticket } from '@/lib/cloud/links'
 export function ShareCode({
   ticket,
   name,
+  person,
   project,
 }: {
   ticket: Ticket
   name: string
+  person?: string
   project?: string
 }) {
   const tr = useLanguage()
@@ -79,12 +81,11 @@ export function ShareCode({
         />
       </div>
       <div className="pg-code-details">
-        <strong>{name}</strong>
-        <span>
-          {ticket.kind === 'join'
-            ? tr('Quét bằng camera để xem lời mời.')
-            : tr('Người khác quét mã này để gửi lời mời. Bạn nhận lời ở chuông thông báo.')}
-        </span>
+        <strong data-user-content={ticket.kind !== 'join' || undefined}>
+          {name}
+          {person && <span data-user-content> · {person}</span>}
+        </strong>
+        {ticket.kind !== 'join' && <span>{tr('Bạn sẽ nhận lời mời ở chuông thông báo.')}</span>}
         <div className="pg-code-tools">
           <button type="button" className="pt-quiet" onClick={copy}>
             {status === 'copied' ? <Check size={15} /> : <Copy size={15} />}
@@ -114,7 +115,13 @@ export function ShareCode({
         {status === 'manual' && (
           <label className="field">
             {tr('Chọn và sao chép liên kết')}
-            <input value={href} readOnly autoComplete="off" onFocus={(e) => e.target.select()} />
+            <input
+              data-user-content
+              value={href}
+              readOnly
+              autoComplete="off"
+              onFocus={(e) => e.target.select()}
+            />
           </label>
         )}
         {status === 'error' && (

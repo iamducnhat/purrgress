@@ -26,7 +26,7 @@
 }
 .pg-prefs,
 .pg-pref-loading {
-  --pg-side: clamp(16px, 3vw, 24px);
+  --pg-side: var(--pg-panel-inset);
   --pg-gap: 10px;
   font-size: 14px;
   line-height: 1.45;
@@ -61,11 +61,12 @@
   flex: 1;
 }
 .pg-prefs > header button.pt-ghost {
-  height: 34px;
-  min-height: 34px;
-  width: 34px;
+  height: var(--pg-control);
+  min-height: var(--pg-control);
+  min-width: var(--pg-control);
+  width: var(--pg-control);
   padding: 0;
-  margin-inline-end: -6px;
+  margin-inline-end: -10px;
   color: var(--pt-muted);
 }
 .pg-prefs > header button:first-child {
@@ -104,8 +105,15 @@
 }
 .pg-coat-scope {
   justify-content: space-between;
+  width: 100%;
   min-width: 0;
-  margin-block: 6px 12px;
+  margin-block: -8px 0;
+}
+.pg-coat-scope > span {
+  margin-top: 0;
+}
+.pt-picker .pt-picker-title > h2 {
+  margin-inline-end: auto;
 }
 .pg-coat-scope button {
   flex: none;
@@ -124,10 +132,21 @@
   scroll-padding: 14px;
 }
 .pg-prefs-body > section {
-  padding-block: 18px 12px;
+  padding-block: 12px;
 }
+.pg-prefs-body > section:not(:has(h3)) {
+  padding-block: 6px;
+}
+/* Keep adjacent single settings together. Reserve a rule for a new group. */
 .pg-prefs-body > section + section {
   border-top: 1px solid var(--pt-hair);
+}
+.pg-prefs-body > section:has(> .pg-pref-row:only-child):has(+ section > .pg-pref-row:only-child) {
+  padding-bottom: 0;
+}
+.pg-prefs-body > section:has(> .pg-pref-row:only-child) + section:has(> .pg-pref-row:only-child) {
+  padding-top: 0;
+  border-top: 0;
 }
 .pg-prefs-body > section h3 {
   font-weight: var(--pt-weight);
@@ -137,7 +156,7 @@
   color: var(--pt-muted);
   margin: 0 0 6px;
 }
-:root[data-theme] .pg-prefs .pg-pref-row {
+:root[data-theme] :is(.pg-prefs, .pg-account-menu, .pg-layout-rows) .pg-pref-row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -153,7 +172,7 @@
   font-size: 14px;
   font-weight: 550;
   line-height: 1.38;
-  border-radius: min(10px, var(--control-radius));
+  border-radius: var(--control-radius);
   box-shadow: none;
   transition: background 0.14s ease;
   letter-spacing: normal;
@@ -173,12 +192,15 @@
 .pg-pref-row > svg {
   color: var(--pt-muted);
   flex: none;
+  width: var(--pg-icon);
+  height: var(--pg-icon);
 }
 .pg-pref-row > svg:last-child {
-  width: 15px;
+  width: var(--pg-disclosure);
+  height: var(--pg-disclosure);
   opacity: 0.8;
 }
-:root[data-theme] .pg-prefs .pg-pref-row select {
+:root[data-theme] :is(.pg-prefs, .pg-account-menu, .pg-layout-rows) .pg-pref-row select {
   font-size: 14px;
   font-weight: 500;
   width: auto;
@@ -433,7 +455,9 @@
   font-weight: var(--pt-weight);
 }
 @media (hover: hover) {
-  :root[data-theme] .pg-prefs .pg-pref-row:is(a, button:enabled):hover,
+  :root[data-theme]
+    :is(.pg-prefs, .pg-account-menu, .pg-layout-rows)
+    .pg-pref-row:is(a, button:enabled):hover,
   .tracker-board .pg-name .pg-settings-trigger:hover,
   .hub .hub-author-link:hover {
     background: var(--pt-hover);
@@ -473,13 +497,12 @@
   }
   .pg-prefs {
     --pg-gap: 8px;
-    --pg-side: 18px;
   }
-  :root[data-theme] .pg-prefs .pg-pref-row {
+  :root[data-theme] :is(.pg-prefs, .pg-account-menu, .pg-layout-rows) .pg-pref-row {
     min-height: 46px;
     gap: 9px;
   }
-  :root[data-theme] .pg-prefs .pg-pref-row select {
+  :root[data-theme] :is(.pg-prefs, .pg-account-menu, .pg-layout-rows) .pg-pref-row select {
     font-size: 16px;
   }
   :root[data-theme] .pg-prefs .pg-author-editor .field :is(input, textarea) {
@@ -488,18 +511,16 @@
 }
 @media (max-width: 380px) {
   .pg-prefs {
-    --pg-side: 14px;
-    --pg-gap: 7px;
+    --pg-gap: 8px;
   }
-  :root[data-theme] .pg-prefs .pg-pref-row {
+  :root[data-theme] :is(.pg-prefs, .pg-account-menu, .pg-layout-rows) .pg-pref-row {
     gap: 7px;
     font-size: 13px;
   }
-  .pg-prefs .pg-pref-row > small {
+  :is(.pg-prefs, .pg-account-menu, .pg-layout-rows) .pg-pref-row > small {
     font-size: 12px;
   }
 }
-
 
 /* A labeled return control lives in the same position in dialogs and editors.
    In a root dialog there is no previous page to return to. */
@@ -508,8 +529,8 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-height: 36px;
+  gap: 6px;
+  min-height: var(--pg-control);
   width: auto;
   padding: 7px 9px;
   margin: 0 0 0 -7px;
@@ -528,16 +549,18 @@
 .pg-display-panel > header:has(.pg-back:not([data-nested])) > svg {
   display: none;
 }
-.board-dialog-layer:has(> section[inert] > :is(.pg-prefs, .pg-create-dialog, .pg-view-options)) {
+/* A subview owns the sheet. Keep the parent mounted for Back and focus,
+   without showing a second set of actions behind the one that is usable. */
+.board-dialog-layer:has(> section[inert]) {
   visibility: hidden;
   pointer-events: none;
 }
-.board-dialog-layer .pg-back + :is(h2,h3,.pt-sheet-kind) {
+.board-dialog-layer .pg-back + :is(h2, h3, .pt-sheet-kind) {
   min-width: 0;
   flex: 1;
   overflow-wrap: anywhere;
 }
-.pg-prefs .pg-pref-row:focus-visible {
+:is(.pg-prefs, .pg-account-menu, .pg-layout-rows) .pg-pref-row:focus-visible {
   outline-offset: -2px;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -556,15 +579,20 @@
   .board-dialog-layer .pg-display-panel > header:has(.pg-back) {
     gap: 7px;
   }
-  .board-dialog-layer :is(.pt-picker-title,.pg-login, .pg-transfer, .pg-finder-head) .pg-back span {
+  .board-dialog-layer
+    :is(.pt-picker-title, .pg-login, .pg-transfer, .pg-finder-head)
+    .pg-back
+    span {
     display: none;
   }
-  .board-dialog-layer .pg-back + :is(h2,h3,.pt-sheet-kind) {
+  .board-dialog-layer .pg-back + :is(h2, h3, .pt-sheet-kind) {
     font-size: 16px;
   }
 }
 @media (max-width: 375px) {
-  .board-dialog-layer .pg-back span { display: none }
+  .board-dialog-layer .pg-back span {
+    display: none;
+  }
 }
 
 :root[data-theme] .board-dialog-layer .board-dialog-panel:has(> .pg-discard) {
@@ -572,4 +600,23 @@
 }
 :root[data-theme] main.app-shell .hub button.pg-back {
   margin-block-end: 14px;
+}
+
+.pg-personal-layout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-block: 0 4px;
+  gap: 6px;
+}
+.pg-prefs-body > section > .pg-personal-layout > h3 {
+  margin: 0;
+}
+.pg-personal-layout .pt-ghost {
+  margin-inline-end: -3px;
+  min-height: 38px;
+  min-width: 38px;
+}
+.pg-prefs-body > section:has(> .pg-reset-pref) > .pg-reset-pref {
+  margin-top: 0;
 }

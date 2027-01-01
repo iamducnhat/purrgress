@@ -3,7 +3,10 @@ import { useId, useState, useRef, useLayoutEffect } from 'react'
 import {
   ArrowRight,
   Check,
-  ChevronDown,
+  Columns3,
+  PanelLeft,
+  Wrench,
+  CircleHelp,
   ChevronRight,
   Copy,
   Sparkles,
@@ -32,6 +35,10 @@ import { MCP_ENDPOINT } from '@/lib/public-links'
 import type { Message } from '@/lib/i18n'
 import { useLanguage } from './Language'
 import BoardDialog, { DiscardChanges } from './board/BoardDialog'
+import FocusPanel from './board/FocusPanel'
+import SettingsRow from './board/SettingsRow'
+import { PageTurn } from './board/PageTurn'
+import { atAnchor, readingPages } from '@/lib/reading-pages'
 import { BackButton } from './Navigation'
 import { levelsText, details, displayName, layoutNames, choice, viewName } from './display-text'
 
@@ -126,7 +133,8 @@ function readSuggestion(text: string) {
     return null
   }
 }
-type Step = 'main' | 'ai' | 'review'
+type Step = 'main' | 'ai' | 'paste' | 'review'
+type Detail = 'columns' | 'tools' | 'layout' | 'scope' | 'mcp'
 import type { Result } from '@/lib/preferences'
 export function DisplayDialog({
   initial,
@@ -155,6 +163,10 @@ export function DisplayDialog({
 }) {
   const tr = useLanguage()
   const [before] = useState(initial)
+  const [part, showPart] = useState<Detail>()
+  const [anchor, turn] = useState(0)
+  const restoreTarget = useRef<string>('')
+  const closePart = () => showPart(undefined)
   const [busy, wait] = useState(false)
   const [reset, follow] = useState(false)
   const [leaving, askToLeave] = useState(false)
@@ -167,7 +179,7 @@ export function DisplayDialog({
   const [incoming] = useState(() => readSuggestion(suggestion))
   const [draft, update] = useState(() => (incoming ? mergeDisplay(initial, incoming) : initial))
   const [step, page] = useState<Step>(() =>
-    incoming ? 'review' : incoming === null ? 'ai' : 'main',
+    incoming ? 'review' : incoming === null ? 'paste' : 'main',
   )
   const [error, showError] = useState<Message | ''>(
     incoming === null
@@ -181,12 +193,28 @@ export function DisplayDialog({
   const [priorDraft, remember] = useState<Display | null>(null)
   const preset = matchingPreset(draft)
   const diff = changedFields(before, draft)
+  const pages = readingPages(
+    diff,
+    103,
+    (k) =>
+      displayName(k, tr).length + choice(before, k, tr).length + choice(draft, k, tr).length + 3,
+  )
+  const index = atAnchor(pages, anchor)
+  const groups = {
+    columns: tr('Cột trong danh sách'),
+    tools: tr('Cách xem và công cụ'),
+    layout: tr('Hàng và thanh bên'),
+    scope: tr('Bố cục'),
+    mcp: tr('Kết nối MCP'),
+  }
   const title =
     step === 'main'
       ? tr('Tùy chỉnh bảng')
       : step === 'ai'
         ? tr('Nhờ AI chỉnh bảng')
-        : tr('Đề xuất hiển thị')
+        : step === 'paste'
+          ? tr('Dán đề xuất từ AI')
+          : tr('Đề xuất hiển thị')
   const heading = useRef<HTMLHeadingElement>(null)
   const codeId = useId()
   useLayoutEffect(() => {
@@ -194,10 +222,15 @@ export function DisplayDialog({
     if (!node) return
     const scroller = node.closest('.pg-display-panel')?.querySelector('.pg-display-body')
     if (scroller) scroller.scrollTop = 0
-    node.focus({ preventScroll: true })
+    const trigger =
+      restoreTarget.current && scroller?.querySelector<HTMLElement>(restoreTarget.current)
+    restoreTarget.current = ''
+    if (trigger) trigger.focus()
+    else node.focus({ preventScroll: true })
   }, [step])
   function go(next: Step) {
     showError('')
+    turn(0)
     page(next)
   }
   function patch(p: DisplayPatch) {
@@ -235,11 +268,17 @@ export function DisplayDialog({
   }
   function back() {
     if (busy) return
-    if (step === 'ai') go('main')
-    else if (step === 'review' && priorDraft) {
+    if (step === 'ai') {
+      restoreTarget.current = '.pg-preset-title .pg-ai-ask'
+      go('main')
+    } else if (step === 'paste') {
+      restoreTarget.current = '.pg-paste-layout'
+      go('ai')
+    } else if (step === 'review' && priorDraft) {
       update(priorDraft)
       remember(null)
-      go('ai')
+      restoreTarget.current = '.pg-assist-display textarea'
+      go('paste')
     } else exit()
   }
   async function copyRequest() {
@@ -269,8 +308,11 @@ export function DisplayDialog({
       {leaving && <DiscardChanges onKeep={() => askToLeave(false)} onDiscard={dismiss} />}
       <div className="pg-display-panel">
         <header>
-          <BackButton onBack={back} disabled={busy}
-            nested={step === 'main' || (step === 'review' && !priorDraft)} />
+          <BackButton
+            onBack={back}
+            disabled={busy}
+            nested={step === 'main' || (step === 'review' && !priorDraft)}
+          />
           <SlidersHorizontal size={19} />
           <h2 ref={heading} tabIndex={-1}>
             {title}
@@ -286,13 +328,26 @@ export function DisplayDialog({
           </button>
         </header>
         <div className="pg-display-body" inert={busy}>
-          {step !== 'ai' && (
+          {(step === 'main' || step === 'review') && (
             <p className="pg-pref-caption">
-              {location
-                ? tr('Dự án · {0}', location)
-                : synced
-                  ? tr('Mặc định của tài khoản')
-                  : temporaryTab ? tr('Phiên tạm') : tr('Mặc định trên trình duyệt này')}
+              {location ? (
+                <>
+                  <span>
+                    {synced
+                      ? tr('Chỉ mình tôi')
+                      : temporaryTab
+                        ? tr('Phiên tạm')
+                        : tr('Trình duyệt này')}
+                  </span>{' '}
+                  · <span data-user-content>{location}</span>
+                </>
+              ) : synced ? (
+                tr('Mặc định của tài khoản')
+              ) : temporaryTab ? (
+                tr('Phiên tạm')
+              ) : (
+                tr('Mặc định trên trình duyệt này')
+              )}
             </p>
           )}
           {step === 'main' ? (
@@ -301,9 +356,17 @@ export function DisplayDialog({
                 <h3>
                   {tr('Bố cục')}
                   {!preset && <small> · {tr('Tùy chỉnh')}</small>}
+                  <button
+                    className="pg-layout-help"
+                    type="button"
+                    aria-label={tr('Chi tiết')}
+                    onClick={() => showPart('scope')}
+                  >
+                    <CircleHelp size={16} />
+                  </button>
                 </h3>
                 <button
-                  className="pt-link"
+                  className="pt-link pg-ai-ask"
                   type="button"
                   onClick={() => {
                     copy(false)
@@ -311,8 +374,8 @@ export function DisplayDialog({
                     go('ai')
                   }}
                 >
-                  <Sparkles size={15} />
-                  {tr('Nhờ AI gợi ý')}
+                  <Sparkles size={16} />
+                  AI
                 </button>
               </div>
               <div className="pg-presets" role="group" aria-label={tr('Bố cục')}>
@@ -329,139 +392,71 @@ export function DisplayDialog({
                   </button>
                 ))}
               </div>
-              <p className="pg-display-hint" aria-live="polite">
-                {preset ? tr(details[preset]) : tr('Chọn phần bạn muốn thấy trên bảng dự án.')}
-              </p>
               <Select
-                name={tr('Mở dự án bằng')}
+                name={tr('Mở bằng')}
                 value={draft.start}
                 change={(start) => patch({ start: start as Display['start'] })}
                 options={(['auto', ...views.filter((v) => available(draft, v))] as const).map(
                   (v) => [v, viewName(v, tr)],
                 )}
               />
-              <Switch
-                label={tr('Hàng gọn')}
-                checked={draft.density === 'compact'}
-                toggle={(on) => patch({ density: on ? 'compact' : 'regular' })}
-              />
-              <Switch
-                label={tr('Thu gọn thanh bên')}
-                checked={draft.compactSidebar}
-                toggle={(compactSidebar) => patch({ compactSidebar })}
-              />
-              <details className="pg-settings-section" open>
-                <summary>
-                  {tr('Cột trong danh sách')}
-                  <ChevronDown size={16} />
-                </summary>
-                <div>
-                  {columns.map((field) => (
-                    <Select
-                      key={field}
-                      name={displayName(field, tr)}
-                      value={draft[field]}
-                      options={levels.map((v) => [v, tr(levelsText[v])])}
-                      change={(v) => patch({ [field]: v })}
-                    />
-                  ))}
-                </div>
-              </details>
-              <details className="pg-settings-section">
-                <summary>
-                  {tr('Cách xem và công cụ')}
-                  <small>
-                    {switches.filter((k) => draft[k]).length}/{switches.length}
-                  </small>
-                  <ChevronDown size={16} />
-                </summary>
-                <div>
-                  {switches.map((field) => (
-                    <Switch
-                      key={field}
-                      checked={draft[field]}
-                      label={displayName(field, tr)}
-                      toggle={(on) => patch({ [field]: on })}
-                    />
-                  ))}
-                </div>
-              </details>
+              <div className="pg-layout-rows">
+                <SettingsRow
+                  label={groups.layout}
+                  icon={PanelLeft}
+                  action={() => showPart('layout')}
+                />
+                <SettingsRow
+                  label={groups.columns}
+                  icon={Columns3}
+                  action={() => showPart('columns')}
+                />
+                <SettingsRow
+                  label={groups.tools}
+                  icon={Wrench}
+                  action={() => showPart('tools')}
+                  value={switches.filter((k) => draft[k]).length + '/' + switches.length}
+                />
+              </div>
+              {reset && (
+                <p role="status" className="pg-display-hint">
+                  {tr('Bảng sẽ dùng lại bố cục mặc định của bạn.')}
+                </p>
+              )}
             </>
           ) : step === 'review' ? (
             <>
               {diff.length ? (
-                <ul className="pg-display-diff">
-                  {diff.map((k) => (
-                    <li key={k}>
-                      <strong>{displayName(k, tr)}</strong>
-                      <span>
-                        {choice(before, k, tr)}
-                        <ArrowRight size={14} />
-                        <strong>{choice(draft, k, tr)}</strong>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul className="pg-display-diff">
+                    {pages[index].rows.map((k) => (
+                      <li key={k}>
+                        <strong>{displayName(k, tr)}</strong>
+                        <span>
+                          {choice(before, k, tr)}
+                          <ArrowRight size={14} />
+                          <strong>{choice(draft, k, tr)}</strong>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <PageTurn index={index} pages={pages} total={diff.length} move={turn} />
+                </>
               ) : (
                 <p>{tr('Chưa có thay đổi nào.')}</p>
               )}
               <button type="button" className="pt-link" onClick={() => go('main')}>
                 {tr('Chỉnh tiếp')}
-                <ChevronRight size={15} />
+                <ChevronRight size={16} />
               </button>
             </>
-          ) : (
+          ) : step === 'paste' ? (
             <div className="pg-assist-display">
-              <label className="field">
-                {tr('Bạn muốn thấy gì trên bảng?')}
-                <textarea
-                  value={wish}
-                  maxLength={500}
-                  rows={3}
-                  placeholder={tr(
-                    'Ví dụ, mình làm bài nhóm trên điện thoại. Mình muốn biết việc nào cần làm trước và ai phụ trách.',
-                  )}
-                  onChange={(e) => {
-                    ask(e.target.value)
-                    copy(false)
-                    show('')
-                  }}
-                />
-              </label>
-              <p>
-                {tr(
-                  'Dán yêu cầu vào ứng dụng AI bạn dùng. Yêu cầu chỉ gồm lời bạn viết và cài đặt hiển thị hiện tại.',
-                )}{' '}{tr('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
-              </p>
-              <button type="button" className="pt-quiet" onClick={copyRequest}>
-                {copied ? <Check size={16} /> : <Copy size={16} />}
-                {copied ? tr('Đã sao chép') : tr('Sao chép yêu cầu')}
-              </button>
-              {manual && (
-                <label className="field">
-                  {tr('Sao chép yêu cầu')}
-                  <textarea rows={4} readOnly onFocus={(e) => e.target.select()} value={manual} />
-                </label>
-              )}
-              <details>
-                <summary>
-                  {tr('Kết nối MCP')}
-                  <ChevronDown size={15} />
-                </summary>
-                <label className="field">
-                  <span>
-                    {tr(
-                      'Thêm địa chỉ này vào mục máy chủ MCP của ứng dụng AI. Sau đó gửi yêu cầu đã sao chép vào cuộc trò chuyện.',
-                    )}
-                  </span>
-                  <input readOnly value={MCP_ENDPOINT} onFocus={(e) => e.target.select()} />
-                </label>
-              </details>
               <label className="field" htmlFor={codeId}>
-                {tr('Dán đề xuất từ AI')}
+                <span className="sr-only">{tr('Dán đề xuất từ AI')}</span>
                 <textarea
                   id={codeId}
-                  rows={2}
+                  rows={4}
                   spellCheck={false}
                   maxLength={4097}
                   placeholder={tr('Dán liên kết hoặc JSON')}
@@ -472,87 +467,201 @@ export function DisplayDialog({
                   }}
                 />
               </label>
+            </div>
+          ) : (
+            <div className="pg-assist-display">
+              <label className="field">
+                {tr('Bạn muốn thấy gì trên bảng?')}
+                <textarea
+                  value={wish}
+                  maxLength={500}
+                  rows={3}
+                  placeholder={tr('Mình muốn xem hạn trước.')}
+                  onChange={(e) => {
+                    ask(e.target.value)
+                    copy(false)
+                    show('')
+                  }}
+                />
+              </label>
               <p>
-                {location
-                  ? tr('Dán kết quả vào đây để áp dụng riêng cho dự án này.')
-                  : tr(
-                      'Mở liên kết AI trả về để xem trước. Nếu AI gửi JSON, bạn có thể dán vào đây.',
-                    )}
+                {tr('Dán vào AI của bạn. AI nhận lời nhắn và bố cục, lưu theo chính sách của họ.')}
               </p>
+              <div className="pg-layout-copy">
+                <button type="button" className="pt-quiet" onClick={copyRequest}>
+                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? tr('Đã sao chép') : tr('Sao chép yêu cầu')}
+                </button>
+                <button type="button" className="pt-link" onClick={() => showPart('mcp')}>
+                  MCP <ChevronRight size={16} />
+                </button>
+              </div>
+              {manual && (
+                <textarea
+                  aria-label={tr('Sao chép yêu cầu')}
+                  rows={4}
+                  readOnly
+                  data-reading
+                  onFocus={(e) => e.target.select()}
+                  value={manual}
+                />
+              )}
+              <button
+                type="button"
+                className="primary-action pg-paste-layout"
+                onClick={() => go('paste')}
+              >
+                {tr('Dán đề xuất từ AI')} <ChevronRight size={16} />
+              </button>
             </div>
           )}
-          {step !== 'ai' && (
-            <p className="pg-display-hint pg-display-scope">
-              {sample
-                ? tr('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')
-                : location
-                  ? reset
-                    ? tr('Bảng sẽ dùng lại bố cục mặc định của bạn.')
-                    : synced
-                      ? tr('Chỉ bạn thấy thay đổi này, kể cả khi mở dự án trên máy khác.')
-                      : temporaryTab ? tr('Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.')
-                      : tr('Dự án và cách bạn xem bảng chỉ lưu trong trình duyệt này.')
-                  : synced
-                    ? tr(
-                        'Các thiết bị đã đăng nhập dùng chung mặc định này. Dự án nào đã chỉnh riêng vẫn giữ lựa chọn đó.',
-                      )
-                    : temporaryTab ? tr('Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.') : tr('Áp dụng cho các dự án trên trình duyệt này.')}
-            </p>
-          )}
         </div>
-        {error && (
+        {error && step === 'paste' && (
           <div className="pg-display-error" role="alert">
             {tr(error)}
           </div>
         )}
-        <footer>
-          {step === 'main' ? (
-            <div>
-              <button
-                className="pt-link"
-                type="button"
-                title={inherited ? tr('Dùng bố cục mặc định của tôi') : tr('Khôi phục mặc định')}
-                aria-label={
-                  inherited ? tr('Dùng bố cục mặc định của tôi') : tr('Khôi phục mặc định')
-                }
-                disabled={busy}
-                onClick={() => {
-                  if (inherited) {
-                    update(inherited)
-                    follow(true)
-                    showError('')
-                  } else patch(presets.balanced)
-                }}
-              >
-                <RotateCcw size={14} />
-                <span>{inherited ? tr('Dùng mặc định') : tr('Khôi phục mặc định')}</span>
-              </button>
-              {previous && (
-                <button
-                  className="pt-link"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => patch(previous)}
-                >
-                  {tr('Hoàn tác')}
+        {part && (
+          <FocusPanel back={closePart} title={groups[part]} close={closePart}>
+            <div className="pg-display-panel pc-sheet-inset pg-layout-detail">
+              {part === 'scope' && (
+                <>
+                  {presetNames.map((id) => (
+                    <p key={id} data-reading>
+                      <b>{tr(layoutNames[id])}</b> {tr(details[id])}
+                    </p>
+                  ))}
+                  <p className="pg-display-hint pg-display-scope">
+                    {sample
+                      ? tr('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')
+                      : temporaryTab
+                        ? tr('Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.')
+                        : location
+                          ? synced
+                            ? tr('Chỉ bạn thấy thay đổi này, kể cả khi mở dự án trên máy khác.')
+                            : tr('Dự án và cách bạn xem bảng chỉ lưu trong trình duyệt này.')
+                          : synced
+                            ? tr(
+                                'Các thiết bị đã đăng nhập dùng chung mặc định này. Dự án nào đã chỉnh riêng vẫn giữ lựa chọn đó.',
+                              )
+                            : tr('Áp dụng cho các dự án trên trình duyệt này.')}
+                  </p>
+                </>
+              )}
+              {part === 'mcp' && (
+                <label className="field">
+                  {tr('Thêm máy chủ này vào ứng dụng AI rồi dán yêu cầu.')}
+                  <input readOnly value={MCP_ENDPOINT} onFocus={(e) => e.target.select()} />
+                </label>
+              )}
+              {part === 'layout' && (
+                <>
+                  {' '}
+                  <Switch
+                    label={tr('Hàng gọn')}
+                    checked={draft.density === 'compact'}
+                    toggle={(on) => patch({ density: on ? 'compact' : 'regular' })}
+                  />
+                  <Switch
+                    label={tr('Thu gọn thanh bên')}
+                    checked={draft.compactSidebar}
+                    toggle={(compactSidebar) => patch({ compactSidebar })}
+                  />
+                </>
+              )}
+              {part === 'columns' && (
+                <>
+                  {' '}
+                  {columns.map((field) => (
+                    <Select
+                      key={field}
+                      name={displayName(field, tr)}
+                      value={draft[field]}
+                      options={levels.map((v) => [v, tr(levelsText[v])])}
+                      change={(v) => patch({ [field]: v })}
+                    />
+                  ))}
+                </>
+              )}
+              {part === 'tools' && (
+                <>
+                  {' '}
+                  {switches.map((field) => (
+                    <Switch
+                      key={field}
+                      checked={draft[field]}
+                      label={displayName(field, tr)}
+                      toggle={(on) => patch({ [field]: on })}
+                    />
+                  ))}
+                </>
+              )}
+              {part !== 'scope' && part !== 'mcp' && (
+                <button type="button" className="pt-quiet" onClick={closePart}>
+                  <Check size={16} />
+                  {tr('Xong')}
                 </button>
               )}
             </div>
-          ) : null}
-          {(step === 'main' || (step === 'review' && !priorDraft)) && (
-            <button className="pt-quiet" type="button" onClick={back} disabled={busy}>
-              {tr('Hủy')}
+          </FocusPanel>
+        )}
+        {error && step !== 'paste' && (
+          <FocusPanel close={() => showError('')} title={title} back={() => showError('')}>
+            <p role="alert">{tr(error)}</p>
+          </FocusPanel>
+        )}
+        {step !== 'ai' && (
+          <footer>
+            {step === 'main' ? (
+              <div>
+                <button
+                  className="pt-link"
+                  type="button"
+                  title={inherited ? tr('Dùng bố cục mặc định của tôi') : tr('Khôi phục mặc định')}
+                  aria-label={
+                    inherited ? tr('Dùng bố cục mặc định của tôi') : tr('Khôi phục mặc định')
+                  }
+                  disabled={busy}
+                  onClick={() => {
+                    if (inherited) {
+                      update(inherited)
+                      follow(true)
+                      showError('')
+                    } else patch(presets.balanced)
+                  }}
+                >
+                  <RotateCcw size={14} />
+                  <span>{inherited ? tr('Dùng mặc định') : tr('Khôi phục mặc định')}</span>
+                </button>
+                {previous && (
+                  <button
+                    className="pt-link"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => patch(previous)}
+                  >
+                    {tr('Hoàn tác')}
+                  </button>
+                )}
+              </div>
+            ) : null}
+            {(step === 'main' || (step === 'review' && !priorDraft)) && (
+              <button className="pt-quiet" type="button" onClick={back} disabled={busy}>
+                {tr('Hủy')}
+              </button>
+            )}
+            <button
+              className="primary-action"
+              type="button"
+              onClick={step === 'paste' ? review : apply}
+              disabled={
+                busy || (step === 'paste' ? !text.trim() : step === 'review' && !diff.length)
+              }
+            >
+              {busy ? tr('Đang lưu…') : step === 'paste' ? tr('Xem trước') : tr('Áp dụng')}
             </button>
-          )}
-          <button
-            className="primary-action"
-            type="button"
-            onClick={step === 'ai' ? review : apply}
-            disabled={busy || (step === 'ai' ? !text.trim() : step === 'review' && !diff.length)}
-          >
-            {busy ? tr('Đang lưu…') : step === 'ai' ? tr('Xem trước') : tr('Áp dụng')}
-          </button>
-        </footer>
+          </footer>
+        )}
       </div>
     </BoardDialog>
   )

@@ -1,31 +1,48 @@
-import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
-import { ChevronDown, RotateCw, ShieldCheck } from 'lucide-react'
+import { assignmentHistory } from '@/lib/review-history'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
+import { ChevronRight, CircleHelp, RotateCw, ShieldCheck, Settings2, Share2 } from 'lucide-react'
 import { useLanguage } from '../Language'
 import BoardDialog, { DiscardChanges } from '../board/BoardDialog'
 import { SheetHeader } from '../board/ProjectInfo'
 import { cloudMessage, rpc, type SharedBoard } from '@/lib/cloud/client'
 import type { Policy, Receipt, WorkLog } from '@/lib/evidence'
-import { ReceiptCard } from './Receipt'
+import type { EvidenceTarget } from './Entry'
+import { ReceiptCard, PeerStrength, actorName, receiptAction } from './Receipt'
+import { atAnchor, readingPages } from '@/lib/reading-pages'
+import { eventTime } from '@/lib/calendar-format'
+import { usePhoneBoard } from '../board/usePhoneBoard'
+import FocusPanel from '../board/FocusPanel'
+import { PageTurn } from '../board/PageTurn'
 
 export default function WorkPanel({
   board,
   task,
+  target,
   close,
   update,
   share,
+  pair,
 }: {
   board: SharedBoard
   task?: string
+  target?: EvidenceTarget
   close: () => void
   update: (id: string, proof: Policy) => void
   share?: () => void
+  pair?: () => void
 }) {
   const t = useLanguage()
   const [log, setLog] = useState<WorkLog>()
+  const [rules, viewRules] = useState(false)
+  const [guide, help] = useState(false)
+  const [reading, inspect] = useState<number>()
+  const [anchor, move] = useState(0)
+  const phone = usePhoneBoard()
   const [working, busy] = useState(false)
   const [loading, load] = useState(false)
   const [unavailable, missing] = useState<ReadonlySet<number>>(() => new Set())
   const [problem, warn] = useState('')
+  const [match, focus] = useState(target)
   const [filter, setFilter] = useState(task ?? '')
   const [queue, review] = useState(false)
   const [cursor, saveCursor] = useState<number>()
@@ -43,7 +60,7 @@ export default function WorkPanel({
     const line =
       leaving?.revision ?? (drafts.current.has(edited) ? edited : [...drafts.current].at(-1))
     resume.current =
-      (line && line === edited && active && body.current?.contains(active)
+      (line && line === edited && active?.isConnected
         ? active
         : body.current?.querySelector<HTMLElement>(
             line ? `[data-revision="${line}"] textarea` : '.pg-proof-guide input',
@@ -73,6 +90,11 @@ export default function WorkPanel({
   }
   const dismiss = () => leave(close)
   const returnTo = useRef<number | 'policy' | 'reload' | 'filter' | 'queue' | null>(null)
+  // A review queue and a single receipt can omit changes in between.
+  const assignments = useMemo(
+    () => assignmentHistory(queue ? [] : (log?.receipts ?? []), board.plan.people),
+    [queue, log, board.plan.people],
+  )
   const id = board.id
   // A successful review remounts its row (or removes it in the queue).
   // Return keyboard focus inside the active sheet, without taking it from
@@ -99,7 +121,7 @@ export default function WorkPanel({
               ? '.pg-log-header select'
               : target === 'queue'
                 ? '.pg-log-header input'
-                : '.pg-log-header button',
+                : '.pg-log-header button[data-load]',
           )
     const focus =
       (problem && notice.current) ||
@@ -131,11 +153,15 @@ export default function WorkPanel({
           id,
           ...(before && { before }),
           ...(filter && { taskId: filter }),
+          ...match,
           review: queue,
         })
         if (key !== seq.current) return
         update(id, result)
-        if (!before) missing(new Set())
+        if (!before) {
+          missing(new Set())
+          move(0)
+        }
         saveCursor(result.receipts.at(-1)?.revision)
         setLog((old) =>
           before && old ? { ...result, receipts: [...old.receipts, ...result.receipts] } : result,
@@ -146,15 +172,16 @@ export default function WorkPanel({
         if (key === seq.current) load(false)
       }
     },
-    [id, filter, queue, update],
+    [id, filter, queue, update, match],
   )
   useEffect(() => {
+    // Pairing changes review eligibility. Refresh the same receipt without losing its scope.
     const n = window.setTimeout(() => void refresh(), 0)
     return () => {
       window.clearTimeout(n)
       invalidate()
     }
-  }, [refresh, invalidate])
+  }, [refresh, invalidate, board.person])
   // Read the affected revision only, even when the user has paged back.
   // Do not reload the list: other rows can contain unsent notes.
   async function reconcile(revision: number, acknowledged = false) {
@@ -167,6 +194,7 @@ export default function WorkPanel({
         before: revision + 1,
         review: false,
         ...(filter && { taskId: filter }),
+        ...match,
       })
       if (key !== seq.current) return
       const row = state.receipts.find((r) => r.revision === revision)
@@ -268,13 +296,55 @@ export default function WorkPanel({
   const canEdit = board.role !== 'viewer' && !board.archived
   const owner = board.role === 'owner' && canEdit
   const inactive = loading || working
-  const title = t('Minh chứng và xác nhận')
+  const pairing = canEdit &&
+    !board.person &&
+    (!match || log?.receipts.some((r) => !r.mine && r.version > 0)) && (
+      <small>
+        {t('Ghép vai trò để xác nhận việc của đồng đội.')}
+        {pair && owner && (
+          <>
+            {' '}
+            <button
+              type="button"
+              className="pt-link"
+              aria-haspopup="dialog"
+              disabled={inactive}
+              onClick={pair}
+            >
+              {t('Ghép với tôi')}
+            </button>
+          </>
+        )}
+      </small>
+    )
+  const title = t('Minh chứng')
+  const list = log?.receipts ?? []
+  const pages = readingPages(list, phone ? 2 : 4, () => 1)
+  const page = atAnchor(pages, anchor)
+  const selected = !match && reading != null ? list.find((r) => r.revision === reading) : undefined
+  const overview = !match && !selected
+  const endRules = () => {
+    if (inactive) return
+    confirm(false)
+    viewRules(false)
+  }
+  const back = () => {
+    if (!selected) return dismiss()
+    leave(() => {
+      inspect(undefined)
+      requestAnimationFrame(() =>
+        body.current
+          ?.querySelector<HTMLButtonElement>(`[data-proof-row="${selected.revision}"]`)
+          ?.focus(),
+      )
+    })
+  }
   function fields(r: Receipt) {
     return { revision: r.revision, version: r.version }
   }
   return (
-    <BoardDialog sheet title={title} onClose={dismiss}>
-      <SheetHeader icon={ShieldCheck} name={title} close={dismiss} pending={working} />
+    <BoardDialog sheet title={title} onClose={dismiss} onBack={back}>
+      <SheetHeader icon={ShieldCheck} name={title} back={back} close={dismiss} pending={working} />
       <div
         ref={body}
         className="pt-sheet-content pg-evidence"
@@ -282,79 +352,125 @@ export default function WorkPanel({
           if (e.target.matches('textarea,input[type="url"]')) writing.current = e.target
         }}
       >
-        <section className="pg-proof-guide">
-          <strong>{board.plan.project.name}</strong>
-          <details className="pg-proof-rules">
-            <summary>
-              {t('Ai được xác nhận?')}
-              <ChevronDown size={15} aria-hidden />
-            </summary>
-            <p>
-              {t(
-                'Chỉ người khác trong nhóm đã nhận vai trò mới có thể xác nhận. Một ý kiến cần làm rõ sẽ tạm bỏ trạng thái đã xác nhận.',
+        {rules && (
+          <FocusPanel title={t('Quy định của nhóm')} back={endRules} close={endRules}>
+            <section className="pg-proof-guide pg-proof-editor">
+              <strong data-user-content>{board.plan.project.name}</strong>
+              {log && !owner && log.required && <small>{t('Minh chứng bắt buộc')}</small>}
+              {log && owner && (
+                <label className="pg-opt-in">
+                  <input
+                    type="checkbox"
+                    checked={ask ? !log.required : log.required}
+                    disabled={inactive}
+                    onChange={() => confirm(!ask)}
+                  />
+                  <span>{t('Cần minh chứng khi lưu')}</span>
+                </label>
               )}
-            </p>
-            <p>{t('Lịch sử từ trình duyệt hoặc tệp không kèm xác nhận của nhóm.')}</p>
-          </details>
-          {log && !owner && log.required && <small>{t('Minh chứng bắt buộc')}</small>}
-          {log && owner && (
-            <label className="pg-opt-in">
-              <input
-                type="checkbox"
-                checked={ask ? !log.required : log.required}
-                disabled={inactive}
-                onChange={() => confirm(!ask)}
-              />
-              <span>{t('Yêu cầu minh chứng mỗi khi thay đổi công việc')}</span>
-            </label>
-          )}
-          {ask && log && (
-            <div className="pg-proof-fields">
-              <p>
-                {log.required
-                  ? t('Mọi người vẫn có thể tự gửi minh chứng. Xác nhận cũ vẫn còn.')
-                  : t(
-                      'Áp dụng từ lần lưu tiếp theo cho cả nhóm, kể cả bạn. Mọi người vẫn làm tiếp trong lúc chờ xác nhận.',
-                    )}
-              </p>
-              <div className="wf-actions">
-                <button
-                  type="button"
-                  className="pt-quiet"
-                  disabled={inactive}
-                  onClick={() => confirm(false)}
+              {ask && log && (
+                <div className="pg-proof-fields">
+                  <p>
+                    {log.required
+                      ? t('Mọi người có thể lưu mà không cần gửi minh chứng. Xác nhận cũ vẫn còn.')
+                      : t(
+                          'Cả nhóm phải gửi minh chứng từ lần lưu tới. Vẫn làm tiếp được khi chờ xác nhận.',
+                        )}
+                  </p>
+                  <div className="wf-actions">
+                    <button
+                      type="button"
+                      className="pt-quiet"
+                      disabled={inactive}
+                      onClick={() => confirm(false)}
+                    >
+                      {t('Hủy')}
+                    </button>
+                    <button
+                      type="button"
+                      className="primary-action"
+                      disabled={inactive}
+                      onClick={() =>
+                        void post('require_proof', {
+                          required: !log.required,
+                          revision: log.revision,
+                        })
+                      }
+                    >
+                      {t('Lưu thay đổi')}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {!ask && (
+                <>
+                  <button
+                    type="button"
+                    className="pt-link"
+                    aria-haspopup="dialog"
+                    onClick={() => help(true)}
+                  >
+                    <CircleHelp size={16} />
+                    {t('Ai được xác nhận?')}
+                  </button>
+                  {pairing}
+                </>
+              )}
+              {problem && (
+                <p role="alert" className="form-error">
+                  {t.message(problem)}
+                </p>
+              )}
+              {guide && (
+                <FocusPanel
+                  title={t('Quy định xác nhận')}
+                  close={() => help(false)}
+                  back={() => help(false)}
                 >
-                  {t('Hủy')}
-                </button>
-                <button
-                  type="button"
-                  className="primary-action"
-                  disabled={inactive}
-                  onClick={() =>
-                    void post('require_proof', {
-                      required: !log.required,
-                      revision: log.revision,
-                    })
-                  }
-                >
-                  {t('Lưu thay đổi')}
-                </button>
-              </div>
-            </div>
-          )}
-          {owner && share && !ask && (
-            <button type="button" className="pt-link" disabled={inactive} onClick={share}>
-              {t('Chia sẻ báo cáo')}
-            </button>
-          )}
-        </section>
+                  <div className="pg-chart-help">
+                    <p>
+                      {t(
+                        'Chỉ đồng đội đã nhận vai trò mới được xác nhận cho bạn. Nếu có thắc mắc, cả nhóm sẽ thấy “Cần làm rõ”.',
+                      )}
+                    </p>
+                    <p>{t('Tệp và bản trên máy không kèm xác nhận.')}</p>
+                  </div>
+                </FocusPanel>
+              )}
+            </section>
+          </FocusPanel>
+        )}
         <div className="pg-log-header">
-          <div className="wf-actions">
-            <h3>{t('Lịch sử cập nhật')}</h3>
+          <div className="pg-proof-toolbar">
+            <h3 data-user-content>{board.plan.project.name}</h3>
+            <button
+              type="button"
+              className="pt-quiet"
+              aria-haspopup="dialog"
+              disabled={inactive}
+              onClick={() => viewRules(true)}
+              aria-label={t('Quy định của nhóm')}
+              title={t('Quy định của nhóm')}
+            >
+              <Settings2 size={16} />
+            </button>
+            {owner && share && (
+              <button
+                type="button"
+                className="pt-quiet"
+                disabled={inactive}
+                onClick={share}
+                aria-label={t('Chia sẻ báo cáo')}
+                title={t('Chia sẻ báo cáo')}
+              >
+                <Share2 size={16} />
+              </button>
+            )}
             <button
               type="button"
               className="pt-quiet"
               disabled={inactive}
+              data-load=""
               aria-label={t('Tải lại')}
               onClick={() =>
                 leave(() => {
@@ -368,31 +484,35 @@ export default function WorkPanel({
               <RotateCw size={15} />
             </button>
           </div>
-          <select
-            disabled={inactive}
-            aria-label={t('Công việc')}
-            value={filter}
-            onChange={(e) => {
-              const value = e.target.value
-              leave(() => {
-                returnTo.current = 'filter'
-                setLog(undefined)
-                setFilter(value)
-                confirm(false)
-              })
-            }}
-          >
-            <option value="">{t('Tất cả')}</option>
-            {filter && !board.plan.tasks.some((task) => task.id === filter) && (
-              <option value={filter}>{t('Việc đã xóa')}</option>
-            )}
-            {board.plan.tasks.map((task) => (
-              <option value={task.id} key={task.id}>
-                {task.title}
-              </option>
-            ))}
-          </select>
-          {canEdit && board.person && (
+          {overview && (
+            <select
+              data-user-content={board.plan.tasks.some((x) => filter === x.id) || undefined}
+              disabled={inactive}
+              aria-label={t('Công việc')}
+              value={filter}
+              onChange={(e) => {
+                const value = e.target.value
+                leave(() => {
+                  returnTo.current = 'filter'
+                  setLog(undefined)
+                  focus(undefined)
+                  setFilter(value)
+                  confirm(false)
+                })
+              }}
+            >
+              <option value="">{t('Tất cả')}</option>
+              {filter && !board.plan.tasks.some((task) => task.id === filter) && (
+                <option value={filter}>{t('Việc đã xóa')}</option>
+              )}
+              {board.plan.tasks.map((task) => (
+                <option value={task.id} key={task.id}>
+                  {task.title}
+                </option>
+              ))}
+            </select>
+          )}
+          {overview && canEdit && board.person && (
             <label className="pg-opt-in">
               <input
                 type="checkbox"
@@ -410,64 +530,143 @@ export default function WorkPanel({
               <span>{t('Chờ tôi kiểm tra')}</span>
             </label>
           )}
-
-          {canEdit && !board.person && (
-            <small>
-              {t('Liên kết tài khoản với một vai trò trong dự án để xác nhận việc của đồng đội.')}
-            </small>
-          )}
         </div>
         {problem && (
           <p ref={notice} tabIndex={-1} className="form-error" role="alert">
             {t.message(problem)}
           </p>
         )}
-        {log?.receipts.map((row) => (
-          <ReceiptCard
-            key={row.revision}
-            item={row}
-            timeZone={board.plan.project.timeZone}
-            actions={
-              !canEdit
-                ? undefined
-                : {
-                    me: log.me,
-                    pending: inactive,
-                    recordDraft,
-                    retry: unavailable.has(row.revision)
-                      ? () => void reconcile(row.revision)
-                      : undefined,
-                    leave,
-                    submit: (proof) => post('submit_proof', { ...fields(row), proof }),
-                    check: (decision, reason) =>
-                      post('check_proof', {
-                        ...fields(row),
-                        previousCheckAt: row.checks.find((check) => check.mine)?.at,
-                        decision,
-                        ...(reason && { reason }),
-                      }),
-                  }
-            }
-          />
-        ))}
+        {overview && log && list.length > 0 && (
+          <>
+            <div className="pg-proof-browse">
+              {pages[page]?.rows.map((r) => {
+                const line = r.changes.find((c) => c.task === filter) ?? r.changes[0]
+                return (
+                  <button
+                    type="button"
+                    key={r.revision}
+                    disabled={inactive}
+                    data-proof-row={r.revision}
+                    onClick={() => {
+                      inspect(r.revision)
+                      returnTo.current = r.revision
+                      requestAnimationFrame(() =>
+                        body.current?.querySelector<HTMLElement>('.pg-receipt')?.focus(),
+                      )
+                    }}
+                  >
+                    <span>
+                      {filter && line && line.task === filter ? (
+                        <strong>
+                          {receiptAction(line, t)}
+                          {typeof line.before === 'number' &&
+                            typeof line.after === 'number' &&
+                            line.before !== line.after && (
+                              <span>
+                                {' '}
+                                · {line.before}% → {line.after}%
+                              </span>
+                            )}
+                        </strong>
+                      ) : (
+                        <strong data-user-content>{line?.title}</strong>
+                      )}
+                      {r.changes.length > 1 && <small>+{r.changes.length - 1}</small>}
+                      <small>
+                        <span data-user-content>{actorName(r.actor, t)}</span> ·{' '}
+                        <time data-user-content dateTime={r.at}>
+                          {eventTime(r.at, t.language, board.plan.project.timeZone)}
+                        </time>
+                      </small>
+                      {unavailable.has(r.revision) ? (
+                        <small>{t('Tải lại')}</small>
+                      ) : (
+                        <PeerStrength short item={r} />
+                      )}
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                )
+              })}
+            </div>
+            <PageTurn
+              pages={pages}
+              index={page}
+              total={list.length}
+              move={move}
+              after={
+                log.hasMore
+                  ? () => {
+                      if (!inactive && cursor !== undefined) {
+                        const previousLength = list.length
+                        void refresh(cursor).then(() => move(previousLength))
+                      }
+                    }
+                  : undefined
+              }
+            />
+          </>
+        )}
+        {log &&
+          (selected ? [selected] : match ? list : []).map((row) => (
+            <ReceiptCard
+              key={row.revision}
+              assignments={assignments}
+              item={row}
+              focusTask={filter || undefined}
+              timeZone={board.plan.project.timeZone}
+              actions={
+                !canEdit
+                  ? undefined
+                  : {
+                      me: log.me,
+                      pending: inactive,
+                      problem: problem ? t.message(problem) : undefined,
+                      recordDraft,
+                      retry: unavailable.has(row.revision)
+                        ? () => void reconcile(row.revision)
+                        : undefined,
+                      leave,
+                      submit: (proof) => post('submit_proof', { ...fields(row), proof }),
+                      check: (decision, reason) =>
+                        post('check_proof', {
+                          ...fields(row),
+                          previousCheckAt: row.checks.find((check) => check.mine)?.at,
+                          decision,
+                          ...(reason && { reason }),
+                        }),
+                    }
+              }
+            />
+          ))}
         {loading ? (
           <p role="status">{t('Đang tải…')}</p>
         ) : !problem && log && !log.receipts.length ? (
           <p className="pg-proof-empty" tabIndex={-1} role="status">
-            {queue
-              ? t('Bạn đã xem hết các minh chứng đang chờ.')
-              : t('Khi có người thêm hoặc sửa việc, lần cập nhật sẽ xuất hiện ở đây.')}
+            {match
+              ? t('Không có bản ghi trên tài khoản cho lần này.')
+              : queue
+                ? t('Bạn đã xem hết các minh chứng đang chờ.')
+                : t('Khi có người thêm hoặc sửa việc, lần cập nhật sẽ xuất hiện ở đây.')}
           </p>
         ) : null}
-        {log?.hasMore && (
-          <button
-            type="button"
-            disabled={inactive}
-            className="pt-quiet"
-            onClick={() => void refresh(cursor)}
-          >
-            {t('Xem thêm')}
-          </button>
+        {match && (
+          <div className="pg-log-header">
+            <button
+              type="button"
+              className="pt-link"
+              disabled={inactive}
+              onClick={() =>
+                leave(() => {
+                  setLog(undefined)
+                  focus(undefined)
+                  returnTo.current = 'reload'
+                })
+              }
+            >
+              {t('Lịch sử việc này')}
+            </button>
+          </div>
         )}
       </div>
       {leaving && (

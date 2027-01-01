@@ -219,7 +219,6 @@ main.app-shell.tour-practice .tour-sandbox-note {
   gap: clamp(20px, 3.5vw, 54px);
   align-items: center;
   border: 0;
-  border-bottom: 1px solid var(--pt-hair);
 }
 .tour-theme-settings {
   display: grid;
@@ -344,7 +343,7 @@ main.app-shell.tour-practice .tour-sandbox-note {
     width: min(11vw, 94px);
   }
 }
-@media (max-width: 650px) {
+@media (max-width: 655px) {
   .tour-theme-heading {
     display: grid;
     justify-items: start;
@@ -389,6 +388,14 @@ main.app-shell.tour-practice .tour-sandbox-note {
     padding: 0;
     min-width: 38px;
     min-height: 34px;
+  }
+  .tour-mode > span {
+    position:absolute;
+    clip-path:inset(50%);
+    width:1px;
+    height:1px;
+    overflow:hidden;
+    white-space:nowrap;
   }
   .tour-mode {
     min-height: 40px;
@@ -1151,57 +1158,58 @@ main.app-shell.tour-practice .tour-sandbox-note {
     background: var(--pt-hover);
   }
 }
-.pg-tour-report {
-  border: 1px solid var(--pt-hair);
-  padding: clamp(14px, 2.15vw, 32px);
-  background: var(--pt-paper);
-  color: var(--text-primary);
-  border-radius: var(--surface-radius);
-  margin-block: 10px var(--space);
-  min-width: 0;
+
+.pg-tour-report {min-width:0}
+:root[data-theme] .pc-tour-focus .pg-tour-report .pg-read-scope {
+  width:auto;max-width:100%;min-height:39px;margin:0;
+  padding-inline:12px 37px;font-size:14px;
+  font-weight:var(--pt-weight)
 }
-.pg-report-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.pc-tour-focus .pg-tour-report .pg-public-head {padding-bottom:4px}
+.pc-tour-focus .pg-tour-report .pg-public-head h2 {font-size:20px}
+.pc-tour-focus .pg-tour-report .pg-reading-links {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:352px){.pc-tour-focus .pg-tour-report .pg-reading-links{grid-template-columns:1fr}}
+/* A single exercise stays inside the same sheet at every viewport size. */
+.pc-tour-focus .pg-tour-lessons > select {padding-inline-start:12px}
+.pg-tour-lessons .tour-intro:has(> .tour-link:only-child),
+.pg-tour-lessons .tour-intro:has(> .tour-link:first-child) {
+  margin:0;
 }
-.pg-report-controls .pt-quiet {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 8px 11px;
-  border-radius: var(--control-radius);
-  font-size: 14px;
-  line-height: 1.35;
-  font-weight: var(--pt-weight);
-  text-align: start;
+.pg-tour-lessons .pg-share-time {
+  display:grid;
+  align-items:start;
+  gap:16px;
 }
-.pg-tour-report .pg-demo-only {
-  margin: 10px 0 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--pt-hair);
-  color: var(--pt-muted);
-  font-size: 14px;
-  line-height: 1.5;
+.pg-tour-lessons .pg-share-time small {color:var(--pt-muted);font-size:14px}
+.pg-tour-lessons .pg-share-time .tour-link {justify-self:start}
+.pg-tour-lessons .pg-trial-dates[data-short=true] {
+  margin-block:10px 20px;
+  grid-template-columns:max-content repeat(5,minmax(0,1fr));
+  align-items:center;
 }
-.pg-report-controls .pt-choices button {
-  white-space: nowrap;
-  min-height: 38px;
+.pg-tour-lessons .pg-trial-dates[data-short=true] b {
+  font-size:13px;
+  font-weight:550;
+  color:var(--pt-muted);
+  text-transform:capitalize;
 }
-@media (max-width: 640px) {
-  .pg-report-controls {
-    gap: 7px;
-  }
-  .pg-report-controls .pt-choices {
-    width: 100%;
-  }
-  .pg-report-controls .pt-quiet {
-    margin-inline-start: -8px;
-  }
-  .pg-tour-report .pg-demo-only {
-    font-size: 13px;
-  }
+.pg-tour-lessons .pg-trial-dates[data-short=true] button {
+  min-width:0;
+  padding-inline:1px;
 }
+.pg-tour-lessons .pg-print-size {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 8px}
+.pg-tour-lessons .pg-print-size select {margin-bottom:0}
+.pg-tour-lessons .pg-date-trial .pt-pages {margin-left:auto;width:max-content}
+.pg-tour-lessons .tour-test .tour-hint {flex-wrap:wrap;gap:8px}
+.pg-tour-lessons .tour-test .pt-pages button {padding:6px}
+@media(max-width:480px){
+ .pc-tour-focus.tour-page .pg-tour-lessons{padding:16px}
+ .pg-tour-lessons .pg-event{padding-inline:10px}
+ .pg-tour-lessons .pg-event-copy {overflow-wrap:anywhere}
+}
+
+
+.pc-tour-focus .tour-host>div.tour-host-copy {margin-top:0;padding:0}
+.pc-tour-focus .tour-photos {margin:12px 0 0}
+.pc-tour-focus .tour-host .tour-photos figure {margin:18px auto 0;max-width:300px}
+.pc-tour-focus .tour-host .tour-photos figcaption {font-size:14px}

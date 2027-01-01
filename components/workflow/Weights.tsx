@@ -1,3 +1,6 @@
+import {useState} from 'react'
+import {PageTurn} from '../board/PageTurn'
+import {readingPages,atAnchor} from '@/lib/reading-pages'
 import { useLanguage } from '../Language'
 import { activeItems } from '@/lib/workflow'
 import { metrics, weightOf } from '@/lib/subtasks'
@@ -30,15 +33,19 @@ export function Weights({
   onChange?: (next: Subtask[]) => void
 }) {
   const t = useLanguage()
+  const [anchor,turn]=useState(0)
   const mode = modeOf(parts)
   if (parts.length < 2 || (!onChange && mode === 'equal')) return null
   const active = activeItems(parts, workflow)
   const total = active.reduce((sum, p) => sum + weightOf(p), 0) || 1
   const percent = (p: Subtask) => (active.includes(p) ? (100 * weightOf(p)) / total : 0)
-  const formatPercent = new Intl.NumberFormat(t.language, { style: 'percent' })
+  const pages=readingPages(parts,onChange?72:89,p=>p.title.length+13,4)
+  const index=atAnchor(pages,anchor)
+  const group=pages[index]
+  const formatPercent = new Intl.NumberFormat(t.language, { style: 'percent',maximumFractionDigits:1 })
   function share(pct: number) {
-    if (pct > 0 && pct < 1) return '<' + formatPercent.format(0.01)
-    if (pct > 99 && pct < 100) return '>' + formatPercent.format(0.99)
+    if (pct > 0 && pct < 0.1) return '<' + formatPercent.format(0.001)
+    if (pct > 99.9 && pct < 100) return '>' + formatPercent.format(0.999)
     return formatPercent.format(pct / 100)
   }
   function explanation() {
@@ -47,6 +54,7 @@ export function Weights({
     const example = !onChange && active.find(p => p.kind === 'slider' && p.value > 0 && p.value < p.steps)
     if (example) {
       const weight = percent(example)
+      if(parts.length>2)return <>{example.title} · {example.value}/{example.steps} × {share(weight)} ≈ {share(weight*example.value/example.steps)}</>
       return t(
         '“{0}” chiếm {1} công việc. Với {2}/{3} đã xong, phần này đóng góp {4} vào tiến độ chung.',
         example.title, share(weight), example.value, example.steps, share(weight * example.value / example.steps),
@@ -56,7 +64,7 @@ export function Weights({
     if (mode === 'minutes') return t('Một việc 30 phút đóng góp gấp đôi một việc 15 phút.')
     return onChange
       ? t('Cho nhiều điểm hơn cho phần tốn công hơn. Tổng không cần bằng 100.')
-      : t('Tỉ lệ của mỗi phần bằng số điểm của phần đó chia cho tổng điểm.')
+      : parts.length>2?t('Mỗi phần tính theo số điểm.'):t('Tỉ lệ của mỗi phần bằng số điểm của phần đó chia cho tổng điểm.')
   }
   const label = {
     equal: t('Chia đều từng phần'),
@@ -91,7 +99,8 @@ export function Weights({
         <small>{explanation()}</small>
         {mode !== 'equal' && (
           <div className="pt-weight-list">
-            {parts.map((part, i) => {
+            {group.rows.map((part, offset) => {
+              const i=group.first+offset
               const pct = percent(part)
               const text = part.title.trim() || t('Nội dung mục {0}', i + 1)
               const unit = mode === 'minutes' ? t('phút') : t('điểm')
@@ -136,9 +145,8 @@ export function Weights({
                 </label>
               )
             })}
-            {workflow?.nodes.some((n) => n.when) && (
-              <small>{t('Bước được bỏ qua không tính vào tổng.')}</small>
-            )}
+            {active.length!==parts.length && <small>{t('Chỉ tính các bước áp dụng.')}</small>}
+            <PageTurn pages={pages} index={index} total={parts.length} move={turn}/>
           </div>
         )}
       </div>

@@ -6,7 +6,7 @@ import solo from '../contracts/examples/solo.json' with { type: 'json' }
 import studio from '../contracts/examples/studio.json' with { type: 'json' }
 import tracking from '../contracts/examples/tracking.json' with { type: 'json' }
 import { briefHeadings } from '../lib/brief-instructions.ts'
-import { monthName, periodLabel, timeLabel, weekDays } from '../lib/calendar-format.ts'
+import { dayHeads, monthName, periodLabel, shortPeriod, timeLabel, weekDays } from '../lib/calendar-format.ts'
 import { encodeDraft, restoreDraft } from '../lib/draft.ts'
 import { duration } from '../lib/duration.ts'
 import { examplePlan } from '../lib/example-language.ts'
@@ -173,6 +173,11 @@ test('a project keeps its language and field values through save, reload and cal
 test('calendar labels, days and fractional durations use the viewer’s locale and UTC date boundaries', () => {
   for (const lang of tags) {
     assert.equal(weekDays(lang).length, 7)
+    assert.equal(new Set(dayHeads(lang)).size,7)
+    assert.ok(dayHeads(lang).every((day,i)=>weekDays(lang)[i].startsWith(day)))
+    const compact=shortPeriod('2026-12-31','2027-01-06',lang,false)
+    assert.match(compact,/2026/)
+    assert.match(compact,/2027/)
     assert.match(monthName(2027, 1, lang), /2027/)
     const range = periodLabel('2026-12-28', '2027-01-03', lang, false)
     assert.match(range, /2026/)

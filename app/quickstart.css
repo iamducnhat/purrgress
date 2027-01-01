@@ -1,0 +1,225 @@
+/* Only the fields scroll as the draft grows. A dock reserves its own height, never covers an input. */
+:root[data-theme] .board-dialog-panel:has(> .pg-create-dialog) {
+  --pg-start-inset: var(--pg-panel-inset);
+  border-radius: var(--pg-panel-radius);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  max-height: min(calc(100dvh - 28px), 900px);
+  overflow: hidden;
+}
+.pg-create-dialog {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+  width: 100%;
+  margin: 0;
+}
+.pg-create-dialog > div:first-child {
+  padding: var(--pg-bar-pad) max(6px, calc(var(--pg-start-inset) - 10px)) var(--pg-bar-pad)
+    var(--pg-start-inset);
+  flex: none;
+}
+.pg-create-dialog .pg-start {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0;
+  margin: 0;
+}
+.pg-start-scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px var(--pg-start-inset) 16px;
+  scroll-padding-block: 15px;
+}
+.pg-start-dock {
+  --pg-action-height: var(--pg-touch);
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-inline: var(--pg-start-inset);
+  padding: var(--pg-bar-pad) 0;
+  border-top: 1px solid var(--pt-line);
+}
+.pg-start-dock .pg-store {
+  margin: 0;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
+  text-align: start;
+  line-height: 1.4;
+}
+.pg-start-dock :is(.pg-store, .pg-shared) svg {
+  flex: none;
+  width: var(--pg-label-icon);
+  height: var(--pg-label-icon);
+}
+.pg-start-dock .pg-store .pt-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  min-height: 27px;
+}
+.pg-start-dock .pg-store .pt-link svg {
+  margin: 0;
+}
+.board-dialog-panel .pg-start-dock .primary-action {
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--pg-action-height);
+  white-space: normal;
+  line-height: 1.35;
+}
+.pg-start-dock .primary-action svg {
+  flex: none;
+}
+.pg-start-scroll > .pg-options {
+  margin: 0;
+  border-top: none;
+  padding-top: 0;
+}
+.pg-start-scroll > .pg-options button {
+  padding-block: 6px;
+  min-height: 39px;
+}
+.pg-start-scroll .pg-file-note {
+  color: var(--pt-muted);
+}
+@media (max-height: 600px), (max-width: 510px) {
+  .pg-start-scroll {
+    gap: 14px;
+    padding-bottom: 10px;
+  }
+  .pg-start-dock {
+    padding: 12px 0;
+    gap: 8px;
+  }
+}
+@media (max-height: 415px) {
+  :root[data-theme] .board-dialog-panel:has(> .pg-create-dialog) {
+    max-height: calc(100dvh - 14px);
+    overflow: auto;
+  }
+  .pg-create-dialog,
+  .pg-create-dialog .pg-start {
+    display: block;
+    max-height: none;
+  }
+  .pg-start-scroll {
+    overflow: visible;
+  }
+}
+
+.qs-subform {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px clamp(16px, 4vw, 24px) 24px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.qs-links,
+.qs-place {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+}
+.qs-place {
+  justify-content: space-between;
+}
+.qs-place {
+  row-gap: 0;
+}
+.qs-links .pt-link,
+.qs-place .pt-link,
+.pg-shared {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: var(--control-radius);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+}
+.qs-links .pt-link,
+.qs-place .pt-link,
+.pg-shared {
+  color: var(--pt-muted);
+}
+.qs-links,
+.qs-place {
+  margin-inline: -8px;
+}
+.qs-subform ul {
+  padding-inline-start: 2px;
+  list-style: none;
+  margin: 0;
+}
+.qs-subform li + li {
+  margin-top: 8px;
+}
+.qs-subform label {
+  display: grid;
+  gap: 6px;
+  font-weight: var(--pt-weight);
+}
+.qs-subform input:not([type='checkbox']) {
+  font-weight: 400;
+  width: 100%;
+  min-width: 0;
+}
+.qs-subform .pg-suggest-order label,
+.qs-subform .sw-accept label {
+  display: flex;
+  align-items: start;
+}
+.pc-focus-body > .pg-options {
+  border-top: none;
+  margin: 0;
+  padding: 12px 20px 14px;
+}
+.pc-focus-body > .pg-options > button {
+  min-height: 46px;
+}
+.pg-start:has(.qs-place) .pg-start-dock {
+  gap: 4px;
+  padding-bottom: 8px;
+}
+.pg-create-dialog .pg-start-scroll {
+  padding-bottom: 12px;
+}
+@media (hover: hover) {
+  .qs-links .pt-link:hover,
+  .qs-place .pt-link:hover,
+  .pg-shared:hover {
+    color: var(--pt-ink);
+    background: var(--pt-over);
+  }
+}
+@media (max-width: 540px) {
+  .qs-links .pt-link,
+  .qs-place .pt-link {
+    font-size: 13px;
+    min-height: var(--pg-control);
+  }
+  .qs-place {
+    column-gap: 0;
+  }
+}
+
+.pc-focus-body > .pg-options > button > svg:last-child {
+  margin-inline-start: auto;
+}

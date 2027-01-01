@@ -1,8 +1,9 @@
 'use client'
 
-import {PolicyLinks} from '@/components/Policy'
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
-import { Cable, Check, Copy, ShieldCheck, X } from 'lucide-react'
+import FocusPanel from './board/FocusPanel'
+import { PolicyLinks } from '@/components/Policy'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Cable, Check, Copy, ShieldCheck, ChevronRight } from 'lucide-react'
 import { useLanguage } from './Language'
 import { temporaryTab } from '@/lib/browser-storage'
 import { hostedCopy } from '@/lib/hosted/copy'
@@ -21,11 +22,18 @@ function subscribe(callback: () => void) {
   }
 }
 
-export function Privacy({ page }: { page: 'home' | 'tour' | 'projects' | 'board' }) {
+export function Privacy({
+  page,
+  compact = false,
+}: {
+  compact?: boolean
+  page: 'home' | 'tour' | 'projects' | 'board'
+}) {
   const tr = useLanguage()
   const t = hostedCopy[tr.language]
-  const title = useId()
-  const dialog = useRef<HTMLDialogElement>(null)
+  const [sheet, setSheet] = useState<'choice' | 'more'>()
+  const close = () => setSheet(undefined)
+  const back = () => setSheet('choice')
   const optedIn = useSyncExternalStore(subscribe, allowed, () => false)
   const blocked = privacySignal()
   const [failure, setFailure] = useState(false)
@@ -38,7 +46,7 @@ export function Privacy({ page }: { page: 'home' | 'tour' | 'projects' | 'board'
       return
     }
     window.dispatchEvent(new Event('purrgress-privacy'))
-    dialog.current?.close()
+    close()
   }
   return (
     <>
@@ -46,52 +54,69 @@ export function Privacy({ page }: { page: 'home' | 'tour' | 'projects' | 'board'
         className="pg-privacy-open pt-link"
         type="button"
         aria-haspopup="dialog"
+        aria-label={t.privacy + ' · ' + (optedIn ? t.on : t.off)}
+        title={t.privacy + ' · ' + (optedIn ? t.on : t.off)}
         onClick={() => {
           setFailure(false)
-          dialog.current?.showModal()
+          setSheet('choice')
         }}
       >
         <ShieldCheck size={15} aria-hidden="true" />
-        {t.privacy} · {optedIn ? t.on : t.off}
-      </button>
-      {page!=='board'&&<PolicyLinks/>}
-      <dialog className="pg-privacy" ref={dialog} aria-labelledby={title}>
-        <div className="pg-privacy-head">
-          <h2 id={title}>{t.heading}</h2>
-          <button
-            type="button"
-            className="pt-quiet"
-            onClick={() => dialog.current?.close()}
-            aria-label={tr('Đóng')}
-          >
-            <X size={18} />
-          </button>
-        </div>
-        <p>{t.counts}</p>
-        <p>{t.explain}</p>
-        <PolicyLinks mode="privacy"/>
-        {failure && <p role="alert">{t.failed}</p>}
-        {blocked ? (
-          <p>{temporaryTab ? tr('Purrgress luôn tắt thống kê sử dụng trong tab tạm.') : t.blocked}</p>
-        ) : (
-          <div className="pg-privacy-actions">
-            {!optedIn && (
-              <button type="button" className="pt-quiet" onClick={() => choose(false)}>
-                {t.leaveOff}
-              </button>
-            )}
-            <button type="button" className="primary-action" onClick={() => choose(!optedIn)}>
-              {optedIn ? t.turnOff : t.allow}
-            </button>
-          </div>
+        {!compact && (
+          <>
+            {t.privacy} · {optedIn ? t.on : t.off}
+          </>
         )}
-      </dialog>
+      </button>
+      {!compact && page !== 'board' && <PolicyLinks />}
+      {sheet === 'choice' && (
+        <FocusPanel key="choice" title={t.privacy + ' · ' + (optedIn ? t.on : t.off)} close={close}>
+          <section className="pg-privacy">
+            {blocked ? (
+              <p>
+                {temporaryTab
+                  ? tr('Purrgress luôn tắt thống kê sử dụng trong tab tạm.')
+                  : t.blocked}
+              </p>
+            ) : (
+              <p>{t.summary}</p>
+            )}
+            <button type="button" className="pt-link" onClick={() => setSheet('more')}>
+              {t.more} <ChevronRight size={16} />
+            </button>
+            {failure && <p role="alert">{t.failed}</p>}
+            {!blocked && (
+              <div className="pg-privacy-actions">
+                {!optedIn && (
+                  <button type="button" className="pt-quiet" onClick={() => choose(false)}>
+                    {t.leaveOff}
+                  </button>
+                )}
+                <button type="button" className="pt-quiet" onClick={() => choose(!optedIn)}>
+                  {optedIn ? t.turnOff : t.allow}
+                </button>
+              </div>
+            )}
+          </section>
+        </FocusPanel>
+      )}
+      {sheet === 'more' && (
+        <FocusPanel key="more" title={t.more} back={back} close={close}>
+          <section className="pg-privacy">
+            <p data-reading>{t.counts}</p>
+            <p data-reading>{t.explain}</p>
+            <p data-reading>{t.retention}</p>
+            <PolicyLinks mode="privacy" />
+          </section>
+        </FocusPanel>
+      )}
     </>
   )
 }
 
-export function HostedAgent() {
-  const { language } = useLanguage()
+export function HostedAgent({ guide }: { guide: () => void }) {
+  const tr = useLanguage()
+  const { language } = tr
   const t = hostedCopy[language]
   const [copied, setCopied] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -102,13 +127,16 @@ export function HostedAgent() {
   }, [copied])
   return (
     <section className="pg-connect" aria-labelledby="connect-mcp">
-      <div className="pt-side-title">
-        <Cable size={18} aria-hidden="true" />
-        <h2 id="connect-mcp" tabIndex={-1}>
-          {t.connect}
-        </h2>
-      </div>
-      <p>{t.setup}</p>
+      <button
+        type="button"
+        id="connect-mcp"
+        className="pt-link"
+        aria-haspopup="dialog"
+        onClick={guide}
+      >
+        <Cable size={16} aria-hidden />
+        {tr('Hướng dẫn')}
+      </button>
       <input
         type="text"
         aria-label={t.copy}
@@ -136,7 +164,11 @@ export function HostedAgent() {
         {copied ? <Check size={15} /> : <Copy size={15} />}
         <span aria-live="polite">{copied ? t.copied : t.copy}</span>
       </button>
-      <p className="microcopy">{t.handling}</p>
+      <p className="microcopy">
+        {tr(
+          'AI gửi kế hoạch cho Purrgress. Bản nháp mã hóa trong 2 giờ. Ai có liên kết cũng mở được.',
+        )}
+      </p>
     </section>
   )
 }

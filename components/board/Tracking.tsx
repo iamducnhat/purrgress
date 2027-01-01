@@ -1,19 +1,21 @@
 import { useLanguage } from '@/components/Language'
-import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react'
 import { Check } from 'lucide-react'
 import type { Subtask } from '@/lib/types'
 import { metrics, sections } from '@/lib/subtasks'
 
 type Props = {
-  heading?:string
+  heading?: string
+  sectionName?: ReactNode
   compactTitle?: string
   countPartId?: string
   parts: Subtask[]
+  shownPart?: string
   locked: boolean
   pending: boolean
   onProgress: (id: string, value: number) => void
 }
-type Control = Omit<Props, 'parts'> & { part: Subtask }
+type Control = Omit<Props, 'parts' | 'shownPart'> & { part: Subtask }
 
 function Scale({ part, locked, pending, onProgress, heading, countPartId }: Control) {
   const tr = useLanguage()
@@ -42,7 +44,8 @@ function Scale({ part, locked, pending, onProgress, heading, countPartId }: Cont
     // The visual endpoints are inset by half the handle. Read the actual size
     // so zoom and a different handle in forced-colors mode keep both ends reachable.
     const { left, width } = event.currentTarget.getBoundingClientRect()
-    const radius = (event.currentTarget.parentElement?.querySelector('.pt-grip')?.clientWidth ?? 0) / 2
+    const radius =
+      (event.currentTarget.parentElement?.querySelector('.pt-grip')?.clientWidth ?? 0) / 2
     const fraction = (event.clientX - left - radius) / Math.max(1, width - 2 * radius)
     return Math.round(part.steps * Math.min(1, Math.max(0, fraction)))
   }
@@ -68,12 +71,12 @@ function Scale({ part, locked, pending, onProgress, heading, countPartId }: Cont
   return (
     <div className="pt-scale" data-complete={value === part.steps} data-sliding={preview !== null}>
       <div className="pt-scale-label">
-        <span>{heading||part.title}</span>
+        <span>{heading || part.title}</span>
         <label className="pt-reading">
           <input
             type="number"
             ref={count}
-            data-start-focus={enterCount && !busy || undefined}
+            data-start-focus={(enterCount && !busy) || undefined}
             enterKeyHint="done"
             inputMode="numeric"
             min={0}
@@ -231,14 +234,37 @@ function Part(control: Control) {
   const { part, pending, locked, onProgress } = control
   const tr = useLanguage()
   if (part.kind === 'slider') return <Scale {...control} />
-  if (part.kind === 'choice') return <div className="pt-decision">
-    <strong>{part.title}</strong>
-    <div className="pt-choices" role="group" aria-label={part.title}>
-      {part.options?.map((option,i)=><button key={i} type="button" disabled={pending||locked}
-        aria-pressed={part.value===i+1} onClick={()=>{if(part.value!==i+1)onProgress(part.id,i+1)}}>{option}</button>)}
-    </div>
-    {part.value>0&&!locked&&<button type="button" className="pt-link" disabled={pending} onClick={()=>onProgress(part.id,0)}>{tr('Bỏ lựa chọn')}</button>}
-  </div>
+  if (part.kind === 'choice')
+    return (
+      <div className="pt-decision">
+        <strong>{part.title}</strong>
+        <div className="pt-choices" role="group" aria-label={part.title}>
+          {part.options?.map((option, i) => (
+            <button
+              key={i}
+              type="button"
+              disabled={pending || locked}
+              aria-pressed={part.value === i + 1}
+              onClick={() => {
+                if (part.value !== i + 1) onProgress(part.id, i + 1)
+              }}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+        {part.value > 0 && !locked && (
+          <button
+            type="button"
+            className="pt-link"
+            disabled={pending}
+            onClick={() => onProgress(part.id, 0)}
+          >
+            {tr('Bỏ lựa chọn')}
+          </button>
+        )}
+      </div>
+    )
   return (
     <label className="pt-part-check">
       <input
@@ -255,17 +281,24 @@ function Part(control: Control) {
     </label>
   )
 }
-export default function Tracking({ parts, compactTitle, ...control }: Props) {
+export default function Tracking({ parts, compactTitle, sectionName, shownPart, ...control }: Props) {
   const tr = useLanguage()
-  const compact=parts.length===1&&parts[0].kind==='slider'&&parts[0].title===control.heading&&!parts[0].group
+  const compact =
+    parts.length === 1 &&
+    parts[0].kind === 'slider' &&
+    parts[0].title === control.heading &&
+    !parts[0].group
   const info = metrics(parts)
   return (
     <section className="pt-parts" aria-label={tr('Tiến độ từng phần')} aria-busy={control.pending}>
-      {!compact&&<h3>
-        {parts.length === 1 ? tr('Tiến độ') : tr('Việc con')}
-        {parts.length > 1 && <small> {tr('Đã xong {0}/{1}', info.done, info.total)} </small>}
-      </h3>}
-      {sections(parts).map((group) => (
+      {!compact && !shownPart && (
+        <h3>
+          {sectionName ?? (parts.length === 1 ? tr('Tiến độ') : tr('Việc con'))}
+          {parts.length > 1 && <small> {tr('Đã xong {0}/{1}', info.done, info.total)} </small>}
+        </h3>
+      )}
+      {/* Limit the visible controls, never the denominator of a group. */}
+      {sections(parts).filter(g=>!shownPart||g.parts.some(p=>p.id===shownPart)).map((group) => (
         <div className="pt-parts-group" key={group.label}>
           {group.label && (
             <h4>
@@ -277,8 +310,13 @@ export default function Tracking({ parts, compactTitle, ...control }: Props) {
               </span>
             </h4>
           )}
-          {group.parts.map((part) => (
-            <Part key={part.id} part={part} {...control} heading={compact ? compactTitle ?? tr('Tiến độ') : undefined} />
+          {group.parts.filter(p=>!shownPart||p.id===shownPart).map((part) => (
+            <Part
+              key={part.id}
+              part={part}
+              {...control}
+              heading={compact ? (compactTitle ?? tr('Tiến độ')) : undefined}
+            />
           ))}
         </div>
       ))}

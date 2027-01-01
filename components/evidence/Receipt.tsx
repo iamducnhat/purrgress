@@ -1,6 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { roleText } from '@/lib/cloud/client'
+import type { assignmentHistory } from '@/lib/review-history'
+import { memberCode } from '@/lib/evidence'
+import { corroboration } from '@/lib/evidence'
+import { readingPages, atAnchor } from '@/lib/reading-pages'
+import { PageTurn } from '../board/PageTurn'
+import { useImperativeHandle, type Ref, useLayoutEffect, useRef, useState } from 'react'
 import { eventTime, eventOffset } from '@/lib/calendar-format'
 import { Check, ChevronDown, ExternalLink, MessageCircleQuestion, ShieldCheck } from 'lucide-react'
+import FocusPanel from '../board/FocusPanel'
 import { useLanguage } from '../Language'
 import type { Translator } from '@/lib/i18n'
 import {
@@ -25,18 +32,26 @@ export const eventNames = {
   progress: 'Cập nhật tiến độ',
   reopened: 'Mở lại',
 } as const satisfies Record<WorkKind, string>
-export function actorName(actor: Persona, t: Translator) {
-  return actor.label || actor.name || t('Thành viên')
+export function receiptAction(line: Receipt['changes'][number], t: Translator) {
+  return t.message(eventNames[line.kind])
 }
-export function PeerStrength({ item }: { item: Receipt }) {
+export function actorName(actor: Persona, t: Translator) {
+  if (actor.label || actor.name) return actor.label || actor.name!
+  const code = memberCode(actor.key)
+  const role = t.message(roleText[actor.role] ?? 'Thành viên')
+  return code ? role + ' · ' + code : role
+}
+export function PeerStrength({ item, short }: { item: Receipt; short?: boolean }) {
   const t = useLanguage()
   const { state, confirmations, questions } = strength(item)
   const text =
     state === 'disputed'
-      ? [
-          t('{0} người muốn làm rõ', questions),
-          ...(confirmations ? [t('{0} người xác nhận', confirmations)] : []),
-        ].join(' · ')
+      ? short
+        ? t('Cần làm rõ') + ' · ' + questions
+        : [
+            t('{0} người muốn làm rõ', questions),
+            ...(confirmations ? [t('{0} người xác nhận', confirmations)] : []),
+          ].join(' · ')
       : state === 'confirmed'
         ? t('{0} người xác nhận', confirmations)
         : state === 'waiting'
@@ -55,6 +70,7 @@ export function PeerStrength({ item }: { item: Receipt }) {
 }
 type Actions = {
   me: Persona
+  problem?: string
   pending: boolean
   retry?: () => void
   recordDraft: (revision: number, changed: boolean) => void
@@ -69,7 +85,13 @@ export function ReceiptCard({
   open,
   timeZone,
   linkable,
+  assignments,
+  focusTask,
+  reviewPage,
 }: {
+  reviewPage?: Ref<{ back: () => boolean }>
+  focusTask?: string
+  assignments?: ReturnType<typeof assignmentHistory>
   item: Receipt
   timeZone: string
   linkable?: (id: string) => boolean
@@ -80,6 +102,9 @@ export function ReceiptCard({
   const t = useLanguage()
   const [action, editAction] = useState<'submit' | 'confirm' | 'question'>()
   const [seen, read] = useState('')
+  const [replacement, prepare] = useState<Evidence>()
+  const [revisionList, revise] = useState<boolean>(false)
+  const confirmRef = useRef<HTMLTextAreaElement>(null)
   const [reason, change] = useState('')
   const row = useRef<HTMLElement>(null)
   const editing = useRef<typeof action>(undefined)
@@ -88,7 +113,7 @@ export function ReceiptCard({
     if (!record) return
     const previous = editing.current
     editing.current = action
-    if (action) row.current?.querySelector('textarea')?.focus()
+    if (action) confirmRef.current?.focus()
     else if (previous)
       row.current?.querySelector<HTMLButtonElement>(`[data-edit="${previous}"]`)?.focus()
     return () => record(item.revision, false)
@@ -101,6 +126,30 @@ export function ReceiptCard({
   const sentWithSave =
     item.version === 1 && item.submittedAt && Date.parse(item.at) === Date.parse(item.submittedAt)
   const reviews = independentChecks(item)
+  const [viewers, showReview] = useState(false)
+  const [reviewStart, toReview] = useState(0)
+  // Show an unresolved question first. The signed order of the record stays intact.
+  const current = readingPages(
+    reviewPage
+      ? [...reviews].sort(
+          (a, b) => Number(b.decision === 'question') - Number(a.decision === 'question'),
+        )
+      : [],
+    1,
+    () => 1,
+  )
+  const index = atAnchor(current, reviewStart)
+  const toggler = useRef<HTMLButtonElement>(null)
+  const canBrowse = !!reviewPage && !actions && reviews.length > 0
+  const reading = canBrowse && viewers
+  useImperativeHandle(reviewPage, () => ({
+    back() {
+      if (!reading) return false
+      showReview(false)
+      toggler.current?.focus()
+      return true
+    },
+  }))
   const mine = reviews.find((v) => v.mine)
   const url = !masked && evidenceURL(item.url)
   const pending = !!actions?.pending
@@ -109,6 +158,7 @@ export function ReceiptCard({
   const version = item.version + '/' + (mine?.at ?? '')
   const changed = !!action && seen !== version
   function choose(next: typeof action) {
+    prepare(undefined)
     read(version)
     editAction(next)
   }
@@ -125,6 +175,7 @@ export function ReceiptCard({
         event.preventDefault()
         if (retry) return retry()
         read(version)
+        prepare(undefined)
         row.current?.querySelector('textarea')?.focus()
       }}
     >
@@ -137,20 +188,50 @@ export function ReceiptCard({
   }
   const showActor = (p: Persona) => (
     <>
-      {actorName(p, t)}
-      {p.label && p.name && p.name !== p.label ? ' · ' + p.name : ''}
+      <span data-user-content={!!p.name || undefined}>
+        {actorName(p, t)}
+        {p.label && p.name && p.name !== p.label ? ' · ' + p.name : ''}
+      </span>
     </>
   )
-  const changes = item.changes.map((line, i) => (
+  function responsibility(line: Receipt['changes'][number]) {
+    const roles = assignments?.(line)
+    if (!roles) return
+    // No inference from identities or a role's current account link.
+    if (line.kind !== 'assigned' && !line.fields?.includes('assigneeIds')) return
+    return (
+      <small className="pg-work-source">
+        {t('Phụ trách khi lưu')} · {roles.roles}
+        {roles.by && (
+          <>
+            {' '}
+            ·{' '}
+            {t(
+              '{0} phân công ở lần lưu #{1}',
+              actorName(roles.by.actor, t),
+              roles.by.revision,
+            ).replace(/ (?=#[0-9]+$)/u, '\u00a0')}
+          </>
+        )}
+      </small>
+    )
+  }
+  // A receipt can cover a batch. Present the requested task first while
+  // leaving the receipt and its verification scope intact.
+  const ordered = focusTask
+    ? [...item.changes].sort((a, b) => Number(b.task === focusTask) - Number(a.task === focusTask))
+    : item.changes
+  const changes = ordered.map((line, i) => (
     <div key={i} className="pg-receipt-change">
-      <span>{t.message(eventNames[line.kind])}</span>
+      <span>{receiptAction(line, t)}</span>
       {open && line.kind !== 'removed' && (!linkable || linkable(line.task)) ? (
         <button type="button" className="pt-link" onClick={() => open(line.task)}>
-          {line.title}
+          <span data-user-content>{line.title}</span>
         </button>
       ) : (
-        <strong>{line.title}</strong>
+        <strong data-user-content>{line.title}</strong>
       )}
+      {responsibility(line)}
       {typeof line.before === 'number' &&
         typeof line.after === 'number' &&
         line.before !== line.after && (
@@ -177,7 +258,21 @@ export function ReceiptCard({
             · #{item.revision}
           </small>
         </div>
-        {!retry && <PeerStrength item={item} />}
+        {!retry &&
+          (canBrowse ? (
+            <button
+              ref={toggler}
+              type="button"
+              className="pg-see-checks"
+              aria-expanded={reading}
+              onClick={() => showReview(!reading)}
+            >
+              <PeerStrength item={item} short />
+              <ChevronDown size={15} />
+            </button>
+          ) : (
+            <PeerStrength item={item} />
+          ))}
       </header>
       {review && (
         <div className="pg-proof-recheck" role="alert">
@@ -187,48 +282,54 @@ export function ReceiptCard({
           {!action && review}
         </div>
       )}
-      {changes[0]}
-      {changes.length > 1 && (
-        <details>
-          <summary>
-            {t('Còn {0} việc trong lần lưu này', changes.length - 1)} <ChevronDown size={14} />
-          </summary>
-          {changes.slice(1)}
-        </details>
-      )}
-      {item.version > 0 && (
-        <div className="pg-proof-note">
-          {!masked && item.note ? (
-            <p>{item.note}</p>
-          ) : (
-            <small>{t('Nội dung minh chứng đã được ẩn.')}</small>
+      {!reading && (
+        <>
+          {changes[0]}
+          {changes.length > 1 && (
+            <details>
+              <summary>
+                {t('Còn {0} việc trong lần lưu này', changes.length - 1)} <ChevronDown size={14} />
+              </summary>
+              {changes.slice(1)}
+            </details>
           )}
-          {url && (
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer nofollow ugc"
-              referrerPolicy="no-referrer"
-            >
-              <ExternalLink size={14} />
-              {new URL(url).hostname}
-            </a>
+          {item.version > 0 && (
+            <div className="pg-proof-note">
+              {!masked && item.note ? (
+                <p data-user-content>{item.note}</p>
+              ) : (
+                <small>
+                  {reviewPage ? t('Minh chứng đã ẩn') : t('Nội dung minh chứng đã được ẩn.')}
+                </small>
+              )}
+              {url && (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  referrerPolicy="no-referrer"
+                >
+                  <ExternalLink size={14} />
+                  {new URL(url).hostname}
+                </a>
+              )}
+              {item.submittedAt && !sentWithSave && (
+                <small>
+                  <time dateTime={item.submittedAt} title={timeZone}>
+                    {t('Gửi lúc {0}', when(item.submittedAt))}
+                  </time>
+                  {item.version > 1 ? ' · ' + t('Bản {0}', item.version) : ''}
+                </small>
+              )}
+            </div>
           )}
-          {item.submittedAt && !sentWithSave && (
-            <small>
-              <time dateTime={item.submittedAt} title={timeZone}>
-                {t('Gửi lúc {0}', when(item.submittedAt))}
-              </time>
-              {item.version > 1 ? ' · ' + t('Bản {0}', item.version) : ''}
-            </small>
+          {item.earlierQuestions > 0 && (
+            <small>{t('Đã có {0} yêu cầu làm rõ ở các bản cũ.', item.earlierQuestions)}</small>
           )}
-        </div>
-      )}
-      {item.earlierQuestions > 0 && (
-        <small>{t('Đã có {0} yêu cầu làm rõ ở các bản cũ.', item.earlierQuestions)}</small>
+        </>
       )}
       {!retry &&
-        reviews.map((check) => (
+        (canBrowse ? (reading ? (current[index]?.rows ?? []) : []) : reviews).map((check) => (
           <div className="pg-check-line" key={check.actor.key}>
             {check.decision === 'confirm' ? (
               <ShieldCheck size={15} />
@@ -243,10 +344,11 @@ export function ReceiptCard({
                   {when(check.at)}
                 </time>
               </small>
-              {!masked && check.reason && <p>{check.reason}</p>}
+              {!masked && check.reason && <p data-user-content>{check.reason}</p>}
             </span>
           </div>
         ))}
+      {reading && <PageTurn pages={current} index={index} total={reviews.length} move={toReview} />}
       {actions && (
         <>
           {!action && !retry && item.mine && (
@@ -255,6 +357,7 @@ export function ReceiptCard({
               disabled={pending}
               className="pt-link"
               data-edit="submit"
+              aria-haspopup="dialog"
               onClick={() => choose('submit')}
             >
               {item.version ? t('Thay minh chứng') : t('Bổ sung minh chứng')}
@@ -268,6 +371,7 @@ export function ReceiptCard({
                   disabled={pending}
                   className="pt-quiet"
                   data-edit="confirm"
+                  aria-haspopup="dialog"
                   onClick={() => choose('confirm')}
                 >
                   <Check size={15} />
@@ -280,6 +384,7 @@ export function ReceiptCard({
                   disabled={pending}
                   className="pt-link"
                   data-edit="question"
+                  aria-haspopup="dialog"
                   onClick={() => choose('question')}
                 >
                   {t('Yêu cầu làm rõ')}
@@ -287,83 +392,195 @@ export function ReceiptCard({
               )}
             </div>
           )}
-          {action === 'submit' && item.version > 0 && (
-            <small role="status">
-              {t(
-                'Khi bạn gửi lại, đồng đội cần xác nhận bản mới. Các liên kết báo cáo sẽ tạm dừng đến khi chủ dự án cập nhật.',
-              )}
-            </small>
-          )}
-          {action === 'submit' && (
-            <ProofFields
-              initial={item.version ? { note: item.note ?? '', url: item.url ?? '' } : undefined}
-              busy={pending}
-              save={async (proof) => {
-                if (await actions.submit(proof)) cancel()
-              }}
-              cancel={discard}
-              onEdit={edit}
-              review={review}
-              submit={t('Gửi minh chứng')}
-            />
-          )}
-          {(action === 'confirm' || action === 'question') && (
-            <form
-              className="pg-proof-fields"
-              onSubmit={async (e) => {
-                e.preventDefault()
-                if (pending || review || (action === 'question' && reason.trim().length < 4)) return
-                if (await actions.check(action, reason.trim())) cancel()
-              }}
+          {action && (
+            <FocusPanel
+              title={
+                action === 'submit'
+                  ? item.version
+                    ? t('Thay minh chứng')
+                    : t('Minh chứng')
+                  : action === 'confirm'
+                    ? t('Xác nhận')
+                    : t('Yêu cầu làm rõ')
+              }
+              close={discard}
+              back={discard}
             >
-              {action === 'question' && (
-                <small role="status">
-                  {t(
-                    'Yêu cầu này sẽ tạm dừng các liên kết báo cáo. Chủ dự án có thể cập nhật để chia sẻ lại.',
+              <div className="pg-proof-editor" data-revision={item.revision}>
+                <p className="pg-proof-context">
+                  <strong data-user-content>{ordered[0]?.title}</strong>
+                  {ordered.length > 1 && (
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      className="pt-link"
+                      onClick={() => revise(true)}
+                    >
+                      +{ordered.length - 1}
+                    </button>
                   )}
-                </small>
-              )}
-              <label className="field">
-                <span>
-                  {action === 'confirm'
-                    ? t('Bạn đã xem kết quả và xác nhận phần việc này?')
-                    : t('Bạn muốn đồng đội làm rõ điều gì?')}
-                </span>
-                <textarea
-                  rows={2}
-                  placeholder={
-                    action === 'confirm'
-                      ? t('Ghi chú (nếu có)')
-                      : t('Ví dụ, mình chưa thấy trang thứ hai.')
-                  }
-                  maxLength={360}
-                  required={action === 'question'}
-                  value={reason}
-                  onChange={(e) => {
-                    change(e.target.value)
-                    edit(!!e.target.value)
-                  }}
-                  disabled={pending}
-                />
-              </label>
-              <div className="pt-actions">
-                <button type="button" className="pt-ghost" onClick={discard} disabled={pending}>
-                  {t('Hủy')}
-                </button>
-                {review || (
-                  <button
-                    type="submit"
-                    className="primary-action"
-                    disabled={pending || (action === 'question' && reason.trim().length < 4)}
+                  <span>#{item.revision}</span>
+                </p>
+                {revisionList && (
+                  <FocusPanel
+                    title={t('Các việc thay đổi')}
+                    back={() => revise(false)}
+                    close={() => revise(false)}
                   >
-                    {action === 'confirm' ? t('Tôi đã kiểm tra') : t('Gửi yêu cầu')}
-                  </button>
+                    <ul className="pg-proof-list">
+                      {ordered.map((line, i) => (
+                        <li key={i} data-user-content>
+                          {line.title}
+                        </li>
+                      ))}
+                    </ul>
+                  </FocusPanel>
+                )}
+                {actions.problem && !review && (
+                  <p role="alert" className="form-error">
+                    {actions.problem}
+                  </p>
+                )}
+                {review && (
+                  <p role="alert" className="form-error">
+                    {retry
+                      ? t('Chưa tải được bản mới. Bạn đang xem bản cũ.')
+                      : t('Bản này vừa thay đổi. Đọc lại trước khi gửi.')}
+                  </p>
+                )}
+                {action === 'submit' && (
+                  <ProofFields
+                    initial={
+                      item.version ? { note: item.note ?? '', url: item.url ?? '' } : undefined
+                    }
+                    busy={pending}
+                    save={async (proof) => {
+                      if (item.version) return prepare(proof)
+                      if (await actions.submit(proof)) cancel()
+                    }}
+                    cancel={discard}
+                    onEdit={edit}
+                    review={review}
+                    submit={item.version ? t('Tiếp tục') : t('Gửi minh chứng')}
+                  />
+                )}
+                {replacement && !review && (
+                  <FocusPanel
+                    title={t('Thay minh chứng')}
+                    back={() => {
+                      if (!pending) prepare(undefined)
+                    }}
+                    close={() => {
+                      if (!pending) prepare(undefined)
+                    }}
+                  >
+                    <div className="pg-proof-editor">
+                      <p>
+                        {t(
+                          'Cần đồng đội xác nhận lại. Liên kết báo cáo sẽ tạm dừng đến khi chủ dự án cập nhật.',
+                        )}
+                      </p>
+                      <p data-user-content>{replacement.note}</p>
+                      {replacement.url && <small data-user-content>{replacement.url}</small>}
+                      {actions.problem && (
+                        <p role="alert" className="form-error">
+                          {actions.problem}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        className="primary-action"
+                        disabled={pending}
+                        onClick={async () => {
+                          if (!pending && !review && (await actions.submit(replacement))) cancel()
+                        }}
+                      >
+                        {t('Thay minh chứng')}
+                      </button>
+                    </div>
+                  </FocusPanel>
+                )}
+                {(action === 'confirm' || action === 'question') && (
+                  <form
+                    className="pg-proof-fields"
+                    onSubmit={async (e) => {
+                      e.preventDefault()
+                      if (pending || review || (action === 'question' && reason.trim().length < 4))
+                        return
+                      if (await actions.check(action, reason.trim())) cancel()
+                    }}
+                  >
+                    {action === 'question' && (
+                      <small role="status">
+                        {t('Liên kết báo cáo sẽ tạm dừng đến khi chủ dự án cập nhật.')}
+                      </small>
+                    )}
+                    <label className="field">
+                      <span>
+                        {action === 'confirm'
+                          ? t('Bạn đã xem kết quả và xác nhận phần việc này?')
+                          : t('Cần làm rõ điều gì?')}
+                      </span>
+                      <textarea
+                        rows={3}
+                        ref={confirmRef}
+                        data-start-focus
+                        placeholder={
+                          action === 'confirm' ? t('Ghi chú (nếu có)') : t('4 ký tự trở lên')
+                        }
+                        maxLength={360}
+                        required={action === 'question'}
+                        value={reason}
+                        onChange={(e) => {
+                          change(e.target.value)
+                          edit(!!e.target.value)
+                        }}
+                        disabled={pending}
+                      />
+                    </label>
+                    <div className="pt-actions">
+                      <button
+                        type="button"
+                        className="pt-ghost"
+                        onClick={discard}
+                        disabled={pending}
+                      >
+                        {t('Hủy')}
+                      </button>
+                      {review || (
+                        <button
+                          type="submit"
+                          className="primary-action"
+                          disabled={pending || (action === 'question' && reason.trim().length < 4)}
+                        >
+                          {action === 'confirm' ? t('Tôi đã kiểm tra') : t('Gửi yêu cầu')}
+                        </button>
+                      )}
+                    </div>
+                  </form>
                 )}
               </div>
-            </form>
+            </FocusPanel>
           )}
         </>
       )}
     </article>
+  )
+}
+
+export function ReviewTotals({
+  entries,
+  showSaves,
+}: {
+  entries: { item: Receipt }[]
+  showSaves: boolean
+}) {
+  const t = useLanguage()
+  const saves = corroboration(entries.map((e) => e.item))
+  if (!saves.entries || !showSaves) return null
+  return (
+    <div role="status" className="pg-report-hint pg-report-outputs">
+      <span>{t('{0}/{1} lần lưu được xác nhận', saves.confirmed, saves.entries)}</span>
+    </div>
   )
 }

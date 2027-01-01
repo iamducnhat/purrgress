@@ -1,5 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUpRight, ClipboardCheck, ShieldCheck, Share2 } from 'lucide-react'
+import { ArrowUpRight, Link2, ClipboardCheck, ShieldCheck, Share2 } from 'lucide-react'
 import { useLanguage } from '../Language'
 import BoardDialog, { DiscardChanges } from '../board/BoardDialog'
 import { BackButton } from '../Navigation'
@@ -7,15 +7,26 @@ import type { SharedBoard } from '@/lib/cloud/client'
 import type { PlanTask, ProjectPlan } from '@/lib/types'
 import { changedTasks, evidenceURL, validNote, type Evidence } from '@/lib/evidence'
 
+export type EvidenceTarget =
+  | { runId: string; entryId: string }
+  | { momentId: string }
+  | { receiptRevision: number }
+export type TeamSnapshot = {
+  storage: 'account'
+  account?: string
+  projectId: string
+  boardRevision: number
+  proofRevision: number
+}
 type Controls = {
   required: boolean
   manage: boolean
-  log: (task?: string) => void
+  log: (task?: string, target?: EvidenceTarget) => void
   share: () => void
 }
 export const ReviewContext = createContext<Controls | null>(null)
 export const useReview = () => useContext(ReviewContext)
-export function ReviewEntry({ task }: { task?: string }) {
+export function ReviewEntry({ task, target }: { task?: string; target?: EvidenceTarget }) {
   const review = useReview()
   const t = useLanguage()
   if (!review) return null
@@ -24,11 +35,15 @@ export function ReviewEntry({ task }: { task?: string }) {
       <button
         className="pt-quiet pg-receipt-link"
         type="button"
-        onClick={() => review.log(task)}
+        onClick={() => review.log(task, target)}
         aria-haspopup="dialog"
       >
         <ClipboardCheck size={16} />
-        {review.required ? t('Minh chứng bắt buộc') : t('Minh chứng')}
+        {target
+          ? t('Ai đã lưu và xác nhận?')
+          : review.required
+            ? t('Minh chứng bắt buộc')
+            : t('Minh chứng')}
         <ArrowUpRight size={14} />
       </button>
     )
@@ -42,19 +57,20 @@ export function ReviewEntry({ task }: { task?: string }) {
       >
         <ShieldCheck size={19} />
         <span>
-          <strong>{t('Minh chứng và xác nhận')}</strong>
-          <small>
-            {review.required
-              ? t('Mỗi lần đổi việc đều cần minh chứng.')
-              : t('Xem ai cập nhật việc và ai đã xác nhận.')}
-          </small>
+          <strong>{review.required ? t('Minh chứng bắt buộc') : t('Minh chứng')}</strong>
         </span>
         <ArrowUpRight size={15} />
       </button>
       {review.manage && (
-        <button className="pt-quiet" type="button" onClick={review.share} aria-haspopup="dialog">
+        <button
+          className="pt-quiet"
+          type="button"
+          onClick={review.share}
+          aria-haspopup="dialog"
+          aria-label={t('Chia sẻ báo cáo')}
+        >
           <Share2 size={15} />
-          {t('Chia sẻ báo cáo')}
+          {t('Báo cáo')}
         </button>
       )}
     </div>
@@ -64,7 +80,12 @@ export type AskProof = (
   board: SharedBoard,
   plan: ProjectPlan,
 ) => Promise<Evidence | undefined | null>
-type Request = { items: PlanTask[]; done: (value: Evidence | null) => void; owner: string }
+type Request = {
+  draft?: string
+  items: PlanTask[]
+  done: (value: Evidence | null) => void
+  owner: string
+}
 export function useProofRequest(owner: string) {
   const [request, setRequest] = useState<Request>()
   const pending = useRef<Request | undefined>(undefined)
@@ -101,6 +122,7 @@ export function useProofRequest(owner: string) {
 }
 export function ProofFields({
   initial,
+  draft,
   save,
   cancel,
   busy,
@@ -109,6 +131,7 @@ export function ProofFields({
   onEdit,
 }: {
   onEdit?: (changed: boolean) => void
+  draft?: string
   initial?: Evidence
   save: (proof: Evidence) => void
   cancel: () => void
@@ -117,9 +140,12 @@ export function ProofFields({
   review?: React.ReactNode
 }) {
   const tr = useLanguage()
+  const editor = useRef<HTMLTextAreaElement>(null)
   const [note, write] = useState(initial?.note ?? '')
   const [url, paste] = useState(initial?.url ?? '')
   const [checked, check] = useState(false)
+  const [link, attach] = useState(!!initial?.url)
+  const address = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => {
     onEdit?.(note !== (initial?.note ?? '') || url !== (initial?.url ?? ''))
   }, [note, url, initial?.note, initial?.url, onEdit])
@@ -143,6 +169,7 @@ export function ProofFields({
       <label className="field">
         <span>{tr('Bạn đã làm gì?')}</span>
         <textarea
+          ref={editor}
           data-start-focus
           rows={3}
           required
@@ -150,39 +177,64 @@ export function ProofFields({
           maxLength={640}
           disabled={busy}
           aria-invalid={checked && invalidNote}
-          placeholder={tr('Mình đã sửa chú thích ảnh 3 và 5 theo góp ý của nhóm.')}
+          placeholder={checked && invalidNote ? undefined : tr('8 ký tự trở lên')}
           onChange={(e) => write(e.target.value)}
         />
         {checked && invalidNote && (
           <small className="form-error" role="alert">
-            {tr('Mô tả cụ thể hơn, ít nhất 8 ký tự.')}
+            {tr('Cần 8 ký tự.')}
           </small>
         )}
       </label>
-      <label className="field">
-        <span>{tr('Liên kết tới kết quả (nếu có)')}</span>
-        <input
-          type="url"
-          inputMode="url"
-          value={url}
-          maxLength={1000}
-          placeholder="https://…"
-          autoComplete="off"
+      {draft && !note && (
+        <button
+          type="button"
+          className="pt-link pg-use-note"
           disabled={busy}
-          aria-invalid={checked && invalidURL}
-          onChange={(e) => paste(e.target.value)}
-        />
-        {checked && invalidURL && (
-          <small className="form-error" role="alert">
-            {tr('Dùng đường dẫn https:// tới tài liệu hoặc kết quả.')}
-          </small>
-        )}
-      </label>
-      <small>
-        {tr(
-          'Cả nhóm có thể xem. Chủ dự án có thể đưa minh chứng vào báo cáo đầy đủ. Đừng gửi mật khẩu hay liên kết riêng tư.',
-        )}
-      </small>
+          onClick={() => {
+            write(draft)
+            editor.current?.focus()
+          }}
+        >
+          {tr('Dùng ghi chú vừa viết')}
+        </button>
+      )}
+      {link ? (
+        <label className="field">
+          <span>{tr('Đường dẫn')}</span>
+          <input
+            ref={address}
+            type="url"
+            inputMode="url"
+            value={url}
+            maxLength={1000}
+            placeholder="https://…"
+            autoComplete="off"
+            disabled={busy}
+            aria-invalid={checked && invalidURL}
+            onChange={(e) => paste(e.target.value)}
+          />
+          {checked && invalidURL && (
+            <small className="form-error" role="alert">
+              {tr('Dùng liên kết HTTPS.')}
+            </small>
+          )}
+        </label>
+      ) : (
+        <button
+          type="button"
+          className="pt-link pg-proof-attach"
+          disabled={busy}
+          onClick={() => {
+            attach(true)
+            requestAnimationFrame(() => address.current?.focus())
+          }}
+        >
+          <Link2 size={15} />
+          {tr('Thêm đường dẫn')}
+        </button>
+      )}
+      <small>{tr('Nhóm và người đọc báo cáo đầy đủ có thể xem. Bỏ thông tin riêng tư.')}</small>
       <div className="pt-actions">
         <button type="button" className="pt-ghost" onClick={cancel} disabled={busy}>
           {tr('Hủy')}
@@ -198,7 +250,7 @@ export function ProofFields({
 }
 export function ProofPrompt({ request }: { request: Request }) {
   const t = useLanguage()
-  const title = t('Thêm minh chứng để lưu')
+  const title = t('Minh chứng bắt buộc')
   const [edited, edit] = useState(false)
   const [discard, ask] = useState(false)
   const cancel = () => (edited ? ask(true) : request.done(null))
@@ -210,25 +262,30 @@ export function ProofPrompt({ request }: { request: Request }) {
           <h2>{title}</h2>
         </div>
         <p>
-          {request.items.length === 1
-            ? request.items[0].title
-            : t('Một minh chứng cho {0} việc trong lần lưu này.', request.items.length)}
+          {request.items.length === 1 ? (
+            <span data-user-content>{request.items[0].title}</span>
+          ) : (
+            t('Một minh chứng cho {0} việc trong lần lưu này.', request.items.length)
+          )}
         </p>
         {request.items.length > 1 && (
           <details>
             <summary>{t('Các việc thay đổi')}</summary>
             <ul>
               {request.items.map((task) => (
-                <li key={task.id}>{task.title}</li>
+                <li data-user-content key={task.id}>
+                  {task.title}
+                </li>
               ))}
             </ul>
           </details>
         )}
         <ProofFields
+          draft={request.draft}
           onEdit={edit}
           save={request.done}
           cancel={cancel}
-          submit={t('Lưu và gửi nhóm xác nhận')}
+          submit={t('Lưu và gửi')}
         />
         {discard && (
           <DiscardChanges onKeep={() => ask(false)} onDiscard={() => request.done(null)} />

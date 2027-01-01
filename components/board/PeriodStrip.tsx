@@ -1,4 +1,4 @@
-import {progressUnits} from '@/lib/subtasks'
+import { progressUnits } from '@/lib/subtasks'
 import { useLanguage } from '@/components/Language'
 import { useId, useState } from 'react'
 import type { ProjectPlan, PlanPeriod } from '@/lib/types'
@@ -50,7 +50,7 @@ export default function PeriodStrip({
       <div className="pt-rail-head">
         <div className="pt-rail-range">
           <CalendarRange size={16} />
-          <span>{periodLabel(plan.project.startDate, plan.project.endDate, tr.language)}</span>
+          <span data-user-content>{periodLabel(plan.project.startDate, plan.project.endDate, tr.language)}</span>
           {edit && (
             <button
               type="button"
@@ -71,8 +71,8 @@ export default function PeriodStrip({
               aria-pressed={!period.id}
               onClick={() => choose(period.id ? '' : currentId)}
             >
-              <Layers size={14} />
-              {period.id ? tr('Xem mọi kỳ') : todayId ? tr('Về kỳ này') : tr('Về kỳ gần nhất')}
+              <Layers size={16} />
+              {period.id ? tr('Xem mọi kỳ') : todayId ? tr('Về kỳ này') : periods[0].id === currentId ? tr('Kỳ {0}', 1) : tr('Về kỳ gần nhất')}
             </button>
           )}
           {many && (
@@ -124,13 +124,20 @@ export default function PeriodStrip({
                   String(first + x + 1).padStart(2, '0')
                 )}
               </span>
-              <span className="pt-period-name">{p.label}</span>
+              <span className="pt-period-name" data-user-content>
+                {p.label}
+              </span>
               <span className="pt-period-ratio">{count ? done + '/' + count : '—'}</span>
               <span className="pt-period-dates">
-                {periodLabel(p.startDate, p.endDate, tr.language, false)}
+                <span data-user-content>
+                  {periodLabel(p.startDate, p.endDate, tr.language, false)}
+                </span>
                 {p.id === todayId ? ' ' + tr('· Hiện tại') : ''}
               </span>
-              <ProgressLine done={progressUnits(plan.tasks.filter(task=>task.periodId===p.id))} total={count} />
+              <ProgressLine
+                done={progressUnits(plan.tasks.filter((task) => task.periodId === p.id))}
+                total={count}
+              />
             </button>
           )
         })}
@@ -138,18 +145,18 @@ export default function PeriodStrip({
       <label className="pt-select-period">
         <CalendarRange size={18} />
         <span className="pt-selected-period" aria-hidden="true">
-          <strong>
-            {period.id ? i + 1 + '. ' + period.label
-              : phoneSummary ? tr('Mọi kỳ') : tr('Tất cả các kỳ')}
+          <strong data-user-content={!!period.id || undefined}>
+            {period.id ? period.label : phoneSummary ? tr('Mọi kỳ') : tr('Tất cả các kỳ')}
           </strong>
           <small id={summaryId}>
-            {phoneSummary ?? (period.id
-              ? periodLabel(period.startDate, period.endDate, tr.language)
-              : tr(
-                  '{0} kỳ · {1}',
-                  periods.length,
-                  periodLabel(plan.project.startDate, plan.project.endDate, tr.language),
-                ))}
+            {phoneSummary ??
+              (period.id
+                ? periodLabel(period.startDate, period.endDate, tr.language)
+                : tr(
+                    '{0} kỳ · {1}',
+                    periods.length,
+                    periodLabel(plan.project.startDate, plan.project.endDate, tr.language),
+                  ))}
           </small>
         </span>
         <ChevronDown size={15} />
@@ -160,9 +167,9 @@ export default function PeriodStrip({
           onChange={(e) => choose(e.target.value)}
         >
           {periods.length > 1 && <option value="">{tr('Tất cả các kỳ')}</option>}
-          {periods.map((p, x) => (
+          {periods.map((p) => (
             <option key={p.id} value={p.id}>
-              {x + 1}. {p.label} · {periodLabel(p.startDate, p.endDate, tr.language, false)}
+              {p.label} · {periodLabel(p.startDate, p.endDate, tr.language, false)}
               {p.id === todayId ? ' ' + tr('· Hiện tại') : ''}
             </option>
           ))}

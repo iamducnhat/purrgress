@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  keepSamplePlace,
+  samplePlace,
   captionExample,
   captionCount,
   shiftDay,
@@ -66,7 +68,10 @@ test('calendar trial previews real dependency changes and never rewrites dates',
     rows.map((r) => r.result.milestones.length),
     [0, 0, 1, 2, 2],
   )
-  assert.deepEqual(rows.map((r) => r.total), [0, 1, 4, 5, 6])
+  assert.deepEqual(
+    rows.map((r) => r.total),
+    [0, 1, 4, 5, 6],
+  )
   assert(rows.every((r) => r.initial.moveDependents))
   assert.deepEqual(
     rows.map((r) => dayStamp(r.initial.end)),
@@ -82,4 +87,30 @@ test('practice URL only permits synthetic bounded values', () => {
   assert.equal(captionCount('12'), 12)
   assert.equal(shiftDay('12'), undefined)
   assert.equal(shiftDay('2027-03-08'), undefined)
+})
+
+test('saving a trial preserves the view in this tab without keeping any project text or a date proposal', () => {
+  const data = new Map()
+  const storage = { getItem: (key) => data.get(key), setItem: (key, value) => data.set(key, value) }
+  const { plan, task } = captionExample(translator('vi'), 10, true)
+  const place = { periodId: task.periodId, view: 'list', draft: 'not part of a view' }
+  keepSamplePlace('first', place, storage)
+  assert.deepEqual(samplePlace('first', plan, storage), { periodId: task.periodId, view: 'list' })
+  assert.equal(samplePlace('unrelated', plan, storage), undefined)
+  assert.equal(samplePlace('first', { ...plan, periods: [] }, storage), undefined)
+  assert.equal([...data.values()][0].includes('not part'), false)
+  keepSamplePlace('second', { periodId: '', view: 'gantt' }, storage)
+  assert.equal(data.size, 1)
+  assert.equal(samplePlace('first', plan, storage), undefined)
+  assert.deepEqual(samplePlace('second', plan, storage), { periodId: '', view: 'gantt' })
+  for (const bad of ['[', 'null', '["second","","delete"]', '["second","","gantt",1]']) {
+    assert.equal(samplePlace('second', plan, { getItem: () => bad }), undefined)
+  }
+  const denied = {
+    getItem() {
+      throw new Error('denied')
+    },
+  }
+  assert.equal(samplePlace('first', plan, denied), undefined)
+  assert.doesNotThrow(() => keepSamplePlace('first', place, denied))
 })

@@ -48,7 +48,7 @@
   font-size: var(--pt-body);
   border: 0;
   background: transparent;
-  border-radius: min(9px, var(--control-radius));
+  border-radius:var(--control-radius);
   text-align: start;
   display: flex;
   align-items: center;
@@ -61,10 +61,19 @@
   transition: background-color 0.14s;
 }
 .pg-flow-add > summary {
-  padding: 8px;
-  font-size: var(--pt-small);
-  font-weight: 600;
+  padding: 10px var(--pg-row-space);
+  min-height:var(--pg-touch);
+  font-size: 13px;
+  font-weight: var(--pt-weight);
   list-style: none;
+}
+:is(.pg-flow-add > summary,.pg-track-shortcut,.pg-auto-count) > .lucide:first-child {
+  width: var(--pg-icon);
+  height: var(--pg-icon);
+}
+:is(.pg-flow-add > summary,.pg-track-shortcut,.pg-auto-count) > .lucide:last-child {
+  width: var(--pg-disclosure);
+  height: var(--pg-disclosure);
 }
 .pg-flow-add > summary::-webkit-details-marker {
   display: none;

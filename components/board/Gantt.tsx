@@ -12,6 +12,7 @@ import {
   CalendarDays,
   CalendarCog,
   ChevronRight,
+  CircleCheck, Circle, CircleDot,
   Diamond,
   LockKeyhole,
   TriangleAlert,
@@ -233,9 +234,14 @@ export default function Gantt({
             <time dateTime={dayStamp(hi)}>{label(hi)}</time>
           </div>
         )}
-        {rows.map((item) => {
+        {rows.map((item,index) => {
           const { task, start, end, blocked, late, progress } = item
           const state = late ? 'late' : blocked ? 'blocked' : task.status
+          const prev = rows[index-1]
+          // Repeat the icon on every row and the explanation on a change
+          // of state and at regular intervals in a long uninterrupted run.
+          const repeated = index%5!==0&&prev?.blocked===blocked&&prev.late===late&&prev.task.status===task.status
+          const StateIcon = late? TriangleAlert : blocked?LockKeyhole:task.status==='done'?CircleCheck:task.status==='in_progress'?CircleDot:Circle
           return (
             <button
               key={task.id}
@@ -245,13 +251,13 @@ export default function Gantt({
               aria-haspopup="dialog"
               onClick={() => open(task.id)}
             >
-              <strong>{task.title}</strong>
+              <strong data-user-content>{task.title}</strong>
               <ChevronRight size={15} />
               <span className="gt-phone-meta">
-                <span>{dates(item)}</span>
-                <span>
-                  {late ? <TriangleAlert size={13} /> : blocked ? <LockKeyhole size={12} /> : null}
-                  {statusText(task, blocked, late)}
+                <span data-user-content={!!task.startDate && !!task.dueDate || undefined}>{dates(item)}</span>
+                <span title={statusText(task,blocked,late)}>
+                  <StateIcon size={14} aria-hidden/>
+                  <span className={repeated?'visually-hidden':undefined}>{statusText(task, blocked, late)}</span>
                   {task.status !== 'done' && progress > 0 && ' · ' + progress + '%'}
                 </span>
               </span>
@@ -286,6 +292,7 @@ export default function Gantt({
   const stride =
     scale === 12 ? Math.max(7, Math.ceil(tickStride(days, w) / 7) * 7) : tickStride(days, w)
   const ticks = Array.from({ length: Math.ceil(days / stride) }, (_, i) => i * stride)
+  const commonMonth=dayStamp(lo).slice(0,7)===dayStamp(hi).slice(0,7)
   const h = rows.length * rowHeight
   const lines =
     edges.length > 180 && !selected
@@ -326,7 +333,7 @@ export default function Gantt({
                 onClick={() => chooseDates(!editing)}
               >
                 <CalendarCog size={15} />
-                <span>{t('Chỉnh ngày')}</span>
+                <span>{t('Ngày')}</span>
               </button>
             )}
             {now !== null && w > width && (
@@ -378,12 +385,12 @@ export default function Gantt({
           <div className="gt-name gt-key" ref={anchor}>
             {t('Công việc')}
             <span>{rows.length}</span>
-            {fullTitle && !caption?.wide && <b className="gt-full-title" aria-hidden="true">{fullTitle}</b>}
+            {fullTitle && !caption?.wide && <b className="gt-full-title" data-user-content aria-hidden="true">{fullTitle}</b>}
           </div>
           <div className="gt-axis">
             {ticks.map((i) => (
               <span key={i} style={{ left: pct(i / days) }}>
-                {((days - i) * w) / days > 44 || !i ? label(lo + i) : ''}
+                {((days - i) * w) / days > 44 || !i ? commonMonth?<time dateTime={dayStamp(lo+i)} title={label(lo+i)} aria-label={label(lo+i)}>{dayStamp(lo+i).slice(-2)}</time>:label(lo+i) : ''}
               </span>
             ))}
             {markers.map((m) => (
@@ -419,8 +426,8 @@ export default function Gantt({
                 aria-haspopup="dialog"
               >
                 <span>
-                  <span>{task.title}</span>
-                  <small>{float(task) || dates({ task, start, end })}</small>
+                  <span data-user-content>{task.title}</span>
+                  <small data-user-content={!!task.startDate && !!task.dueDate && !float(task) || undefined}>{float(task) || dates({ task, start, end })}</small>
                 </span>
                 {late ? (
                   <TriangleAlert size={14} aria-label={t('Trùng lịch với việc cần xong trước')} />
@@ -561,7 +568,7 @@ export default function Gantt({
                       <b>
                         {task.status === 'done'
                           ? '✓'
-                          : task.subtasks
+                          : task.subtasks&&progress>0
                             ? progress + '%'
                             : task.status === 'in_progress'
                               ? t('Đang làm')
@@ -589,15 +596,15 @@ export default function Gantt({
       <div className="gt-note">
         {row ? (
           <>
-            <strong>{row.task.title}</strong>
+            <strong data-user-content>{row.task.title}</strong>
             {row.late && <span>{t('Trùng lịch với việc cần xong trước')}</span>}
             {!!row.parents.length && (
               <span>
-                {t('Cần xong trước')} · {row.parents.map((p) => p.title).join(', ')}
+                {t('Cần xong trước')} · <span data-user-content>{row.parents.map((p) => p.title).join(', ')}</span>
               </span>
             )}
             {row.task.assigneeIds.length > 0 && (
-              <span>
+              <span data-user-content>
                 {plan.people
                   .filter((p) => row.task.assigneeIds.includes(p.id))
                   .map((p) => p.name)

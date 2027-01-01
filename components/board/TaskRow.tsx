@@ -32,7 +32,7 @@ import { score } from '@/lib/priority'
 import { initials, isLate, taskState, waitingFor } from './view'
 
 const flags = { P0: SignalHigh, P1: SignalMedium, P2: SignalLow }
-const statusIcons = {
+export const statusIcons = {
   ready: CircleDashed,
   in_progress: CircleDot,
   blocked: CirclePause,
@@ -40,14 +40,30 @@ const statusIcons = {
 }
 const labels = { ready: 'Sẵn sàng', in_progress: 'Đang làm', blocked: 'Đang chờ', done: 'Đã xong' }
 
-export function StateMark({ task, lookup }: { task: PlanTask; lookup: BoardIndex }) {
+export function StateMark({
+  task,
+  lookup,
+  compact,
+}: {
+  task: PlanTask
+  lookup: BoardIndex
+  compact?: boolean
+}) {
   const tr = useLanguage()
   const value = taskState(task, lookup)
   const Icon = statusIcons[value]
   return (
-    <span className="pt-state" data-state={value}>
+    <span
+      className="pt-state"
+      data-state={value}
+      title={compact ? tr.message(labels[value]) : undefined}
+    >
       <Icon size={15} />
-      {tr.message(labels[value])}
+      {compact ? (
+        <span className="visually-hidden">{tr.message(labels[value])}</span>
+      ) : (
+        tr.message(labels[value])
+      )}
     </span>
   )
 }
@@ -163,7 +179,7 @@ export function Owners({
   return (
     <span className="pt-owners" title={names.join(', ')}>
       {pen}
-      <span className="pt-owner-stack" aria-hidden="true">
+      <span className="pt-owner-stack" data-user-content aria-hidden="true">
         {names.slice(0, 2).map((name, i) => (
           <span
             className="pt-avatar"
@@ -175,7 +191,9 @@ export function Owners({
           </span>
         ))}
       </span>
-      <span className="pt-owner-names">{names[0]}</span>
+      <span className="pt-owner-names" data-user-content>
+        {names[0]}
+      </span>
       {names.length > 1 && (
         <>
           <span aria-hidden="true" className="pt-owner-more">
@@ -252,7 +270,13 @@ export function TaskTick({
   )
 }
 
-export function WaitingLink({ waiting, lookup, onOpen }: {
+export function WaitingLink({
+  waiting,
+  lookup,
+  onOpen,
+  inline = false,
+}: {
+  inline?: boolean
   waiting: string[]
   lookup: BoardIndex
   onOpen: (id: string) => void
@@ -271,14 +295,38 @@ export function WaitingLink({ waiting, lookup, onOpen }: {
     >
       <CornerDownRight size={14} />
       <span>
-        {contact.length
-          ? tr(
-              'Chờ {0} · “{1}”',
-              contact[0] + (contact.length > 1 ? ' +' + (contact.length - 1) : ''),
-              first.title,
-            )
-          : tr('Chờ “{0}”', first.title)}
-        {waiting.length > 1 ? ' ' + tr('và {0} việc khác', waiting.length - 1) : ''}
+        {inline && (
+          <bdi className="pt-prior" aria-hidden data-user-content>
+            {first.title}
+          </bdi>
+        )}
+        <bdi className={inline ? 'pt-prior-label' : undefined}>
+          {(contact.length ? tr('Chờ {0} · “{1}”', '%owner%', '%task%') : tr('Chờ “{0}”', '%task%'))
+            .split(/(%owner%|%task%)/)
+            .map((chunk, i) =>
+              chunk === '%task%' ? (
+                <bdi key={i} data-user-content>
+                  {first.title}
+                </bdi>
+              ) : chunk === '%owner%' ? (
+                <bdi key={i}>
+                  <bdi data-user-content>{contact[0]}</bdi>
+                  {contact.length > 1 ? ' +' + (contact.length - 1) : ''}
+                </bdi>
+              ) : (
+                chunk
+              ),
+            )}
+        </bdi>
+        {waiting.length > 1 && (
+          <>
+            {' '}
+            <bdi className={inline ? 'visually-hidden' : undefined}>
+              {tr('và {0} việc khác', waiting.length - 1)}
+            </bdi>
+            {inline && <bdi aria-hidden>+{waiting.length - 1}</bdi>}
+          </>
+        )}
       </span>
       <ArrowUpRight size={13} />
     </button>
@@ -294,6 +342,7 @@ export default function TaskRow({
   pending,
   showPeriod,
   compact = false,
+  showStateLabel = false,
   count,
   forecast,
   showGoal = true,
@@ -306,6 +355,7 @@ export default function TaskRow({
   restricted: string | null
   showPeriod: boolean
   compact?: boolean
+  showStateLabel?: boolean
   count?: import('@/lib/task-presets').CountHint
   forecast?: Pace
   showGoal?: boolean
@@ -341,14 +391,15 @@ export default function TaskRow({
     <>
       {field('priority', priorityName)}
       <Flag size={16} strokeWidth={2.6} />
-      {compact ? tr('Ưu tiên') + ' ' + value : value}
+      {compact && tr('Ưu tiên') + ' '}
+      <bdi data-user-content>{value}</bdi>
     </>
   )
   const effort =
     task.effortMinutes === null ? null : (
       <>
         <Clock3 size={13} />
-        {duration(task.effortMinutes, tr.language)}
+        <bdi data-user-content>{duration(task.effortMinutes, tr.language)}</bdi>
       </>
     )
   const estimate = field(
@@ -386,57 +437,79 @@ export default function TaskRow({
             aria-haspopup="dialog"
             onClick={() => onOpen(task.id)}
           >
-            {task.title}
+            <bdi data-user-content>{task.title}</bdi>
           </button>
         </h3>
         {edit && count && (
-          <button type="button" className="pg-count-inline" disabled={pending}
-            aria-haspopup="dialog" onClick={() => edit('tracking')}>
+          <button
+            type="button"
+            className="pg-count-inline"
+            disabled={pending}
+            aria-haspopup="dialog"
+            onClick={() => edit('tracking')}
+          >
             <SlidersHorizontal size={14} aria-hidden="true" />
             {tr('Theo dõi {0} {1}', count.steps, count.unit)}
             <ChevronRight size={14} aria-hidden="true" />
           </button>
         )}
         <div className="pt-task-meta">
-          {info && label && (
-            <>
-              <span
-                className="pt-parts-inline"
-                title={[
-                  label.detail,
-                  info.total > 1 ? tr('{0}/{1} việc con đã xong', info.done, info.total) : label.text,
-                  info.percent + '%',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              >
-                <span aria-hidden="true">
-                  <i style={{ width: info.percent + '%' }} />
-                </span>
-                {label.detail && <span className="visually-hidden">{label.detail}</span>}
-                <bdi>{label.text}</bdi>
-              </span>
-              {label.pending && (
-                <span className="pg-check-due" title={tr('Chưa tích “{0}”', label.pending)}>
-                  <Square size={12} aria-hidden="true" />
-                  <bdi>
-                    <span className="visually-hidden">{tr('Chưa tích “{0}”', label.pending)}</span>
-                    <span aria-hidden="true">{label.pending}</span>
-                  </bdi>
+          {((info && label) || forecast) && (
+            <span className="pg-row-progress">
+              {info && label && (
+                <>
+                  <span
+                    className="pt-parts-inline"
+                    title={[
+                      label.detail,
+                      info.total > 1
+                        ? tr('{0}/{1} việc con đã xong', info.done, info.total)
+                        : label.text,
+                      info.percent + '%',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  >
+                    <span aria-hidden="true">
+                      <i style={{ width: info.percent + '%' }} />
+                    </span>
+                    {label.detail && <span className="visually-hidden">{label.detail}</span>}
+                    <bdi>
+                      {label.text === tr('{0}/{1} việc con đã xong', info.done, info.total) ? (
+                        <>
+                          <span aria-hidden="true">{info.done}/{info.total}</span>
+                          <span className="visually-hidden">{label.text}</span>
+                        </>
+                      ) : label.text}
+                    </bdi>
+                  </span>
+                  {label.pending && (
+                    <span className="pg-check-due" title={tr('Chưa tích “{0}”', label.pending)}>
+                      <Square size={12} aria-hidden="true" />
+                      <bdi>
+                        <span className="visually-hidden">{tr('Chưa tích “{0}”', label.pending)}</span>
+                        <span aria-hidden="true">{label.pending}</span>
+                      </bdi>
+                    </span>
+                  )}
+                </>
+              )}
+              {forecast && (
+                <span
+                  className="pg-row-forecast"
+                  title={tr('Với tốc độ này, có thể xong ngày {0}', timeLabel(forecast.finish, tr.language, true))}
+                  data-late={!!forecast.target && forecast.target < forecast.finish}
+                >
+                  <ChartNoAxesCombined size={14} aria-hidden="true" />
+                  <time dateTime={forecast.finish}>
+                    {tr('Dự kiến xong {0}', timeLabel(forecast.finish, tr.language, false))}
+                  </time>
                 </span>
               )}
-            </>
-          )}
-          {forecast && (
-            <span className="pg-row-forecast" data-late={!!forecast.target && forecast.target < forecast.finish}>
-              <ChartNoAxesCombined size={14} aria-hidden="true" />
-              <time dateTime={forecast.finish}>
-                {tr('Với tốc độ này, có thể xong ngày {0}',timeLabel(forecast.finish,tr.language,true))}
-              </time>
             </span>
           )}
-          {showPeriod && <span>{lookup.periods.get(task.periodId)?.label}</span>}
-          {showGoal && <span>{goal?.name}</span>}
+          {showPeriod && <span data-user-content>{lookup.periods.get(task.periodId)?.label}</span>}
+          {showGoal && <span data-user-content>{goal?.name}</span>}
           {compact && task.status === 'in_progress' && !info && (
             <span>
               <CircleDot size={13} />
@@ -449,13 +522,15 @@ export default function TaskRow({
               <CalendarDays size={13} />
               {late && tr('Quá hạn') + ' · '}
               {task.startDate && (
-                <time dateTime={task.startDate}>
+                <time data-user-content dateTime={task.startDate}>
                   {timeLabel(task.startDate, tr.language, false)}
                 </time>
               )}
               {task.startDate && task.dueDate && ' – '}
               {task.dueDate && (
-                <time dateTime={task.dueDate}>{timeLabel(task.dueDate, tr.language, false)}</time>
+                <time data-user-content dateTime={task.dueDate}>
+                  {timeLabel(task.dueDate, tr.language, false)}
+                </time>
               )}
             </span>
           )}
@@ -482,13 +557,16 @@ export default function TaskRow({
           {!waiting.length && task.status !== 'done' && !!lookup.next.get(task.id)?.length && (
             <span className="pt-next-number" title={tr('Số việc cần đầu ra này')}>
               <CornerDownRight size={13} />{' '}
-              {tr('{0} việc tiếp theo', lookup.next.get(task.id)?.length)}{' '}
+              <span className="visually-hidden">
+                {tr('{0} việc tiếp theo', lookup.next.get(task.id)?.length)}
+              </span>
+              <span aria-hidden="true">{lookup.next.get(task.id)?.length}</span>{' '}
             </span>
           )}
         </div>
-        <WaitingLink waiting={waiting} lookup={lookup} onOpen={onOpen} />
+        <WaitingLink inline waiting={waiting} lookup={lookup} onOpen={onOpen} />
       </div>
-      <StateMark task={task} lookup={lookup} />
+      <StateMark task={task} lookup={lookup} compact={!showStateLabel} />
       {columns.priority && (
         <span
           className="pt-wide"
@@ -520,7 +598,9 @@ export default function TaskRow({
           )}
           {late && <small>{tr('Quá hạn')}</small>}
           {task.dueDate ? (
-            <time dateTime={task.dueDate}>{timeLabel(task.dueDate, tr.language, false)}</time>
+            <time data-user-content dateTime={task.dueDate}>
+              {timeLabel(task.dueDate, tr.language, false)}
+            </time>
           ) : (
             <Minus size={14} aria-label={tr('Chưa đặt hạn')} />
           )}

@@ -77,3 +77,19 @@ export function eventOffset(value: string, language: Language, timeZone: string)
     .formatToParts(new Date(value))
     .find((v) => v.type === 'timeZoneName')?.value
 }
+
+// Keep both years across New Year. Some locales spell out the month,
+// prepositions and two years, which wraps a single range across several lines.
+export function shortPeriod(start:string,end:string,language:Language,full=true) {
+  const label=periodLabel(start,end,language,full)
+  if([...label].length<=23)return label
+  const fmt=new Intl.DateTimeFormat(language,{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'})
+  return fmt.format(asDate(start))+' – '+fmt.format(asDate(end))
+}
+
+export function dayHeads(language:Language) {
+  const names=weekDays(language).map(day=>day.replace(/\.$/,''))
+  // In Portuguese both quarta and quinta start with qu. Keep the full short names.
+  const pairs=names.map(name=>[...name].slice(0,2).join(''))
+  return new Set(pairs).size===7 ? pairs : names
+}

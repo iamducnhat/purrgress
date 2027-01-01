@@ -2,7 +2,13 @@ import { browserStorage } from '@/lib/browser-storage'
 import { useState } from 'react'
 import { Bookmark, Check, Trash2 } from 'lucide-react'
 import { useLanguage } from '../Language'
-import { presetValues, resolveFields, type Template, type TemplateBody, type Values } from '@/lib/templates'
+import {
+  presetValues,
+  resolveFields,
+  type Template,
+  type TemplateBody,
+  type Values,
+} from '@/lib/templates'
 import { environmentLimit, readEnvironments, saveEnvironment, type Environment } from '@/lib/hub'
 
 export function defaults(doc: Template) {
@@ -20,7 +26,7 @@ function counterLabels(body?: TemplateBody) {
   } else {
     for (const part of body.subtasks) {
       if (part.kind !== 'slider') continue
-      const node = body.workflow.nodes.find(node => node.partIds.includes(part.id))
+      const node = body.workflow.nodes.find((node) => node.partIds.includes(part.id))
       labels.set(part.id, { title: node?.title || body.workflow.title, unit: part.unit })
     }
   }
@@ -29,12 +35,16 @@ function counterLabels(body?: TemplateBody) {
 
 export function Variables({
   doc,
+  inline = false,
+  wholeNumber,
   preview,
   id,
   values,
   change,
 }: {
   doc: Template
+  inline?: boolean
+  wholeNumber?: string
   preview?: TemplateBody
   id?: string
   values: Values
@@ -59,21 +69,34 @@ export function Variables({
   function countNote(f: Template['fields'][number]) {
     if (!f.targets?.length) return null
     if (!preview) return <small>{t('Đổi cả số nấc của thanh tiến độ, từ 2 đến 10.000.')}</small>
-    if (invalid.includes(f.key)) return (
-      <small className="hub-count-error" role="alert">{t('Nhập số nguyên từ 2 đến 10.000.')}</small>
-    )
+    if (invalid.includes(f.key))
+      return (
+        <small className="hub-count-error" role="alert">
+          {t('Nhập số nguyên từ 2 đến 10.000.')}
+        </small>
+      )
     return (
       <small aria-live="polite" className="hub-count-preview">
-        {f.targets.map(key => {
+        {f.targets.map((key) => {
           const { title, unit } = labels.get(key) ?? {}
-          return <span key={key}>{title && title + ' · '}<b>0/{resolved[f.key]}{unit && ' ' + unit}</b></span>
+          return (
+            <span key={key}>
+              {title && title + ' · '}
+              <b>
+                0/{resolved[f.key]}
+                {unit && ' ' + unit}
+              </b>
+            </span>
+          )
         })}
       </small>
     )
   }
   const prepared = presetValues(doc.fields, values)
   const baseline = resolveFields(doc.fields, sets.find((x) => x.name === selection)?.values).values
-  const changed = doc.fields.some((f) => f.formula===undefined && (values[f.key] ?? '').trim() !== baseline[f.key])
+  const changed = doc.fields.some(
+    (f) => f.formula === undefined && (values[f.key] ?? '').trim() !== baseline[f.key],
+  )
   const duplicate = sets.some((s) => s.name === name.trim())
   const canSave = !!name.trim() && prepared !== null && !duplicate
   function setField(key: string, value: string) {
@@ -106,7 +129,7 @@ export function Variables({
   }
   return (
     <fieldset className="hub-vars">
-      <legend>{t('Điền vào mẫu')}</legend>
+      <legend className={id || inline ? 'visually-hidden' : undefined}>{t('Điền vào mẫu')}</legend>
       {sets.length > 0 && (
         <div className="hub-env">
           <select
@@ -159,46 +182,62 @@ export function Variables({
           </div>
         </div>
       )}
-      {doc.fields.filter(f=>f.formula===undefined).map((f) => (
-        <label className="field" key={f.key}>
-          <span>
-            {f.label}
-            {!preview && <code>{'{{' + f.key + '}}'}</code>}
-          </span>
-          {f.type === 'choice' ? (
-            <select value={values[f.key] ?? ''} onChange={(e) => setField(f.key, e.target.value)}>
-              <option value="">{t('Chọn giá trị')}</option>
-              {f.options?.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              value={values[f.key] ?? ''}
-              type={f.type}
-              min={f.targets?.length ? 2 : undefined}
-              max={f.targets?.length ? 10000 : undefined}
-              step={f.type === 'number' ? (f.targets?.length ? 1 : 'any') : undefined}
-              maxLength={300}
-              placeholder={f.default ?? f.label}
-              aria-invalid={invalid.includes(f.key) && (!!f.targets?.length || !!values[f.key])}
-              onChange={(e) => setField(f.key, e.target.value)}
-            />
-          )}
-          {countNote(f)}
-        </label>
-      ))}
-      {doc.fields.filter(f=>f.formula!==undefined).map(f=>(
-        <div key={f.key} className="hub-calculated">
-          <span>{f.label}{!preview && <code>{f.formula}</code>}</span>
-          <output aria-label={f.label}>{resolved[f.key]||'—'}</output>
-          {!doc.fields.some(v=>!v.formula && invalid.includes(v.key)) &&
-            (f.targets?.length ? countNote(f) : invalid.includes(f.key) &&
-              <small role="alert">{t('Kiểm tra các số đã nhập và phép chia cho 0.')}</small>)}
-        </div>
-      ))}
+      {doc.fields
+        .filter((f) => f.formula === undefined)
+        .map((f) => (
+          <label className="field" key={f.key}>
+            <span>
+              {f.label}
+              {!inline && !preview && <code>{'{{' + f.key + '}}'}</code>}
+            </span>
+            {f.type === 'choice' ? (
+              <select value={values[f.key] ?? ''} onChange={(e) => setField(f.key, e.target.value)}>
+                <option value="">{t('Chọn giá trị')}</option>
+                {f.options?.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                value={values[f.key] ?? ''}
+                type={f.type}
+                min={f.targets?.length ? 2 : f.key === wholeNumber ? 0 : undefined}
+                max={f.targets?.length ? 10000 : undefined}
+                step={
+                  f.type === 'number'
+                    ? f.targets?.length || f.key === wholeNumber
+                      ? 1
+                      : 'any'
+                    : undefined
+                }
+                maxLength={300}
+                placeholder={f.default ?? f.label}
+                aria-invalid={invalid.includes(f.key) && (!!f.targets?.length || !!values[f.key])}
+                onChange={(e) => setField(f.key, e.target.value)}
+              />
+            )}
+            {countNote(f)}
+          </label>
+        ))}
+      {doc.fields
+        .filter((f) => f.formula !== undefined)
+        .map((f) => (
+          <div key={f.key} className="hub-calculated">
+            <span>
+              {f.label}
+              {!preview && <code>{f.formula}</code>}
+            </span>
+            <output aria-label={f.label}>{resolved[f.key] || '—'}</output>
+            {!doc.fields.some((v) => !v.formula && invalid.includes(v.key)) &&
+              (f.targets?.length
+                ? countNote(f)
+                : invalid.includes(f.key) && (
+                    <small role="alert">{t('Kiểm tra các số đã nhập và phép chia cho 0.')}</small>
+                  ))}
+          </div>
+        ))}
       {id && !saving && !deleting && (
         <div className="wf-actions hub-env-update">
           {selection && (
@@ -230,18 +269,19 @@ export function Variables({
               {t('Mẫu này đã có 20 bộ giá trị trên máy. Bạn có thể cập nhật hoặc xóa một bộ.')}
             </small>
           )}
-          <button
-            type="button"
-            className="pt-link"
-            title={selection || t('Mặc định của mẫu')}
-            disabled={!changed}
-            onClick={() => {
-              change(baseline)
-              notice('')
-            }}
-          >
-            {t('Khôi phục')}
-          </button>
+          {changed && (
+            <button
+              type="button"
+              className="pt-link"
+              title={selection || t('Mặc định của mẫu')}
+              onClick={() => {
+                change(baseline)
+                notice('')
+              }}
+            >
+              {t('Khôi phục')}
+            </button>
+          )}
         </div>
       )}
       {id && !deleting && saving && (
@@ -280,9 +320,7 @@ export function Variables({
           {duplicate ? (
             <small role="status">{t('Tên này đã có. Chọn tên khác để lưu thành bộ mới.')}</small>
           ) : !prepared ? (
-            <small role="status">
-              {t('Nhập ít nhất một giá trị và kiểm tra các ô đã điền.')}
-            </small>
+            <small role="status">{t('Nhập ít nhất một giá trị và kiểm tra các ô đã điền.')}</small>
           ) : null}
         </div>
       )}

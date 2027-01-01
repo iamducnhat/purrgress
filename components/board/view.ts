@@ -3,6 +3,12 @@ import type { PlanTask, ProjectPlan, TaskStatus } from '@/lib/types'
 import { score } from '../../lib/priority.ts'
 import { searchText, type BoardIndex } from './board-logic.ts'
 
+export const taskStateLabels = {
+  ready: 'Sẵn sàng',
+  in_progress: 'Đang làm',
+  blocked: 'Đang chờ',
+  done: 'Đã xong',
+}
 export const statusLabel = { todo: 'Chưa làm', in_progress: 'Đang làm', done: 'Đã xong' }
 export const priorityLabel = { P0: 'P0 · Cao', P1: 'P1 · Vừa', P2: 'P2 · Thấp' }
 export type StatusFilter = TaskStatus | 'all' | 'blocked' | 'ready' | 'late' | 'missing'

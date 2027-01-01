@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fetchBoard, cloudMessage, type SharedBoard } from '@/lib/cloud/client'
 import type { Entry } from '@/lib/library'
 import type { Cloud } from '@/lib/cloud/use-cloud'
@@ -12,8 +12,10 @@ export function ChooseBoard({
   empty,
   locked = false,
   pending,
+  selected,
 }: {
   pending?: (busy: boolean) => void
+  selected?: Destination
   choose: (item?: Destination) => void
   empty: string
   locked?: boolean
@@ -22,6 +24,7 @@ export function ChooseBoard({
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const sequence = useRef(0)
+  useEffect(()=>()=>{sequence.current++},[])
   const projects =
     cloud.info?.projects.filter((p) => !p.archived && ['owner', 'editor'].includes(p.role)) ?? []
   async function select(key: string) {
@@ -43,7 +46,10 @@ export function ChooseBoard({
         pending?.(false)
       }
     } catch (e) {
-      if (tick === sequence.current) setError(t.message(cloudMessage(e)))
+      if (tick === sequence.current) {
+        pending?.(false)
+        setError(t.message(cloudMessage(e)))
+      }
     } finally {
       if (tick === sequence.current) setLoading(false)
     }
@@ -51,7 +57,7 @@ export function ChooseBoard({
   return (
     <label className="field">
       <span>{t('Dự án')}</span>
-      <select disabled={locked} onChange={(e) => void select(e.target.value)} defaultValue="">
+      <select disabled={locked} onChange={(e) => void select(e.target.value)} data-user-content={!!selected||undefined} defaultValue={selected?('role' in selected?'cloud/':'local/')+selected.id:''}>
         <option value="">{empty}</option>
         {!!entries.length && (
           <optgroup label={t('Trên máy này')}>

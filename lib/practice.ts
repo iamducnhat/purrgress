@@ -1,3 +1,5 @@
+import { draftStorage } from './browser-storage.ts'
+import { views, type View } from './display.ts'
 import type { Translator } from './i18n.ts'
 import type { ProjectPlan } from './types.ts'
 import { SAMPLE_PLAN, permissionExample } from './sample-plan.ts'
@@ -54,5 +56,35 @@ export function scheduleTrial(plan: ProjectPlan, day: (typeof sampleDays)[number
     },
     result: preview.shifts,
     total: preview.option!.count,
+  }
+}
+
+// A single return point for the last sample kept in this tab. Never store
+// draft dates, filters, answers or the demonstration's fictitious activity.
+export type SamplePlace = { periodId: string; view: View | 'overview' | 'workload' | 'details' }
+const samplePlaceKey = 'purrgress:sample-place:1'
+export function keepSamplePlace(id: string, place: SamplePlace, storage?: Storage) {
+  try {
+    const value = JSON.stringify([id, place.periodId, place.view])
+    const local = storage ?? draftStorage()
+    if (local.getItem(samplePlaceKey) !== value) local.setItem(samplePlaceKey, value)
+  } catch {
+    /* Opening a sample never depends on being able to remember a view. */
+  }
+}
+export function samplePlace(
+  id: string,
+  plan: ProjectPlan,
+  storage?: Storage,
+): SamplePlace | undefined {
+  try {
+    const tuple = JSON.parse((storage ?? draftStorage()).getItem(samplePlaceKey) ?? 'null')
+    if (!Array.isArray(tuple) || tuple.length !== 3 || tuple[0] !== id) return
+    const [, periodId, view] = tuple
+    if (periodId !== '' && !plan.periods.some((p) => p.id === periodId)) return
+    if (![...views, 'overview', 'workload', 'details'].includes(view)) return
+    return { periodId, view }
+  } catch {
+    return
   }
 }

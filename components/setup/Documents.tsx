@@ -1,6 +1,7 @@
 import { useLanguage } from '@/components/Language'
 import { feedback, type Feedback } from '@/lib/i18n'
-import { ChevronDown, FileUp, Paperclip } from 'lucide-react'
+import { ChevronRight, FileUp, Paperclip } from 'lucide-react'
+import FocusPanel from '../board/FocusPanel'
 import { useRef, useState } from 'react'
 import { documentLimit, readTextSource } from '@/lib/documents'
 
@@ -19,6 +20,8 @@ export default function Documents({ value, onChange, busy, setBusy, shared, setS
   const [notice, setNotice] = useState<Feedback>('')
   const [selected, setSelected] = useState('')
   const field = useRef<HTMLTextAreaElement>(null)
+  const [open,show]=useState(false)
+  const close=()=>{if(!busy)show(false)}
   const count = value.trim().length
   function update(next: string) {
     setError('')
@@ -34,6 +37,7 @@ export default function Documents({ value, onChange, busy, setBusy, shared, setS
     }
     const file = files[0]
     setBusy(true)
+    setSelected('')
     setError('')
     setNotice('')
     try {
@@ -42,17 +46,9 @@ export default function Documents({ value, onChange, busy, setBusy, shared, setS
       if (joined.length > documentLimit)
         throw new Error('Đã hết chỗ cho tài liệu. Chọn đoạn cần giữ trước khi thêm tệp.')
       update(joined)
-      setNotice(
-        content.shortened
-          ? feedback(
-              'Đã lấy phần đầu của tài liệu, tối đa 60 trang PDF hoặc 102.400 ký tự. Bạn có thể dán riêng phần còn thiếu.',
-            )
-          : feedback(
-              'Đã đọc {0} ký tự từ {1}. Hãy kiểm tra lại phần chữ bên trên.',
-              content.text.length.toLocaleString(tr.language),
-              file.name,
-            ),
-      )
+      setNotice(content.shortened
+        ?feedback('Chỉ lấy phần đầu. Kiểm tra lại trước khi dùng.')
+        :feedback('Đã đọc {0} ký tự. Kiểm tra lại phần trích.',content.text.length.toLocaleString(tr.language)))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Chưa đọc được tài liệu.')
     } finally {
@@ -61,35 +57,30 @@ export default function Documents({ value, onChange, busy, setBusy, shared, setS
   }
   return (
     <>
-      <details className="brief-detail">
-        <summary>
-          <Paperclip size={15} />{' '}
-          <span>
-            {tr('Tài liệu tham khảo')}
-            {count ? ' ' + tr('· {0} ký tự', count.toLocaleString(tr.language)) : ''}
-          </span>
-          {!count && <small>PDF · DOCX · TXT · MD</small>}
-          <ChevronDown size={16} />
-        </summary>
-        <div className="inline-prompt">
+      <button type="button" className="pt-link pt-setup-zone" aria-haspopup="dialog" onClick={()=>show(true)}>
+        <Paperclip size={16}/>{tr('Tài liệu tham khảo')}{count>0&&' '+tr('· {0} ký tự',count.toLocaleString(tr.language))}<ChevronRight size={16}/>
+      </button>
+      {open&&<FocusPanel title={tr('Tài liệu tham khảo')} back={close} close={close}>
+        <div className="pt-setup pt-one-entry">
           <label className="field">
-            {tr('Đoạn cần tham khảo')}
             <textarea
-              rows={count > 600 ? 8 : 4}
+              rows={count>600?8:4}
+              aria-label={tr('Đoạn cần tham khảo')}
+              readOnly={busy}
               value={value}
               maxLength={documentLimit}
               ref={field}
               onSelect={(e) => {
                 const area = e.currentTarget
-                setSelected(area.value.slice(area.selectionStart, area.selectionEnd).trim())
+                const text=area.value.slice(area.selectionStart, area.selectionEnd).trim()
+                setSelected(text)
+                if(text){setNotice(''); setError('')}
               }}
-              placeholder={tr(
-                'Dán phần liên quan của đề bài hoặc ghi chú cuộc họp. Bỏ mật khẩu và thông tin riêng tư trước khi dùng.',
-              )}
+              placeholder={tr('Dán đoạn cần dùng. Bỏ dữ liệu riêng tư.')}
               onChange={(e) => update(e.target.value)}
             />
           </label>
-          {count > 0 && (
+          {count>0&&selected&&selected!==value.trim()&&(
             <div className="tool-line excerpt-tools">
               <span className="microcopy">
                 {selected
@@ -99,7 +90,7 @@ export default function Documents({ value, onChange, busy, setBusy, shared, setS
               <button
                 type="button"
                 className="text-action"
-                disabled={!selected || selected === value.trim()}
+                disabled={busy}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   if (!selected) return
@@ -120,7 +111,7 @@ export default function Documents({ value, onChange, busy, setBusy, shared, setS
             }}
           >
             <FileUp size={18} />
-            {busy ? tr('Đang đọc tài liệu…') : tr('Chọn hoặc thả tệp vào đây')}
+            {busy?tr('Đang đọc tài liệu…'):tr('Chọn tệp')} <small>PDF · DOCX · TXT · MD</small>
             <input
               className="visually-hidden"
               aria-label={tr('Đọc tài liệu')}
@@ -133,11 +124,7 @@ export default function Documents({ value, onChange, busy, setBusy, shared, setS
               }}
             />
           </label>
-          <p className="microcopy">
-            {tr(
-              'Mỗi tệp tối đa 8 MiB. Trình duyệt chỉ đọc được phần chữ, kể cả trong PDF. Bạn nên kiểm tra lại bảng và dấu câu.',
-            )}
-          </p>
+          {!notice&&!error&&<small>{tr('Chỉ đọc chữ · 8 MiB')}</small>}
           {error && (
             <p className="form-error" role="alert">
               {tr.message(error)}
@@ -148,14 +135,13 @@ export default function Documents({ value, onChange, busy, setBusy, shared, setS
               {tr.message(notice)}
             </p>
           )}
+          <button type="button" className="primary-action" disabled={busy} onClick={close}>{tr('Xong')}</button>
         </div>
-      </details>
+      </FocusPanel>}
       {count > 0 && (
         <label className="toggle-line">
           <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
-          {process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1'
-            ? tr('Đưa đoạn trích vào hướng dẫn cho AI')
-            : tr('Cho phép AI dùng trích đoạn trên khi lập kế hoạch')}
+          {tr('Kèm đoạn này khi nhờ AI')}
         </label>
       )}
     </>

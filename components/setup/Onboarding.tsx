@@ -3,19 +3,16 @@
 import { errorText } from '@/lib/i18n'
 
 import { useLanguage } from '@/components/Language'
-import { useMemo, useRef, useState, useLayoutEffect, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
-  ChevronDown,
+  ChevronRight,
   Eye,
   Flag,
   ListPlus,
   MessagesSquare,
   NotebookPen,
-  Plus,
-  X,
 } from 'lucide-react'
 import {
   basicPlan,
@@ -26,9 +23,12 @@ import {
   type Brief,
 } from '@/lib/intake'
 import { validateProjectPlan } from '@/lib/plan-validation'
-import type { PlanIssue, PlanMilestone, ProjectPlan } from '@/lib/types'
+import type { PlanIssue, ProjectPlan } from '@/lib/types'
 import { CopyPrompt, IssueList } from '../Files'
-import BoardDialog, { DiscardChanges } from '../board/BoardDialog'
+import { DiscardChanges } from '../board/BoardDialog'
+import FocusPanel, { leavePanel } from '../board/FocusPanel'
+import EntryList from './EntryList'
+import type { ProjectTarget } from './ProjectEditor'
 import ProjectPreview from './ProjectPreview'
 import { zoneName } from '@/lib/zone-name'
 import { isLanguage, LANGUAGES, LANGUAGE_NAMES } from '@/lib/languages'
@@ -41,12 +41,7 @@ import Groups from './Groups'
 import { BackButton, useBeforeLeave } from '../Navigation'
 
 const steps = ['Tổng quan', 'Lịch', 'Phân công', 'Kế hoạch']
-const headings = [
-  'Bạn muốn hoàn thành gì?',
-  'Dự án kéo dài bao lâu?',
-  'Ai làm phần nào?',
-  'Chia việc thế nào?',
-]
+const headings = ['Chi tiết', 'Thời hạn', 'Ai làm phần nào?', 'Chia việc thế nào?']
 
 type Props = {
   brief: Brief
@@ -54,7 +49,12 @@ type Props = {
   step: number
   setStep: (step: number) => void
   onBack: () => void
-  settings?: { fromSettings: boolean; before: ProjectPlan; save: (next: ProjectPlan) => Promise<string | null> }
+  settings?: {
+    target?: ProjectTarget
+    fromSettings: boolean
+    before: ProjectPlan
+    save: (next: ProjectPlan) => Promise<string | null>
+  }
   onReview?: (plan: ProjectPlan) => void
   onSuggestion?: (value: ProposedDraft) => void
   hasDraft?: boolean
@@ -87,7 +87,12 @@ export default function Onboarding({
   const [docBusy, setDocBusy] = useState(false)
   const [busy, setBusy] = useState(false)
   const [peek, setPeek] = useState(false)
-  const [showPrompt, setShowPrompt] = useState(false)
+  const [target, resetTarget] = useState(settings?.target)
+  const [pane, open] = useState<'notes' | 'copy' | 'language'>()
+  const close = () => {
+    if (!docBusy) open(undefined)
+  }
+
   const zoneOptions = useMemo(
     () =>
       [...zones].sort((a, b) =>
@@ -97,27 +102,14 @@ export default function Onboarding({
   )
   const { items: periods, error } = calendar(brief, tr)
   const { milestones } = brief
-  const newRow = useRef<number | null>(null)
-  useLayoutEffect(() => {
-    if (newRow.current === null) return
-    const row = form.current?.querySelectorAll<HTMLElement>('.setup-fields .repeat-item')[
-      newRow.current
-    ]
-    newRow.current = null
-    row?.querySelector<HTMLInputElement>('input')?.focus()
-  }, [brief])
   function patch(fields: Partial<Brief>) {
     setIssues([])
-    const added = (['people', 'goals', 'milestones', 'custom'] as const).find(
-      (name) => fields[name] && fields[name]!.length > brief[name].length,
-    )
-    if (added && (added !== 'custom' || brief.cadence === 'custom'))
-      newRow.current =
-        added === 'goals' ? brief.people.length + brief.goals.length : brief[added].length
     setBrief({ ...brief, ...fields })
     if ('documents' in fields) setIncludeDocs(false)
   }
   function move(target: number) {
+    resetTarget(undefined)
+    open(undefined)
     setIssues([])
     setFurthest((max) => Math.max(max, target))
     setStep(target)
@@ -141,9 +133,6 @@ export default function Onboarding({
     }
     return true
   }, !peek && !leave)
-  function editMilestone(i: number, value: Partial<PlanMilestone>) {
-    patch({ milestones: milestones.map((m, j) => (i === j ? { ...m, ...value } : m)) })
-  }
   function validPlan() {
     try {
       const result = validateProjectPlan(basicPlan(brief))
@@ -163,7 +152,7 @@ export default function Onboarding({
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || docBusy) return
+    if (event.target !== event.currentTarget || pane || busy || docBusy) return
     if (settings) {
       try {
         const updated = revisePlan(settings.before, brief)
@@ -247,7 +236,6 @@ export default function Onboarding({
   const planForPrompt =
     !settings && step === 3 && !error ? validateProjectPlan(basicPlan(brief)).plan : null
   const prompt = planForPrompt ? promptForPlan(template, planForPrompt, brief, includeDocs) : ''
-  const stepsTitle = tr('Bước {0} / 4', step + 1)
   const preview = (
     <ProjectPreview
       brief={brief}
@@ -260,8 +248,17 @@ export default function Onboarding({
   return (
     <div className="pt-intake">
       <div className="pt-intake-top" data-editing={!!settings || undefined}>
-        <BackButton onBack={back} disabled={busy || docBusy}
-          label={settings ? settings.fromSettings ? tr('Quay lại cài đặt') : tr('Quay lại dự án') : tr('Quay lại')} />
+        <BackButton
+          onBack={back}
+          disabled={busy || docBusy}
+          label={
+            settings
+              ? settings.fromSettings
+                ? tr('Quay lại cài đặt')
+                : tr('Quay lại dự án')
+              : tr('Quay lại')
+          }
+        />
         <nav
           className="pt-steps"
           aria-label={settings ? tr('Thông tin cần sửa') : tr('Các bước tạo dự án')}
@@ -294,7 +291,6 @@ export default function Onboarding({
       <form ref={form} className="pt-setup setup-panel" onSubmit={submit}>
         <div className="pt-setup-heading">
           <div>
-            <span className="pt-steps-mobile">{settings ? tr('Sửa dự án') : stepsTitle}</span>
             <h1>
               {settings
                 ? [
@@ -326,7 +322,7 @@ export default function Onboarding({
                   required
                   maxLength={160}
                   value={brief.name}
-                  placeholder={tr('Bản tin thứ Sáu')}
+                  placeholder={tr('Bản tin sinh viên')}
                   onChange={(e) => {
                     const name = e.target.value
                     const linked =
@@ -347,68 +343,84 @@ export default function Onboarding({
                 />
               </label>
               <label className="field">
-                {tr('Bạn làm gì và dành cho ai?')}
+                {tr('Mô tả')}
                 <textarea
                   required
                   maxLength={4000}
                   rows={3}
                   value={brief.objective}
-                  placeholder={tr('Viết bản tin hằng tuần về các câu lạc bộ cho tân sinh viên.')}
+                  placeholder={tr('Một bản tin mỗi tuần')}
                   onChange={(e) => patch({ objective: e.target.value })}
                 />
               </label>
               <label className="field" data-editor-area="criteria">
-                {tr('Khi nào bạn coi là đã xong?')}{' '}
-                <span className="pt-field-note" aria-hidden="true">
-                  {tr('Mỗi dòng một tiêu chí')}
-                </span>
+                {tr('Kết quả cần có')}{' '}
+                <span className="visually-hidden">{tr('Mỗi dòng một tiêu chí')}</span>
                 <textarea
                   required
                   rows={3}
                   value={brief.criteria}
-                  placeholder={tr('Đã gửi thử số đầu tiên cho ban cán sự.')}
+                  placeholder={tr('Gửi số đầu tiên')}
+                  title={tr('Mỗi dòng một tiêu chí')}
                   onChange={(e) => patch({ criteria: e.target.value })}
                 />
               </label>
-              <div className="form-pair">
-                <label className="field">
-                  {tr('Ngôn ngữ dự án')}
-                  <select
-                    value={brief.language}
-                    onChange={(e) => {
-                      const language = e.target.value
-                      if (isLanguage(language)) patch({ language })
-                    }}
-                  >
-                    {LANGUAGES.map((language) => (
-                      <option key={language} value={language} lang={language}>
-                        {LANGUAGE_NAMES[language]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  {tr('Múi giờ')}
-                  <select
-                    name="timezone"
-                    title={brief.timeZone}
-                    value={brief.timeZone}
-                    required
-                    onChange={(e) => patch({ timeZone: e.target.value })}
-                  >
-                    {!zones.includes(brief.timeZone) && (
-                      <option value={brief.timeZone}>
-                        {zoneName(brief.timeZone, tr.language)}
-                      </option>
-                    )}
-                    {zoneOptions.map((zone) => (
-                      <option key={zone} value={zone}>
-                        {zoneName(zone, tr.language)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
+              <button
+                type="button"
+                className="pt-link pt-setup-zone"
+                aria-haspopup="dialog"
+                onClick={() => open('language')}
+              >
+                {LANGUAGE_NAMES[brief.language]} · {zoneName(brief.timeZone, tr.language)}{' '}
+                <ChevronRight size={16} />
+              </button>
+              {pane === 'language' && (
+                <FocusPanel title={tr('Ngôn ngữ')} back={close} close={close}>
+                  <div className="pt-one-entry pt-setup">
+                    <label className="field">
+                      {tr('Ngôn ngữ dự án')}
+                      <select
+                        value={brief.language}
+                        onChange={(e) => {
+                          const language = e.target.value
+                          if (isLanguage(language)) patch({ language })
+                        }}
+                      >
+                        {LANGUAGES.map((language) => (
+                          <option key={language} value={language} lang={language}>
+                            {LANGUAGE_NAMES[language]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field">
+                      {tr('Múi giờ')}
+                      <select
+                        name="timezone"
+                        title={brief.timeZone}
+                        value={brief.timeZone}
+                        required
+                        onChange={(e) => patch({ timeZone: e.target.value })}
+                      >
+                        {!zones.includes(brief.timeZone) && (
+                          <option value={brief.timeZone}>
+                            {zoneName(brief.timeZone, tr.language)}
+                          </option>
+                        )}
+                        {zoneOptions.map((zone) => (
+                          <option key={zone} value={zone}>
+                            {zoneName(zone, tr.language)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <button type="button" className="primary-action" onClick={close}>
+                      {tr('Xong')}
+                    </button>
+                  </div>
+                </FocusPanel>
+              )}
             </>
           )}
           {step === 1 && (
@@ -421,119 +433,155 @@ export default function Onboarding({
               )}
             </>
           )}
-          {step === 2 && <Groups brief={brief} patch={patch} />}
+          {step === 2 && <Groups brief={brief} patch={patch} target={target} />}
           {step === 3 && (
             <>
-              <div className="pt-group-title">
-                <h2>
-                  <Flag size={17} />
-                  {tr('Mốc bàn giao')}
-                </h2>
-                <p>{tr('Thêm mốc nếu bạn cần duyệt hoặc bàn giao vào một ngày cụ thể.')}</p>
-              </div>
-              {milestones.map((m, i) => (
-                <div className="repeat-item" key={m.id} data-editor-id={m.id}>
-                  <div className="item-heading">
-                    <h3>{tr('Mốc {0}', i + 1)}</h3>
-                    <button
-                      type="button"
-                      className="text-action"
-                      onClick={() => patch({ milestones: milestones.filter((_, j) => i !== j) })}
-                    >
-                      {tr('Bỏ mốc')}
-                    </button>
-                  </div>
-                  <label className="field">
-                    {tr('Tên mốc')}
-                    <input
-                      required
-                      maxLength={160}
-                      placeholder={tr('Duyệt số đầu tiên')}
-                      value={m.name}
-                      onChange={(e) => editMilestone(i, { name: e.target.value })}
-                    />
-                  </label>
-                  <label className="field">
-                    {tr('Đến lúc ấy cần có gì?')}
-                    <input
-                      required
-                      maxLength={2000}
-                      placeholder={tr('Có bản gửi thử và đã kiểm tra các đường dẫn.')}
-                      value={m.criteria}
-                      onChange={(e) => editMilestone(i, { criteria: e.target.value })}
-                    />
-                  </label>
-                  <div className="form-pair">
+              {!settings && (
+                <div className="pt-group-title">
+                  <h2>
+                    <Flag size={17} />
+                    {tr('Mốc bàn giao')}
+                  </h2>
+                </div>
+              )}
+              <EntryList
+                items={milestones}
+                set={(milestones) => patch({ milestones })}
+                initial={
+                  target?.area === 'newMilestone'
+                    ? 'new'
+                    : target?.area === 'milestones' && target.id
+                      ? { id: target.id }
+                      : undefined
+                }
+                add={{
+                  label: tr('Thêm mốc'),
+                  limit: 500,
+                  create: () =>
+                    blankMilestone(
+                      (target?.area === 'newMilestone' &&
+                        periods.find((p) => p.id === target.id)?.id) ||
+                        periods.at(-1)?.id ||
+                        '',
+                    ),
+                }}
+                remove={tr('Bỏ mốc')}
+                label={(i) => tr('Mốc {0}', i + 1)}
+                name={(m) => m.name}
+                detail={(m) => {
+                  const period = periods.find((p) => p.id === m.periodId)
+                  return (
+                    <small>
+                      {period ? <span data-user-content>{period.label}</span> : tr('Chọn lại kỳ')}
+                      {m.dueDate && (
+                        <>
+                          {' '}
+                          · <time dateTime={m.dueDate}>{m.dueDate}</time>
+                        </>
+                      )}
+                    </small>
+                  )
+                }}
+              >
+                {(m, update) => (
+                  <>
                     <label className="field">
-                      {tr('Kỳ bàn giao')}
-                      <select
-                        required
-                        value={periods.some((p) => p.id === m.periodId) ? m.periodId : ''}
-                        onChange={(e) => editMilestone(i, { periodId: e.target.value })}
-                      >
-                        <option value="">{tr('Chọn lại kỳ')}</option>
-                        {periods.map((p) => (
-                          <option value={p.id} key={p.id}>
-                            {p.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="field">
-                      {tr('Ngày bàn giao (nếu có)')}
+                      {tr('Tên mốc')}
                       <input
-                        type="date"
-                        min={periods.find((p) => p.id === m.periodId)?.startDate ?? brief.startDate}
-                        max={periods.find((p) => p.id === m.periodId)?.endDate ?? brief.endDate}
-                        value={m.dueDate ?? ''}
-                        onChange={(e) => editMilestone(i, { dueDate: e.target.value || null })}
+                        data-start-focus
+                        required
+                        maxLength={160}
+                        placeholder={tr('Duyệt số đầu tiên')}
+                        value={m.name}
+                        onChange={(e) => update({ name: e.target.value })}
                       />
                     </label>
-                  </div>
-                </div>
-              ))}
-              <button
-                type="button"
-                className="pt-quiet pt-add-line"
-                disabled={milestones.length >= 500}
-                onClick={() =>
-                  patch({
-                    milestones: [...milestones, blankMilestone(periods.at(-1)?.id ?? '')],
-                  })
-                }
-              >
-                <Plus size={16} />
-                {tr('Thêm mốc')}
-              </button>
+                    <label className="field">
+                      {tr('Điều kiện đạt')}
+                      <textarea
+                        rows={3}
+                        required
+                        maxLength={2000}
+                        placeholder={tr('Bài đã qua biên tập và được duyệt.')}
+                        value={m.criteria}
+                        onChange={(e) => update({ criteria: e.target.value })}
+                      />
+                    </label>
+                    <div className="form-pair">
+                      <label className="field">
+                        {tr('Kỳ bàn giao')}
+                        <select
+                          required
+                          value={periods.some((p) => p.id === m.periodId) ? m.periodId : ''}
+                          onChange={(e) => update({ periodId: e.target.value })}
+                        >
+                          <option value="">{tr('Chọn lại kỳ')}</option>
+                          {periods.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        {tr('Ngày bàn giao (nếu có)')}
+                        <input
+                          type="date"
+                          min={
+                            periods.find((p) => p.id === m.periodId)?.startDate ?? brief.startDate
+                          }
+                          max={periods.find((p) => p.id === m.periodId)?.endDate ?? brief.endDate}
+                          value={m.dueDate ?? ''}
+                          onChange={(e) => update({ dueDate: e.target.value || null })}
+                        />
+                      </label>
+                    </div>
+                  </>
+                )}
+              </EntryList>
               {!settings && (
-                <>
-                  <div className="pt-group-title pt-separated">
-                    <h2>
-                      <NotebookPen size={17} />
+                <button
+                  type="button"
+                  className="pt-link pt-setup-zone"
+                  aria-haspopup="dialog"
+                  onClick={() => open('notes')}
+                >
+                  <NotebookPen size={17} />
+                  {tr('Thông tin cho AI')}
+                  <ChevronRight size={16} />
+                </button>
+              )}
+              {pane === 'notes' && (
+                <FocusPanel title={tr('Thông tin cho AI')} back={close} close={close}>
+                  <div className="pt-setup pt-one-entry">
+                    <label className="field">
                       {tr('Ghi chú cho AI')}
-                    </h2>
-                  </div>
-                  <label className="field">
-                    {tr('Bạn đã có gì? Còn điều gì cần lưu ý?')}
-                    <textarea
-                      rows={3}
-                      value={brief.constraints}
-                      maxLength={12000}
-                      placeholder={tr(
-                        'Đã có danh sách câu lạc bộ.\nGửi thử cho ban cán sự, chưa gửi cho cả lớp.',
-                      )}
-                      onChange={(e) => patch({ constraints: e.target.value })}
+                      <textarea
+                        rows={3}
+                        value={brief.constraints}
+                        maxLength={12000}
+                        placeholder={tr('Chưa có ảnh bìa')}
+                        onChange={(e) => patch({ constraints: e.target.value })}
+                      />
+                    </label>
+                    <Documents
+                      value={brief.documents}
+                      onChange={(documents) => patch({ documents })}
+                      busy={docBusy}
+                      setBusy={setDocBusy}
+                      shared={includeDocs}
+                      setShared={setIncludeDocs}
                     />
-                  </label>
-                  <Documents
-                    value={brief.documents}
-                    onChange={(documents) => patch({ documents })}
-                    busy={docBusy}
-                    setBusy={setDocBusy}
-                    shared={includeDocs}
-                    setShared={setIncludeDocs}
-                  />
-                </>
+                    <button
+                      type="button"
+                      className="primary-action"
+                      onClick={close}
+                      disabled={docBusy}
+                    >
+                      {tr('Xong')}
+                    </button>
+                  </div>
+                </FocusPanel>
               )}
             </>
           )}
@@ -553,39 +601,45 @@ export default function Onboarding({
             {!busy && (
               <>
                 <div className="pt-alt-methods">
-                  <button type="submit" className="pt-quiet" disabled={docBusy}>
+                  <button type="submit" className="primary-action" disabled={docBusy}>
                     <ListPlus size={17} />
                     {hasDraft ? tr('Giữ danh sách việc') : tr('Tự thêm việc')}
                   </button>
                   <button
                     type="button"
                     className="pt-quiet"
-                    aria-expanded={showPrompt}
-                    onClick={() => setShowPrompt(!showPrompt)}
+                    aria-haspopup="dialog"
+                    disabled={docBusy}
+                    onClick={() => open('copy')}
                   >
                     <MessagesSquare size={16} />
-                    {tr('Nhờ AI lập kế hoạch')} <ChevronDown size={15} />
+                    {tr('Nhờ AI lập kế hoạch')} <ChevronRight size={15} />
                   </button>
                 </div>
-                {showPrompt &&
-                  (prompt ? (
-                    <div className="inline-prompt external-copy">
-                      <p className="microcopy">
-                        {tr('Chép hướng dẫn rồi dán vào ứng dụng AI bạn dùng.')}{' '}
-                        {tr('Xem lại lịch, tên thành viên và ghi chú trước khi gửi.')}
-                        {includeDocs ? ' ' + tr('Kiểm tra cả tài liệu bạn đã chọn.') : ''}{' '}
-                        {tr('Ứng dụng AI nhận phần bạn dán và lưu theo chính sách riêng.')}
+                {pane === 'copy' && (
+                  <FocusPanel title={tr('Nhờ AI lập kế hoạch')} back={close} close={close}>
+                    {prompt ? (
+                      <div className="pg-plan-body">
+                        <p className="microcopy">
+                          {tr('Xem lại tên, lịch và ghi chú. Thời gian lưu tùy ứng dụng AI.')}
+                        </p>
+                        <CopyPrompt text={prompt} title={tr('Chép hướng dẫn')} />
+                        <button
+                          type="button"
+                          className="pt-quiet"
+                          onClick={() => leavePanel(close, () => onImport(prompt))}
+                        >
+                          {tr('Dán kết quả')}
+                          <ArrowRight size={15} />
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="pg-plan-body">
+                        {tr('Điền nốt thông tin còn thiếu để chép hướng dẫn.')}
                       </p>
-                      <CopyPrompt text={prompt} title={tr('Chép hướng dẫn')} />
-                      <button type="button" className="pt-quiet" onClick={() => onImport(prompt)}>
-                        {tr('Dán JSON từ AI')} <ArrowRight size={15} />
-                      </button>
-                    </div>
-                  ) : (
-                    <p className="microcopy">
-                      {tr('Điền nốt thông tin còn thiếu để chép hướng dẫn.')}
-                    </p>
-                  ))}
+                    )}
+                  </FocusPanel>
+                )}
               </>
             )}
             {/* Loading AI availability below the fixed choices keeps them under the pointer. */}
@@ -608,42 +662,28 @@ export default function Onboarding({
           </div>
         ) : (
           <div className="pt-step-end">
-            <button type="button" className="pt-link" onClick={back}>
-              <ArrowLeft size={16} />
-              {tr('Quay lại')}
-            </button>
             <button type="submit" className="primary-action" disabled={step === 1 && !!error}>
               {tr('Tiếp tục')} <ArrowRight size={16} />
             </button>
           </div>
         )}
-        {!settings && step === 3 && !busy && (
-          <button type="button" className="pt-link pt-step-back" disabled={docBusy} onClick={back}>
-            <ArrowLeft size={16} />
-            {tr('Quay lại')}
-          </button>
-        )}
       </form>
       <aside className="pt-live">{preview}</aside>
       {leave && (
-        <DiscardChanges onKeep={() => setLeave(false)} onDiscard={onBack}
-          detail={tr('Thông tin dự án sẽ trở về lần lưu gần nhất.')} />
+        <DiscardChanges
+          onKeep={() => setLeave(false)}
+          onDiscard={onBack}
+          detail={tr('Thông tin dự án sẽ trở về lần lưu gần nhất.')}
+        />
       )}
       {peek && (
-        <BoardDialog title={tr('Xem trước dự án')} onClose={() => setPeek(false)}>
-          <div className="task-editor-head">
-            <h3>{settings ? tr('Sửa dự án') : stepsTitle}</h3>
-            <button
-              type="button"
-              className="pt-ghost"
-              aria-label={tr('Đóng')}
-              onClick={() => setPeek(false)}
-            >
-              <X size={19} />
-            </button>
-          </div>
+        <FocusPanel
+          title={tr('Xem trước dự án')}
+          back={() => setPeek(false)}
+          close={() => setPeek(false)}
+        >
           <div className="pt-preview-mobile mobile-peek">{preview}</div>
-        </BoardDialog>
+        </FocusPanel>
       )}
     </div>
   )

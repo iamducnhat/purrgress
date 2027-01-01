@@ -8,7 +8,11 @@ import { periodLabel, timeLabel } from '@/lib/calendar-format'
 import { validDate } from '@/lib/plan-validation'
 import type { Workflow, Subtask, ProjectPlan, PlanTask } from '@/lib/types'
 
-export function TrySteps({ value }: { value: { workflow?: Workflow; subtasks: Subtask[] } }) {
+export function TrySteps({
+  value,
+}: {
+  value: { title?: string; workflow?: Workflow; subtasks: Subtask[] }
+}) {
   const t = useLanguage()
   const [trial, update] = useState(value.subtasks)
   const [notice, setNotice] = useState('')
@@ -23,7 +27,7 @@ export function TrySteps({ value }: { value: { workflow?: Workflow; subtasks: Su
   return (
     <div className="hub-trial">
       <div className="hub-between">
-        <span>{t('Thử các bước ở đây. Tiến độ thử sẽ tự xóa.')}</span>
+        <span>{t('Không lưu tiến độ thử.')}</span>
         {trial.some((p) => p.value) && (
           <button
             className="pt-link"
@@ -38,9 +42,15 @@ export function TrySteps({ value }: { value: { workflow?: Workflow; subtasks: Su
         )}
       </div>
       {value.workflow ? (
-        <Steps workflow={value.workflow} subtasks={trial} onProgress={move} />
+        <Steps rehearsal workflow={value.workflow} subtasks={trial} onProgress={move} />
       ) : (
-        <Tracking parts={trial} locked={false} pending={false} onProgress={move} />
+        <Tracking
+          heading={value.title}
+          parts={trial}
+          locked={false}
+          pending={false}
+          onProgress={move}
+        />
       )}
       {notice && <span role="status">{notice}</span>}
     </div>
@@ -58,9 +68,9 @@ function Item({ task, lookup }: { task: PlanTask; lookup: Map<string, string> })
     >
       <summary>
         <ChevronRight size={15} />
-        <span>{task.title}</span>
+        <span data-reading>{task.title}</span>
         {task.dueDate && (
-          <small>
+          <small data-reading>
             {validDate(task.dueDate) ? (
               <time dateTime={task.dueDate} title={timeLabel(task.dueDate, t.language)}>
                 {timeLabel(task.dueDate, t.language, false)}
@@ -73,32 +83,41 @@ function Item({ task, lookup }: { task: PlanTask; lookup: Map<string, string> })
       </summary>
       {visited && (
         <div>
-          {task.description !== task.title && <p>{task.description}</p>}
+          {task.description !== task.title && <p data-reading>{task.description}</p>}
           {task.dependsOn.map((d) => (
             <p className="hub-meta" key={d}>
               <CornerDownRight size={14} />
-              {t('Chờ')} {lookup.get(d)}
+              {t('Chờ')} <span data-user-content>{lookup.get(d)}</span>
             </p>
           ))}
           {task.inputs.map((i, k) => (
             <p key={k}>
-              <b>{t('Đầu vào')}</b> · {i.title}
-              {i.details && i.details !== i.title ? ' · ' + i.details : ''}
+              <b>{t('Đầu vào')}</b> ·{' '}
+              <span data-user-content>
+                {i.title}
+                {i.details && i.details !== i.title ? ' · ' + i.details : ''}
+              </span>
             </p>
           ))}
           {task.outputs.map((i, k) => (
             <p key={k}>
-              <b>{t('Đầu ra')}</b> · {i.title}
-              {i.details && i.details !== i.title ? ' · ' + i.details : ''}
+              <b>{t('Đầu ra')}</b> ·{' '}
+              <span data-user-content>
+                {i.title}
+                {i.details && i.details !== i.title ? ' · ' + i.details : ''}
+              </span>
             </p>
           ))}
           {task.definitionOfDone !== task.title && (
             <p className="hub-done-criteria">
-              <Check size={14} aria-hidden="true" /> <span>{task.definitionOfDone}</span>
+              <Check size={14} aria-hidden="true" />{' '}
+              <span data-reading>{task.definitionOfDone}</span>
             </p>
           )}
           {!!task.subtasks?.length && (
-            <TrySteps value={{ workflow: task.workflow, subtasks: task.subtasks }} />
+            <TrySteps
+              value={{ title: task.title, workflow: task.workflow, subtasks: task.subtasks }}
+            />
           )}
         </div>
       )}
@@ -116,8 +135,8 @@ export function Preview({ plan }: { plan: ProjectPlan }) {
   const labels = new Map(plan.tasks.map((task) => [task.id, task.title]))
   return (
     <div className="hub-preview">
-      <h3>{plan.project.name}</h3>
-      {plan.project.objective !== plan.project.name && <p>{plan.project.objective}</p>}
+      <h3 data-reading>{plan.project.name}</h3>
+      {plan.project.objective !== plan.project.name && <p data-reading>{plan.project.objective}</p>}
       <div className="hub-meta">
         <CalendarDays size={15} />
         {dates && dates + ' · '}
@@ -125,7 +144,7 @@ export function Preview({ plan }: { plan: ProjectPlan }) {
       </div>
       {plan.periods.map((period) => (
         <div key={period.id} className="hub-preview-period">
-          <h4>{period.label}</h4>
+          <h4 data-reading>{period.label}</h4>
           {plan.tasks
             .filter((task) => task.periodId === period.id)
             .map((task) => (
@@ -135,10 +154,8 @@ export function Preview({ plan }: { plan: ProjectPlan }) {
             .filter((m) => m.periodId === period.id)
             .map((m) => (
               <p key={m.id} className="hub-meta hub-milestone">
-                <Flag size={14} />
-                <span>
-                  {t('Mốc bàn giao')} · {m.name}
-                </span>
+                <Flag size={14} aria-label={t('Mốc bàn giao')} />
+                <span data-reading>{m.name}</span>
                 {m.dueDate && validDate(m.dueDate) ? (
                   <time dateTime={m.dueDate} title={timeLabel(m.dueDate, t.language)}>
                     {timeLabel(m.dueDate, t.language, false)}

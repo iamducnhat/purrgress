@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, ChevronDown, Monitor, LogOut } from 'lucide-react'
+import { ArrowUpRight, Monitor, LogOut } from 'lucide-react'
 import { clearTemporaryWork, hasTemporaryWork, temporaryTab } from '@/lib/browser-storage'
 import { pagePath } from '@/lib/site-navigation'
 import type { Cloud } from '@/lib/cloud/use-cloud'
 import { useLanguage } from './Language'
+import FocusPanel from './board/FocusPanel'
 import BoardDialog from './board/BoardDialog'
 
 function freshTab(language: string, intent: 'account' | 'start' | 'end') {
@@ -19,36 +20,75 @@ function freshTab(language: string, intent: 'account' | 'start' | 'end') {
 
 // Sign-in and project creation use the same explicit, isolated entry point.
 // A new tab intentionally carries no fields, invite, account or board ID.
-export function TemporaryOption({ intent }: { intent: 'account' | 'start' }) {
+export function TemporaryOption({
+  intent,
+  compact = false,
+}: {
+  intent: 'account' | 'start'
+  compact?: boolean
+}) {
   const t = useLanguage()
+  const [visible, show] = useState(false)
+  const close = () => show(false)
   if (temporaryTab)
-    return (
+    return intent === 'start' ? null : compact ? (
+      <>
+        <button
+          type="button"
+          className="pt-link pg-shared"
+          aria-haspopup="dialog"
+          onClick={() => show(true)}
+        >
+          <Monitor size={15} aria-hidden="true" />
+          {t('Phiên tạm')}
+        </button>
+        {visible && (
+          <FocusPanel title={t('Phiên tạm')} close={close} back={close}>
+            <p>
+              {t(
+                'Tab tạm không giữ đăng nhập. Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.',
+              )}
+            </p>
+          </FocusPanel>
+        )}
+      </>
+    ) : (
       <p className="pg-temporary-note">
         <Monitor size={15} aria-hidden="true" />
         {t('Tab tạm không giữ đăng nhập. Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.')}
       </p>
     )
   return (
-    <details className="pg-temporary-option">
-      <summary>
-        <Monitor size={15} aria-hidden="true" />
-        {t('Bạn đang dùng máy chung?')}
-        <ChevronDown size={16} aria-hidden="true" />
-      </summary>
-      <p>
-        {t(
-          'Tab tạm mở riêng, không mang theo nội dung vừa nhập. Tab này vẫn mở. Tải lại hoặc đóng tab tạm sẽ xóa các bản chỉ lưu ở đó.',
-        )}
-      </p>
-      <a
-        className="pt-link"
-        href={freshTab(t.language, intent)}
-        target="_blank"
-        rel="noopener noreferrer"
+    <>
+      <button
+        type="button"
+        className="pt-link pg-shared"
+        aria-haspopup="dialog"
+        onClick={() => show(true)}
       >
-        {t('Mở tab tạm')} <ArrowUpRight size={15} aria-hidden="true" />
-      </a>
-    </details>
+        <Monitor size={15} aria-hidden="true" />
+        {t(compact ? 'Máy chung?' : 'Máy dùng chung?')}
+      </button>
+      {visible && (
+        <FocusPanel title={t('Máy dùng chung?')} back={close} close={close}>
+          <div className="pg-plan-body">
+            <p>
+              {t(
+                'Tab tạm mở riêng, không mang theo nội dung vừa nhập. Đóng hoặc tải lại tab tạm sẽ xóa bản lưu ở đó.',
+              )}
+            </p>
+            <a
+              className="primary-action"
+              href={freshTab(t.language, intent)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t('Mở tab tạm')} <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          </div>
+        </FocusPanel>
+      )}
+    </>
   )
 }
 

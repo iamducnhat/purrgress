@@ -1,0 +1,132 @@
+'use client'
+import { useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
+import type { Thread, historyLayout } from './activity-data'
+type Layout = ReturnType<typeof historyLayout>
+
+// Use for the project activity feed and report revisions.
+// Callers own provenance and labels. Only shared geometry lives here.
+// Connect the centres of the rendered rows, even after wrapping, switching
+// languages, expanding the feed, or folding the sidebar.
+function trace(line: Thread, x: (n: number) => number, y: (n: number) => number) {
+  const a = x(line.start.lane),
+    b = x(line.end.lane)
+  const from = y(line.start.row),
+    to = y(line.end.row)
+  if (a === b) return `M${a} ${from}V${to}`
+  const size = Math.min(Math.abs(from - to), Math.max(31, Math.min(50, Math.abs(b - a) * 0.85)))
+  const start = line.type === 'open' ? from : to + size
+  const end = line.type === 'open' ? from - size : to
+  return `M${a} ${from}V${start} C${a} ${start - size * 0.62} ${b} ${end + size * 0.62} ${b} ${end}V${to}`
+}
+
+export default function ActivityRails({
+  children,
+  active,
+  color,
+  wide,
+  compact,
+  groups,
+}: {
+  children: ReactNode
+  active?: string
+  color: (owner: string) => number
+  wide: Layout
+  compact: Layout
+  groups: string[]
+}) {
+  const ref = useRef<HTMLOListElement>(null)
+  const [{ centers, narrow }, measure] = useState<{ centers: number[]; narrow: boolean }>({
+    centers: [],
+    narrow: false,
+  })
+  const layout = narrow ? compact : wide
+  const step = narrow ? (layout.width > 3 ? 13 : 16) : layout.width > 5 ? 17 : 22
+  const x = (lane: number) => 9 + (lane - layout.firstLane) * step
+  const width = x(layout.width) + (narrow ? 15 : 24)
+  const y = (row: number) => {
+    const i = Math.floor(row)
+    const mid = centers[i] ?? i * 59 + 29
+    return mid + (row - i) * ((centers[i + 1] ?? mid + 56) - mid)
+  }
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    // A save can replace one of the eight visible events without changing
+    // the row count. Observe the current elements, never the detached ones.
+    const children = Array.from(el.children) as HTMLElement[]
+    function update() {
+      if (!el!.clientWidth) return
+      const coords = children.map(
+        (node) =>
+          node.offsetTop +
+          ((node.firstElementChild as HTMLElement | null)?.offsetHeight ?? node.offsetHeight) / 2,
+      )
+      const phone = el!.clientWidth < 520
+      measure((value) =>
+        value.narrow === phone &&
+        value.centers.length === coords.length &&
+        value.centers.every((n, i) => n === coords[i])
+          ? value
+          : { centers: coords, narrow: phone },
+      )
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    children.forEach((t) => observer.observe(t))
+    update()
+    return () => observer.disconnect()
+  }, [wide, compact])
+  return (
+    <div className="pg-history-feed" style={{ '--pg-gutter': width + 'px' } as CSSProperties}>
+      <svg
+        className="pg-history-graph"
+        aria-hidden="true"
+        width={width}
+        fill="none"
+        strokeLinecap="round"
+      >
+        {layout.trunk && (
+          <path d={`M9 ${y(layout.trunk.from)}V${y(layout.trunk.to)}`} className="pg-trunk" />
+        )}
+        {layout.lines.map((line, i) => {
+          return (
+            <g
+              key={i}
+              data-person-tone={color(line.owner)}
+              data-dim={!!active && active !== line.taskId}
+            >
+              <path className="pg-graph-halo" d={trace(line, x, y)} />
+              <path className="pg-graph-thread" d={trace(line, x, y)} data-route={line.type} />
+            </g>
+          )
+        })}
+        {layout.marks.map(({ row, lane, owner, kind, previous }, i) => {
+          const done = kind === 'done' || kind === 'logged'
+          return (
+            <g
+              key={i}
+              data-person-tone={color(owner)}
+              data-dim={!!active && groups[Math.floor(row)] !== active}
+              transform={`translate(${x(lane)} ${y(row)})`}
+            >
+              <circle
+                className="pg-graph-mark"
+                r={done ? 7 : previous ? 3 : 4.5}
+                data-tone={done ? 'done' : previous || kind === 'added' ? 'ring' : 'solid'}
+              />
+              {done && (
+                <path
+                  d="M-3 0l2 2.25 4-4.5"
+                  stroke="var(--pt-paper)"
+                  strokeWidth="1.7"
+                  strokeLinejoin="round"
+                />
+              )}
+            </g>
+          )
+        })}
+      </svg>
+      <ol ref={ref}>{children}</ol>
+    </div>
+  )
+}

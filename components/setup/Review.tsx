@@ -1,12 +1,14 @@
 'use client'
 import { useLanguage } from '@/components/Language'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import FocusPanel from '../board/FocusPanel'
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
   CircleAlert,
+  Info,
   ClipboardCheck,
   Cloud as CloudIcon,
   FileJson2,
@@ -155,11 +157,16 @@ export function ReviewBar({
   cloud: Cloud
   warning: string
   back: () => void
-  confirm: () => void
+  confirm:()=>void
   signIn?: () => void
 }) {
   const tr = useLanguage()
+  const [inspect,showDetails]=useState(false)
+  const hide=()=>showDetails(false)
   const imported = origin === 'import' || origin === 'agent'
+  const summary = !plan.tasks.length
+    ? tr('Bảng chưa có việc')
+    :tr('{0} việc trong {1} kỳ',plan.tasks.length,plan.periods.length)
   const links = plan.tasks.reduce((n, t) => n + t.dependsOn.length, 0)
   const Icon = listSource ? ListChecks : imported ? FileJson2 : ClipboardCheck
   const available = cloud.info?.workspaces.filter((w) => w.canCreate)
@@ -177,21 +184,23 @@ export function ReviewBar({
           {destinationIssue || tr.message(warning)}
         </p>
       )}
-      <div className="pt-review-stat">
-        <Icon size={20} />
-        <div>
-          <strong>
-            {plan.tasks.length
-              ? tr('{0} việc trong {1} kỳ', plan.tasks.length, plan.periods.length)
-              : tr('Bảng chưa có việc')}
-          </strong>
-          <span>
-            {listSource ? tr('Danh sách') : tr.message(sourceNames[origin])}
-            {links ? ' ' + tr('· {0} liên kết', links) : ''} ·{' '}
-            {cloud.account ? tr('Chưa lưu') : tr('Sẽ lưu trên trình duyệt')}
-          </span>
-        </div>
-      </div>
+      <button type="button" className="pt-review-stat" onClick={()=>showDetails(true)} aria-haspopup="dialog">
+          <strong aria-live="polite">{summary}</strong>
+          <Info size={15} />
+      </button>
+      {inspect&&<FocusPanel title={tr('Chi tiết')} back={hide} close={hide}>
+        <section className="pi-sheet">
+          <p className="pt-review-origin"><Icon size={18}/>
+              {listSource ? tr('Danh sách') : tr.message(sourceNames[origin])}
+              {links?' '+tr('· {0} liên kết',links):''}
+          </p>
+          <p>{summary}</p>
+          <p>{tr('Nơi lưu')} · {cloud.destination?
+            <span data-user-content={cloud.destination!==cloud.info?.personal||undefined}>
+              {cloud.destination===cloud.info?.personal?tr('Tài khoản của tôi'):available?.find(w=>w.id===cloud.destination)?.name||tr('Chưa lưu')}
+            </span>:tr('Trình duyệt này')}</p>
+        </section>
+      </FocusPanel>}
       {cloud.account && cloud.info && available && (
         <label className="pt-save-place">
           {cloud.destination ? <CloudIcon size={15} /> : <Laptop size={15} />}
@@ -220,15 +229,16 @@ export function ReviewBar({
         <StorageHint compact signIn={cloud.account ? undefined : signIn} />
       )}
       <div className="pt-actions">
-        <button type="button" className="pt-quiet" disabled={cloud.busy} onClick={back}>
+        <button type="button" className="pt-quiet" disabled={cloud.busy} onClick={back}
+        aria-label={listSource ? tr('Sửa danh sách') : imported ? tr('Sửa JSON') : tr('Sửa thông tin')}>
           <ArrowLeft size={15} />
-          {listSource ? tr('Sửa danh sách') : imported ? tr('Sửa JSON') : tr('Sửa thông tin')}
+          {tr('Sửa')}
         </button>
         <button
           type="button"
           className="primary-action"
           disabled={cloud.busy || !!destinationIssue}
-          onClick={confirm}
+          onClick={() => confirm()}
         >
           {cloud.busy ? tr('Đang lưu…') : tr('Tạo dự án')}
           <ArrowRight size={16} />

@@ -580,8 +580,8 @@
 
 .theme-onboarding-modal.pt-picker {
   width: min(704px, calc(100vw - 28px));
-  padding: clamp(14px, 2vw, 24px);
-  gap: clamp(12px, 2.2svh, 20px);
+  padding: var(--pg-panel-inset);
+  gap: clamp(12px, 2svh, 16px);
   background: var(--pt-paper);
   border-color: var(--pt-line);
 }
@@ -599,9 +599,10 @@
 }
 .pt-picker .theme-onboarding-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(10px, 2vh, 14px);
+  gap: var(--pg-row-space);
 }
 .pt-picker .theme-onboarding-card {
+  border-radius:var(--control-radius);
   --coat: #fff;
   --type: #111;
   min-height: 0;
@@ -655,10 +656,8 @@
   --type: #192540;
 }
 .pt-picker .theme-onboarding-card.active {
-  outline: 2px solid var(--pt-ink);
-  outline-offset: 1px;
-  border-color: transparent;
-  box-shadow: none;
+  border-color: var(--pt-ink);
+  box-shadow: inset 0 0 0 1px var(--pt-ink);
 }
 :root[data-theme] .theme-onboarding-card:focus-visible {
   outline: 2px dashed var(--pt-ink);
@@ -703,6 +702,11 @@
 .pt-picker .theme-onboarding-confirm {
   min-width: 110px;
 }
+.pt-picker .theme-actions > button:is(.primary-action, .pt-quiet) {
+  min-height: var(--pg-control);
+  padding-inline:16px;
+  border-radius:var(--control-radius);
+}
 @media (max-width: 555px) and (min-height: 466px) {
   .pt-picker .theme-onboarding-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -714,8 +718,16 @@
     padding: 6px 4px 12px;
     gap: 2px;
   }
-  .pt-picker .theme-actions button {
-    flex: 1;
+  .pt-picker .theme-actions {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:stretch;
+    gap:var(--pg-pair-gap);
+  }
+  .pt-picker .theme-actions > button:is(.primary-action, .pt-quiet) {
+    min-height:var(--pg-touch);
+    padding-inline:8px;
+    min-width:0;
   }
 }
 @media (max-width: 620px), (max-height: 465px) {
@@ -781,7 +793,7 @@
 }
 :root[data-theme='black-cat'] .pt-perch .cat-sticker,
 :root[data-theme='black-cat'] .choose-theme .cat-sticker {
-  filter: drop-shadow(0 0 1px #eeeb) drop-shadow(0 0 6px #cccccc4a);
+  filter: brightness(1.18) drop-shadow(0 0 0.9px #fff) drop-shadow(0 0 4px #ffffff50);
 }
 
 /* The home page and project library open the same quick-create form. */
@@ -997,9 +1009,6 @@
   }
   main.app-shell[data-stage='home'] .topbar .brand-lockup.pg-lockup strong {
     display: block;
-  }
-  main.app-shell[data-stage='home'] .topbar .topbar-actions {
-    gap: 4px;
   }
 }
 @media (max-width: 380px) {
@@ -1221,6 +1230,5 @@ main.app-shell[data-stage='home'] .topbar .topbar-actions > :not(.pg-tour-entry)
 }
 @media (max-width: 420px) {
   main.app-shell[data-stage='home'] .topbar .choose-theme > svg:last-child { display: none }
-  main.app-shell[data-stage='home'] .topbar .choose-theme { width: 38px; padding-inline: 3px; justify-content: center }
-  main.app-shell[data-stage='home'] .topbar .topbar-actions { gap: 2px }
+  main.app-shell[data-stage='home'] .topbar .choose-theme { width: var(--pg-control); padding-inline: 3px; justify-content: center }
 }

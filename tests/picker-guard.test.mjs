@@ -98,10 +98,10 @@ test('picker text and arrow keep separate gutters in both directions', () => {
   assert.equal(rtl['background-position'], 'left 11px center')
 })
 
-test('the template actions and filters use pairs on narrow screens, with room for translated labels', () => {
+test('the template actions use pairs on narrow screens, with room for translated labels', () => {
   const rules = cssRules(
     'app/hub.css',
-    (r) => r.selector.includes('.hub-kinds') && r.parent.params === '(max-width: 510px)',
+    (r) => r.selector.includes('.hub-intro > .wf-actions') && r.parent.params === '(max-width: 510px)',
   )
   assert.ok(
     rules.some(

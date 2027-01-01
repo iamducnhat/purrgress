@@ -370,9 +370,6 @@
   .pa-template .pa-stack {
     gap: 12px;
   }
-  .pt-project-tools:has(.pa-open) {
-    gap: 5px;
-  }
 }
 .pa-shift [data-overload='true'] > small {
   color: var(--pt-ink);

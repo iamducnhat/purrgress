@@ -1,5 +1,5 @@
 import { useLanguage } from '@/components/Language'
-import { Link2, Link2Off, X } from 'lucide-react'
+import { Crown, Eye, Pencil, UserRoundCheck, Link2Off, X } from 'lucide-react'
 import { useState } from 'react'
 import { cloudMessage, roleText, rpc, type SharedBoard } from '@/lib/cloud/client'
 import type { Cloud } from '@/lib/cloud/use-cloud'
@@ -7,6 +7,9 @@ import BoardDialog from '../board/BoardDialog'
 
 export default function LinkedRole({ cloud, board }: { cloud: Cloud; board: SharedBoard }) {
   const tr = useLanguage()
+  const Icon = { owner: Crown, viewer: Eye, editor: Pencil, contributor: UserRoundCheck }[
+    board.role
+  ]
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -42,10 +45,11 @@ export default function LinkedRole({ cloud, board }: { cloud: Cloud; board: Shar
           setOpen(true)
           setError('')
         }}
-        title={member.name + ' · ' + member.role}
+        title={tr.message(roleText[board.role]) + ' · ' + member.name + ' · ' + member.role}
       >
-        <Link2 size={14} />
-        <span>
+        <Icon size={14} />
+        <span className="sr-only">{tr.message(roleText[board.role])}</span>
+        <span data-user-content>
           {member.name} · {member.role}
         </span>
       </button>
@@ -65,19 +69,18 @@ export default function LinkedRole({ cloud, board }: { cloud: Cloud; board: Shar
               </button>
             </div>
             <div className="pt-pair-summary">
-              <strong>
+              <strong data-user-content>
                 {member.name} · {member.role}
               </strong>
-              <p>{cloud.account.email}</p>
+              <p data-user-content>{cloud.account.email}</p>
               <p>{tr('Quyền trên bảng · {0}', tr.message(roleText[board.role]))}</p>
             </div>
             <p className="pt-hint">
               {' '}
-              {tr('Khi bỏ ghép, công việc vẫn thuộc về {0}.', member.name)}{' '}
+              {tr('Các việc đã giao sẽ được giữ lại.')}{' '}
               {board.role === 'contributor'
                 ? tr('Bạn chỉ còn quyền xem.')
-                : tr('Quyền của bạn trên bảng được giữ nguyên.')}{' '}
-              {tr('Chủ dự án có thể mời bạn nhận lại vai trò này.')}
+                : tr('Quyền của bạn trên bảng được giữ nguyên.')}
             </p>
             {error && (
               <p className="form-error" role="alert">

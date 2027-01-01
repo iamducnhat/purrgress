@@ -41,6 +41,10 @@ import './reports.css'
 import './guidance.css'
 import '../web/tour.css'
 import './site.css'
+import './product.css'
+import './rehearsal.css'
+import './demo-film.css'
+import './quickstart.css'
 import './pickers.css'
 
 export const metadata: Metadata = {

@@ -1,7 +1,11 @@
 import { expression } from '@/lib/formula'
 import { resolveFields } from '@/lib/templates'
-import { useState } from 'react'
-import { Braces, ChevronDown, Replace, SlidersHorizontal } from 'lucide-react'
+import { PageTurn } from '../board/PageTurn'
+import { usePhoneBoard } from '../board/usePhoneBoard'
+import { readingPages, atAnchor } from '@/lib/reading-pages'
+import FocusPanel from '../board/FocusPanel'
+import { useState, useRef, useLayoutEffect } from 'react'
+import { CircleHelp, Undo2, ChevronDown, Replace, SlidersHorizontal } from 'lucide-react'
 import { useLanguage } from '../Language'
 import {
   controls,
@@ -26,11 +30,26 @@ export function updateBody(doc: Template, next: TemplateBody) {
 export function Slots({ doc, change }: { doc: Template; change: (d: Template) => void }) {
   const t = useLanguage()
   const [q, search] = useState('')
-  const [limit, more] = useState(24)
+  const [anchor, move] = useState(0)
+  const phone = usePhoneBoard()
+  // Freeze the matches, not their values. Replacing a word must not remove
+  // the active textarea or shift a different task under the cursor.
+  const [result, filter] = useState<Set<string>>()
   const body = templateBody(doc)
-  const slots = textSlots(body).filter((item) =>
-    item.text.toLocaleLowerCase().includes(q.toLocaleLowerCase().trim()),
-  )
+  const all = textSlots(body)
+  const slots = result ? all.filter((item) => result.has(item.path)) : all
+  function find(text: string) {
+    search(text)
+    const term = text.trim().toLocaleLowerCase()
+    filter(
+      term
+        ? new Set(
+            all.filter((item) => item.text.toLocaleLowerCase().includes(term)).map((x) => x.path),
+          )
+        : undefined,
+    )
+    move(0)
+  }
   const labels: Record<string, string> = {
     name: 'Tên',
     title: 'Tiêu đề',
@@ -63,18 +82,16 @@ export function Slots({ doc, change }: { doc: Template; change: (d: Template) =>
   }
   function label(path: string) {
     const parts = path.slice(1).split('/')
-    return parts
-      .flatMap((k) =>
-        k in groups
-          ? [t.message(groups[k])]
-          : k in labels
-            ? [t.message(labels[k])]
-            : /^\d+$/.test(k)
-              ? [String(Number(k) + 1)]
-              : [],
-      )
-      .join(' ')
+    const levels: string[] = []
+    for (const k of parts) {
+      if (Object.hasOwn(groups, k)) levels.push(t.message(groups[k]))
+      else if (Object.hasOwn(labels, k)) levels.push(t.message(labels[k]))
+      else if (levels.length && /^\d+$/.test(k)) levels[levels.length - 1] += ' ' + (Number(k) + 1)
+    }
+    return levels.join(' · ')
   }
+  const pages = readingPages(slots, phone ? 86 : 173, (x) => label(x.path).length, phone ? 4 : 6)
+  const page = atAnchor(pages, anchor)
   return (
     <details className="hub-fold">
       <summary>
@@ -82,9 +99,11 @@ export function Slots({ doc, change }: { doc: Template; change: (d: Template) =>
       </summary>
       <label className="field">
         <span>{t('Tìm nội dung')}</span>
-        <input type="search" value={q} onChange={(e) => search(e.target.value)} />
+        <input type="search" value={q} onChange={(e) => find(e.target.value)} />
       </label>
-      {slots.slice(0, limit).map((slot) => (
+      <PageTurn pages={pages} index={page} total={slots.length} move={move} />
+      {!slots.length && <small role="status">{t('Không tìm thấy cụm từ này.')}</small>}
+      {pages[page]?.rows.map((slot) => (
         <label className="field" key={slot.path}>
           <span>{label(slot.path)}</span>
           <textarea
@@ -101,11 +120,6 @@ export function Slots({ doc, change }: { doc: Template; change: (d: Template) =>
           />
         </label>
       ))}
-      {slots.length > limit && (
-        <button type="button" className="pt-ghost" onClick={() => more(limit + 36)}>
-          {t('Xem thêm')}
-        </button>
-      )}
     </details>
   )
 }
@@ -172,14 +186,11 @@ function Formula({
             />
           </label>
           <small>
-            {t('Ví dụ, ceil(chapters / days) chia số chương cho số ngày rồi làm tròn lên.')}
-          </small>
-          <small>
-            <code>+ − * / · ceil · floor · round · abs · min · max</code>
+            <code>+ - * / · ceil · floor · round · abs · min · max</code>
           </small>
           {error ? (
             <small className="form-error">
-              {t('Chỉ dùng biến kiểu số. Kiểm tra phép tính và các biến tham chiếu lẫn nhau.')}
+              {t('Kiểm tra các biến số, phép tính và tham chiếu vòng.')}
             </small>
           ) : missing.length ? (
             <button type="button" className="pt-quiet" onClick={() => patch(source, true)}>
@@ -200,6 +211,30 @@ function Formula({
 
 export function EditFields({ doc, change }: { doc: Template; change: (d: Template) => void }) {
   const t = useLanguage()
+  const [active, selectField] = useState(doc.fields[0]?.key ?? '')
+  const [replaced, restore] = useState<{
+    prev: Template
+    next: Template
+    match: string
+    key: string
+  }>()
+  const [help, explain] = useState(false)
+  const [formula, compute] = useState(false)
+  const label = useRef<HTMLInputElement>(null)
+  const nextFocus = useRef(false)
+  const [start, move] = useState(0)
+  const current = doc.fields.find((x) => x.key === active)
+  const close = () => {
+    explain(false)
+    compute(false)
+  }
+  useLayoutEffect(() => {
+    if (nextFocus.current && label.current) {
+      nextFocus.current = false
+      label.current.focus()
+      label.current.select()
+    }
+  }, [doc])
   const [match, find] = useState('')
   const [key, choose] = useState('')
   const [slider, select] = useState('')
@@ -238,6 +273,10 @@ export function EditFields({ doc, change }: { doc: Template; change: (d: Templat
       }
       next.fields = [...next.fields.filter((f) => f.key !== key), updated]
     }
+    restore({ prev: doc, next, match, key })
+    nextFocus.current = true
+    selectField(key)
+    move(0)
     change(next)
     choose('')
     find('')
@@ -246,162 +285,245 @@ export function EditFields({ doc, change }: { doc: Template; change: (d: Templat
   function edit(i: number, next: Field) {
     change({ ...doc, fields: doc.fields.map((f, index) => (i === index ? next : f)) })
   }
+  const controlsPages = readingPages(current?.targets ?? [], 2, () => 1)
+  const at = atAnchor(controlsPages, start)
+  const issue = blocked
+    ? t('Tên này đã dùng cho giá trị khác.')
+    : key && !validKey(key)
+      ? t('Dùng a–z, 0–9, _ . - và bắt đầu bằng chữ cái.')
+      : match && count === 0
+        ? t('Không tìm thấy cụm từ này.')
+        : ''
   return (
     <div className="hub-author-fields">
-      <h2>
-        <Braces size={18} />
-        {t('Biến của mẫu')}
-      </h2>
-      <p>{t('Thay một cụm từ bằng biến. Người dùng điền một lần, mọi chỗ có biến sẽ đổi theo.')}</p>
-      <div className="hub-edit-pair">
-        <label className="field">
-          <span>{t('Cụm từ trong nội dung')}</span>
-          <input
-            value={match}
-            onChange={(e) => find(e.target.value)}
-            placeholder={t('Tên khách hàng')}
-          />
-        </label>
-        <label className="field">
-          <span>{t('Tên biến')}</span>
-          <input
-            value={key}
-            maxLength={48}
-            onChange={(e) => choose(e.target.value)}
-            placeholder="client"
-          />
-        </label>
-      </div>
-      {!!unused.length && (
-        <label className="field">
-          <span>{t('Số nấc theo biến')}</span>
-          <select value={slider} onChange={(e) => select(e.target.value)}>
-            <option value="">{t('Giữ nguyên số nấc')}</option>
-            {unused.map((k) => (
-              <option key={k} value={k}>
-                {owner(k) ? owner(k) + ' · ' : ''}
-                {bars.get(k)!.title} · {bars.get(k)!.steps}
+      <div className="hub-var-select">
+        {!!doc.fields.length && (
+          <select
+            aria-label={t('Biến')}
+            value={current?.key ?? ''}
+            onChange={(e) => {
+              selectField(e.target.value)
+              move(0)
+            }}
+          >
+            <option value="">{t('Biến mới')}</option>
+            {doc.fields.map((f) => (
+              <option key={f.key} value={f.key} data-user-content>
+                {'{{' + f.key + '}}'}
               </option>
             ))}
           </select>
-        </label>
-      )}
-      {blocked && (
-        <small role="status">
-          {t('Biến này chưa phải kiểu số. Đổi loại giá trị hoặc dùng tên khác.')}
-        </small>
-      )}
-      {key && !validKey(key) && (
-        <small>
-          {t('Bắt đầu bằng chữ cái a–z. Có thể dùng thêm số, dấu chấm, gạch nối hoặc gạch dưới.')}
-        </small>
-      )}
-      <div className="wf-actions">
+        )}
+        {current && (
+          <button type="button" className="pt-link" onClick={() => selectField('')}>
+            {t('Biến mới')}
+          </button>
+        )}
         <button
           type="button"
           className="pt-ghost"
-          disabled={blocked || (!count && !slider) || !validKey(key) || (!!match && !count)}
-          onClick={insert}
+          aria-label={t('Cách dùng biến')}
+          title={t('Cách dùng biến')}
+          aria-haspopup="dialog"
+          onClick={() => explain(true)}
         >
-          <Replace size={15} />
-          {key ? t('Dùng {0}', token) : t('Tạo biến')}
+          <CircleHelp size={17} />
         </button>
-        {!!match && <small>{t('{0} trường khớp', count)}</small>}
       </div>
-      <small>
-        {t('Ngày tự điền')} <code>{'{{today}} · {{start}} · {{end}}'}</code>
-      </small>
-      {doc.fields.map((f, i) => (
-        <div className="hub-field-config" key={f.key}>
-          <code>{'{{' + f.key + '}}'}</code>
+      {!current && (
+        <>
+          {!issue && !match && !key && <p>{t('Thay tên ở mọi chỗ chỉ với một lần điền.')}</p>}
           <div className="hub-edit-pair">
             <label className="field">
-              <span>{t('Câu hỏi khi dùng mẫu')}</span>
-              <input
-                value={f.label}
-                maxLength={110}
-                onChange={(e) => edit(i, { ...f, label: e.target.value })}
-              />
+              <span>{t('Cụm từ trong nội dung')}</span>
+              <input value={match} onChange={(e) => find(e.target.value)} placeholder={t('Lan')} />
             </label>
             <label className="field">
-              <span>{t('Loại giá trị')}</span>
-              <select
-                value={f.type}
-                disabled={!!f.targets?.length}
-                onChange={(e) => {
-                  const type = e.target.value as Field['type']
-                  edit(i, {
-                    key: f.key,
-                    label: f.label,
-                    type,
-                    ...(type === 'choice' ? { options: [] } : {}),
-                  })
-                }}
-              >
-                <option value="text">{t('Văn bản')}</option>
-                <option value="number">{t('Số')}</option>
-                <option value="date">{t('Ngày')}</option>
-                <option value="choice">{t('Chọn từ danh sách')}</option>
-              </select>
+              <span>{t('Tên biến')}</span>
+              <input
+                value={key}
+                maxLength={48}
+                onChange={(e) => choose(e.target.value)}
+                placeholder="name"
+              />
             </label>
           </div>
-          {f.type === 'choice' && (
+          {!!unused.length && (
             <label className="field">
-              <span>{t('Mỗi dòng một lựa chọn')}</span>
-              <textarea
-                rows={3}
-                value={f.options?.join('\n') ?? ''}
-                onChange={(e) => edit(i, { ...f, options: e.target.value.split('\n') })}
-              />
+              <span>{t('Số nấc theo biến')}</span>
+              <select value={slider} onChange={(e) => select(e.target.value)}>
+                <option value="">{t('Giữ nguyên số nấc')}</option>
+                {unused.map((k) => (
+                  <option key={k} value={k}>
+                    {owner(k) ? owner(k) + ' · ' : ''}
+                    {bars.get(k)!.title} · {bars.get(k)!.steps}
+                  </option>
+                ))}
+              </select>
             </label>
           )}
-          {f.type === 'number' && <Formula field={f} doc={doc} change={change} />}
-          {f.formula === undefined && (
-            <label className="field">
-              <span>{t('Giá trị mặc định (được chia sẻ)')}</span>
-              <input
-                type={f.type === 'choice' ? 'text' : f.type}
-                value={f.default ?? ''}
-                maxLength={300}
-                onChange={(e) => {
-                  const next = { ...f }
-                  if (!e.target.value) delete next.default
-                  else next.default = e.target.value
-                  edit(i, next)
-                }}
-              />
-            </label>
-          )}
-          {f.targets?.map((k) => (
-            <div key={k} className="hub-bind">
-              <SlidersHorizontal size={16} aria-hidden="true" />
-              <div>
-                {bars.get(k)?.title}
-                {owner(k) && <small>{owner(k)}</small>}
+          {issue && <small role="status">{issue}</small>}
+          <div className="wf-actions">
+            <button
+              type="button"
+              className="pt-ghost"
+              disabled={blocked || (!count && !slider) || !validKey(key) || (!!match && !count)}
+              onClick={insert}
+            >
+              <Replace size={15} />
+              {t('Tạo biến')}
+            </button>
+            {!!match && !issue && <small role="status">{t('{0} trường khớp', count)}</small>}
+          </div>
+        </>
+      )}
+      {current &&
+        doc.fields.map(
+          (f, i) =>
+            current === f && (
+              <div className="hub-field-config" key={f.key}>
+                <div className="hub-edit-pair">
+                  <label className="field">
+                    <span>{t('Câu hỏi khi dùng mẫu')}</span>
+                    <input
+                      ref={label}
+                      value={f.label}
+                      maxLength={110}
+                      onChange={(e) => edit(i, { ...f, label: e.target.value })}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>{t('Loại giá trị')}</span>
+                    <select
+                      value={f.type}
+                      disabled={!!f.targets?.length}
+                      onChange={(e) => {
+                        const type = e.target.value as Field['type']
+                        edit(i, {
+                          key: f.key,
+                          label: f.label,
+                          type,
+                          ...(type === 'choice' ? { options: [] } : {}),
+                        })
+                      }}
+                    >
+                      <option value="text">{t('Văn bản')}</option>
+                      <option value="number">{t('Số')}</option>
+                      <option value="date">{t('Ngày')}</option>
+                      <option value="choice">{t('Chọn từ danh sách')}</option>
+                    </select>
+                  </label>
+                </div>
+                {f.type === 'choice' && (
+                  <label className="field">
+                    <span>{t('Mỗi dòng một lựa chọn')}</span>
+                    <textarea
+                      rows={3}
+                      value={f.options?.join('\n') ?? ''}
+                      onChange={(e) => edit(i, { ...f, options: e.target.value.split('\n') })}
+                    />
+                  </label>
+                )}
+                {f.type === 'number' && (
+                  <button
+                    className="pt-link"
+                    type="button"
+                    onClick={() => compute(true)}
+                    aria-haspopup="dialog"
+                  >
+                    {t('Công thức')}
+                    {f.formula !== undefined && <code data-user-content>{f.formula || '…'}</code>}
+                  </button>
+                )}
+                {f.formula === undefined && (
+                  <label className="field">
+                    <span>{t('Giá trị mặc định (được chia sẻ)')}</span>
+                    <input
+                      type={f.type === 'choice' ? 'text' : f.type}
+                      value={f.default ?? ''}
+                      maxLength={300}
+                      onChange={(e) => {
+                        const next = { ...f }
+                        if (!e.target.value) delete next.default
+                        else next.default = e.target.value
+                        edit(i, next)
+                      }}
+                    />
+                  </label>
+                )}
+                {!!f.targets?.length && (
+                  <PageTurn pages={controlsPages} index={at} total={f.targets.length} move={move} />
+                )}
+                {controlsPages[at]?.rows.map((k) => (
+                  <div key={k} className="hub-bind">
+                    <SlidersHorizontal size={16} aria-hidden="true" />
+                    <div data-user-content>
+                      {bars.get(k)?.title}
+                      {owner(k) && <small>{owner(k)}</small>}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={[t('Bỏ liên kết'), owner(k), bars.get(k)?.title]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      className="pt-link"
+                      onClick={() => {
+                        const next = { ...f, targets: f.targets!.filter((id) => id !== k) }
+                        change({
+                          ...doc,
+                          fields: inferFields(
+                            body,
+                            doc.fields.map((x) => (x === f ? next : x)),
+                          ),
+                        })
+                      }}
+                    >
+                      {t('Bỏ liên kết')}
+                    </button>
+                  </div>
+                ))}
               </div>
-              <button
-                type="button"
-                aria-label={[t('Bỏ liên kết'), owner(k), bars.get(k)?.title]
-                  .filter(Boolean)
-                  .join(' · ')}
-                className="pt-link"
-                onClick={() => {
-                  const next = { ...f, targets: f.targets!.filter((id) => id !== k) }
-                  change({
-                    ...doc,
-                    fields: inferFields(
-                      body,
-                      doc.fields.map((x) => (x === f ? next : x)),
-                    ),
-                  })
-                }}
-              >
-                {t('Bỏ liên kết')}
-              </button>
-            </div>
-          ))}
-        </div>
-      ))}
+            ),
+        )}
+      {replaced && replaced.next === doc && current?.key === replaced.key && (
+        <button
+          type="button"
+          className="pt-link"
+          onClick={() => {
+            change(replaced.prev)
+            find(replaced.match)
+            choose(replaced.key)
+            selectField('')
+            restore(undefined)
+          }}
+        >
+          <Undo2 size={16} />
+          {t('Hoàn tác')}
+        </button>
+      )}
+      {formula && current && (
+        <FocusPanel title={t('Công thức')} back={close} close={close}>
+          <div className="hub hub-sheet-body">
+            <Formula field={current} doc={doc} change={change} />
+          </div>
+        </FocusPanel>
+      )}
+      {help && (
+        <FocusPanel title={t('Cách dùng biến')} back={close} close={close}>
+          <div className="pc-sheet-inset">
+            <p>
+              {t(
+                'Thay “{0}” bằng {1}. Người dùng điền tên một lần cho mọi chỗ có {1}.',
+                t('Lan'),
+                '{{name}}',
+              )}
+            </p>
+            <p>
+              {t('Ngày tự điền')} <code>{'{{today}} · {{start}} · {{end}}'}</code>
+            </p>
+          </div>
+        </FocusPanel>
+      )}
     </div>
   )
 }

@@ -1,14 +1,19 @@
-/* Keep the board visible when visiting linked tasks. */
+/* One backdrop for every centered dialog. Keep linked tasks legible beside
+   a side sheet. A stacked dialog must not multiply the blur underneath. */
 .board-dialog-layer .task-editor-backdrop {
+  --pg-blur: 5px;
   background: rgba(15, 15, 20, 0.23);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(var(--pg-blur));
+  -webkit-backdrop-filter: blur(var(--pg-blur));
+}
+.board-dialog-layer:has(> .pt-sheet) .task-editor-backdrop {
+  --pg-blur: 2px;
 }
 :root[data-theme='black-cat'] .board-dialog-layer .task-editor-backdrop {
   background: #0009;
 }
 :root[data-theme] .board-dialog-layer .board-dialog-panel {
-  --pt-pad: clamp(18px, 2.2vw, 32px);
+  --pt-pad: var(--pg-panel-inset);
   padding: var(--pt-pad);
   scroll-padding-block: 90px 120px;
   box-shadow:
@@ -133,8 +138,28 @@
   flex-wrap: wrap;
   gap: 10px;
 }
-.pt-sheet-tools .pt-quiet {
-  min-height: 40px;
+.pt-sheet-tools > button:is(.pt-quiet, .primary-action) {
+  min-height: var(--pg-control);
+}
+.pt-sheet .pt-sheet-head :is(.pt-quiet, .pt-ghost) {
+  min-height: var(--pg-control);
+}
+.pt-sheet .pt-sheet-head .pt-ghost {
+  width: var(--pg-control);
+  height: var(--pg-control);
+  min-width: var(--pg-control);
+}
+.pt-sheet .pt-sheet-head .pt-ghost > .lucide,
+.pt-edit-group > summary > .lucide:first-child {
+  width: var(--pg-icon);
+  height: var(--pg-icon);
+  flex: none;
+}
+.pt-sheet-tools > button > .lucide,
+.pt-sheet-head .pt-quiet > .lucide {
+  width: var(--pg-label-icon);
+  height: var(--pg-label-icon);
+  flex: none;
 }
 .pt-sheet-foot .pt-blocking {
   color: var(--pt-muted);
@@ -305,7 +330,7 @@
 }
 @media (max-width: 610px) {
   :root[data-theme] .board-dialog-layer .pt-sheet {
-    --pt-pad: 18px;
+    --pt-pad: var(--pg-panel-inset);
     width: 100%;
     border: none;
     border-radius: 0;
@@ -338,12 +363,23 @@
   .pt-sheet-tools {
     gap: 8px;
   }
-  .pt-sheet-tools .primary-action,
-  .pt-sheet-tools .pt-quiet {
-    min-height: 44px;
+  .pt-sheet .pt-sheet-tools > button:is(.primary-action, .pt-quiet) {
+    min-height: var(--pg-touch);
     flex: 1;
-    padding: 9px 6px;
+    padding: 8px;
     font-size: 13px;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .pt-sheet .pt-sheet-tools:has(> button:first-child + button:last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--pg-pair-gap);
+  }
+  .pt-sheet .pt-sheet-tools:has(.pt-parts-hint) button.pt-close-detail {
+    flex: 0 0 auto;
+    padding-inline: var(--pg-row-space);
   }
   .pt-sheet .pt-reference {
     grid-template-columns: minmax(0, 1fr) 16px;
@@ -486,12 +522,12 @@
   padding-block: 5px;
   border-block: 1px solid var(--pt-hair);
 }
-.pt-edit-group summary,
+.pt-edit-group > summary,
 .pt-io-editor {
   font-size: 14px;
   color: var(--text-primary);
 }
-.pt-edit-group summary {
+.pt-edit-group > summary {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -500,17 +536,19 @@
   list-style: none;
   font-weight: var(--pt-weight);
 }
-.pt-edit-group summary::-webkit-details-marker {
+.pt-edit-group > summary::-webkit-details-marker {
   display: none;
 }
-.pt-edit-group summary small {
+.pt-edit-group > summary small {
   font-size: 12px;
   color: var(--pt-muted);
 }
-.pt-edit-group summary svg:last-child {
-  margin-left: auto;
+.pt-edit-group > summary svg:last-child {
+  margin-inline-start: auto;
+  width: var(--pg-disclosure);
+  height: var(--pg-disclosure);
 }
-.pt-edit-group[open] summary svg:last-child {
+.pt-edit-group[open] > summary svg:last-child {
   transform: rotate(180deg);
 }
 .pt-edit-group .board-fieldset {
@@ -519,14 +557,42 @@
 .pt-edit-group .board-fieldset .field {
   margin-bottom: 10px;
 }
+/* One scroll boundary per group. A checked row already has a tick and tint. */
 .pt-task-form .board-check-list.board-dependencies {
   display: grid;
-  gap: 5px;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--pt-hair);
+  border-radius: var(--control-radius);
   grid-template-columns: minmax(0, 1fr);
-  max-height: 235px;
+  max-height: 240px;
   overflow: auto;
   scrollbar-width: thin;
   overscroll-behavior: contain;
+}
+:root[data-theme] .pt-task-form .board-dependencies .check-pill {
+  border: 0;
+  border-radius: var(--pg-inset-radius);
+  box-shadow: none;
+  min-height: var(--pg-touch);
+  padding: 8px 10px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+:root[data-theme] .pt-task-form .board-dependencies .check-pill:not(:hover, :has(:checked)),
+:root[data-theme] .pt-task-form .board-dependencies .check-pill:has(:disabled):not(:has(:checked)) {
+  background: transparent;
+}
+:root[data-theme] .pt-task-form .board-dependencies .check-pill:hover:has(:checked) {
+  box-shadow: none;
+}
+.pt-task-form .board-dependencies .check-pill input {
+  width: var(--pg-label-icon);
+  height: var(--pg-label-icon);
+  margin: 0;
+}
+.pt-task-form .board-dependencies .check-pill small {
+  font-size: var(--pt-small);
 }
 .pt-edit-io {
   display: grid;
@@ -882,4 +948,260 @@
   .pt-task-form .pt-sheet-foot {
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
+}
+
+/* Short, focused dialogs use the same back, scroll and focus handling as board editors. */
+:root[data-theme] .board-dialog-layer .board-dialog-panel:has(> .pc-focus) {
+  width: min(480px, 100vw - 26px);
+  max-width: calc(100vw - 26px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+}
+.pc-focus {
+  --pc-line: var(--pt-hair);
+  --pc-brand: var(--pt-ink);
+  --pc-paper: var(--surface-raised);
+  --pc-ink: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 35px);
+}
+.pc-focus .pt-sheet-head {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: var(--pg-bar-pad) max(6px, calc(var(--pg-panel-inset) - 10px)) var(--pg-bar-pad)
+    var(--pg-panel-inset);
+  border: 0;
+  border-bottom: 1px solid var(--pt-hair);
+}
+.pc-focus .pt-sheet-kind {
+  font-weight: var(--pt-weight);
+  font-size: 18px;
+  flex: 1;
+  letter-spacing: var(--pt-title);
+}
+.board-dialog-layer
+  :is(
+    .pt-sheet-head,
+    .pg-prefs > header,
+    .pg-display-panel > header,
+    .task-editor-head,
+    .pg-create-dialog > div:first-child
+  )
+  .pt-ghost:has(> .lucide-x) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  width: var(--pg-control);
+  height: var(--pg-control);
+  min-width: var(--pg-control);
+  min-height: var(--pg-control);
+  border-radius: var(--control-radius);
+}
+.board-dialog-layer
+  :is(
+    .pt-ghost > .lucide-x,
+    .pg-back > .lucide,
+    .pg-prefs > header > .lucide,
+    .pg-display-panel > header > .lucide
+  ) {
+  flex: none;
+  width: var(--pg-icon);
+  height: var(--pg-icon);
+}
+.pc-focus-body {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 12px;
+}
+/* A simple form, confirmation or QR card inherits safe gutters. A component
+   with its own layout can still set its own inset (including a full-bleed map). */
+:where(.pc-focus-body > *),
+.pc-focus-body > :is(p, dl, article, ul, ol, pre, .pc-sheet-inset) {
+  min-width: 0;
+  margin: 0;
+  padding: var(--pg-panel-inset);
+  overflow-wrap: anywhere;
+}
+.pc-focus-body > p {
+  line-height: 1.55;
+}
+:where(.pc-focus-body > :is(strong, b, span, small)) {
+  display: block;
+}
+
+/* Drill into scheduling, links, or conversation without losing an edit. */
+.pt-sheet:has(> .pt-inspect-sub:not([hidden])) {
+  grid-template-rows: auto 1fr;
+}
+.pt-inspector .pt-inspect-menu {
+  display: grid;
+  gap: 1px;
+  align-content: start;
+  border-top: 1px solid var(--pt-hair);
+  padding-top: 10px;
+}
+.pt-inspect-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--pg-row-space);
+  padding: 10px var(--pg-row-space);
+  min-height: 46px;
+  border-radius: var(--control-radius);
+  text-align: start;
+  line-height: 1.32;
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 560;
+}
+.pt-inspect-menu button > svg {
+  flex: none;
+  color: var(--pt-muted);
+  width: var(--pg-icon);
+  height: var(--pg-icon);
+}
+.pt-inspect-menu button > svg:last-child {
+  width: var(--pg-disclosure);
+  height: var(--pg-disclosure);
+}
+.pt-inspect-menu button > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pt-inspect-menu button > small {
+  display: flex;
+  gap: 3px 12px;
+  justify-content: end;
+  max-width: 47%;
+  text-align: end;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pt-muted);
+  overflow-wrap: anywhere;
+}
+.pt-inspect-menu button:hover {
+  background: var(--pt-soft);
+  color: var(--pt-ink);
+}
+.pt-inspect-menu button:focus-visible {
+  outline-offset: 0;
+}
+.pt-inspector .pg-task-actions:empty {
+  display: none;
+}
+.pt-inspect-sub > strong {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: var(--pt-letter);
+  overflow-wrap: anywhere;
+}
+.pt-inspect-sub .pt-facts {
+  border-block: none;
+  padding-block: 0;
+  gap: 16px;
+}
+.pt-inspect-sub .pt-thread {
+  border-top: 0;
+  padding-top: 0;
+}
+.pt-inspector .pt-description-state {
+  gap: 10px 16px;
+}
+.pt-inspector .pt-description-state > .pt-state {
+  margin-inline-end: auto;
+}
+.pt-inspector .pt-description-state .pg-fact-edit {
+  margin: 0;
+}
+.pt-inspector .pt-description-state .pg-fact-edit > span {
+  white-space: normal;
+}
+.pt-sheet .pt-inspector .pg-track-shortcut {
+  margin-bottom: 0;
+}
+.pt-inspect-sub .pt-io:only-child {
+  grid-column: 1/-1;
+}
+@media (max-width: 530px) {
+  .pt-sheet .pt-inspector:not(.pt-inspect-sub) {
+    gap: 16px;
+  }
+  .pt-inspector .pt-description-state {
+    gap: 6px 10px;
+  }
+  .pt-inspector .pt-description-state .pg-fact-edit {
+    padding: 6px 4px;
+    gap: 4px;
+  }
+  .pt-inspect-menu button {
+    padding: 10px;
+    gap: 10px;
+  }
+  .pt-inspector .pt-description-state > span {
+    max-width: 100%;
+  }
+}
+
+.pt-pages {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: end;
+  flex: none;
+  min-width: 0;
+  color: var(--pt-muted);
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.pt-pages button {
+  display: grid;
+  place-items: center;
+  min-height: var(--pg-control);
+  min-width: var(--pg-control);
+  border-radius: var(--control-radius);
+}
+.pt-pages button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.45;
+}
+@media (hover: hover) {
+  .pt-pages button:not([aria-disabled='true']):hover {
+    background: var(--pt-soft);
+    color: var(--pt-ink);
+  }
+}
+
+/* The blocking task is the link. Its title can wrap without lifting the
+   fixed footer above the inspector or squeezing the priority field. */
+.pt-sheet .pt-inspector .pt-description-state .pt-open-blocker {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  flex: 1 1 150px;
+  min-width: 0;
+  gap: 7px;
+  min-height: 40px;
+  margin: -4px auto -4px -9px;
+  padding: 8px 9px;
+  border-radius: var(--control-radius);
+  font-size: var(--pt-small);
+  white-space: normal;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.pt-open-blocker svg {
+  flex: none;
+}
+.pt-open-blocker small {
+  white-space: nowrap;
 }

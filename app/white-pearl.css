@@ -74,10 +74,12 @@
       .pt-picker .pt-appearance, .tour-page .tour-themes .pt-appearance) {
     color: var(--text-primary);
     border: 1px solid var(--pearl-border);
-    border-radius: 99px;
+    border-radius: var(--control-radius);
     background: var(--pearl-glint),var(--pearl-lens);
     box-shadow: var(--pearl-relief);
   }
+  & .pg-nav .pt-user,
+  & .topbar .pt-bell {border-radius:50%}
   & .topbar .choose-theme { padding-inline: 7px 13px }
   & .app-shell button.primary-action,
   & .board-dialog-layer .board-dialog-panel button.primary-action,
@@ -86,7 +88,7 @@
     color: #fff;
     background: var(--pearl-accent-glint),var(--pearl-action);
     box-shadow: var(--pearl-blue);
-    border-radius: 100px;
+    border-radius: var(--control-radius);
     border-color: #2b427d70;
     font-weight: 640;
     transition: box-shadow .2s ease, filter .2s ease;
@@ -135,7 +137,7 @@
   @media (min-width: 930px) {
     & .pt-totals .pg-overview-trigger::before { inset-inline: -8px }
   }
-  & .pt-filter-item { border-radius: 13px; font-weight: 510 }
+  & .pt-filter-item { border-radius: var(--control-radius); font-weight: 510 }
   & .pt-filter-item[aria-pressed='true'] {
     color: var(--picked-text);
     font-weight: 655;
@@ -145,7 +147,7 @@
   & .pt-filter-item[aria-pressed='true']::before { content: none }
   & .pt-filter-item[aria-pressed='true'] > .lucide { color: inherit }
   & .pt-sidebar :is(.pt-load-link,.pt-section-title) { color: var(--text-secondary) }
-  & .pt-sidebar .pt-fold { border-radius: 40px; font-weight: 555 }
+  & .pt-sidebar .pt-fold { border-radius: var(--control-radius); font-weight: 555 }
   & .pt-rail-head { font-size: 13px; font-weight: 565 }
   & .pt-periods .pt-rail {
     gap: 4px;
@@ -190,8 +192,8 @@
     color: #fff;
     box-shadow: var(--pearl-blue);
   }
-  & :is(.pt-search,.pt-select-period,.pt-status-select,.pt-search-projects) {
-    background: var(--pearl-edit); border-color: var(--pt-hair); border-radius: 30px;
+  & :is(.pt-search,.pt-select-period,.pt-status-select,.pt-search-projects, .hub-search) {
+    background: var(--pearl-edit); border-color: var(--pt-hair); border-radius: var(--control-radius);
     box-shadow: inset 0 1px 3px #23365109,0 1px #fff;
   }
   & .pt-search { padding-inline: 14px }

@@ -33,7 +33,7 @@ export function useListLinks(
     [suggestions, current],
   )
   const apply = useCallback((plan: ProjectPlan) => linkList(plan, links), [links])
-  if (!suggestions.length) return { field: null, links, apply }
+  if (!suggestions.length) return { field: null, count: 0, links, apply }
   const choices = suggestions.map((hint) => {
     const { before, after, first, then } = hint
     const checked = !!current?.includes(after)
@@ -54,18 +54,20 @@ export function useListLinks(
           }}
         />
         <span>
-          <span>{first}</span>{' '}
+          <span data-user-content>{first}</span>{' '}
           <span className="pg-order-arrow" aria-hidden>
             →
           </span>{' '}
-          <span>{then}</span>
+          <span data-user-content>{then}</span>
         </span>
       </label>
     )
   })
   const field = (
     <fieldset className="pg-suggest-order">
-      <legend>{t('Chọn việc cần xong trước')}</legend>
+      <legend>
+        {suggestions.length === 1 ? t('Làm theo thứ tự này') : t('Chọn việc cần xong trước')}
+      </legend>
       {choices.slice(0, 3)}
       {choices.length > 3 && (
         <details>
@@ -75,5 +77,5 @@ export function useListLinks(
       )}
     </fieldset>
   )
-  return { field, links, apply }
+  return { field, count: suggestions.length, links, apply }
 }

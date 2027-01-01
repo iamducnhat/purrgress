@@ -1,5 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
+import FocusPanel from './FocusPanel'
 import { SharedCount } from './SharedCount'
+import { PageTurn } from './PageTurn'
+import { usePhoneBoard } from './usePhoneBoard'
+import { readingPages, atAnchor } from '@/lib/reading-pages'
 import {
   ArrowRightLeft,
   ArrowUpRight,
@@ -7,13 +11,15 @@ import {
   ChevronLeft,
   ChevronRight,
   GitBranch,
+  CircleHelp,
   X,
 } from 'lucide-react'
 import { useLanguage } from '../Language'
 import type { PlanPeriod, PlanTask } from '@/lib/types'
 import type { TaskEvent } from '@/lib/task-history'
 import { offsetDate } from '@/lib/planner-tools'
-import type { BoardIndex } from './board-logic'
+import { type BoardIndex } from './board-logic'
+import { shortPeriod } from '@/lib/calendar-format'
 import { activityData, activityLevel, calendarWindow, activityLabels } from './activity-data'
 import ActivityHistory from './ActivityHistory'
 import ActivityGrid, { ActivityKey, useActivityColumns } from './ActivityGrid'
@@ -49,7 +55,13 @@ export default function ProjectActivity({
   shared,
 }: Props) {
   const tr = useLanguage()
+  const [note, explain] = useState<'grid' | 'kept' | null>(null)
+  const done = () => explain(null)
+  const phone = usePhoneBoard()
+  const [dueAnchor, turnDue] = useState(0)
   const [selection, select] = useState<Selection>()
+  const [reading, showLog] = useState(false)
+  const [peopleStart, changeRoster] = useState(0)
   const [moves, showMoves] = useState(false)
   const [start, setStart] = useState<string>()
   const chart = useRef<HTMLDivElement>(null)
@@ -82,25 +94,17 @@ export default function ProjectActivity({
   const tab = (value?: Selection, reveal = false) => {
     // Clearing a selection should leave the same dates in view, even after resize.
     if (visible?.day && !value?.day) setStart(first)
+    turnDue(0)
     select(value)
     showMoves(false)
-    if (reveal && value)
-      requestAnimationFrame(() => {
-        const el = results.current
-        if (!el) return
-        const preview = el.nextElementSibling
-        const bottom =
-          el.getBoundingClientRect().bottom + Math.min(176, preview?.clientHeight ?? 88) + 12
-        const limit = window.visualViewport?.height ?? window.innerHeight
-        if (bottom > limit)
-          window.scrollBy({
-            top: Math.min(bottom - limit, Math.max(0, el.getBoundingClientRect().top - 102)),
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-              ? 'instant'
-              : 'smooth',
-          })
-      })
+    if (reveal) showLog(true)
   }
+  const endLog = () => {
+    tab()
+    showLog(false)
+  }
+  const rows = readingPages(team, phone ? 4 : 8, () => 1)
+  const roster = atAnchor(rows, peopleStart)
   const days = Array.from({ length: count }, (_, i) => offsetDate(first, i))
   const dateFmt = new Intl.DateTimeFormat(tr.language, {
     month: 'short',
@@ -114,12 +118,7 @@ export default function ProjectActivity({
     timeZone: 'UTC',
   })
   const date = (d: string) => dateFmt.format(new Date(d))
-  const range = new Intl.DateTimeFormat(tr.language, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).formatRange(new Date(first), new Date(last))
+  const range = shortPeriod(first, last, tr.language)
   const filter = visible
     ? data.changes.filter(
         (e) => e.owners.includes(visible.id) && (!visible.day || e.day === visible.day),
@@ -159,254 +158,337 @@ export default function ProjectActivity({
       counts.set(id, group)
     }
   const blank = tasks.length === 0
+  const duePages = readingPages(due, phone ? 3 : 6, () => 1)
+  const duePage = atAnchor(duePages, dueAnchor)
+  const showChart = !!data.rows.size
+  const showHistory = !!(visible || list.length || due.length)
+  const help = (field: 'grid' | 'kept') => {
+    const title = field === 'grid' ? tr('Chú giải') : tr('Lịch sử thay đổi')
+    return (
+      <button
+        type="button"
+        className="pt-ghost pg-chart-info"
+        aria-label={title}
+        title={title}
+        aria-haspopup="dialog"
+        onClick={() => explain(field)}
+      >
+        <CircleHelp size={16} />
+      </button>
+    )
+  }
   return (
     <section className="pg-activity" ref={chart}>
-      <div className="pg-activity-head">
-        <h3>{tr('Hoạt động theo ngày')}</h3>
-        <div className="pg-week-nav">
-          <button
-            type="button"
-            aria-label={tr('Xem các ngày trước')}
-            title={tr('Xem các ngày trước')}
-            disabled={!previous}
-            onClick={(event) => paging(previous, event.currentTarget)}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button
-            type="button"
-            className="pg-range"
-            title={tr('Về khoảng ngày ban đầu')}
-            aria-label={range + ' · ' + tr('Về khoảng ngày ban đầu')}
-            onClick={() => paging()}
-          >
-            {range}
-          </button>
-          <button
-            type="button"
-            aria-label={tr('Xem các ngày sau')}
-            title={tr('Xem các ngày sau')}
-            disabled={!next}
-            onClick={(event) => paging(next, event.currentTarget)}
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      </div>
-      <ActivityGrid columns={count}>
-        <div className="pg-grid-row pg-dates" role="row">
-          <span role="columnheader">{lookup.people.size ? tr('Đang phụ trách') : ''}</span>
-          {days.map((d) => (
-            <span
-              role="columnheader"
-              key={d}
-              aria-label={fullFmt.format(new Date(d))}
-              title={fullFmt.format(new Date(d))}
-              data-today={d === today}
-            >
-              {+d.slice(-2)}
-            </span>
-          ))}
-        </div>
-        {team.map((id) => {
-          const group = counts.get(id)
-          const name = display(id)
-          const score = [group?.done ?? 0, group?.total ?? 0] as const
-          const assigned =
-            (id ? tr('Đang phụ trách') + ' · ' : '') + tr('{0}/{1} việc đã xong', ...score)
-          const owner = name + ' · ' + assigned
-          return (
-            <div key={id} role="row" className="pg-grid-row" data-person-tone={tone(id)}>
-              <span role="rowheader" aria-colindex={1}>
-                <button
-                  tabIndex={-1}
-                  type="button"
-                  className="pg-grid-name"
-                  aria-label={owner}
-                  data-preview={name}
-                  data-detail={assigned}
-                  disabled={!lookup.people.size}
-                  aria-pressed={visible?.id === id && !visible.day}
-                  onClick={() => tab(visible?.id === id && !visible.day ? undefined : { id }, true)}
+      {showChart && (
+        <>
+          <div className="pg-activity-head" data-scope={shared ? 'shared' : undefined}>
+            <h3>
+              <span className={shared ? 'visually-hidden' : undefined}>{tr('Hoạt động')}</span>{' '}
+              {help('grid')}
+            </h3>
+            <div className="pg-week-nav">
+              <button
+                type="button"
+                aria-label={tr('Xem các ngày trước')}
+                title={tr('Xem các ngày trước')}
+                disabled={!previous}
+                onClick={(event) => paging(previous, event.currentTarget)}
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                className="pg-range"
+                title={tr('Về khoảng ngày ban đầu')}
+                aria-label={range + ' · ' + tr('Về khoảng ngày ban đầu')}
+                onClick={() => paging()}
+              >
+                {range}
+              </button>
+              <button
+                type="button"
+                aria-label={tr('Xem các ngày sau')}
+                title={tr('Xem các ngày sau')}
+                disabled={!next}
+                onClick={(event) => paging(next, event.currentTarget)}
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+          <ActivityGrid columns={count}>
+            <div className="pg-grid-row pg-dates" role="row">
+              <span role="columnheader" aria-label={tr('Đang phụ trách')} />
+              {days.map((d, i) => (
+                <span
+                  role="columnheader"
+                  key={d}
+                  aria-label={fullFmt.format(new Date(d))}
+                  title={fullFmt.format(new Date(d))}
+                  data-today={d === today}
                 >
-                  <i />
-                  <strong>{id || !lookup.people.size ? name : tr('Chưa giao')}</strong>
-                  <small>{score.join('/')}</small>
-                </button>
-              </span>
-              {days.map((day, index) => {
-                const item = data.rows.get(id)?.get(day)
-                if (!item)
-                  return (
-                    <span
-                      className="pg-square"
-                      key={day}
-                      role="gridcell"
-                      aria-colindex={index + 2}
-                      aria-label={tr('Chưa ghi nhận thay đổi nào.')}
-                    />
-                  )
-                const n = item.changes.length
-                const heading = name + ' · ' + fullFmt.format(new Date(day))
-                const details = [
-                  n ? tr('{0} thay đổi', n) : '',
-                  item.finished ? tr('{0} việc đã xong', item.finished) : '',
-                  ...item.due
-                    .slice(0, 3)
-                    .map((t) => (day < today ? tr('Quá hạn') : tr('Hạn')) + ' · ' + t.title),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-                const note =
-                  !item.due.length && n === 1
-                    ? describe(item.changes[0], true) + ' · ' + item.changes[0].task.title
-                    : details
-                const hint =
-                  heading + ' · ' + details + (item.due.length === 0 && n === 1 ? ' · ' + note : '')
-                const active = visible?.id === id && visible.day === day
-                return (
-                  <span key={day} role="gridcell" aria-colindex={index + 2}>
+                  {days.length <= 14 || i % 7 === 0 || d === today || i === days.length - 1
+                    ? +d.slice(-2)
+                    : ''}
+                </span>
+              ))}
+            </div>
+            {rows[roster]?.rows.map((id) => {
+              const group = counts.get(id)
+              const name = display(id)
+              const score = [group?.done ?? 0, group?.total ?? 0] as const
+              const assigned =
+                (id ? tr('Đang phụ trách') + ' · ' : '') + tr('{0}/{1} việc đã xong', ...score)
+              const owner = name + ' · ' + assigned
+              return (
+                <div key={id} role="row" className="pg-grid-row" data-person-tone={tone(id)}>
+                  <span role="rowheader" aria-colindex={1}>
                     <button
-                      type="button"
-                      className="pg-square"
                       tabIndex={-1}
+                      type="button"
+                      className="pg-grid-name"
+                      aria-label={owner}
                       data-preview={name}
-                      data-preview-date={date(day)}
-                      data-detail={note}
-                      aria-label={hint}
-                      aria-pressed={active}
-                      data-level={activityLevel(n)}
-                      data-finished={!!item.finished}
-                      data-due={item.due.length ? (day < today ? 'late' : 'due') : undefined}
-                      onClick={() => tab(active ? undefined : { id, day }, true)}
+                      data-detail={assigned}
+                      disabled={!lookup.people.size}
+                      aria-pressed={visible?.id === id && !visible.day}
+                      aria-haspopup="dialog"
+                      onClick={() => tab({ id }, true)}
                     >
-                      {!!item.finished && <Check size={12} strokeWidth={3} />}
+                      <i />
+                      <strong data-user-content={!!id || undefined}>
+                        {id || !lookup.people.size ? name : tr('Chưa giao')}
+                      </strong>
+                      <small>{score[1] ? score.join('/') : '–'}</small>
                     </button>
                   </span>
-                )
-              })}
-            </div>
-          )
-        })}
-      </ActivityGrid>
-      <ActivityKey kind="project" />
-      {lookup.people.size > 0 && (
-        <p className="pt-hint pg-grid-note">
-          <SharedCount tasks={tasks} />
-          {tr(
-            'Số cạnh tên cho biết mỗi người đang phụ trách bao nhiêu việc. Dấu tích ghi cho người phụ trách lúc hoàn tất, kể cả khi đồng đội tích giúp.',
-          )}
-        </p>
+                  {days.map((day, index) => {
+                    const item = data.rows.get(id)?.get(day)
+                    if (!item)
+                      return (
+                        <span
+                          className="pg-square"
+                          key={day}
+                          role="gridcell"
+                          aria-colindex={index + 2}
+                          aria-label={tr('Chưa ghi nhận thay đổi nào.')}
+                        />
+                      )
+                    const n = item.changes.length
+                    const heading = name + ' · ' + fullFmt.format(new Date(day))
+                    const details = [
+                      n ? tr('{0} thay đổi', n) : '',
+                      item.finished ? tr('{0} việc đã xong', item.finished) : '',
+                      ...item.due
+                        .slice(0, 3)
+                        .map((t) => (day < today ? tr('Quá hạn') : tr('Hạn')) + ' · ' + t.title),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                    const note =
+                      !item.due.length && n === 1
+                        ? describe(item.changes[0], true) + ' · ' + item.changes[0].task.title
+                        : details
+                    const hint =
+                      heading +
+                      ' · ' +
+                      details +
+                      (item.due.length === 0 && n === 1 ? ' · ' + note : '')
+                    const active = visible?.id === id && visible.day === day
+                    return (
+                      <span key={day} role="gridcell" aria-colindex={index + 2}>
+                        <button
+                          type="button"
+                          className="pg-square"
+                          tabIndex={-1}
+                          data-preview={name}
+                          data-preview-date={date(day)}
+                          data-detail={note}
+                          aria-label={hint}
+                          aria-pressed={active}
+                          data-level={activityLevel(n)}
+                          data-finished={!!item.finished}
+                          data-due={item.due.length ? (day < today ? 'late' : 'due') : undefined}
+                          aria-haspopup="dialog"
+                          onClick={() => tab({ id, day }, true)}
+                        >
+                          {!!item.finished && <Check size={12} strokeWidth={3} />}
+                        </button>
+                      </span>
+                    )
+                  })}
+                </div>
+              )
+            })}
+          </ActivityGrid>
+          <PageTurn pages={rows} index={roster} move={changeRoster} total={team.length} />
+        </>
       )}
-      <div className="pg-history-tools" ref={results}>
-        <h3 aria-live="polite" tabIndex={-1}>
-          <GitBranch size={17} />
-          {tr('Lịch sử')}
-          {(visible || onlyMoves) && <small>{list.length + (onlyMoves ? 0 : due.length)}</small>}
-        </h3>
-        {visible?.day && (
+      {note === 'grid' && (
+        <FocusPanel title={tr('Chú giải')} close={done}>
+          <div className="pg-chart-help">
+            <ActivityKey kind="project" />
+            {lookup.people.size > 0 && (
+              <p>
+                {tr(
+                  'Việc chung tính cho từng người phụ trách. Dấu tích thuộc về người phụ trách lúc việc hoàn tất.',
+                )}
+              </p>
+            )}
+            {!!lookup.people.size && (
+              <div className="pt-hint">
+                <SharedCount tasks={tasks} />
+              </div>
+            )}
+          </div>
+        </FocusPanel>
+      )}
+      {showHistory ? (
+        <div className="pg-saver-tools">
           <button
-            className="pg-choice"
+            className="pt-link"
             type="button"
-            title={tr('Xóa bộ lọc')}
-            aria-label={date(visible.day) + ' · ' + tr('Xóa bộ lọc')}
-            onClick={clearHistory}
-          >
-            {date(visible.day)}
-            <X size={13} />
-          </button>
-        )}
-        {canMove && (
-          <button
-            type="button"
-            className="pg-choice"
-            aria-pressed={moves}
-            title={tr('Việc đổi người phụ trách')}
-            onClick={() => showMoves(!moves)}
-          >
-            <ArrowRightLeft size={14} />
-            {tr('Bàn giao')}
-          </button>
-        )}
-        {!!lookup.people.size && (
-          <OverviewSelect
-            label={tr('Phụ trách')}
-            value={visible ? 'id:' + visible.id : 'all'}
-            choices={[
-              { id: 'all', label: tr('Mọi thành viên') },
-              ...team.map((id) => ({ id: 'id:' + id, label: display(id) })),
-            ]}
-            choose={(id) => tab(id === 'all' ? undefined : { id: id.slice(3) })}
-          />
-        )}
-        {visible && !visible.day && (
-          <button
-            type="button"
-            className="pg-clear"
-            aria-label={tr('Xóa bộ lọc')}
-            title={tr('Xóa bộ lọc')}
-            onClick={clearHistory}
-          >
-            <X size={15} />
-          </button>
-        )}
-      </div>
-      {!!due.length &&
-        !onlyMoves &&
-        due.map((task) => (
-          <button
-            key={task.id}
-            type="button"
-            className="pg-due-row"
             aria-haspopup="dialog"
-            onClick={() => open(task.id)}
+            onClick={() => showLog(true)}
           >
-            <i className="pg-square" data-due={task.dueDate! < today ? 'late' : 'due'} />
-            <strong>{task.title}</strong>
-            <small>
-              {task.dueDate! < today ? tr('Quá hạn') : tr('Hạn')} · {date(task.dueDate!)}
-            </small>
-            <ArrowUpRight size={15} />
+            <GitBranch size={16} />
+            {tr('Lịch sử')}
+            {data.changes.length > 0 && <small>{data.changes.length}</small>}
           </button>
-        ))}
-      {!!list.length && (
-        <ActivityHistory
-          changes={list}
-          lookup={lookup}
-          team={team}
-          open={open}
-          key={JSON.stringify([visible, moves])}
-          timeZone={timeZone}
-          date={date}
-        />
+          {!reviewing && !blank && help('kept')}
+        </div>
+      ) : (
+        <div className="pg-activity-empty">
+          {tr('Chưa có hoạt động')} {!reviewing && !blank && help('kept')}
+        </div>
       )}
-      {!list.length && !due.length && (
-        <p className="pg-activity-empty">
-          {visible
-            ? tr('Chưa ghi nhận thay đổi nào.')
-            : blank
-              ? tr('Thêm việc ngay khi bạn nghĩ ra.')
-              : tr('Các lần thêm, chuyển và hoàn thành việc sẽ hiện ở đây.')}
-        </p>
+      {reading && (
+        <FocusPanel title={tr('Lịch sử')} close={endLog} back={endLog}>
+          <div className="pg-overview pg-overview-log">
+            <div className="pg-activity">
+              {showHistory && (
+                <div className="pg-history-tools" ref={results}>
+                  <h3 className="visually-hidden" aria-live="polite" tabIndex={-1}>
+                    <span className="visually-hidden">{tr('Lịch sử')}</span>
+                  </h3>
+                  {visible?.day && (
+                    <button
+                      className="pg-choice"
+                      type="button"
+                      title={tr('Xóa bộ lọc')}
+                      aria-label={date(visible.day) + ' · ' + tr('Xóa bộ lọc')}
+                      onClick={clearHistory}
+                    >
+                      {date(visible.day)}
+                      <X size={13} />
+                    </button>
+                  )}
+                  {canMove && (
+                    <button
+                      type="button"
+                      className="pg-choice"
+                      aria-pressed={moves}
+                      title={tr('Việc đổi người phụ trách')}
+                      onClick={() => showMoves(!moves)}
+                    >
+                      <ArrowRightLeft size={14} />
+                      {tr('Bàn giao')}
+                    </button>
+                  )}
+                  {!!lookup.people.size && (
+                    <OverviewSelect
+                      label={tr('Phụ trách')}
+                      value={visible ? 'id:' + visible.id : 'all'}
+                      choices={[
+                        { id: 'all', label: tr('Mọi thành viên') },
+                        ...team.map((id) => ({ id: 'id:' + id, label: display(id) })),
+                      ]}
+                      choose={(id) => tab(id === 'all' ? undefined : { id: id.slice(3) })}
+                    />
+                  )}
+                  {visible && !visible.day && (
+                    <button
+                      type="button"
+                      className="pg-clear"
+                      aria-label={tr('Xóa bộ lọc')}
+                      title={tr('Xóa bộ lọc')}
+                      onClick={clearHistory}
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+              )}
+              {!!due.length && !onlyMoves && (
+                <>
+                  {duePages[duePage].rows.map((task) => (
+                    <button
+                      key={task.id}
+                      type="button"
+                      className="pg-due-row"
+                      aria-haspopup="dialog"
+                      onClick={() => open(task.id)}
+                    >
+                      <i className="pg-square" data-due={task.dueDate! < today ? 'late' : 'due'} />
+                      <strong data-user-content>{task.title}</strong>
+                      <small>
+                        {task.dueDate! < today ? tr('Quá hạn') : tr('Hạn')} ·{' '}
+                        <span data-user-content>{date(task.dueDate!)}</span>
+                      </small>
+                      <ArrowUpRight size={15} />
+                    </button>
+                  ))}
+                  <PageTurn pages={duePages} index={duePage} total={due.length} move={turnDue} />
+                </>
+              )}
+              {!!list.length && (
+                <ActivityHistory
+                  perPage={phone ? 2 : 3}
+                  changes={list}
+                  lookup={lookup}
+                  team={team}
+                  open={open}
+                  key={JSON.stringify([visible, moves])}
+                  timeZone={timeZone}
+                  date={date}
+                />
+              )}
+              {!list.length && !due.length && (
+                <div className="pg-activity-empty">
+                  {tr('Chưa có hoạt động')} {!reviewing && !blank && !showHistory && help('kept')}
+                </div>
+              )}
+            </div>
+          </div>
+        </FocusPanel>
       )}
-      {!reviewing && !blank && (
-        <p className="pt-hint pg-history-note">
-          {example ? (
-            tr('Lịch sử minh họa. Tải lại để khôi phục bảng mẫu.')
-          ) : (
-            <>
-              {temporary
-                ? tr(
-                    'Chỉ hiện những lần bạn lưu trên bảng này từ khi mở. Đóng bảng sẽ xóa lịch sử này.',
-                  )
-                : shared
-                  ? tr('Nhóm xem được 120 thay đổi gần nhất của các việc còn trên bảng.')
-                  : tr('Trình duyệt giữ 120 thay đổi gần nhất của các việc còn trên bảng.')}{' '}
-              {tr('Tệp JSON không kèm lịch sử sửa bảng.')}
-            </>
-          )}
-        </p>
+      {note === 'kept' && !reviewing && !blank && (
+        <FocusPanel title={tr('Lịch sử thay đổi')} close={done}>
+          <HistoryNotice example={example} temporary={temporary} shared={shared} />
+        </FocusPanel>
       )}
     </section>
+  )
+}
+
+// A downloaded plan can include private run answers, even in Classic.
+// The notice can be read independently of the currently selected period.
+export function HistoryNotice({
+  example,
+  temporary,
+  shared,
+}: Pick<Props, 'example' | 'temporary' | 'shared'>) {
+  const tr = useLanguage()
+  return (
+    <div className="pg-chart-help">
+      {example
+        ? tr('Lịch sử minh họa. Tải lại để khôi phục bảng mẫu.')
+        : temporary
+          ? tr('Chỉ hiện những lần bạn lưu trên bảng này từ khi mở. Đóng bảng sẽ xóa lịch sử này.')
+          : shared
+            ? tr('Nhóm xem được 120 thay đổi gần nhất của các việc còn trên bảng.')
+            : tr('Trình duyệt giữ 120 thay đổi gần nhất của các việc còn trên bảng.')}{' '}
+      {tr('Tệp JSON không kèm lịch sử sửa bảng.')}
+    </div>
   )
 }

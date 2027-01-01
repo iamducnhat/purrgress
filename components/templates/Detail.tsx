@@ -1,12 +1,23 @@
 import { browserStorage } from '@/lib/browser-storage'
 import Updates from './Updates'
+import { attachProcedure } from '@/lib/workflow'
 import { SuggestedLook } from './Appearance'
 import { measure } from '@/lib/hosted/usage'
 import { TemplateAgent } from '../planning/Assistant'
-import { useState, useMemo, useRef } from 'react'
-import { ArrowRight, ArrowDown, ArrowUp, ChevronDown, Copy, Download, Link2, Pencil, Trash2 } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import {
+  ArrowRight,
+  Ellipsis,
+  Eye,
+  Star,
+  Copy,
+  Download,
+  Link2,
+  Pencil,
+  Trash2,
+} from 'lucide-react'
 import { useLanguage } from '../Language'
-import { useBeforeLeave } from '../Navigation'
+import {} from '../Navigation'
 import { previewForUse, type Template } from '@/lib/templates'
 import type { Language } from '@/lib/languages'
 import { useEdition } from './Edition'
@@ -15,22 +26,14 @@ import { todayInZone } from '@/lib/schedule'
 import { quickPlan } from '@/lib/quick-plan'
 import { replaceTask } from '@/lib/subtasks'
 import { validateProjectPlan } from '@/lib/plan-validation'
-import { attachProcedure } from '@/lib/workflow'
-import { cloudMessage, writeBoard } from '@/lib/cloud/client'
+import { cloudMessage, writeBoard, enabled } from '@/lib/cloud/client'
 import { Variables } from './Fill'
 import { ChooseBoard, type Destination } from './ChooseBoard'
 import StorageHint from '../cloud/StorageHint'
 import { Cover } from './Art'
-import {
-  HubActions,
-  Byline,
-  Icons,
-  kinds,
-  categories,
-  Stars,
-  hubError,
-  downloadDoc,
-} from './Common'
+import FocusPanel from '../board/FocusPanel'
+import { score } from '@/lib/hub'
+import { Byline, Icons, kinds, categories, Stars, hubError, downloadDoc } from './Common'
 import { Preview, TrySteps } from './Preview'
 import Reviews from './Reviews'
 import type { HubProps } from './TemplateHub'
@@ -55,24 +58,8 @@ export function Detail({
   offline: boolean
 }) {
   const t = useLanguage()
-  const formRef = useRef<HTMLElement>(null)
-  const previewRef = useRef<HTMLHeadingElement>(null)
-  function jump(target: HTMLElement | null) {
-    target?.focus({ preventScroll: true })
-    target?.scrollIntoView({ block: 'start' })
-  }
-  function fillFirst() {
-    const form = formRef.current
-    const field = form?.querySelector<HTMLElement>(
-      '.hub-vars label.field input:enabled, .hub-vars label.field select:enabled',
-    ) ?? form?.querySelector<HTMLElement>('.field input:enabled, .field select:enabled')
-    if (!field) return jump(form)
-    field.focus({ preventScroll: true })
-    const bounds = field.getBoundingClientRect()
-    if (bounds.top < 94 || bounds.bottom > window.innerHeight || matchMedia('(max-width: 760px)').matches)
-      field.scrollIntoView({ block: 'start' })
-    if (field instanceof HTMLInputElement && field.type === 'text') field.select()
-  }
+  const [page, open] = useState<'preview' | 'use' | 'tools' | 'reviews' | 'fields'>()
+  const [fromPreview, cameFrom] = useState(false)
   const [today] = useState(() => todayInZone(Intl.DateTimeFormat().resolvedOptions().timeZone))
   const [start, setStart] = useState(today)
   const { values, change, doc, picker, choosing, localized } = useEdition(row, preferred)
@@ -87,7 +74,25 @@ export function Detail({
   const [workspace, store] = useState('')
   const [waiting, wait] = useState(false)
   const [deleting, remove] = useState(false)
-  const [toolsOpen, setToolsOpen] = useState(false)
+  const canAttach =
+    props.entries.length > 0 ||
+    props.cloud.info?.projects.some((p) => !p.archived && ['owner', 'editor'].includes(p.role))
+  function leave() {
+    if (busy) return
+    if (waiting) wait(false)
+    open(undefined)
+    remove(false)
+    cameFrom(false)
+  }
+  function previous() {
+    if (busy) return
+    if (waiting) wait(false)
+    if (page === 'fields') open('use')
+    else if (page === 'use' && fromPreview) {
+      open('preview')
+      cameFrom(false)
+    } else leave()
+  }
   const Icon = Icons[row.kind]
   const signed = !!props.cloud.account
   const shareable = !row.held && (row.visibility === 'public' || row.visibility === 'link')
@@ -99,7 +104,7 @@ export function Detail({
         ? t('Đã đủ số dự án trên tài khoản. Hãy lưu trữ bớt dự án hoặc chọn “Trình duyệt này”.')
         : ''
   const tasks = destination?.plan.tasks.filter((i) => i.status !== 'done') ?? []
-  useBeforeLeave(() => !busy, busy)
+  const chosen = tasks.find((t) => t.id === task)
   const { result, issue, body } = useMemo(
     () => previewForUse(doc, { start, today, values, name }),
     [doc, name, start, today, values],
@@ -138,6 +143,7 @@ export function Detail({
       const validation = validateProjectPlan(replaceTask(plan, attachProcedure(target, result)))
       const next = validation.plan
       if (!next) throw Error('workflow_invalid')
+      const targetId = target.id
       if (destination && 'role' in destination) {
         const evidence = await props.requestProof(destination, next)
         if (evidence === null) return
@@ -154,7 +160,7 @@ export function Detail({
       }
       const problem = destination
         ? props.saveLocal({ ...destination, plan: next }, task)
-        : await create(next, target.id)
+        : await create(next, targetId)
       if (problem) warn(problem)
       else used()
     } catch (e) {
@@ -191,8 +197,22 @@ export function Detail({
       show(url)
     }
   }
+  const inline = doc.fields.length === 1 && !canAttach && !signed
+  const valuesForm = (
+    <Variables
+      key={doc.language}
+      preview={body}
+      doc={doc}
+      id={row.id}
+      values={values}
+      change={change}
+    />
+  )
   return (
-    <div className="hub-detail">
+    <div className="hub-detail hub-sheet">
+      <div className="hub-sample-cover">
+        <Cover item={row} />
+      </div>
       <div className="hub-lead">
         <div className="hub-meta">
           <Icon size={16} />
@@ -200,23 +220,50 @@ export function Detail({
             {t.message(kinds[row.kind])} · {t.message(categories[row.category])}
           </span>
         </div>
-        <h1 lang={doc.language}>{doc.name}</h1>
-        <p lang={doc.language}>{doc.description}</p>
+        <h1 lang={doc.language} data-user-content={!row.builtIn || undefined}>
+          {doc.name}
+        </h1>
+        <p lang={doc.language} data-user-content={!row.builtIn || undefined}>
+          {doc.description}
+        </p>
         <div className="wf-actions hub-first-use">
-          <button className="pt-quiet" type="button" onClick={fillFirst}>
+          <button
+            className="primary-action"
+            type="button"
+            onClick={() => open('use')}
+            aria-haspopup="dialog"
+          >
             {t('Dùng mẫu này')} <ArrowRight size={16} />
           </button>
-          <button className="pt-link hub-jump" type="button" onClick={() => jump(previewRef.current)}>
-            {t('Xem trước')} <ArrowDown size={15} />
+          <button
+            className="pt-quiet"
+            type="button"
+            onClick={() => open('preview')}
+            aria-haspopup="dialog"
+          >
+            <Eye size={16} /> {t('Xem trước')}
           </button>
         </div>
-        {picker(signed ? manage : props.signIn, busy || waiting, offline, () => {
-          show('')
-          hint('')
-        })}
         <div className="hub-meta hub-byline">
           <Byline row={row} visit={props.select} />
-          <Stars row={row} />
+          {!offline && enabled && row.visibility !== 'device' && row.visibility !== 'private' && (
+            <button
+              type="button"
+              className="pt-link hub-score"
+              aria-label={t('Đánh giá')}
+              aria-haspopup="dialog"
+              onClick={() => open('reviews')}
+            >
+              {score(row).count ? (
+                <Stars row={row} />
+              ) : (
+                <>
+                  <Star size={15} />
+                  {t('Đánh giá')}
+                </>
+              )}
+            </button>
+          )}
           {row.uses > 0 && <span>{t('{0} người đã dùng', row.uses)}</span>}
           {shareable && (
             <button
@@ -236,47 +283,22 @@ export function Detail({
               {t('Sửa mẫu')}
             </button>
           )}
+
           <button
-            type="button"
             className="hub-tools"
-            aria-expanded={toolsOpen}
-            onClick={() => {
-              setToolsOpen(!toolsOpen)
-              remove(false)
-            }}
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={t('Tùy chọn')}
+            title={t('Tùy chọn')}
+            onClick={() => open('tools')}
           >
-            {t('Tùy chọn')} <ChevronDown size={14} />
+            <Ellipsis size={19} />
           </button>
-          {toolsOpen && (
-            <div className="wf-actions hub-manage">
-              <span>v{row.revision}</span>
-              <button
-                type="button"
-                className="pt-quiet"
-                disabled={busy}
-                onClick={() => edit(true, doc)}
-              >
-                <Copy size={15} />
-                {t('Sửa bản sao')}
-              </button>
-              <button type="button" className="pt-quiet" onClick={() => downloadDoc(doc)}>
-                <Download size={15} />
-                {t('Tải JSON')}
-              </button>
-              {row.mine && (
-                <button
-                  type="button"
-                  className="wf-icon"
-                  aria-label={t('Xóa mẫu')}
-                  disabled={busy}
-                  onClick={() => remove(!deleting)}
-                >
-                  <Trash2 size={15} />
-                </button>
-              )}
-            </div>
-          )}
         </div>
+        {picker(signed ? manage : props.signIn, busy || waiting, offline, () => {
+          show('')
+          hint('')
+        })}
         {share && (
           <input
             readOnly
@@ -287,173 +309,263 @@ export function Detail({
         )}
         {row.held && <p>{t('Mẫu đang chờ kiểm tra. Chỉ bạn xem được.')}</p>}
         {info && <p role="status">{info}</p>}
-        {!row.builtIn && !row.held && (row.used || row.revision > 1) && (
-          <Updates
-            props={props}
-            row={row}
-            source={result ?? undefined}
-            used={used}
-            busy={busy || waiting || choosing}
-            lock={setBusy}
-          />
-        )}
-
-        {deleting && (
-          <section className="wf-warning">
-            <p>{t('Xóa mẫu và các đánh giá? Các dự án đã tạo từ mẫu vẫn còn.')}</p>
-            <div className="wf-actions">
-              <button type="button" className="pt-ghost" disabled={busy} onClick={erase}>
-                {t('Xóa mẫu')}
-              </button>
-              <button className="pt-quiet" onClick={() => remove(false)} type="button">
-                {t('Hủy')}
-              </button>
-            </div>
-          </section>
-        )}
       </div>
-      <HubActions>
-        <section className="hub-use" tabIndex={-1} ref={formRef} aria-label={t('Điền vào mẫu')}>
-          <Cover item={row} />
-          <div className="hub-use-content">
-            {doc.kind === 'project' && (
-              <small className="hub-own-copy">{t('Bạn sẽ tạo dự án riêng. Mẫu gốc vẫn giữ nguyên.')}</small>
-            )}
-            <Variables key={doc.language} preview={body} doc={doc} id={row.id} values={values} change={change} />
-            {doc.kind === 'project' ? (
-              <label className="field">
-                <span>{t('Ngày bắt đầu')}</span>
-                <input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-              </label>
-            ) : (
-              <>
-                <ChooseBoard
-                  {...props}
-                  locked={busy}
-                  pending={wait}
-                  choose={(b) => {
-                    choose(b)
-                    pick('')
-                    warn('')
-                  }}
-                  empty={t('Tạo dự án mới trên máy')}
-                />
-                {destination && (
+      {page && (
+        <FocusPanel
+          key={page}
+          title={
+            page === 'use'
+              ? t('Dùng mẫu này')
+              : page === 'fields'
+                ? t('Điền vào mẫu')
+                : page === 'preview'
+                  ? t('Xem trước')
+                  : page === 'reviews'
+                    ? t('Đánh giá')
+                    : t('Tùy chọn')
+          }
+          close={leave}
+          back={previous}
+        >
+          <div className="hub hub-sheet-body">
+            {page === 'use' ? (
+              <div className="hub-use-content">
+                {inline
+                  ? valuesForm
+                  : doc.fields.length > 0 && (
+                      <button
+                        type="button"
+                        className="pt-quiet hub-entry-fields"
+                        onClick={() => open('fields')}
+                        disabled={waiting || busy}
+                      >
+                        <Pencil size={16} />
+                        {t('Điền vào mẫu')} ({doc.fields.length})<ArrowRight size={16} />
+                      </button>
+                    )}
+                {doc.kind === 'project' ? (
                   <label className="field">
-                    <span>{t('Gắn vào công việc')}</span>
-                    <select
-                      disabled={busy}
-                      value={task}
-                      onChange={(e) => {
-                        pick(e.target.value)
-                        warn('')
-                      }}
-                    >
-                      <option value="">
-                        {tasks.length ? t('Chọn việc chưa xong') : t('Dự án đã xong hết việc')}
-                      </option>
-                      {tasks.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.title} ·{' '}
-                          {destination.plan.periods.find((p) => p.id === item.periodId)?.label}
-                        </option>
-                      ))}
-                    </select>
-                    <small>
-                      {tasks.some((i) => i.id === task && i.status === 'in_progress' && !i.subtasks)
-                        ? t('Sau khi lưu, tiến độ sẽ tính theo các mục mới và bắt đầu từ 0%.')
-                        : t('Các bước mới sẽ nằm sau những bước bạn đã có.')}
-                    </small>
+                    <span>{t('Ngày bắt đầu')}</span>
+                    <input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+                  </label>
+                ) : (
+                  <>
+                    {canAttach && (
+                      <ChooseBoard
+                        selected={destination}
+                        {...props}
+                        locked={busy}
+                        pending={wait}
+                        choose={(b) => {
+                          choose(b)
+                          pick('')
+                          warn('')
+                        }}
+                        empty={t('Tạo dự án')}
+                      />
+                    )}
+                    {destination && (
+                      <label className="field">
+                        <span>{t('Gắn vào công việc')}</span>
+                        <select
+                          disabled={busy}
+                          data-user-content={chosen ? true : undefined}
+                          aria-label={t('Gắn vào công việc')}
+                          aria-describedby={'task-target-help'}
+                          value={task}
+                          onChange={(e) => {
+                            pick(e.target.value)
+                            warn('')
+                          }}
+                        >
+                          <option value="">
+                            {tasks.length ? t('Chọn việc chưa xong') : t('Dự án đã xong hết việc')}
+                          </option>
+                          {tasks.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.title} ·{' '}
+                              {destination.plan.periods.find((p) => p.id === item.periodId)?.label}
+                            </option>
+                          ))}
+                        </select>
+                        {
+                          <small id="task-target-help">
+                            {tasks.some(
+                              (i) => i.id === task && i.status === 'in_progress' && !i.subtasks,
+                            )
+                              ? t('Việc này vẫn ở trạng thái Đang làm. Các mục mới bắt đầu từ 0.')
+                              : t('Các bước mới sẽ nằm sau những bước bạn đã có.')}
+                          </small>
+                        }
+                      </label>
+                    )}
+                  </>
+                )}
+                {!destination && (
+                  <label className="field">
+                    <span>{t('Tên dự án')}</span>
+                    <input
+                      maxLength={120}
+                      value={name}
+                      placeholder={'project' in body ? body.project.name : doc.name}
+                      onChange={(e) => rename(e.target.value)}
+                    />
                   </label>
                 )}
-              </>
-            )}
-            {!destination && (
-              <label className="field">
-                <span>{t('Tên dự án')}</span>
-                <input
-                  maxLength={120}
-                  value={name}
-                  placeholder={'project' in body ? body.project.name : doc.name}
-                  onChange={(e) => rename(e.target.value)}
-                />
-              </label>
-            )}
-            {!destination && signed && (
-              <>
-                <label className="field">
-                  <span>{t('Nơi lưu')}</span>
-                  <select
-                    value={workspace}
-                    onChange={(e) => {
-                      store(e.target.value)
-                      warn('')
+                {!destination && signed && (
+                  <>
+                    <label className="field">
+                      <span>{t('Nơi lưu')}</span>
+                      <select
+                        value={workspace}
+                        onChange={(e) => {
+                          store(e.target.value)
+                          warn('')
+                        }}
+                        disabled={busy || waiting}
+                      >
+                        <option value="">{t('Trình duyệt này')}</option>
+                        {targets.map((w) => (
+                          <option value={w.id} key={w.id}>
+                            {w.id === props.cloud.info?.personal ? t('Tài khoản của tôi') : w.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {placeIssue && <small role="alert">{placeIssue}</small>}
+                    <StorageHint compact />
+                  </>
+                )}
+                <SuggestedLook look={doc.appearance} checked={follow} change={setFollow} />
+                {!!issue && (
+                  <small role="status">
+                    {issue === 'missing'
+                      ? t('Điền đủ các ô để dùng mẫu.')
+                      : t('Kiểm tra lại ngày và độ dài của các giá trị.')}
+                  </small>
+                )}
+                {error && <div role="alert">{error}</div>}
+                <button
+                  className="primary-action"
+                  type="button"
+                  onClick={() => void apply()}
+                  disabled={
+                    !result ||
+                    busy ||
+                    choosing ||
+                    waiting ||
+                    (!destination && !!placeIssue) ||
+                    (!!destination && !chosen)
+                  }
+                >
+                  {destination
+                    ? t('Gắn quy trình')
+                    : workspace
+                      ? t('Tạo dự án')
+                      : t('Tạo dự án trên máy')}
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            ) : page === 'fields' ? (
+              <div className="hub-use-content">
+                {valuesForm}
+                <button type="button" className="primary-action" onClick={previous}>
+                  {t('Tiếp tục')}
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            ) : page === 'preview' ? (
+              <div className="hub-reading">
+                {'project' in body ? (
+                  <Preview key={JSON.stringify([start, values])} plan={body} />
+                ) : (
+                  <TrySteps value={body} key={JSON.stringify(values)} />
+                )}
+
+                <div className="hub-try-act">
+                  <button
+                    type="button"
+                    className="primary-action"
+                    onClick={() => {
+                      cameFrom(true)
+                      open('use')
                     }}
-                    disabled={busy || waiting}
                   >
-                    <option value="">{t('Trình duyệt này')}</option>
-                    {targets.map((w) => (
-                      <option value={w.id} key={w.id}>
-                        {w.id === props.cloud.info?.personal ? t('Tài khoản của tôi') : w.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {placeIssue && <small role="alert">{placeIssue}</small>}
-                <StorageHint compact />
+                    {t('Dùng mẫu này')}
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
+              </div>
+            ) : page === 'reviews' ? (
+              <Reviews
+                key={row.id}
+                row={row}
+                signed={signed}
+                signIn={props.signIn}
+                reload={reload}
+              />
+            ) : (
+              <>
+                <div className="wf-actions hub-manage">
+                  <span>v{row.revision}</span>
+                  <button
+                    type="button"
+                    className="pt-quiet"
+                    disabled={busy}
+                    onClick={() => edit(true, doc)}
+                  >
+                    <Copy size={15} />
+                    {t('Sửa bản sao')}
+                  </button>
+                  <button type="button" className="pt-quiet" onClick={() => downloadDoc(doc)}>
+                    <Download size={15} />
+                    {t('Tải JSON')}
+                  </button>
+                  {row.mine && (
+                    <button
+                      type="button"
+                      className="wf-icon"
+                      aria-label={t('Xóa mẫu')}
+                      disabled={busy}
+                      onClick={() => remove(!deleting)}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </div>
+
+                <TemplateAgent doc={doc} />
+                {!row.builtIn && !row.held && (row.used || row.revision > 1) && (
+                  <Updates
+                    props={props}
+                    row={row}
+                    source={result ?? undefined}
+                    used={used}
+                    busy={busy || waiting || choosing}
+                    lock={setBusy}
+                  />
+                )}
+
+                {deleting && (
+                  <section className="wf-warning">
+                    <p>{t('Xóa mẫu và các đánh giá? Các dự án đã tạo từ mẫu vẫn còn.')}</p>
+                    <div className="wf-actions">
+                      <button type="button" className="pt-ghost" disabled={busy} onClick={erase}>
+                        {t('Xóa mẫu')}
+                      </button>
+                      <button className="pt-quiet" onClick={() => remove(false)} type="button">
+                        {t('Hủy')}
+                      </button>
+                    </div>
+                  </section>
+                )}
+
+                {info && <p role="status">{info}</p>}
               </>
             )}
-            <SuggestedLook look={doc.appearance} checked={follow} change={setFollow} />
-            {!!issue && (
-              <small role="status">
-                {issue === 'missing'
-                  ? t('Điền đủ các ô để dùng mẫu.')
-                  : t('Kiểm tra lại ngày và độ dài của các giá trị.')}
-              </small>
-            )}
-            {error && <div role="alert">{error}</div>}
-            <button
-              className="primary-action"
-              type="button"
-              onClick={() => void apply()}
-              disabled={
-                !result ||
-                busy ||
-                choosing ||
-                waiting ||
-                (!destination && !!placeIssue) ||
-                (!!destination && !task)
-              }
-            >
-              {destination
-                ? t('Gắn quy trình')
-                : workspace
-                  ? t('Tạo dự án')
-                  : t('Tạo dự án trên máy')}
-              <ArrowRight size={17} />
-            </button>
           </div>
-        </section>
-      </HubActions>
-      <div className="hub-reading">
-        <div className="hub-between hub-group-top">
-          <h2 ref={previewRef} tabIndex={-1}>
-            {t('Xem trước')}
-          </h2>
-          <button className="pt-link hub-jump" type="button" onClick={fillFirst}>
-            {t('Điền vào mẫu')} <ArrowUp size={15} />
-          </button>
-        </div>
-        {'project' in body ? (
-          <Preview key={JSON.stringify([start, values])} plan={body} />
-        ) : (
-          <TrySteps value={body} key={JSON.stringify(values)} />
-        )}
-        <TemplateAgent doc={doc} />
-        {!offline && (
-          <Reviews key={row.id} row={row} signed={signed} signIn={props.signIn} reload={reload} />
-        )}
-      </div>
+        </FocusPanel>
+      )}
     </div>
   )
 }

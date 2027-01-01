@@ -99,29 +99,32 @@ export function Byline({ row, visit }: { row: Summary; visit?: (id: string) => v
         visit(page)
       }}
     >
-      <span>{label}</span>
-      <ArrowUpRight size={13} aria-hidden="true" />
+      <span data-user-content={id!=='purrgress'&&!!row.byline||undefined}>{label}</span>
+      <ArrowUpRight size={16} aria-hidden="true" />
     </a>
   )
 }
+export const localizedCard=(row:Summary,language:Language)=>row.languages?.find(x=>x.language===language)??row
 export function Card({
   language,
   row,
   open,
   visit,
   hideAuthor = false,
+  compact,
 }: {
   row: Summary
   open: () => void
   visit?: (id: string) => void
   hideAuthor?: boolean
+  compact?: 'phone'|'large'
   language?:Language
 }) {
   const t = useLanguage()
   const Icon = Icons[row.kind]
-  const display = row.languages?.find(x=>x.language===(language??t.language))??row
+  const display = localizedCard(row,language??t.language)
   return (
-    <article className="hub-card">
+    <article className="hub-card" data-card={compact}>
       <button
         className="hub-card-open"
         data-template={row.id}
@@ -132,20 +135,19 @@ export function Card({
       <Cover item={row} />
       <span className="hub-card-copy">
         <span className="hub-meta">
-          <Icon size={14} />
-          {t.message(kinds[row.kind])}
-          <span>·</span>
+          <Icon size={15} aria-label={t.message(kinds[row.kind])}/>
+          {compact!=='phone'&&<>{t.message(kinds[row.kind])}<span>·</span></>}
           {row.kind === 'project' ? t('{0} việc', row.steps) : t('{0} bước', row.steps)}
-          <ArrowUpRight className="hub-corner" size={17} />
+          <ArrowUpRight className="hub-corner" size={16} />
         </span>
-        <strong>{display.name}</strong>
-        <span className="hub-blurb">{display.description}</span>
+        <strong data-user-content={!row.builtIn||undefined}>{display.name}</strong>
+        {!compact && <span className="hub-blurb">{display.description}</span>}
         {!!row.pending?<small className="hub-card-locale">{t('{0} bản dịch chờ duyệt',row.pending)}</small>:
           row.followed&&row.followed<row.revision?<small className="hub-card-locale">{t('Có phiên bản mới')} · v{row.revision}</small>:
           !!row.languages?.length&&<small className="hub-card-locale">{LANGUAGE_NAMES[display.language]} +{row.languages.length}</small>}
       </span>
-      <span className="hub-base">
-        {hideAuthor ? (
+      {(!compact || !hideAuthor || score(row).count>0) && <span className="hub-base">
+        {hideAuthor ? compact?null:(
           <span>
             {row.uses ? t('{0} người đã dùng', row.uses) : t.message(categories[row.category])}
           </span>
@@ -155,8 +157,8 @@ export function Card({
             {(!row.mine || row.author) && <Byline row={row} visit={visit} />}
           </>
         )}
-        <Stars row={row} />
-      </span>
+        {(!compact||score(row).count>0)&&<Stars row={row} />}
+      </span>}
     </article>
   )
 }

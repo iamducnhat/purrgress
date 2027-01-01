@@ -2,7 +2,7 @@ import { browserStorage, temporaryTab } from '@/lib/browser-storage'
 import { freeToolsHref, freeToolsName } from '@/lib/page-meta'
 import { BackButton } from '../Navigation'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, ChevronDown, Plus, Search, Upload, ListFilter } from 'lucide-react'
+import { BookOpen, Plus, Search, Upload, ListFilter } from 'lucide-react'
 import { useLanguage } from '../Language'
 import { LANGUAGES, LANGUAGE_NAMES, type Language } from '@/lib/languages'
 import {
@@ -30,7 +30,9 @@ import {
 import { enabled } from '@/lib/cloud/client'
 import type { Entry } from '@/lib/library'
 import type { ProjectPlan } from '@/lib/types'
-import { Card, hubError, kinds, categories } from './Common'
+import { Gallery } from './Gallery'
+import FocusPanel from '../board/FocusPanel'
+import { Byline, hubError, kinds, categories } from './Common'
 import { Create } from './Create'
 import { Editor, type Draft } from './Editor'
 import Translations from './Translations'
@@ -40,12 +42,17 @@ import { authorKey } from '@/lib/author-links'
 import type { Boards } from './ChooseBoard'
 
 export type HubProps = Boards & {
-  requestProof:import('../evidence/Entry').AskProof
+  requestProof: import('../evidence/Entry').AskProof
   id?: string
   select: (id?: string) => void
   seed?: ProjectPlan | Template
-  create: (plan: ProjectPlan, taskId?: string, look?: Template["appearance"]) => string | null
-  createOnAccount:(plan:ProjectPlan,workspace:string,taskId?:string,look?:Template['appearance'])=>Promise<string|null>
+  create: (plan: ProjectPlan, taskId?: string, look?: Template['appearance']) => string | null
+  createOnAccount: (
+    plan: ProjectPlan,
+    workspace: string,
+    taskId?: string,
+    look?: Template['appearance'],
+  ) => Promise<string | null>
   signIn: () => void
   saveLocal: (entry: Entry, task: string) => string | null
   opened: (id: string) => void
@@ -58,26 +65,30 @@ function localItems() {
   }
 }
 
+type Place = { id: string; offset: number; key: string; remote: boolean }
 function Collection({
   query,
   open,
   signed,
-  create,
+  last,
+  mark,
   signIn,
 }: {
   query: Query
   open: (id: string) => void
   signed: boolean
-  create: () => void
+  last?: Place
+  mark: (id: string, remote: boolean, offset: number) => void
   signIn: () => void
 }) {
   const t = useLanguage()
-  const community = useRef<HTMLHeadingElement>(null)
+  const [remote, pick] = useState(last?.remote)
+  const [restore, point] = useState(last?.id)
   const [saved] = useState(localItems)
   const [stats, record] = useState<Summary[]>([])
   const [items, add] = useState<Summary[]>([])
   const [more, hasMore] = useState(false)
-  const [offset, turn] = useState(0)
+  const [offset, turn] = useState(last?.offset ?? 0)
   const [retry, reload] = useState(0)
   const [offline, failed] = useState(false)
   const address = templateAddress(
@@ -101,14 +112,7 @@ function Collection({
               .catch(() => {})
           const page = await hubRpc<Page>('list', { ...query, offset })
           if (active) {
-            add((current) =>
-              offset
-                ? [
-                    ...current,
-                    ...page.items.filter((r) => !current.some((prior) => prior.id === r.id)),
-                  ]
-                : page.items,
-            )
+            add(page.items)
             hasMore(page.more)
           }
         } catch {
@@ -137,35 +141,19 @@ function Collection({
   // The server has no locale-specific text for built-ins. Their usage is
   // fetched separately so client-side search also works in the Used tab.
   const rows = items.filter((r) => !r.builtIn && r.name)
-  function section(list: Summary[], title: string) {
-    if (!list.length) return null
-    return (
-      <section className="hub-group">
-        <div className="hub-between hub-group-top">
-          <h2 ref={list === rows ? community : undefined} tabIndex={-1}>
-            {title}
-          </h2>
-          {list === local && query.scope === 'public' && rows.length > 0 && (
-            <button
-              className="pt-link"
-              type="button"
-              onClick={() => {
-                community.current?.focus({ preventScroll: true })
-                community.current?.scrollIntoView({ block: 'start' })
-              }}
-            >
-              {t('Cộng đồng')} <ChevronDown size={14} />
-            </button>
-          )}
-        </div>
-        <div className="hub-grid">
-          {list.map((r) => (
-            <Card row={r} language={query.language} key={r.id} open={() => open(r.id)} visit={open} />
-          ))}
-        </div>
-      </section>
-    )
+  const fromCloud = !local.length || (!!rows.length && (remote ?? query.scope !== 'public'))
+  const visible = fromCloud ? rows : local
+  function step(by: number) {
+    if (loading) return
+    point(undefined)
+    failed(false)
+    load(true)
+    turn(Math.max(0, offset + by))
   }
+  const theirs = t.message(
+    query.scope === 'public' ? 'Cộng đồng' : query.scope === 'used' ? 'Đã dùng' : 'Tài khoản',
+  )
+  const mine = query.scope === 'mine' ? t('Trên máy này') : 'Purrgress'
   const needLogin = enabled && query.scope !== 'public' && !signed
   if (address) {
     const target = address.id
@@ -186,17 +174,44 @@ function Collection({
     <>
       {needLogin && (
         <button type="button" className="pt-ghost" onClick={signIn}>
-          {t('Đăng nhập để xem mẫu trong tài khoản')}
+          {t('Đăng nhập')}
         </button>
       )}
-      {/* Keep the first cards still while online results load. */}
-      {query.scope === 'public' && section(local, t('Mẫu của Purrgress'))}
-      {section(
-        rows,
-        t.message(
-          query.scope === 'public' ? 'Cộng đồng' : query.scope === 'used' ? 'Đã dùng' : 'Tài khoản',
-        ),
-      )}
+      <Gallery
+        key={(fromCloud ? 'online' : 'local') + offset}
+        rows={visible}
+        selected={restore}
+        open={(id) => {
+          mark(id, fromCloud, offset)
+          open(id)
+        }}
+        language={query.language}
+        before={fromCloud && offset > 0 ? () => step(-24) : undefined}
+        after={fromCloud && more ? () => step(24) : undefined}
+        offset={fromCloud ? offset : 0}
+        heading={
+          rows.length && local.length ? (
+            <div className="hub-source">
+              <button type="button" aria-pressed={!fromCloud} onClick={() => pick(false)}>
+                {mine}
+              </button>
+              <button type="button" aria-pressed={fromCloud} onClick={() => pick(true)}>
+                {theirs}
+              </button>
+            </div>
+          ) : (
+            <h2>
+              {!fromCloud && local[0]?.builtIn ? (
+                <Byline row={local[0]} visit={open} />
+              ) : fromCloud ? (
+                theirs
+              ) : (
+                mine
+              )}
+            </h2>
+          )
+        }
+      />
       {loading && (
         <p role="status" className="hub-loading">
           {t('Đang tải…')}
@@ -217,48 +232,12 @@ function Collection({
             {t('Thử lại')}
           </button>
         </div>
-      ) : (
-        more &&
-        !loading && (
-          <button
-            type="button"
-            className="pt-ghost"
-            onClick={() => {
-              load(true)
-              turn(offset + 24)
-            }}
-          >
-            {t('Xem thêm')}
-            <ChevronDown size={16} />
-          </button>
-        )
+      ) : null}
+      {!loading && offset > 0 && !rows.length && (
+        <button type="button" className="pt-link" onClick={() => step(-24)}>
+          {t('Trang trước')}
+        </button>
       )}
-      {query.scope !== 'public' &&
-        section(local, query.scope === 'mine' ? t('Trên máy này') : t('Mẫu của Purrgress'))}
-      {query.scope === 'public' &&
-        online &&
-        !items.length &&
-        !offline &&
-        !loading &&
-        !query.query?.trim() &&
-        !query.kind &&
-        !query.category &&
-        !query.language && (
-          <section className="hub-between hub-invite">
-            <div>
-              <h2>{t('Cộng đồng')}</h2>
-              <p>
-                {t(
-                  'Bạn có quy trình hay dùng? Tạo mẫu để người khác điền thông tin của họ và làm theo từng bước.',
-                )}
-              </p>
-            </div>
-            <button type="button" className="pt-quiet" onClick={create}>
-              <Plus size={15} />
-              {t('Tạo mẫu để chia sẻ')}
-            </button>
-          </section>
-        )}
       {!local.length &&
         !rows.length &&
         !loading &&
@@ -292,10 +271,10 @@ function Selected({
   edit: (draft: Draft) => void
   back: () => void
   toAuthor: boolean
-  language?:Language
+  language?: Language
 }) {
   const t = useLanguage()
-  const [desk,manage]=useState(false)
+  const [desk, manage] = useState(false)
   const [listing, replace] = useState<Listing>()
   const [error, hint] = useState('')
   const [offline, failed] = useState(false)
@@ -328,13 +307,25 @@ function Selected({
       active = false
     }
   }, [id, t, retry])
-  if(listing&&desk)return <Translations row={listing}
-    reload={async()=>replace(await getListing(id,t.language))}
-    exit={()=>{manage(false);window.scrollTo(0,0)}}
-    edit={doc=>edit({doc,account:props.cloud.account?.id})}/>
+  if (listing && desk)
+    return (
+      <Translations
+        row={listing}
+        reload={async () => replace(await getListing(id, t.language))}
+        exit={() => {
+          manage(false)
+          window.scrollTo(0, 0)
+        }}
+        edit={(doc) => edit({ doc, account: props.cloud.account?.id })}
+      />
+    )
   return (
     <>
-      <BackButton className="hub-back" onBack={back} label={toAuthor ? t('Trang tác giả') : t('Thư viện mẫu')} />
+      <BackButton
+        className="hub-back"
+        onBack={back}
+        label={toAuthor ? t('Trang tác giả') : t('Thư viện mẫu')}
+      />
       {error || offline ? (
         <div role="status" className="hub-meta">
           {error || t('Chưa tải được mẫu trực tuyến.')}{' '}
@@ -345,17 +336,20 @@ function Selected({
       ) : null}
       {listing ? (
         <Detail
-          key={listing.id+':'+listing.revision}
+          key={listing.id + ':' + listing.revision}
           row={listing}
           preferred={language}
-          manage={()=>{manage(true);window.scrollTo(0,0)}}
+          manage={() => {
+            manage(true)
+            window.scrollTo(0, 0)
+          }}
           offline={offline}
           props={props}
           reload={async () => replace(await getListing(id, t.language))}
           back={back}
-          edit={(copy,doc) =>
+          edit={(copy, doc) =>
             edit({
-              doc:copy&&doc?doc:listing.document,
+              doc: copy && doc ? doc : listing.document,
               original: copy ? undefined : listing,
               account: props.cloud.account?.id,
             })
@@ -379,11 +373,12 @@ function useHubFocus(page: string) {
     previous.current = page
     const hub = root.current
     if (from === page || !hub) return
-    const trigger = from === 'choose' || from === 'import'
-      ? '[data-create="' + from + '"]'
-      : from === 'editor'
-        ? '.hub-tools'
-        : '[data-template="' + CSS.escape(from) + '"]'
+    const trigger =
+      from === 'choose' || from === 'import'
+        ? '[data-create="' + from + '"]'
+        : from === 'editor'
+          ? '.hub-tools'
+          : '[data-template="' + CSS.escape(from) + '"]'
     const fallback = hub.querySelector<HTMLElement>('h1, .hub-back') ?? hub
     const restore = () => {
       const target = hub.querySelector<HTMLElement>(trigger)
@@ -395,7 +390,8 @@ function useHubFocus(page: string) {
     if (restore()) return
     if (fallback.tagName !== 'BUTTON') fallback.tabIndex = -1
     fallback.focus({ preventScroll: true })
-    const returningToCard = templateId(from) &&
+    const returningToCard =
+      templateId(from) &&
       (['templates', 'my-templates', 'used-templates'].includes(page) || authorKey(page))
     if (!returningToCard && !(from === 'editor' && templateId(page))) return
     const observer = new MutationObserver(() => {
@@ -422,7 +418,7 @@ export default function TemplateHub(props: HubProps) {
       : undefined,
   )
   const [mode, change] = useState<'choose' | 'import'>()
-  const root = useHubFocus(draft ? 'editor' : mode ?? props.id ?? 'templates')
+  const root = useHubFocus(draft ? 'editor' : (mode ?? props.id ?? 'templates'))
   const listScope =
     props.id === 'my-templates' ? 'mine' : props.id === 'used-templates' ? 'used' : 'public'
   const [last, filter] = useState<Query>({ scope: listScope, sort: 'recent' })
@@ -433,7 +429,12 @@ export default function TemplateHub(props: HubProps) {
   const author = authorKey(props.id)
   const [parent, returnTo] = useState<string>()
   const [epoch, fresh] = useState(0)
-  const [filters, toggle] = useState(false)
+  const [filters, toggle] = useState<Query>()
+  const [place, remember] = useState<Place>()
+  const locationKey = JSON.stringify([account, t.language, query])
+  const changed = [query.kind, query.category, query.language, query.sort !== 'recent'].filter(
+    Boolean,
+  ).length
   const types = ['project', 'workflow', 'bundle'] as const
   const scope = enabled ? (['public', 'mine', 'used'] as const) : (['public', 'mine'] as const)
   const tabs = { public: 'Khám phá', mine: 'Mẫu của tôi', used: 'Đã dùng' }
@@ -470,7 +471,11 @@ export default function TemplateHub(props: HubProps) {
         />
       ) : mode ? (
         <>
-          <BackButton className="hub-back" onBack={() => change(undefined)} label={t('Thư viện mẫu')} />
+          <BackButton
+            className="hub-back"
+            onBack={() => change(undefined)}
+            label={t('Thư viện mẫu')}
+          />
           <Create boards={props} initial={mode} start={(doc) => edit({ doc, account })} />
         </>
       ) : author ? (
@@ -497,12 +502,24 @@ export default function TemplateHub(props: HubProps) {
               <h1>{t('Thư viện mẫu')}</h1>
             </div>
             <div className="wf-actions">
-              <button className="pt-quiet" type="button" data-create="import" onClick={() => change('import')}>
+              <button
+                className="pt-quiet"
+                type="button"
+                data-create="import"
+                title={t('Dán danh sách hoặc mở tệp')}
+                aria-label={t('Dán danh sách hoặc mở tệp')}
+                onClick={() => change('import')}
+              >
                 <Upload size={16} />
-                {t('Nhập JSON')}
+                <span>{t('Nhập')}</span>
               </button>
-              <button className="primary-action" type="button" data-create="choose" onClick={() => change('choose')}>
-                <Plus size={18} />
+              <button
+                className="primary-action"
+                type="button"
+                data-create="choose"
+                onClick={() => change('choose')}
+              >
+                <Plus size={16} />
                 {t('Tạo mẫu')}
               </button>
             </div>
@@ -515,6 +532,7 @@ export default function TemplateHub(props: HubProps) {
                   key={s}
                   aria-pressed={s === query.scope}
                   onClick={() => {
+                    remember(undefined)
                     filter({ scope: s, sort: query.sort })
                     props.select(
                       s === 'mine' ? 'my-templates' : s === 'used' ? 'used-templates' : undefined,
@@ -528,7 +546,7 @@ export default function TemplateHub(props: HubProps) {
             </div>
             <span className="hub-find">
               <label className="hub-search">
-                <Search size={17} />
+                <Search size={18} />
                 <input
                   type="search"
                   maxLength={120}
@@ -551,86 +569,113 @@ export default function TemplateHub(props: HubProps) {
                 className="hub-toggle"
                 type="button"
                 aria-label={t('Lọc')}
-                aria-expanded={filters}
-                aria-controls="hub-more"
-                onClick={() => toggle(!filters)}
+                aria-haspopup="dialog"
+                aria-expanded={!!filters}
+                onClick={() => toggle(query)}
               >
-                <ListFilter size={17} />
-                {[query.category, query.language, query.sort !== 'recent'].filter(Boolean).length ||
-                  ''}
+                <ListFilter size={18} />
+                {changed || ''}
               </button>
             </span>
           </div>
-          <div className="hub-between hub-filters">
-            <div className="wf-actions hub-kinds">
-              <button
-                type="button"
-                aria-pressed={!query.kind}
-                onClick={() => filter({ ...query, kind: undefined })}
+          {filters && (
+            <FocusPanel title={t('Lọc')} close={() => toggle(undefined)}>
+              <form
+                className="hub-filter-panel"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  filter(filters)
+                  toggle(undefined)
+                }}
               >
-                {t('Tất cả')}
-              </button>
-              {types.map((k) => (
-                <button
-                  type="button"
-                  key={k}
-                  aria-pressed={k === query.kind}
-                  onClick={() => filter({ ...query, kind: k as TemplateKind })}
-                >
-                  {t.message(kinds[k])}
-                </button>
-              ))}
-            </div>
-            <div id="hub-more" data-reveal={filters} className="wf-actions">
-              <select
-                value={query.category ?? ''}
-                aria-label={t('Danh mục')}
-                onChange={(e) =>
-                  filter({ ...query, category: (e.target.value as Category) || undefined })
-                }
-              >
-                <option value="">{t('Mọi danh mục')}</option>
-                {CATEGORIES.map((k) => (
-                  <option key={k} value={k}>
-                    {t.message(categories[k])}
-                  </option>
-                ))}
-              </select>
-              {enabled && (
-                <select
-                  value={query.language ?? ''}
-                  aria-label={t('Ngôn ngữ')}
-                  onChange={(e) =>
-                    filter({ ...query, language: (e.target.value as Language) || undefined })
-                  }
-                >
-                  <option value="">{t('Mọi ngôn ngữ')}</option>
-                  {LANGUAGES.map((k) => (
-                    <option key={k} value={k}>
-                      {LANGUAGE_NAMES[k]}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <select
-                value={query.sort}
-                aria-label={t('Sắp xếp')}
-                onChange={(e) => filter({ ...query, sort: e.target.value as Query['sort'] })}
-              >
-                <option value="recent">{t('Mới nhất')}</option>
-                <option value="rating">{t('Đánh giá cao')}</option>
-                <option value="uses">{t('Dùng nhiều')}</option>
-              </select>
-            </div>
-          </div>
+                <label>
+                  {t('Loại mẫu')}
+                  <select
+                    aria-label={t('Loại mẫu')}
+                    value={filters.kind ?? ''}
+                    onChange={(e) =>
+                      toggle({ ...filters, kind: (e.target.value as TemplateKind) || undefined })
+                    }
+                  >
+                    <option value="">{t('Tất cả')}</option>
+                    {types.map((k) => (
+                      <option key={k} value={k}>
+                        {t.message(kinds[k])}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t('Danh mục')}
+                  <select
+                    value={filters.category ?? ''}
+                    aria-label={t('Danh mục')}
+                    onChange={(e) =>
+                      toggle({ ...filters, category: (e.target.value as Category) || undefined })
+                    }
+                  >
+                    <option value="">{t('Mọi danh mục')}</option>
+                    {CATEGORIES.map((k) => (
+                      <option key={k} value={k}>
+                        {t.message(categories[k])}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {enabled && (
+                  <label>
+                    {t('Ngôn ngữ')}
+                    <select
+                      value={filters.language ?? ''}
+                      aria-label={t('Ngôn ngữ')}
+                      onChange={(e) =>
+                        toggle({ ...filters, language: (e.target.value as Language) || undefined })
+                      }
+                    >
+                      <option value="">{t('Mọi ngôn ngữ')}</option>
+                      {LANGUAGES.map((k) => (
+                        <option key={k} value={k}>
+                          {LANGUAGE_NAMES[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label>
+                  {t('Sắp xếp')}
+                  <select
+                    value={filters.sort}
+                    aria-label={t('Sắp xếp')}
+                    onChange={(e) => toggle({ ...filters, sort: e.target.value as Query['sort'] })}
+                  >
+                    <option value="recent">{t('Mới nhất')}</option>
+                    <option value="rating">{t('Đánh giá cao')}</option>
+                    <option value="uses">{t('Dùng nhiều')}</option>
+                  </select>
+                </label>
+                <div>
+                  <button
+                    className="pt-link"
+                    type="button"
+                    onClick={() =>
+                      toggle({ scope: query.scope, query: query.query, sort: 'recent' })
+                    }
+                  >
+                    {t('Xóa bộ lọc')}
+                  </button>
+                  <button className="primary-action" type="submit">
+                    {t('Áp dụng')}
+                  </button>
+                </div>
+              </form>
+            </FocusPanel>
+          )}
           <Collection
             key={[account, t.language, JSON.stringify(query), epoch].join()}
             query={query}
             signed={!!account}
-            create={() => {
-              change('choose')
-              top()
-            }}
+            last={place?.key === locationKey ? place : undefined}
+            mark={(id, remote, offset) => remember({ key: locationKey, id, remote, offset })}
             signIn={props.signIn}
             open={select}
           />

@@ -14,6 +14,7 @@ const layers: { panel: HTMLElement; origin: HTMLElement | null }[] = []
 let priorOverflow = ''
 let underlying: HTMLElement | null = null
 let inertBefore = false
+let hiddenBefore: string | null = null
 export default function BoardDialog({
   title,
   onClose,
@@ -53,6 +54,7 @@ export default function BoardDialog({
       priorOverflow = document.body.style.overflow
       underlying = document.querySelector<HTMLElement>('main.app-shell')
       inertBefore = !!underlying?.inert
+      hiddenBefore = underlying?.getAttribute('aria-hidden') ?? null
       if (underlying) underlying.inert = true
       document.body.style.overflow = 'hidden'
     }
@@ -64,8 +66,23 @@ export default function BoardDialog({
     const layer = { panel: current, origin: previous }
     layers.push(layer)
     const initial = current.querySelector<HTMLElement>('[data-start-focus]') ?? current
-    initial.focus({ preventScroll: true })
-    if (initial !== current) initial.scrollIntoView({ block: 'nearest' })
+    const loading = initial !== current && initial.matches(':disabled')
+    ;(loading ? current : initial).focus({ preventScroll: true })
+    // Back can reopen a control before a request (e.g. loading contacts)
+    // makes it available. Keep keyboard focus in the dialog in the meantime.
+    const ready = loading ? new MutationObserver(() => {
+      if (initial.matches(':disabled')) return
+      ready?.disconnect()
+      if (layers.at(-1) !== layer || document.activeElement !== current || !current.contains(initial)) return
+      initial.focus({ preventScroll: true })
+      initial.scrollIntoView({ block: 'nearest' })
+    }) : null
+    ready?.observe(initial, { attributes: true, attributeFilter: ['disabled'] })
+    // Some accessibility trees still enumerate role=dialog on inert siblings.
+    // Move focus out before hiding the older dialog from those trees.
+    const previousLayer = parent ?? underlying
+    previousLayer?.setAttribute('aria-hidden', 'true')
+    if (initial !== current && !loading) initial.scrollIntoView({ block: 'nearest' })
     const handleKey = (event: KeyboardEvent) => {
       if (layers.at(-1) !== layer || event.defaultPrevented || event.isComposing) return
       if (event.key === 'Escape') {
@@ -99,6 +116,7 @@ export default function BoardDialog({
     }
     document.addEventListener('keydown', handleKey)
     return () => {
+      ready?.disconnect()
       document.removeEventListener('keydown', handleKey)
       const index = layers.indexOf(layer)
       if (index < 0) return
@@ -113,10 +131,16 @@ export default function BoardDialog({
       }
       const app = underlying
       const older = layers.at(-1)?.panel
-      if (older) older.inert = false
-      else {
+      if (older) {
+        older.removeAttribute('aria-hidden')
+        older.inert = false
+      } else {
         document.body.style.overflow = priorOverflow
-        if (app) app.inert = inertBefore
+        if (app) {
+          if (hiddenBefore === null) app.removeAttribute('aria-hidden')
+          else app.setAttribute('aria-hidden', hiddenBefore)
+          app.inert = inertBefore
+        }
         underlying = null
       }
       if (layer.origin?.isConnected && layer.origin !== document.body) {

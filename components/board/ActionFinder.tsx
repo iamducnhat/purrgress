@@ -38,6 +38,7 @@ import {
   Sparkles,
   SquareUser,
   Star,
+  Trash2,
   UserPlus,
   Users,
   WandSparkles,
@@ -54,7 +55,10 @@ import { useReview } from '../evidence/Entry'
 import type { BoardActions } from '../SettingsPanels'
 import type { ProjectPlan, PlanTask } from '@/lib/types'
 import { pagePath } from '@/lib/site-navigation'
-import { policyHref } from '@/lib/policy'
+import { atAnchor, readingPages } from '@/lib/reading-pages'
+import { usePhoneBoard } from './usePhoneBoard'
+import { PageTurn } from './PageTurn'
+import SuggestionConsent from './SuggestionConsent'
 import type { Role } from '@/lib/cloud/client'
 import type { DirectAction, FinderAccess } from '@/lib/action-suggestions'
 import { useActionSuggestions } from './useActionSuggestions'
@@ -217,15 +221,19 @@ function Finder({
   const templates = useContext(TemplatesContext)
   const { settings, open, theme, prefs } = useDisplay()
   const history = useFinderHistory(prefs, localId)
-  const [allStars, showStars] = useState(false)
-  const [allRecent, showRecent] = useState(false)
+  const phone=usePhoneBoard()
+  const [consent,setConsent]=useState(false)
+  const [collection,setCollection]=useState<'stars'|'recent'>()
+  const [anchor,turn]=useState(0)
+  const [focusedKey,hold]=useState<string>()
+  const fromPage=useRef(0)
+  function pageAt(index:number) {hold(undefined);turn(index)}
   const [query, setQuery] = useState('')
   const [composing, compose] = useState(false)
   const [picked, select] = useState<Pick<Entry, 'id' | 'target' | 'title' | 'offerCalendar'>>()
   const target = picked?.target
   const [all, expand] = useState(false)
   const [examples, setExamples] = useState(false)
-  const [limit, more] = useState(16)
   const previous = useRef('')
   const chosenBy = useRef<DiscoverySignal>('task')
   const input = useRef<HTMLInputElement>(null)
@@ -235,7 +243,7 @@ function Finder({
   const note = useId()
   useLayoutEffect(() => {
     if (results.current) results.current.scrollTop = 0
-  }, [query, target, all, examples])
+  }, [query, target, all, examples, collection, anchor])
   const { tasks } = plan
   const any = !!tasks.length
   const scope = current.length ? current : tasks
@@ -752,13 +760,18 @@ function Finder({
   const countQuery = !target && progressQuery(typed)
   const counters = countQuery ? matchingCounters(tasks, typed, canUpdate) : undefined
   const exact = exactTitle
-    ? matches.slice(0, limit).filter((task) => searchKey(task.title) === exactTitle)
+    ? matches.filter((task) => searchKey(task.title) === exactTitle)
     : []
-  const pinned = [...new Set([...exact, ...(counters?.keys() ?? [])])].slice(0, limit)
-  const hits = counters?.size ? [...new Set([...pinned, ...matches])] : matches
-  const home = !typed && !target && !browsing && !all
+  // A literal task name takes precedence over matches in an action’s
+  // synonyms, even when there are enough actions to fill the first page.
+  const named = typed&&!target&&!directGoal&&!matched.some(r=>r.score>=4)?
+    matches.filter(item=>matchScore(typed,item.title)>=4).slice(0,2):[]
+  const pinned = [...new Set([...exact, ...(counters?.keys() ?? []), ...named])]
+  const hits = pinned.length ? [...new Set([...pinned, ...matches])] : matches
+  const top = !typed && !target && !browsing && !all
+  const home=top&&!collection
   const shortcuts = new Map<string, Entry | PlanTask>()
-  if (home) {
+  if (top) {
     for (const item of entries) {
       if (!isHidden(item) && !item.inactive) shortcuts.set(actionRef(item.id), item)
     }
@@ -767,9 +780,12 @@ function Finder({
   const starred = [...history.stars].filter((ref) => shortcuts.has(ref))
   const recent = history.recent.filter((ref) => shortcuts.has(ref) && !history.stars.has(ref))
   const used = new Set([...starred, ...recent])
-  const remaining = home ? matched.filter(({ item }) => !used.has(actionRef(item.id))) : matched
-  const choices = target ? [] : home ? remaining.slice(0, 5) : matched
-  const count = (target ? 0 : matched.length) + hits.length
+  // A word found only in explanatory copy is a weak match. Keep it as a
+  // fallback, never competing with a task literally named by the search.
+  const candidates=named.length ? matched.filter(({item})=>matchScore(typed,item.title,item.aliases)) : matched
+  const remaining=home?candidates.filter(({item})=>!used.has(actionRef(item.id))):candidates
+  const choices = target || (top&&collection) ? [] : home ? remaining.slice(0, Math.max(1, (phone ? 4 : 6) - +!!starred.length - +!!recent.length)) : candidates
+  const count = (target ? 0 : candidates.length) + hits.length
   // A name lookup, task picker and unfinished IME composition are local.
   // Public intent IDs are resolved against *this* board at render time.
   const nameLookup = !!countQuery || (!!exactTitle && hits.some((task) => searchKey(task.title).includes(exactTitle)))
@@ -815,6 +831,7 @@ function Finder({
     return () => clearTimeout(timer)
   }, [track, noMatches, composing, typed])
   const reset = () => {
+    pageAt(target?fromPage.current:0)
     if (target) {
       select(undefined)
       setQuery(previous.current)
@@ -822,8 +839,8 @@ function Finder({
       setExamples(false)
       setQuery('')
       expand(false)
+      setCollection(undefined)
     }
-    more(16)
     input.current?.focus()
   }
   function go(action?: () => void, signal?: DiscoverySignal, ref?: string) {
@@ -841,11 +858,12 @@ function Finder({
     const suitable = tasks.filter((task) => eligibleFor(task, field))
     if (suitable.length === 1 && field !== 'saveFlow')
       return go(() => goTask(suitable[0], field, item.offerCalendar), undefined, actionRef(item.id))
+    fromPage.current=pages[page]?.first??0
     previous.current = query
     chosenBy.current = browsing ? 'goal' : typed ? 'search' : 'suggestion'
     select({ id: item.id, target: field, title: item.title, offerCalendar: item.offerCalendar })
     setQuery('')
-    more(16)
+    pageAt(0)
     input.current?.focus()
   }
   function chooseTask(task: PlanTask) {
@@ -893,43 +911,91 @@ function Finder({
   function drexStatus() {
     if (drex.saving) return t('Đang lưu…')
     if (drex.failed) return t('Chưa lưu được. Gợi ý đang tắt trên trình duyệt này.')
-    if (!drex.checked) return t('Khi bật, câu tìm kiếm được gửi cho Nace AI khi bạn ngừng gõ. Thời gian lưu theo chính sách của họ.')
+    if (!drex.checked) return ''
     if (drex.unavailable) return t('AI chưa phản hồi. Bạn vẫn tìm được theo từ khóa.')
     if (drex.limited) return t('Đã hết lượt gợi ý. Bạn vẫn tìm được theo từ khóa.')
     if (waiting) return t('AI đang tìm thao tác…')
-    if (!typed || composing) return t('Thử hỏi “Nếu lùi hai ngày thì ai phải chờ?”')
+    if (!typed || composing) return ''
     if (drex.localOnly) return t('Chỉ tìm trên máy với nội dung này.')
     if (!hasAnswer) return t('AI chưa tìm thấy thao tác phù hợp.')
     return t('AI gợi ý {0} thao tác', recommended.length)
   }
-  function resultRow(item: PlanTask | Entry, suggested = false) {
+
+  type ChoiceRow={
+    item:PlanTask|Entry
+    key:string
+    group?:string
+    source?:'recent'|'stars'
+    suggested?:boolean
+    detail?:string
+    period?:string
+  }
+  const items:ChoiceRow[]=[]
+  function showItem(item:PlanTask|Entry,group?:string,source?:'stars'|'recent',suggested=false){
+    if ('icon' in item){
+      // Preserve qualifications (scope, additional data, prerequisites)
+      // where they affect the choice. Search still indexes every alias.
+      const detail=isHidden(item)? t('Đang ẩn. Mở cài đặt để bật.'):
+        item.inactive || directGoal || ['backup','upload','downloadCopy','report','proof'].includes(item.id)
+          ? item.subtitle:undefined
+      items.push({item,key:browsing?item.title:actionRef(item.id),group,source,suggested,detail})
+    }else{
+      const counter=counters?.get(item)
+      const detail=counter?[counter.value+'/'+counter.steps,counter.unit].filter(Boolean).join(' '):
+        target==='review'&&reviewDecision(item)?t('Xem bước duyệt'):undefined
+      items.push({item,key:taskRef(item.id),group,source,suggested,detail,period:period(item)})
+    }
+  }
+  const bucket={stars:t('Đã đánh sao'),recent:t('Gần đây')}
+  const refs={stars:starred,recent}
+  for(const kind of ['stars','recent'] as const){
+    if(!top || (collection&&collection!==kind))continue
+    const list=collection?refs[kind]:refs[kind].slice(0,1)
+    list.forEach(ref=>showItem(shortcuts.get(ref)!,bucket[kind],kind))
+  }
+  const heading=drex.visible?t('Thao tác trên bảng'):t('Gợi ý cho dự án này')
+  pinned.forEach(task=>showItem(task))
+  rows.forEach(({item,group},i)=>showItem(item,group??(hasAnswer?(i<recommended.length?undefined:t('Theo từ khóa')):home&&used.size?heading:undefined),undefined,i<recommended.length))
+  hits.slice(pinned.length).forEach(task=>showItem(task,rows.length&&!target?t('Công việc'):undefined))
+  const ai=drex.visible&&!target&&!browsing&&!all&&!collection
+  const hint=ai?drexStatus():''
+  const status=hasAnswer||waiting?'':hint
+  const goBack=!!target||browsing||all||!!collection
+  const issue=history.issue=== 'limit'? t('Bạn có thể đánh sao tối đa {0} mục mỗi loại.',starLimit):history.issue==='stale'? t('Cài đặt vừa thay đổi. Hãy thử lại.'):history.issue?t('Chưa lưu được thay đổi. Hãy thử lại.'):''
+  const label=target?picked?.title:all&&!typed?t('Xem mọi thao tác'):home&&!used.size?heading:
+    typed&&!hasAnswer&&count?(drex.checked?t('Theo từ khóa'):t('{0} kết quả',count)):undefined
+  const availableSpace = (phone?169:311) - (label?.length??0)
+    -(typed?0:(target?t('Tìm công việc'):drex.checked?t('Bạn muốn làm gì?'):t('Việc hoặc thao tác')).length)
+    -(ai?t('Gợi ý bằng AI').length+status.length:0)
+    -(home?t('Xem mọi thao tác').length+t('Tìm theo mục đích').length:practice?t('Thử trên dữ liệu mẫu ở thẻ mới').length:0)
+    -issue.length
+  const orderedPages=readingPages(items,Math.max(30,availableSpace),(row,previous)=>
+    ('icon' in row.item?row.item.title.length:4)+(row.detail?.length??0)+(row.group===previous?.group?0:row.group?.length??0)+(row.source?4:0)+2,phone?7:9)
+  // Home is a shortlist. Show all shortcuts, then fill the remaining space
+  // with recommendations. Full keyword results and categories keep every row.
+  const pages=home ? orderedPages.filter((_,n)=>n===0 || orderedPages[n].rows.some(r=>r.source)) : orderedPages
+  // An AI response can arrive while an arrow key is held. Keep the
+  // current result by identity even if it crosses a page boundary.
+  const chosen=focusedKey?items.findIndex(r=>r.key===focusedKey):-1
+  const page=atAnchor(pages,chosen<0?anchor:chosen)
+  const visibleRows=pages[page]?.rows??[]
+  function resultRow({item,suggested,detail,period:phase,key}:ChoiceRow) {
     const action = 'icon' in item
-    const counter = !action && counters?.get(item)
     const ref = action ? actionRef(item.id) : taskRef(item.id)
     const hidden = action && isHidden(item)
-    const hint = counter
-      ? [counter.value + '/' + counter.steps, counter.unit].filter(Boolean).join(' ')
-      : !action && target === 'review' && reviewDecision(item) ? t('Xem bước duyệt') : undefined
-    const detail = action
-      ? hidden ? t('Đang ẩn. Mở cài đặt để bật.') : item.subtitle
-      : [hint, period(item)].filter(Boolean).join(' · ')
     const Icon = action ? item.icon : ClipboardList
     const saved = history.stars.has(ref)
     const canStar = (action || history.hasBoard) && !hidden
     const starLabel = saved ? t('Bỏ sao “{0}”', item.title) : t('Đánh sao “{0}”', item.title)
     return (
-      <div className="pg-find-row" data-drex={suggested || undefined} key={ref}>
-        <button
-          type="button"
-          className="pg-find-result"
-          disabled={disabled || (action && item.inactive)}
-          onClick={() => action ? choose(item) : chooseTask(item)}
-        >
-          <Icon size={18} aria-hidden />
+      <div className="pg-find-row" data-drex={suggested||undefined} data-choice={key}>
+        <button type="button" className="pg-find-result" disabled={disabled|| (action&&item.inactive)}
+           onClick={()=>action?choose(item):chooseTask(item)}>
+          <Icon size={18} aria-hidden/>
           <span>
-            <strong>{item.title}</strong>
-            {suggested && <span className="visually-hidden"> · {t('Gợi ý bằng AI')}</span>}
-            {detail && <small>{detail}</small>}
+            {suggested&&<span className="visually-hidden">{t('Gợi ý bằng AI')} · </span>}
+            <strong data-user-content={action?undefined:''}>{item.title}</strong>
+            {(detail||phase)&&<small>{detail}{phase&&detail?' · ':''}{phase&&<span data-user-content="">{phase}</span>}</small>}
           </span>
           {action && item.target && !hidden && <ChevronRight size={16} aria-hidden />}
         </button>
@@ -943,58 +1009,56 @@ function Finder({
             aria-disabled={!!history.saving || !!prefs?.saving}
             onClick={() => {
               if (history.saving || prefs?.saving) return
-              if (home) input.current?.focus({ preventScroll: true })
+              if(top) {hold(undefined);input.current?.focus({ preventScroll: true })}
               void history.toggle(ref, new Set(tasks.map((task) => taskRef(task.id))))
             }}
           >
-            {history.saving === ref
-              ? <LoaderCircle size={16} aria-hidden />
-              : <Star size={16} fill={saved ? 'currentColor' : 'none'} aria-hidden />}
+            {history.saving === ref ? (
+              <LoaderCircle size={16} aria-hidden />
+            ) : (
+              <Star size={16} fill={saved ? 'currentColor' : 'none'} aria-hidden />
+            )}
           </button>
         )}
       </div>
     )
   }
-  function shortcutsGroup(kind: 'stars' | 'recent', refs: string[]) {
-    if (!refs.length) return null
-    const stars = kind === 'stars'
-    const expanded = stars ? allStars : allRecent
-    const update = stars ? showStars : showRecent
-    const label = stars ? t('Đã đánh sao') : t('Gần đây')
-    return (
-      <section className="pg-find-shortcuts" aria-label={label}>
-        <div className="pg-find-shortcuts-head">
-          <h2>{label}</h2>
-          {refs.length > 3 && (
-            <button type="button" aria-expanded={expanded} onClick={() => update(!expanded)}>
-              {expanded ? t('Thu gọn') : t('Xem thêm') + ' (' + (refs.length - 3) + ')'}
-            </button>
-          )}
-          {!stars && (
-            <button type="button" aria-label={t('Xóa danh sách gần đây')} title={t('Xóa danh sách gần đây')}
-              onClick={() => { input.current?.focus({ preventScroll: true }); history.clear(); showRecent(false) }}>
-              {t('Xóa danh sách')}
-            </button>
-          )}
-        </div>
-        {(expanded ? refs : refs.slice(0, 3)).map((ref) => resultRow(shortcuts.get(ref)!))}
-      </section>
-    )
+  function navigate(next:'all'|'goals'|'stars'|'recent'){
+    pageAt(0)
+    setQuery('')
+    expand(next==='all')
+    setExamples(next==='goals')
+    setCollection(next==='stars'||next==='recent'?next:undefined)
+    input.current?.focus()
+  }
+  function shortcutsGroup(kind:'stars'|'recent'){
+    const list=refs[kind]
+    return <div className="pg-find-shortcuts-head">
+      <h2>{bucket[kind]}</h2>
+      {!collection&&list.length>1&&<button type="button" onClick={()=>navigate(kind)} aria-label={bucket[kind]+' · '+t('Xem thêm')+' ('+list.length+')'}>
+        {list.length} <ChevronRight size={15} aria-hidden/>
+      </button>}
+      {kind==='recent'&& <button type="button" title={t('Xóa danh sách gần đây')} aria-label={t('Xóa danh sách gần đây')}
+        onClick={()=>{history.clear();reset()}}>
+        <Trash2 size={15} aria-hidden/>
+      </button>}
+    </div>
+  }
+  function optionsInPage(){
+     return Array.from(results.current?.querySelectorAll<HTMLButtonElement>('.pg-find-result:not([disabled])')??[])
   }
   return (
-    <BoardDialog title={title} onClose={target || browsing ? reset : close}>
-      <div
-        className="pg-finder"
+    <BoardDialog title={title} onClose={close} onBack={goBack ? reset : undefined}>
+      <div className="pg-finder"
         onFocusCapture={(event) => {
-          focusedResult.current = event.target instanceof HTMLButtonElement ? event.target : null
+          const el=event.target
+          focusedResult.current=el instanceof HTMLButtonElement?el:null
+          const item=el.closest<HTMLElement>('[data-choice]')
+          if(item)hold(item.dataset.choice)
         }}
         onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing || e.altKey || e.metaKey || e.ctrlKey) return
-          // Keyboard focus stays on the actual button, not an index that
-          // would change when a late reply inserts suggestions above it.
-          const options = Array.from(
-            results.current?.querySelectorAll<HTMLButtonElement>('.pg-find-result:not([disabled]), [data-find-more]') ?? [],
-          )
+          if (consent||e.nativeEvent.isComposing || e.altKey || e.metaKey || e.ctrlKey) return
+          const options = optionsInPage()
           const fromInput = e.target === input.current
           if (e.key === 'Enter' && fromInput && (typed || target) && !e.repeat) {
             e.preventDefault()
@@ -1003,24 +1067,27 @@ function Finder({
           if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && options.length) {
             e.preventDefault()
             const from = e.target as HTMLButtonElement
-            const index = options.indexOf(from.closest('.pg-find-row')?.querySelector('button') ?? from)
+            const index = options.indexOf(
+              from.closest('.pg-find-row')?.querySelector('button') ?? from,
+            )
             const next =
               index < 0
                 ? e.key === 'ArrowDown'
                   ? 0
                   : options.length - 1
                 : index + (e.key === 'ArrowDown' ? 1 : -1)
-            ;(options[next] ?? input.current)?.focus()
+            const adjacent=pages[page+(next<0?-1:1)]
+            if(index!==-1&&!options[next]&&adjacent){
+              flushSync(()=>pageAt(adjacent.first))
+              const newChoices=optionsInPage()
+              ;(next<0?newChoices.at(-1):newChoices[0])?.focus()
+            }else (options[next]??input.current)?.focus()
           }
         }}
       >
         <div className="pg-finder-top">
           <div className="pg-finder-head">
-            {target || browsing ? (
-              <BackButton onBack={reset} />
-            ) : (
-              <Search size={19} />
-            )}
+            {goBack ? <BackButton onBack={reset} /> : <Search size={19} />}
             <input
               data-start-focus
               ref={input}
@@ -1030,14 +1097,21 @@ function Finder({
               aria-label={target ? t('Tìm theo tên việc') : title}
               autoComplete="off"
               spellCheck={false}
-              placeholder={target ? t('Tìm công việc') : drex.checked ? t('Bạn muốn làm gì?') : t('Việc hoặc thao tác')}
+              placeholder={
+                target
+                  ? t('Tìm công việc')
+                  : drex.checked
+                    ? t('Bạn muốn làm gì?')
+                    : t('Việc hoặc thao tác')
+              }
               aria-controls={id}
               onCompositionStart={() => compose(true)}
               onCompositionEnd={() => compose(false)}
               onChange={(e) => {
                 setQuery(e.target.value)
                 if (!target) setExamples(false)
-                more(16)
+                if(!target){expand(false);setCollection(undefined)}
+                pageAt(0)
               }}
             />
             <kbd aria-hidden>{shortcut}</kbd>
@@ -1045,105 +1119,63 @@ function Finder({
               <X size={17} />
             </button>
           </div>
-          {drex.visible && !target && !browsing && (
+          {ai && (
             <section className="pg-finder-assist" aria-label={t('Gợi ý bằng AI')}>
               <button
                 type="button"
                 role="switch"
                 aria-label={t('Gợi ý bằng AI')}
                 aria-checked={drex.checked}
-                aria-describedby={!hasAnswer ? note : undefined}
+                aria-describedby={hint&&!hasAnswer?note:undefined}
+                aria-haspopup={!drex.checked?'dialog':undefined}
                 aria-disabled={drex.saving || !!prefs?.saving}
                 onClick={(event) => {
                   if (drex.saving || prefs?.saving) return
+                  if(!drex.checked){setConsent(true);return}
                   if (event.detail > 0) input.current?.focus({ preventScroll: true })
                   void drex.toggle()
                 }}
                 className="pg-display-toggle"
               >
-                {waiting ? <LoaderCircle size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
+                {waiting ? (
+                  <LoaderCircle size={15} aria-hidden />
+                ) : (
+                  <Sparkles size={15} aria-hidden />
+                )}
                 <span>{waiting ? t('AI đang tìm thao tác…') : t('Gợi ý bằng AI')}</span>
                 <i aria-hidden />
               </button>
-              <span id={note} className={hasAnswer || waiting ? 'visually-hidden' : 'pg-finder-hints'} role="status" aria-atomic="true">
-                {drexStatus()}
-                {!drex.checked && !drex.saving && (
-                  <a className="pt-link" href={policyHref('privacy', t.language) + '#section-5'}
-                    target="_blank" rel="noopener noreferrer">{t('Quyền riêng tư')}</a>
-                )}
-              </span>
+              {hint&&<span id={note} className={hasAnswer||waiting?'visually-hidden':'pg-finder-hints'} role="status" aria-atomic="true">{hint}</span>}
             </section>
           )}
         </div>
         <div className="pg-finder-list" id={id} ref={results}>
-          {history.issue && (
-            <p className="pg-find-issue" role="alert">
-              {history.issue === 'limit' ? t('Bạn có thể đánh sao tối đa {0} mục mỗi loại.', starLimit)
-                : history.issue === 'stale' ? t('Cài đặt vừa thay đổi. Hãy thử lại.')
-                  : t('Chưa lưu được thay đổi. Hãy thử lại.')}
-            </p>
-          )}
-          {shortcutsGroup('stars', starred)}
-          {shortcutsGroup('recent', recent)}
-          {!hasAnswer && (count > 0 || noMatches) && (!home || rows.length > 0) && (
-            <h2 aria-live="polite">
-              {target
-                ? picked?.title
-                : typed
-                  ? drex.checked && count
-                    ? t('Theo từ khóa')
-                    : !count && directGoal && goals[directGoal]
-                      ? goals[directGoal]
-                      : t('{0} kết quả', count)
-                  : browsing
-                    ? t('Bạn muốn làm gì?')
-                    : all
-                      ? t('Xem mọi thao tác')
-                      : drex.visible ? t('Thao tác trên bảng') : t('Gợi ý cho dự án này')}
-            </h2>
-          )}
-          {!count && !hasAnswer && <p role="status">{noMatches ? emptyMessage() : t('Không có kết quả theo từ khóa.')}</p>}
-          {pinned.map((task) => resultRow(task))}
-          {rows.map(({ item, group }, index) => {
-            return (
-              <Fragment key={browsing ? item.title : item.id}>
-                {hasAnswer && index === recommended.length && <h2>{t('Theo từ khóa')}</h2>}
-                {group && rows[index - 1]?.group !== group && <h3>{group}</h3>}
-                {resultRow(item, index < recommended.length)}
-              </Fragment>
-            )
-          })}
-          {home && (remaining.length > choices.length || used.size > 0) && (
-            <button
-              className="pg-find-result pg-find-all"
-              type="button"
-              onClick={() => {
-                expand(true)
-                input.current?.focus()
-              }}
-            >
-              <ListFilter size={17} />
-              <strong>{t('Xem mọi thao tác')}</strong>
-              <ArrowRight size={16} />
-            </button>
-          )}
-          {hits.length > pinned.length && rows.length > 0 && !target && (
-            <h2>{hasAnswer && !moreChoices.length ? t('Theo từ khóa') : t('Công việc')}</h2>
-          )}
-          {hits.slice(pinned.length, limit).map((task) => resultRow(task))}
-          {hits.length > limit && (
-            <button type="button" className="pt-quiet" data-find-more onClick={() => more((n) => n + 32)}>
-              {t('Xem thêm')}
-            </button>
-          )}
+          {issue&&<p className="pg-find-issue" role="alert">{issue}</p>}
+          {label&&<h2 aria-live="polite">{label}</h2>}
+          {!items.length&&<p role="status">{collection||noMatches?emptyMessage():t('Không có kết quả theo từ khóa.')}</p>}
+          {visibleRows.map((row,i)=><Fragment key={row.key}>
+            {row.group&&row.group!==visibleRows[i-1]?.group&&(row.source?shortcutsGroup(row.source):<h3>{row.group}</h3>)}
+            {resultRow(row)}
+          </Fragment>)}
         </div>
-        {!target && !browsing && (!typed || noMatches || practice) && (
+        {(home||pages.length>1||practice||(!target&&noMatches&&!collection)) && (
           <div className="pg-finder-foot">
-            {practice ? (
-              <a
-                className="pt-link"
-                target="_blank"
-                rel="noopener noreferrer"
+            <PageTurn pages={pages} index={page} total={home?pages.reduce((n,p)=>n+p.rows.length,0):items.length} move={pageAt}/>
+            {(home||(!target&&noMatches&&!collection&&!browsing))&&(
+              <div className="pg-finder-paths">
+               <button type="button" className="pt-link pg-find-all" onClick={()=>navigate('all')}>
+                  <ListFilter size={16} aria-hidden/>{t('Xem mọi thao tác')}
+                </button>
+                {any&&<button type="button" className="pt-link" onClick={()=>{
+                    track?.('browse')
+                    navigate('goals')
+                  }}>
+                   {t('Tìm theo mục đích')} <ArrowRight size={14} aria-hidden/>
+                </button>}
+              </div>
+            )}
+            {practice&&!target&&(
+              <a className="pt-link" target="_blank" rel="noopener noreferrer"
                 href={
                   pagePath('home', location.pathname, true, location.protocol === 'file:') +
                   tabHref('?lang=' + t.language) +
@@ -1155,30 +1187,14 @@ function Finder({
               >
                 {t('Thử trên dữ liệu mẫu ở thẻ mới')} <ArrowUpRight size={15} aria-hidden />
               </a>
-            ) : (
-              <span>
-                {editable
-                  ? t('Thử “lịch”, “chia nhỏ” hoặc tên một việc.')
-                  : t('Thử “lịch”, “ai đã làm gì” hoặc tên một việc.')}
-              </span>
-            )}
-            {any && (!typed || !count) && (
-              <button
-                className="pt-link"
-                type="button"
-                onClick={() => {
-                  track?.('browse')
-                  setExamples(true)
-                  setQuery('')
-                  input.current?.focus()
-                }}
-              >
-                {t('Tìm theo mục đích')} <ArrowRight size={14} />
-              </button>
             )}
           </div>
         )}
       </div>
+      {consent&&drex.visible&&<SuggestionConsent cancel={()=>setConsent(false)} allow={()=>{
+        setConsent(false)
+        if(!drex.checked&&!drex.saving&&!prefs?.saving)void drex.toggle()
+      }}/>}
     </BoardDialog>
   )
 }

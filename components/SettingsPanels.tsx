@@ -1,23 +1,22 @@
 'use client'
-import { temporaryTab, tabHref } from '@/lib/browser-storage'
-import {useReview} from './evidence/Entry'
-import {ClipboardCheck, Share2} from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import Row from './board/SettingsRow'
+import { temporaryTab } from '@/lib/browser-storage'
+import { useReview } from './evidence/Entry'
+import { ClipboardCheck, Share2 } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { BackButton } from './Navigation'
 import {
   ArrowRightLeft,
-  ArrowUpRight,
   BookOpen,
   CalendarDays,
   Check,
-  ChevronRight,
   CircleUserRound,
   CloudCheck,
+  CopyPlus,
   Download,
   Fingerprint,
   Flag,
   Globe2,
-  Monitor,
   Palette,
   Pencil,
   RotateCcw,
@@ -27,7 +26,6 @@ import {
   UserRoundPlus,
   Users,
   X,
-  type LucideIcon,
 } from 'lucide-react'
 import { useDisplay } from './Display'
 import { useLanguage } from './Language'
@@ -41,6 +39,7 @@ import { matchingPreset, type Display } from '@/lib/display'
 import type { PreferenceControls } from './usePreferences'
 import type { EditProject } from './setup/ProjectEditor'
 import type { ProjectPlan } from '@/lib/types'
+import { PlanTools, type NewCopy } from './PlannerTools'
 
 export function preferenceError(tr: Translator, result: Result) {
   switch (result) {
@@ -90,21 +89,27 @@ function Panel({
     <BoardDialog
       settings
       title={title}
-      onBack={back ? () => { if (!busy) back() } : undefined}
+      onBack={
+        back
+          ? () => {
+              if (!busy) back()
+            }
+          : undefined
+      }
       onClose={() => {
         if (!busy) close()
       }}
     >
       <div className="pg-prefs">
         <header>
-          {back ? (
-            <BackButton disabled={busy} onBack={back} />
-          ) : (
-            <Settings2 size={19} />
-          )}
+          {back ? <BackButton disabled={busy} onBack={back} /> : <Settings2 size={19} />}
           <div>
             <h2>{title}</h2>
-            {context && <p title={context}>{context}</p>}
+            {context && (
+              <p data-user-content title={context}>
+                {context}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -122,63 +127,6 @@ function Panel({
   )
 }
 
-function Row({
-  icon: Icon,
-  label,
-  value,
-  restore,
-  action,
-  disabled,
-  link,
-  children,
-}: {
-  icon: LucideIcon
-  label: string
-  value?: string
-  restore?: boolean
-  action?: () => void
-  disabled?: boolean
-  link?: string
-  children?: ReactNode
-}) {
-  const id = useId()
-  const description = value ? id : undefined
-  const inside = (
-    <>
-      <Icon size={17} />
-      <span>{label}</span>
-      {value && <small id={id}>{value}</small>}
-      {children ?? (link ? <ArrowUpRight size={16} /> : <ChevronRight size={15} />)}
-    </>
-  )
-  if (link)
-    return (
-      <a
-        className="pg-pref-row"
-        href={tabHref(link)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={label}
-        aria-describedby={description}
-      >
-        {inside}
-      </a>
-    )
-  if (children) return <label className="pg-pref-row">{inside}</label>
-  return (
-    <button
-      type="button"
-      className="pg-pref-row"
-      data-start-focus={restore || undefined}
-      disabled={disabled}
-      aria-label={label}
-      aria-describedby={description}
-      onClick={action}
-    >
-      {inside}
-    </button>
-  )
-}
 function Sync({ prefs }: { prefs: PreferenceControls }) {
   const t = useLanguage()
   return prefs.offline ? (
@@ -236,13 +184,9 @@ function AuthorSettings({
           else fail(preferenceError(t, result))
         }}
       >
-        <p>
-          {t(
-            'Mọi người sẽ thấy tên và phần giới thiệu này trên trang tác giả. Tên trong nhóm vẫn giữ nguyên.',
-          )}
-        </p>
+        <p>{t('Hồ sơ sẽ hiện trên mẫu công khai. Đừng ghi email, số điện thoại.')}</p>
         <label className="field">
-          {t('Tên tác giả')}
+          {t('Tên trên mẫu')}
           <input
             type="text"
             autoComplete="off"
@@ -256,13 +200,13 @@ function AuthorSettings({
             disabled={prefs.saving}
           />
         </label>
-        <small>{t('Để trống nếu muốn dùng mã tác giả. Tránh ghi email hoặc số điện thoại.')}</small>
+        <small>{t('Để trống để dùng mã tác giả.')}</small>
         <label className="field">
           {t('Giới thiệu')}
           <textarea
             rows={3}
             maxLength={180}
-            placeholder={t('Bạn thường tạo mẫu cho việc gì?')}
+            placeholder={t('Mẫu cho nhóm làm phim')}
             value={bio}
             onChange={(e) => {
               describe(e.target.value.replace(/[\r\n]+/g, ' '))
@@ -273,17 +217,13 @@ function AuthorSettings({
         </label>
         <small className="pg-pref-length">{bio.length} / 180</small>
         <Row icon={SquareLibrary} label={t('Mẫu của tôi')} link={personalHubPath(t.language)} />
-        {saved.id && saved.count > 0 ? (
+        {saved.id && saved.count > 0 && (
           <Row
             icon={BookOpen}
             label={t('Xem trang công khai')}
             value={t('{0} mẫu', saved.count)}
             link={authorPath(saved.id, t.language)}
           />
-        ) : (
-          <p className="pg-pref-info">
-            {t('Trang tác giả sẽ hiện khi bạn đăng mẫu công khai đầu tiên.')}
-          </p>
         )}
         {(error || dirty) && (
           <div className="form-error" role="alert">
@@ -318,7 +258,7 @@ function AuthorSettings({
             type="submit"
             disabled={prefs.saving || !changed || dirty}
           >
-            {prefs.saving ? t('Đang lưu…') : t('Lưu thay đổi')}
+            {prefs.saving ? t('Đang lưu…') : t('Lưu')}
           </button>
         </footer>
       </form>
@@ -348,13 +288,21 @@ export function AccountSettings({
   const [error, report] = useState('')
   if (!prefs || !prefs.userId) return null
   if (author === 'open' && prefs.ready)
-    return <AuthorSettings prefs={prefs} close={close} back={openAuthor ? back : () => edit('returned')} />
+    return (
+      <AuthorSettings
+        prefs={prefs}
+        close={close}
+        back={openAuthor ? back : () => edit('returned')}
+      />
+    )
   const locked = !prefs.ready || prefs.saving
   return (
     <Panel title={t('Cài đặt tài khoản')} back={back} close={close} busy={prefs.saving}>
       <Sync prefs={prefs} />
       <section>
-        <h3>{t('Mặc định của tôi')}</h3>
+        <h3>
+          <CloudCheck size={15} /> {t('Mặc định trên các thiết bị')}
+        </h3>
         <Row
           icon={SlidersHorizontal}
           label={t('Tùy chỉnh bảng')}
@@ -369,7 +317,7 @@ export function AccountSettings({
           disabled={locked}
           action={() => theme('account')}
         />
-        <Row icon={Globe2} label={t('Ngôn ngữ giao diện')}>
+        <Row icon={Globe2} label={t('Ngôn ngữ')}>
           <select
             value={t.language}
             disabled={locked}
@@ -391,39 +339,27 @@ export function AccountSettings({
             {error}
           </p>
         )}
-        <p className="pg-pref-info">
-          <CloudCheck size={15} />
-          {t(
-            'Các thiết bị đã đăng nhập dùng chung mặc định này. Dự án nào đã chỉnh riêng vẫn giữ lựa chọn đó.',
-          )}
-        </p>
       </section>
       <section>
         <h3>{t('Thư viện mẫu')}</h3>
         <Row
           icon={CircleUserRound}
           label={t('Hồ sơ tác giả')}
-          value={prefs.author.name || t('Chưa đặt tên')}
+          value={prefs.author.name || undefined}
+          personal
           disabled={locked}
           restore={author === 'returned'}
           action={() => edit('open')}
         />
         <Row icon={SquareLibrary} label={t('Mẫu của tôi')} link={personalHubPath(t.language)} />
-        {prefs.author.id && prefs.author.count > 0 && (
-          <Row
-            icon={BookOpen}
-            label={t('Xem trang công khai')}
-            value={t('{0} mẫu', prefs.author.count)}
-            link={authorPath(prefs.author.id, t.language)}
-          />
-        )}
       </section>
       <section>
         <h3>{t('Tài khoản')}</h3>
         <Row
           icon={Pencil}
-          label={t('Tên hiển thị trong nhóm')}
-          value={name || t('Chưa đặt tên')}
+          label={t('Tên trong nhóm')}
+          personal
+          value={name || undefined}
           action={editName}
           disabled={!editName}
         />
@@ -434,7 +370,28 @@ export function AccountSettings({
     </Panel>
   )
 }
+// The action finder and Project settings open the same sheet. Keep the board
+// and its current filters mounted while choosing what to reuse.
+export function ProjectCopyPanel({
+  plan,
+  tools,
+  back,
+  close,
+}: {
+  plan: ProjectPlan
+  tools: { id: string; create: NewCopy }
+  back?: () => void
+  close: () => void
+}) {
+  const t = useLanguage()
+  return (
+    <Panel title={t('Dùng làm mẫu')} back={back} close={close}>
+      <PlanTools plan={plan} boardId={tools.id} create={tools.create} dismiss={close} />
+    </Panel>
+  )
+}
 export type BoardActions = {
+  duplicate?: () => void
   storage?: (next?: import('./cloud/StorageTransfer').NextStep) => void
   share?: () => void
   download: () => void
@@ -458,69 +415,199 @@ export function ProjectSettings({
 }) {
   const t = useLanguage()
   const { prefs, open, theme } = useDisplay()
-  const evidence=useReview()
-  const [confirm, ask] = useState(false)
+  const evidence = useReview()
+
+  type Pane = 'plan' | 'archive' | 'reset'
+  const [pane, inspect] = useState<Pane | undefined>(restore && edit ? 'plan' : undefined)
+  const [focus, restoreRow] = useState<Pane>()
   const [error, fail] = useState('')
   const [original, review] = useState('')
   if (!prefs?.project) return null
   const board = prefs.project
   const overrides = !!prefs.custom.theme || !!prefs.custom.layout
   const locked = prefs.saving || !prefs.ready
-  // Child dialogs keep this parent mounted so Back returns to the same row.
-  // Navigation to a board view leaves settings entirely.
+  const titles = {
+    plan: t('Kế hoạch dự án'),
+    archive: t('Mẫu và tệp JSON'),
+    reset: t('Đổi về mặc định?'),
+  }
+  function returnToMenu() {
+    restoreRow(pane)
+    inspect(undefined)
+    fail('')
+  }
+  // A single dialog owns this stack. Reopening after a full-page editor must
+  // start in the right pane before the focus trap looks up its original row.
   return (
-    <Panel title={t('Cài đặt dự án')} context={plan.project.name} close={close} busy={prefs.saving}>
-      <Sync prefs={prefs} />
-      <section>
-        <h3>{t('Cách tôi xem dự án')}</h3>
-        <Row
-          icon={SlidersHorizontal}
-          label={t('Tùy chỉnh bảng')}
-          value={prefs.custom.layout ? layoutLabel(t, prefs.current) : t('Theo mặc định')}
-          action={open}
-          disabled={locked}
-        />
-        <Row
-          icon={Palette}
-          label={t('Giao diện')}
-          value={prefs.custom.theme ? coat(prefs.custom.theme) : t('Theo mặc định')}
-          action={() => theme('project')}
-          disabled={locked}
-        />
-        {actions.account && (
+    <Panel
+      key={pane ?? 'project'}
+      title={pane ? titles[pane] : t('Cài đặt dự án')}
+      context={plan.project.name}
+      close={close}
+      back={pane ? returnToMenu : undefined}
+      busy={prefs.saving}
+    >
+      {!pane ? (
+        <>
+          <section>
+            {edit ? (
+              <Row
+                icon={CalendarDays}
+                label={titles.plan}
+                restore={focus === 'plan'}
+                action={() => inspect('plan')}
+              />
+            ) : (
+              <Row
+                icon={BookOpen}
+                label={t('Tổng quan dự án')}
+                action={() => {
+                  close()
+                  overview()
+                }}
+              />
+            )}
+            {actions.share && (
+              <Row
+                icon={UserRoundPlus}
+                label={t('Chia sẻ và phân quyền')}
+                action={actions.share}
+                disabled={actions.blocked}
+              />
+            )}
+            {evidence && (
+              <Row
+                icon={ClipboardCheck}
+                label={t('Minh chứng và xác nhận')}
+                action={() => evidence.log()}
+              />
+            )}
+            {evidence?.manage && (
+              <Row
+                icon={Share2}
+                label={t('Chia sẻ báo cáo')}
+                action={evidence.share}
+                disabled={actions.blocked}
+              />
+            )}
+          </section>
+          <section>
+            {actions.storage && (
+              <Row
+                icon={ArrowRightLeft}
+                label={t('Đổi nơi lưu')}
+                value={
+                  board.cloud ? t('Tài khoản') : temporaryTab ? t('Phiên tạm') : t('Trình duyệt')
+                }
+                action={() => actions.storage?.()}
+                disabled={actions.blocked}
+              />
+            )}
+            <Row
+              icon={CopyPlus}
+              label={titles.archive}
+              restore={focus === 'archive'}
+              action={() => inspect('archive')}
+            />
+          </section>
+          <section>
+            <div className="pg-personal-layout">
+              <h3>
+                {board.cloud
+                  ? t('Chỉ mình tôi')
+                  : board.sample
+                    ? t('Bảng mẫu')
+                    : temporaryTab
+                      ? t('Phiên tạm')
+                      : t('Trình duyệt này')}
+              </h3>
+              {overrides && (
+                <button
+                  type="button"
+                  className="pt-ghost"
+                  title={t('Đặt lại bố cục và màu')}
+                  aria-label={t('Đặt lại bố cục và màu')}
+                  disabled={locked}
+                  data-start-focus={focus === 'reset' || undefined}
+                  onClick={() => {
+                    review(prefs.revision('project'))
+                    inspect('reset')
+                  }}
+                >
+                  <RotateCcw size={16} />
+                </button>
+              )}
+            </div>
+            {prefs.offline || !prefs.ready ? (
+              <Sync prefs={prefs} />
+            ) : (
+              <>
+                <Row
+                  icon={SlidersHorizontal}
+                  label={t('Tùy chỉnh bảng')}
+                  action={open}
+                  disabled={locked}
+                />
+                <Row
+                  icon={Palette}
+                  label={t('Giao diện')}
+                  action={() => theme('project')}
+                  disabled={locked}
+                />
+              </>
+            )}
+            {actions.account && (
+              <Row icon={CircleUserRound} label={t('Cài đặt tài khoản')} action={actions.account} />
+            )}
+          </section>
+        </>
+      ) : pane === 'plan' && edit ? (
+        <section>
           <Row
-            icon={CircleUserRound}
-            label={t('Cài đặt tài khoản')}
-            action={actions.account}
+            icon={Pencil}
+            label={t('Tên và mô tả')}
+            restore={restore === 'overview'}
+            action={() => edit('overview')}
           />
-        )}
-        {overrides && !confirm && (
-          <button
-            type="button"
-            className="pt-link pg-defaults"
-            onClick={() => {
-              review(prefs.revision('project'))
-              ask(true)
-            }}
-            disabled={locked}
-          >
-            <RotateCcw size={14} />
-            {t('Dùng lại mặc định của tôi')}
-          </button>
-        )}
-        {confirm && overrides && (
+          <Row
+            icon={CalendarDays}
+            label={t('Lịch dự án')}
+            value={t('{0} kỳ', plan.periods.length)}
+            restore={restore === 'schedule'}
+            action={() => edit('schedule')}
+          />
+          <Row
+            icon={Users}
+            label={t('Mục tiêu và thành viên')}
+            restore={restore === 'team'}
+            action={() => edit('team')}
+          />
+          <Row
+            icon={Flag}
+            label={t('Mốc bàn giao')}
+            value={String(plan.milestones.length)}
+            restore={restore === 'milestones'}
+            action={() => edit('milestones')}
+          />
+        </section>
+      ) : pane === 'archive' ? (
+        <section>
+          {actions.duplicate && (
+            <Row
+              icon={CopyPlus}
+              label={t('Dùng làm mẫu')}
+              action={actions.duplicate}
+              disabled={actions.blocked}
+            />
+          )}
+          <Row icon={Download} label={t('Tải JSON')} action={actions.download} />
+        </section>
+      ) : pane === 'reset' ? (
+        <section>
           <div className="pg-reset-pref">
             <p>{t('Dùng lại bố cục và giao diện mặc định? Công việc vẫn giữ nguyên.')}</p>
             <footer>
-              <button
-                type="button"
-                disabled={locked}
-                className="pt-quiet"
-                onClick={() => {
-                  ask(false)
-                  fail('')
-                }}
-              >
+              <button type="button" disabled={locked} className="pt-quiet" onClick={returnToMenu}>
                 {t('Hủy')}
               </button>
               <button
@@ -538,72 +625,14 @@ export function ProjectSettings({
               </button>
             </footer>
           </div>
-        )}
-        {error && (
-          <p role="alert" className="form-error">
-            {error}
-          </p>
-        )}
-        <p className="pg-pref-info">
-          {board.cloud ? <CloudCheck size={15} /> : <Monitor size={15} />}
-          {board.sample
-            ? t('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')
-            : board.cloud
-              ? t('Chỉ bạn thấy thay đổi này, kể cả khi mở dự án trên máy khác.')
-              : temporaryTab ? t('Tải lại hoặc đóng tab sẽ xóa các bản chỉ lưu ở đây.')
-              : t('Dự án và cách bạn xem bảng chỉ lưu trong trình duyệt này.')}
-        </p>
-      </section>
-      <section>
-        <h3>{t('Dữ liệu dự án')}</h3>
-        {actions.storage && (
-          <Row
-            icon={ArrowRightLeft}
-            label={t('Đổi nơi lưu')}
-            value={board.cloud ? t('Tài khoản') : t('Trình duyệt')}
-            action={() => actions.storage?.()}
-            disabled={actions.blocked}
-          />
-        )}
-        <Row icon={Download} label={t('Tải JSON')} action={actions.download} />
-      </section>
-      <section>
-        <h3>{board.cloud ? t('Cài đặt chung của nhóm') : t('Kế hoạch dự án')}</h3>
-        {edit ? (
-          <>
-            <Row icon={Pencil} label={t('Tên và mô tả')} restore={restore === 'overview'} action={() => edit('overview')} />
-            <Row
-              icon={CalendarDays}
-              label={t('Lịch dự án')}
-              value={t('{0} kỳ', plan.periods.length)}
-              restore={restore === 'schedule'} action={() => edit('schedule')}
-            />
-            <Row
-              icon={Users}
-              label={t('Mục tiêu và thành viên')}
-              restore={restore === 'team'} action={() => edit('team')}
-            />
-            <Row
-              icon={Flag}
-              label={t('Mốc bàn giao')}
-              value={String(plan.milestones.length)}
-              restore={restore === 'milestones'} action={() => edit('milestones')}
-            />
-          </>
-        ) : (
-          <Row icon={BookOpen} label={t('Tổng quan dự án')} action={() => { close(); overview() }} />
-        )}
-        {evidence&&<Row icon={ClipboardCheck} label={t('Minh chứng và xác nhận')} action={() => evidence.log()}/>}
-        {evidence?.manage&&<Row icon={Share2} label={t('Chia sẻ báo cáo')} action={evidence.share} disabled={actions.blocked}/>}
-        {actions.share && (
-          <Row
-            icon={UserRoundPlus}
-            label={t('Chia sẻ và phân quyền')}
-            action={actions.share}
-            disabled={actions.blocked}
-          />
-        )}
-      </section>
+
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
+        </section>
+      ) : null}
     </Panel>
   )
 }

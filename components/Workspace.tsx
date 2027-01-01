@@ -7,14 +7,22 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState }
 import { draftKey, writeCapture } from '@/lib/capture-draft'
 import { DisplayProvider, DisplayButton } from './Display'
 import { LanguageProvider, LanguagePicker, useLanguage, useAccountLanguage } from './Language'
+import { offers } from '@/lib/cloud/offers'
 import { usePreferences } from './usePreferences'
 import { finderAccess } from '@/lib/action-suggestions'
-import { AccountSettings, preferenceError } from './SettingsPanels'
+import FocusPanel from './board/FocusPanel'
+import { AccountSettings, ProjectCopyPanel, preferenceError } from './SettingsPanels'
 import { overrideKey } from '@/lib/library'
-import { presets,mergeDisplay } from '@/lib/display'
-import {saveLocalOverride, scopedWrite,type Preferences} from '@/lib/preferences'
+import { presets, mergeDisplay } from '@/lib/display'
+import { saveLocalOverride, scopedWrite, type Preferences } from '@/lib/preferences'
 import type { Result, Scope } from '@/lib/preferences'
-import { captionCount, captionExample, shiftDay } from '@/lib/practice'
+import {
+  captionCount,
+  captionExample,
+  shiftDay,
+  type SamplePlace,
+  keepSamplePlace,
+} from '@/lib/practice'
 import { translator } from '@/lib/i18n'
 import { browserLanguage, type Language } from '@/lib/languages'
 import { REPOSITORY_URL } from '@/lib/public-links'
@@ -26,7 +34,8 @@ import { duration } from '@/brand/purrgress/motion.mjs'
 import Brand, { type Celebration } from './Brand'
 import {
   ArrowUpRight,
-  ArrowRight, ArrowRightLeft,
+  ArrowRight,
+  ArrowRightLeft,
   FolderPlus,
   X,
   ChevronDown,
@@ -35,6 +44,7 @@ import {
   FolderClosed,
   CloudCheck,
   RefreshCw,
+  CirclePlay,
   UserRoundPlus,
 } from 'lucide-react'
 import {
@@ -90,13 +100,18 @@ import CloudLibrary from './cloud/Library'
 import Sharing from './cloud/Sharing'
 import LinkedRole from './cloud/LinkedRole'
 import LocalSave from './cloud/LocalSave'
-import StorageTransfer, { type NextStep, type StorageChoice, type TransferResult } from './cloud/StorageTransfer'
+import StorageTransfer, {
+  type NextStep,
+  type StorageChoice,
+  type TransferResult,
+} from './cloud/StorageTransfer'
 import CopyProjects, { type CopyChoice } from './cloud/CopyProjects'
 import AccountNav from './cloud/AccountNav'
 import { fragment, type Ticket } from '@/lib/cloud/links'
 import Account from './cloud/Account'
 import Library from './Library'
 import Home from './Home'
+import { type FilmMark, type TrialBoard } from '@/lib/rehearsal'
 import { useThemeSurface } from './useThemeSurface'
 import ThemePicker from './ThemePicker'
 import BoardDialog from './board/BoardDialog'
@@ -136,10 +151,11 @@ import {
   type Place,
 } from './Navigation'
 
-import {ReviewContext,ProofPrompt,useProofRequest} from './evidence/Entry'
-import {hasReports} from '@/lib/cloud/reports'
-const SharePanel=lazy(()=>import('./evidence/SharePanel'))
-const WorkPanel=lazy(()=>import('./evidence/WorkPanel'))
+import { ReviewContext, ProofPrompt, useProofRequest } from './evidence/Entry'
+import { hasReports } from '@/lib/cloud/reports'
+const SharePanel = lazy(() => import('./evidence/SharePanel'))
+const WorkPanel = lazy(() => import('./evidence/WorkPanel'))
+const Rehearsal = lazy(() => import('./product/Rehearsal'))
 const Discovery = lazy(() => import('@/web/tour/Discovery'))
 const Pricing = lazy(() => import('./cloud/Billing'))
 
@@ -151,18 +167,27 @@ function PricingLoading({ compact = false }: { compact?: boolean }) {
       <header className="pg-plan-intro">
         <Title>{compact ? tr('So sánh các gói') : tr('Bảng giá')}</Title>
       </header>
-      <p className="pg-plans-loading" role="status">{tr('Đang tải…')}</p>
+      <p className="pg-plans-loading" role="status">
+        {tr('Đang tải…')}
+      </p>
     </section>
   )
 }
 
 // A shared tour link can arrive before the requested section has loaded.
 // Honour it once, unless the visitor has started doing something else.
-function followHomeLinks() {
+function followHomeLinks(play: (open: boolean) => void) {
   let cancel: (() => void) | undefined
   function follow() {
     cancel?.()
     const id = homeSection(location.hash)
+    // #watch owns a dialog. It has no scroll target, and should not keep
+    // a MutationObserver alive while a visitor is editing the example.
+    if (id === 'watch') {
+      play(true)
+      return
+    }
+    play(false)
     if (!id) return
     const target = document.getElementById(id)
     if (target) {
@@ -182,16 +207,34 @@ function followHomeLinks() {
       cancel = undefined
     }
     cancel = stop
-    for (const event of ['input', 'focusin', 'keydown', 'pointerdown', 'touchstart', 'wheel', 'scroll']) {
+    for (const event of [
+      'input',
+      'focusin',
+      'keydown',
+      'pointerdown',
+      'touchstart',
+      'wheel',
+      'scroll',
+    ]) {
       window.addEventListener(event, stop, { signal: controller.signal, passive: true })
     }
-    observer.observe(document.querySelector('main') ?? document.body, { childList: true, subtree: true })
+    observer.observe(document.querySelector('main') ?? document.body, {
+      childList: true,
+      subtree: true,
+    })
   }
   // Re-selecting the same fragment doesn't fire hashchange.
   function retry(event: MouseEvent) {
     const anchor = event.target instanceof Element && event.target.closest('a')
-    if (anchor && !event.defaultPrevented && anchor.getAttribute('href') === location.hash &&
-        !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+    if (
+      anchor &&
+      !event.defaultPrevented &&
+      anchor.getAttribute('href') === location.hash &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey
+    )
       follow()
   }
   follow()
@@ -250,8 +293,14 @@ function Editor({ prompts }: PromptProps) {
   }, [cue])
   const [ready, setReady] = useState(false)
   const cloud = useCloud()
-  const proof=useProofRequest(cloud.account?.id??'')
-  const [evidence,setEvidence]=useState<{id:string;account:string;task?:string;share?:boolean;sharing?:boolean}>()
+  const proof = useProofRequest(cloud.account?.id ?? '')
+  const [evidence, setEvidence] = useState<{
+    id: string
+    account: string
+    task?: string
+    share?: boolean
+    sharing?: boolean
+  }>()
   const [reopen, setReopen] = useState('')
   const [hubId, setHubId] = useState<string>()
   const [hubSeed, setSeed] = useState<ProjectPlan | Template>()
@@ -271,9 +320,15 @@ function Editor({ prompts }: PromptProps) {
     | null
   >(null)
   const [arrival, setArrival] = useState<Ticket | null>(null)
-  const [loginHere, setLoginHere] = useState<false | 'save' | {id:string;next?:NextStep}>(false)
-  const [awaitingStorage, setAwaitingStorage] = useState<{id:string;next?:NextStep}>()
-  const [resumeRequest, setResumeRequest] = useState<{board:string;account:string;next:NextStep}>()
+  const [loginHere, setLoginHere] = useState<false | 'save' | { id: string; next?: NextStep }>(
+    false,
+  )
+  const [awaitingStorage, setAwaitingStorage] = useState<{ id: string; next?: NextStep }>()
+  const [resumeRequest, setResumeRequest] = useState<{
+    board: string
+    account: string
+    next: NextStep
+  }>()
   const [creatingLogin, setCreatingLogin] = useState(false)
   const [storage, setStorage] = useState<StorageChoice | null>(null)
   const [transferNotice, setTransferNotice] = useState('')
@@ -292,8 +347,9 @@ function Editor({ prompts }: PromptProps) {
   const [returnFromPolar, setReturnFromPolar] = useState<'return' | 'sandbox'>()
   const [homeCoat, tryCoat] = useState<ThemeChoice>()
   const remote = stage === 'cloud' ? cloud.current : null
-  function openLog(task?:string,share=false){
-    if(remote&&cloud.account)setEvidence({id:remote.id,account:cloud.account.id,task,share})
+  function openLog(task?: string, share = false) {
+    if (remote && cloud.account)
+      setEvidence({ id: remote.id, account: cloud.account.id, task, share })
   }
   const hasNewer =
     !!remote &&
@@ -310,12 +366,26 @@ function Editor({ prompts }: PromptProps) {
   const [entries, setEntries] = useState<Entry[]>([])
   const [active, setActive] = useState<Entry | null>(null)
   const [example, setDemo] = useState(SAMPLE_PLAN)
+  const mark = useRef<FilmMark | undefined>(undefined)
+  const watchAgain = useRef<FilmMark | undefined>(undefined)
+  const [film, setFilm] = useState<{ resume?: FilmMark }>()
+  const [tried, markEdited] = useState(false)
+  type NewTrial = TrialBoard | { plain: true; task?: string; period?: string }
+  const [replacement, askTrial] = useState<NewTrial>()
+  const [trialAction, chooseTrial] = useState<'pick' | 'save' | 'copy'>()
+  const [trialError, showTrialError] = useState('')
+  const [trial, setTrial] = useState<TrialBoard>()
   const showExercises = example === SAMPLE_PLAN || example === unlockedSample
-  const demo = useMemo(() => examplePlan(SAMPLE_PLAN, tr.language, example), [example, tr.language])
+  const photo = useMemo(
+    () => examplePlan(SAMPLE_PLAN, tr.language, example),
+    [example, tr.language],
+  )
+  const demo = trial?.plan ?? photo
+
   const project = remote
     ? { id: remote.id, name: remote.plan.project.name, cloud: true }
-    : stage === 'board' && active && !active.sample
-      ? { id: active.id, name: active.plan.project.name, cloud: false }
+    : stage === 'board' && active
+      ? { id: active.id, name: active.plan.project.name, cloud: false, sample: active.sample }
       : stage === 'demo'
         ? { id: 'demo', name: demo.project.name, cloud: false, sample: true }
         : undefined
@@ -332,6 +402,7 @@ function Editor({ prompts }: PromptProps) {
   const [initialPeriod, setInitialPeriod] = useState<string>()
   const [initialTask, setInitialTask] = useState<string>()
   const [demoView, setDemoView] = useState<DemoView>()
+  const samplePositionRef = useRef<SamplePlace | undefined>(undefined)
   const [sampleShift, setSampleShift] = useState<ReturnType<typeof shiftDay>>()
   type ImportRequest = ImportSource & { quickInput?: typeof input; accountId?: string }
   const [restart, setRestart] = useState<{ kind: 'brief' | 'import'; file?: ImportRequest } | null>(
@@ -354,7 +425,11 @@ function Editor({ prompts }: PromptProps) {
   const [importName, setImportName] = useState<string>()
   const [importOrder, setImportOrder] = useState<number[]>()
   const listSource = useMemo(
-    () => stage === 'review' && origin === 'import' && !source.trimStart().startsWith('{') && !!taskCandidate(source,true),
+    () =>
+      stage === 'review' &&
+      origin === 'import' &&
+      !source.trimStart().startsWith('{') &&
+      !!taskCandidate(source, true),
     [stage, origin, source],
   )
   const [customPrompt, setCustomPrompt] = useState('')
@@ -436,8 +511,11 @@ function Editor({ prompts }: PromptProps) {
         setArrival(scanned)
         setAccountPanel('join')
       }
-      const screen =
-        scanned ? 'projects' : billingLanding ? 'pricing' : directScreen(landing.hash, landing.pathname)
+      const screen = scanned
+        ? 'projects'
+        : billingLanding
+          ? 'pricing'
+          : directScreen(landing.hash, landing.pathname)
       if (screen === 'projects' || screen === 'pricing') setStage(screen)
       const requested = window.history.state?.pt
       let restored = false
@@ -521,12 +599,15 @@ function Editor({ prompts }: PromptProps) {
         const url = new URL(window.location.href)
         const params = url.searchParams
         const start = screen === 'home' && params.get('start') === '1'
-        if (start) setQuickOpen(true)
+        if (start && url.hash !== '#watch') setQuickOpen(true)
         const cat = params.get('theme')
         const appearance = params.get('mode')
         if (isThemeId(cat)) {
           if (screen === 'home') {
-            tryCoat({theme:cat,mode:isAppearance(appearance) ? appearance : DEFAULT_APPEARANCE})
+            tryCoat({
+              theme: cat,
+              mode: isAppearance(appearance) ? appearance : DEFAULT_APPEARANCE,
+            })
           } else {
             setTheme(cat)
             if (dualCoat(cat) && isAppearance(appearance)) setMode(appearance)
@@ -535,7 +616,8 @@ function Editor({ prompts }: PromptProps) {
         for (const key of ['start', 'trial', 'theme', 'mode']) params.delete(key)
         window.history.replaceState(window.history.state, '', url)
       }
-      if (screen === 'home' && landing.searchParams.get('permission') === '1') setDemo(unlockedSample)
+      if (screen === 'home' && landing.searchParams.get('permission') === '1')
+        setDemo(unlockedSample)
       if (screen === 'demo') {
         // Share only a synthetic example. Query options never modify the saved
         // preferences, account, project selection or draft in this browser.
@@ -569,13 +651,15 @@ function Editor({ prompts }: PromptProps) {
           setDemo(scheduleExample())
           setSampleShift(shiftDay(url.searchParams.get('shift')))
         } else if (show === 'captions') {
-          const trial = captionExample(translator(browserLanguage()),
-            captionCount(url.searchParams.get('captions')), url.searchParams.get('withReview')==='1')
+          const trial = captionExample(
+            translator(browserLanguage()),
+            captionCount(url.searchParams.get('captions')),
+            url.searchParams.get('withReview') === '1',
+          )
           setDemo(trial.plan)
           setInitialTask(trial.task.id)
           setInitialPeriod(trial.task.periodId)
-        }
-        else if (show === 'product-hunt') {
+        } else if (show === 'product-hunt') {
           setDemo(LAUNCH_PLAN)
           setInitialPeriod(targetPeriod(LAUNCH_PLAN, 'project'))
           setDemoTheme('calico-cat')
@@ -816,7 +900,21 @@ function Editor({ prompts }: PromptProps) {
       window.clearTimeout(timer)
       window.removeEventListener('pagehide', write)
     }
-  }, [keep, ready, stage, lastDraftMode, brief, draft, origin, source, importName, importOrder, coverage, notes, step])
+  }, [
+    keep,
+    ready,
+    stage,
+    lastDraftMode,
+    brief,
+    draft,
+    origin,
+    source,
+    importName,
+    importOrder,
+    coverage,
+    notes,
+    step,
+  ])
   useEffect(() => {
     if (!ready) return
     function syncLibrary(event: StorageEvent) {
@@ -835,19 +933,17 @@ function Editor({ prompts }: PromptProps) {
     return () => window.removeEventListener('storage', syncLibrary)
   }, [ready])
   useLayoutEffect(() => {
-    if (publicHome) return followHomeLinks()
+    if (publicHome) return followHomeLinks((on) => setFilm(on ? {} : undefined))
   }, [publicHome])
   useLayoutEffect(() => {
     if (!ready) return
     if (document.activeElement?.matches('.pg-capture textarea')) return
     if (stage === 'import' && process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') {
       const url = new URL(window.location.href)
-      const guide = document.getElementById('connect-mcp')
-      if (url.searchParams.get('focus') === 'mcp' && guide) {
+      if (url.searchParams.get('focus') === 'mcp') {
+        // ImportPlan consumes this once, on mount. Let the dialog own focus.
         url.searchParams.delete('focus')
         window.history.replaceState(window.history.state, '', url)
-        guide.focus({ preventScroll: true })
-        guide.closest('.pg-connect')?.scrollIntoView({ block: 'center' })
         return
       }
     }
@@ -963,6 +1059,9 @@ function Editor({ prompts }: PromptProps) {
     setTransferNotice('')
     setResumeRequest(undefined)
     setWarning('')
+    if (next !== 'demo') chooseTrial(undefined)
+    setFilm(undefined)
+    askTrial(undefined)
     setStage(next)
   }
   function openHub(source?: ProjectPlan | Template, destination?: string) {
@@ -1127,7 +1226,7 @@ function Editor({ prompts }: PromptProps) {
       // Keep the quick-start form on Back, a failed save or another import.
       // Clear only the exact input that led to the project just saved.
       if (origin === 'import' && carriedInput) {
-        setInput(current => current === carriedInput ? { name: '', tasks: '' } : current)
+        setInput((current) => (current === carriedInput ? { name: '', tasks: '' } : current))
       }
       setCarriedInput(undefined)
       setImportName(undefined)
@@ -1139,14 +1238,16 @@ function Editor({ prompts }: PromptProps) {
       go(online ? 'cloud' : 'board')
     }
   }
-  async function openFromInbox(id: string, taskId?: string, showLog?:boolean) {
+  async function openFromInbox(id: string, taskId?: string, showLog?: boolean) {
     if (draftMode(stage)) return tr('Hoàn tất bản nháp trước khi mở bảng khác.')
     const error = await cloud.open(id)
     if (error) return error
     if (stage === 'board') remember('')
     setInitialPeriod(undefined)
-    setInitialTask(showLog?undefined:taskId)
-    setEvidence(showLog&&cloud.account?{id,account:cloud.account.id,task:taskId}:undefined)
+    setInitialTask(showLog ? undefined : taskId)
+    setEvidence(
+      showLog && cloud.account ? { id, account: cloud.account.id, task: taskId } : undefined,
+    )
     setActive(null)
     setSharing(false)
     setGeneration((i) => i + 1)
@@ -1154,17 +1255,17 @@ function Editor({ prompts }: PromptProps) {
     void cloud.refresh()
     return null
   }
-  function chooseCopies() {
+  function chooseCopies(view: () => void) {
     if (!cloud.account || !cloud.info || cloud.busy) return
     const projects = entries.filter((e) => !e.sample)
     if (projects.length)
-      setTransfer({ user: cloud.account, personal: cloud.info.personal, projects })
+      setTransfer({ user: cloud.account, personal: cloud.info.personal, projects, view })
   }
-  function chooseStorage(source: StorageChoice['source'], next?:NextStep) {
+  function chooseStorage(source: StorageChoice['source'], next?: NextStep) {
     if (cloud.busy || changed || ('sample' in source && source.sample)) return
     if (!launching && !navigation.allowStorage()) return
     if (!cloud.account) {
-      setLoginHere({id:source.id,next})
+      setLoginHere({ id: source.id, next })
       return
     }
     if (!cloud.info) return
@@ -1174,18 +1275,28 @@ function Editor({ prompts }: PromptProps) {
   // starts a transfer and cannot attach a different project after navigation.
   useEffect(() => {
     if (!awaitingStorage) return
-    const account = cloud.account, info = cloud.info, busy = cloud.busy
-    const eligible = stage === 'board' && active?.id === awaitingStorage.id && !changed && !active.sample
+    const account = cloud.account,
+      info = cloud.info,
+      busy = cloud.busy
+    const eligible =
+      stage === 'board' && active?.id === awaitingStorage.id && !changed && !active.sample
     if (eligible && (!account || !info || busy)) return
     let current = true
     queueMicrotask(() => {
       if (!current) return
       setAwaitingStorage(undefined)
       if (eligible && account && info) {
-        setStorage({ user: account, personal: info.personal, source: active, next:awaitingStorage.next })
+        setStorage({
+          user: account,
+          personal: info.personal,
+          source: active,
+          next: awaitingStorage.next,
+        })
       }
     })
-    return () => { current = false }
+    return () => {
+      current = false
+    }
   }, [awaitingStorage, active, stage, changed, cloud.account, cloud.info, cloud.busy])
 
   function finishTransfer(result: TransferResult) {
@@ -1212,8 +1323,8 @@ function Editor({ prompts }: PromptProps) {
       setActive(null)
       void cloud.refresh()
       go('cloud')
-      if(storage?.next && storage.user.id===cloud.account?.id && !result.retained) {
-        setResumeRequest({board:result.id,account:storage.user.id,next:storage.next})
+      if (storage?.next && storage.user.id === cloud.account?.id && !result.retained) {
+        setResumeRequest({ board: result.id, account: storage.user.id, next: storage.next })
       }
     } else {
       if (result.removed) writeCapture(draftKey(result.removed, cloud.account?.id), null)
@@ -1254,20 +1365,24 @@ function Editor({ prompts }: PromptProps) {
     }
     let error: string | null = null
     let savedAt = 0
-    if (stage === 'cloud'&&remote){
-      const attachment=await proof.ask(remote,result.plan)
-      if(attachment===null)return tr('Bạn đã hủy. Thay đổi chưa được lưu.')
-      error=await cloud.update(result.plan,change,attachment)
-    }
-    else if (stage === 'board' && active)
+    if (stage === 'cloud' && remote) {
+      const attachment = await proof.ask(remote, result.plan)
+      if (attachment === null) return tr('Bạn đã hủy. Thay đổi chưa được lưu.')
+      error = await cloud.update(result.plan, change, attachment)
+    } else if (stage === 'board' && active)
       error = store({ ...active, plan: result.plan }, (at) => {
         savedAt = at
       })
-    else if (stage === 'demo') setDemo(result.plan)
-    else return tr('Không tìm thấy dự án đang mở.')
+    else if (stage === 'demo') {
+      markEdited(true)
+      if (trial) {
+        setTrial({ ...trial, plan: result.plan, shift: undefined })
+      } else setDemo(result.plan)
+    } else return tr('Không tìm thấy dự án đang mở.')
 
     // An unsaved edit, a deletion and a preview must never claim a win.
     if (!error) {
+      if (stage === 'board' && showSave) setLocalNotice('')
       if (
         process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
         stage === 'board' &&
@@ -1294,9 +1409,14 @@ function Editor({ prompts }: PromptProps) {
   )
   const canKeepDraft = draftMode(stage) || (launching && hasDraft)
   const returning = entries.length > 0 || hasDraft || !!cloud.info?.projects.length
-  const follow = resumeRequest && remote?.id===resumeRequest.board &&
-    remote.role==='owner' && !remote.archived && cloud.account?.id===resumeRequest.account
-    ? resumeRequest.next : undefined
+  const follow =
+    resumeRequest &&
+    remote?.id === resumeRequest.board &&
+    remote.role === 'owner' &&
+    !remote.archived &&
+    cloud.account?.id === resumeRequest.account
+      ? resumeRequest.next
+      : undefined
   const showPlans = () => navigatePage('pricing')
   const showProjects = () => navigatePage('projects')
   function discard() {
@@ -1345,7 +1465,7 @@ function Editor({ prompts }: PromptProps) {
       return describeError(error)
     }
   }
-  async function quickOnAccount(plan: ProjectPlan) {
+  async function quickOnAccount(plan: ProjectPlan, preserveForm = false) {
     if (!cloud.account || !cloud.info) return tr('Chưa kết nối được tài khoản.')
     if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('planning_started', 'manual')
     const error = await cloud.create(plan, cloud.info.personal)
@@ -1354,20 +1474,29 @@ function Editor({ prompts }: PromptProps) {
     setInitialTask(undefined)
     setDemoView(undefined)
     setAccountPanel(null)
-    setInput({ name: '', tasks: '' })
+    if (!preserveForm) setInput({ name: '', tasks: '' })
     setQuickOpen(false)
     go('cloud')
     return null
   }
-  function onQuick(plan: ProjectPlan, taskId?: string,look?:Template['appearance']) {
+  function onQuick(
+    plan: ProjectPlan,
+    taskId?: string,
+    look?: Template['appearance'],
+    preserveForm = false,
+  ) {
     const id = crypto.randomUUID()
     if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1') measure('planning_started', 'manual')
     const issue = store({ id, plan, revision: 0, updated: 0, sample: false })
     if (issue) return tr.message(issue)
-    if(look) {
-      const {theme,mode,preset,view}=look
-      const applied=saveLocalOverride(browserStorage(),overrideKey(id),null,{theme,mode,layout:mergeDisplay(presets[preset],{start:view})})
-      if(applied!=='ok')setWarning('Đã lưu dự án nhưng chưa áp dụng được giao diện.')
+    if (look) {
+      const { theme, mode, preset, view } = look
+      const applied = saveLocalOverride(browserStorage(), overrideKey(id), null, {
+        theme,
+        mode,
+        layout: mergeDisplay(presets[preset], { start: view }),
+      })
+      if (applied !== 'ok') setWarning('Đã lưu dự án nhưng chưa áp dụng được giao diện.')
     }
     if (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' && allowed())
       onCreated(measure, plan, 'brief', document.referrer)
@@ -1375,7 +1504,7 @@ function Editor({ prompts }: PromptProps) {
     setInitialTask(taskId)
     setDemoView(undefined)
     setAccountPanel(null)
-    setInput({ name: '', tasks: '' })
+    if (!preserveForm) setInput({ name: '', tasks: '' })
     setQuickOpen(false)
     remember(id)
     if (!cloud.account) setLocalNotice(id)
@@ -1385,12 +1514,84 @@ function Editor({ prompts }: PromptProps) {
   }
   function importQuickInput(onAccount = false) {
     const { tasks } = input
-    const carry = looksLikePlanJson(tasks) || taskCandidate(tasks,true)
+    const carry = looksLikePlanJson(tasks) || taskCandidate(tasks, true)
     start('import', false, '', {
       text: carry ? tasks : '',
       quickInput: carry ? input : undefined,
       accountId: onAccount ? cloud.account?.id : undefined,
     })
+  }
+  // Open a real editor on the displayed frame. The existing sample, local
+  // library, connected project and any unfinished creation form stay separate.
+  function saveTrial() {
+    if (temporaryTab || stage !== 'demo') return
+    // A saved demo can be edited locally, but can never authorize a
+    // cloud copy, member invite, or real contribution.
+    const id = crypto.randomUUID()
+    const issue = store({ id, plan: demo, revision: 0, updated: 0, sample: true })
+    if (issue) {
+      showTrialError(tr.message(issue))
+      return
+    }
+    if (samplePositionRef.current) keepSamplePlace(id, samplePositionRef.current)
+    markEdited(false)
+    setInitialTask(undefined)
+    setInitialPeriod(undefined)
+    setDemoView(undefined)
+    remember(id)
+    go('board')
+  }
+  function openFilm() {
+    setFilm({ resume: mark.current })
+  }
+  function closeFilm() {
+    setFilm(undefined)
+    if (window.location.hash === '#watch')
+      window.history.replaceState(
+        window.history.state,
+        '',
+        window.location.pathname + window.location.search,
+      )
+  }
+  function enterTrial(next: NewTrial, resume = false) {
+    const source = 'plain' in next ? undefined : next
+    const task = source?.plan.tasks.find((t) => t.id === next.task)
+    if (!resume) {
+      if (tried && !trial && source) setDemo(SAMPLE_PLAN)
+      watchAgain.current = source?.film
+      markEdited(false)
+    }
+    // Switching examples while the board is mounted must reset the
+    // open task, graph, calendar and undo stack as a single operation.
+    if (stage === 'demo') {
+      setGeneration((g) => g + 1)
+      window.scrollTo(0, 0)
+    }
+    setTrial(source)
+    setDemoTheme(trying ? trying.theme : null)
+    setDemoMode(trying ? trying.mode : null)
+    setDemoView(source?.view)
+    setSampleShift(source?.shift)
+    setInitialPeriod('plain' in next ? next.period : (task?.periodId ?? ''))
+    setInitialTask('plain' in next ? next.task : task?.id)
+    setActive(null)
+    go('demo')
+  }
+  function takeOver(next: NewTrial) {
+    closeFilm()
+    if (tried && (trial || !('plain' in next))) {
+      askTrial(next)
+      return
+    }
+    enterTrial(next, tried)
+  }
+  function resumeTrial() {
+    // Canceling a replacement also preserves the current scroll and selection.
+    if (stage === 'demo') {
+      askTrial(undefined)
+      return
+    }
+    enterTrial(trial ?? { plain: true }, true)
   }
   const launch = {
     onCreate: (name = '', seed?: ProjectPlan) => {
@@ -1411,14 +1612,7 @@ function Editor({ prompts }: PromptProps) {
       }
     },
     onImport: () => start('import'),
-    onSample: (taskId?: string, periodId?: string) => {
-      setDemoTheme(trying ? trying.theme : null)
-      setDemoMode(trying ? trying.mode : null)
-      setDemoView(undefined)
-      setInitialPeriod(periodId)
-      setInitialTask(taskId)
-      go('demo')
-    },
+    onSample: (task?: string, period?: string) => takeOver({ plain: true, task, period }),
   }
   const plan = remote
     ? remote.plan
@@ -1491,9 +1685,14 @@ function Editor({ prompts }: PromptProps) {
       prefs={prefs}
       theme={openTheme}
     >
-      {proof.request&&<ProofPrompt request={proof.request}/>}
-      <TemplatesContext.Provider value={{open:openHub, account:cloud.account?.id,
-        used:cloud.account ? ()=>openHub(undefined,'used-templates') : undefined}} >
+      {proof.request && <ProofPrompt request={proof.request} />}
+      <TemplatesContext.Provider
+        value={{
+          open: openHub,
+          account: cloud.account?.id,
+          used: cloud.account ? () => openHub(undefined, 'used-templates') : undefined,
+        }}
+      >
         <main
           className="app-shell"
           data-stage={stage}
@@ -1515,7 +1714,9 @@ function Editor({ prompts }: PromptProps) {
           </span>
           <header className="topbar pg-nav">
             <div className="pt-breadcrumb">
-              <SiteLink page="home" visit={home}
+              <SiteLink
+                page="home"
+                visit={home}
                 className="brand-lockup pg-lockup"
                 aria-label={tr('Purrgress · Trang chủ')}
               >
@@ -1524,20 +1725,28 @@ function Editor({ prompts }: PromptProps) {
               {(stage === 'projects' || stage === 'pricing') && (
                 <>
                   <ChevronRight size={14} />
-                  <span className="pt-current">{stage === 'projects' ? tr('Dự án') : tr('Bảng giá')}</span>
+                  <span className="pt-current">
+                    {stage === 'projects' ? tr('Dự án') : tr('Bảng giá')}
+                  </span>
                 </>
               )}
               {!launching && stage !== 'pricing' && (
                 <>
                   <ChevronRight size={14} />
-                  <SiteLink page="projects" visit={showProjects} className="pt-home-link"
+                  <SiteLink
+                    page="projects"
+                    visit={showProjects}
+                    className="pt-home-link"
                     aria-label={tr('Dự án · Về danh sách')}
                   >
                     <FolderClosed size={15} />
                     <span>{tr('Dự án')}</span>
                   </SiteLink>
                   <ChevronRight size={14} />
-                  <span className="pt-current">
+                  <span
+                    className="pt-current"
+                    data-user-content={stage === 'board' || !!remote || undefined}
+                  >
                     {stage === 'templates'
                       ? tr('Thư viện mẫu')
                       : stage === 'demo'
@@ -1555,18 +1764,37 @@ function Editor({ prompts }: PromptProps) {
             </div>
             {stage === 'demo' && (
               <aside className="pg-trial">
-                <span>
+                <span title={tr('Mất khi tải lại')}>
                   <RefreshCw size={13} aria-hidden="true" />
-                  {tr('Tải lại trang sẽ mất thay đổi.')}
+                  <span className="pr-unsaved">{tr('Chưa lưu')}</span>
+                  <span className="pr-guest">{tr('Bản thử · Chưa lưu')}</span>
+                  <span className="visually-hidden">{tr('Mất khi tải lại')}</span>
                 </span>
+                {trial?.film && (
+                  <button
+                    type="button"
+                    className="pr-again pt-ghost"
+                    aria-haspopup="dialog"
+                    title={tr('Xem lại video')}
+                    aria-label={tr('Xem lại video')}
+                    onClick={() => {
+                      if (navigation.allow()) setFilm({ resume: watchAgain.current ?? trial.film })
+                    }}
+                  >
+                    <CirclePlay size={18} aria-hidden="true" />
+                    <span>{tr('Video')}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="pt-quiet"
                   aria-haspopup="dialog"
-                  onClick={() => setQuickOpen(true)}
+                  onClick={() => {
+                    showTrialError('')
+                    chooseTrial('pick')
+                  }}
                 >
-                  <FolderPlus size={16} />
-                  {tr('Tạo dự án riêng')}
+                  {tr('Lưu')} <ChevronDown size={15} />
                 </button>
               </aside>
             )}
@@ -1600,18 +1828,33 @@ function Editor({ prompts }: PromptProps) {
               )}
               {publicHome && (
                 <nav className="pg-public-nav" aria-label={tr('Trang chủ')}>
-                  <a className="pt-link pg-explore" href="#tour">{tr('Khám phá')}</a>
-                  <SiteLink className="pt-link pg-price-link" page="pricing" visit={showPlans}>{tr('Bảng giá')}</SiteLink>
+                  <a className="pt-link pg-explore" href="#tour">
+                    {tr('Khám phá')}
+                  </a>
+                  <SiteLink className="pt-link pg-price-link" page="pricing" visit={showPlans}>
+                    {tr('Bảng giá')}
+                  </SiteLink>
                 </nav>
               )}
               {(publicHome || stage === 'pricing') && (
-                <SiteLink page="projects" className="pt-quiet pg-open-projects" aria-label={tr('Dự án')}
-                  title={tr('Dự án của bạn')} visit={showProjects}>
-                  <FolderClosed size={16}/><span>{tr('Dự án')}</span>
+                <SiteLink
+                  page="projects"
+                  className="pt-quiet pg-open-projects"
+                  aria-label={tr('Dự án')}
+                  title={tr('Dự án của bạn')}
+                  visit={showProjects}
+                >
+                  <FolderClosed size={16} />
+                  <span>{tr('Dự án')}</span>
                 </SiteLink>
               )}
               {repositoryLink}
-              {ready && cloud.hydrated && !project && !cloud.account && !publicHome && stage !== 'pricing' && <DisplayButton />}
+              {ready &&
+                cloud.hydrated &&
+                !project &&
+                !cloud.account &&
+                !publicHome &&
+                stage !== 'pricing' && <DisplayButton />}
               <LanguagePicker
                 disabled={!prefs.ready || prefs.saving}
                 onSelect={
@@ -1740,21 +1983,41 @@ function Editor({ prompts }: PromptProps) {
                     entries={entries}
                     cloud={cloud}
                     create={onQuick}
-                    createOnAccount={async(plan,workspace,taskId,look)=>{
-                      const userId=cloud.account?.id
-                      if(!userId||!cloud.info?.workspaces.some(w=>w.id===workspace&&w.canCreate))
+                    createOnAccount={async (plan, workspace, taskId, look) => {
+                      const userId = cloud.account?.id
+                      if (
+                        !userId ||
+                        !cloud.info?.workspaces.some((w) => w.id === workspace && w.canCreate)
+                      )
                         return tr('Tài khoản đã thay đổi. Hãy chọn lại nơi lưu.')
-                      const warning=await cloud.create(plan,workspace,undefined,look?async id=>{
-                        try{
-                          const base=await rpc<Preferences>('preferences',{userId,projectId:id})
-                          if(base.project.revision)return
-                          const {theme,mode,preset,view}=look
-                          await rpc('save_preferences',scopedWrite(userId,id,base,'project',{
-                            theme,mode,layout:mergeDisplay(presets[preset],{start:view})
-                          }))
-                        }catch{setWarning('Đã lưu dự án nhưng chưa áp dụng được giao diện.')}
-                      }:undefined)
-                      if(warning)return tr.message(warning)
+                      const warning = await cloud.create(
+                        plan,
+                        workspace,
+                        undefined,
+                        look
+                          ? async (id) => {
+                              try {
+                                const base = await rpc<Preferences>('preferences', {
+                                  userId,
+                                  projectId: id,
+                                })
+                                if (base.project.revision) return
+                                const { theme, mode, preset, view } = look
+                                await rpc(
+                                  'save_preferences',
+                                  scopedWrite(userId, id, base, 'project', {
+                                    theme,
+                                    mode,
+                                    layout: mergeDisplay(presets[preset], { start: view }),
+                                  }),
+                                )
+                              } catch {
+                                setWarning('Đã lưu dự án nhưng chưa áp dụng được giao diện.')
+                              }
+                            }
+                          : undefined,
+                      )
+                      if (warning) return tr.message(warning)
                       setInitialTask(taskId)
                       setInitialPeriod(undefined)
                       go('cloud')
@@ -1787,18 +2050,29 @@ function Editor({ prompts }: PromptProps) {
               {enabled &&
                 cloud.hydrated &&
                 cloud.account &&
-                (accountPanel === 'settings' || accountPanel === 'author' ||
-                  accountPanel === 'display-name' || accountPanel === 'passkeys') && (
+                (accountPanel === 'settings' ||
+                  accountPanel === 'author' ||
+                  accountPanel === 'display-name' ||
+                  accountPanel === 'passkeys') && (
                   <AccountSettings
                     key={cloud.account.id}
                     openAuthor={accountPanel === 'author'}
                     name={cloud.info?.displayName}
                     editName={cloud.info ? () => setAccountPanel('display-name') : undefined}
                     close={() => setAccountPanel(null)}
-                    back={() => setAccountPanel(fromProjectSettings ? null :
-                      accountPanel === 'author' ? 'return-author' : 'return-settings')}
+                    back={() =>
+                      setAccountPanel(
+                        fromProjectSettings
+                          ? null
+                          : accountPanel === 'author'
+                            ? 'return-author'
+                            : 'return-settings',
+                      )
+                    }
                     onLanguage={saveLanguage}
-                    passkeys={hostedCodes && !temporaryTab ? () => setAccountPanel('passkeys') : undefined}
+                    passkeys={
+                      hostedCodes && !temporaryTab ? () => setAccountPanel('passkeys') : undefined
+                    }
                   />
                 )}
               {enabled &&
@@ -1806,13 +2080,24 @@ function Editor({ prompts }: PromptProps) {
                 cloud.hydrated &&
                 (!cloud.account || (accountPanel !== 'settings' && accountPanel !== 'author')) && (
                   <CloudLibrary
-                    restore={accountPanel === 'return-author' ? 'author' :
-                      accountPanel === 'return-settings' ? 'settings' : undefined}
+                    restore={
+                      accountPanel === 'return-author'
+                        ? 'author'
+                        : accountPanel === 'return-settings'
+                          ? 'settings'
+                          : undefined
+                    }
                     initialPasskeys={accountPanel === 'passkeys'}
                     editDisplayName={accountPanel === 'display-name'}
                     afterSignIn={accountPanel === 'settings' || accountPanel === 'author'}
-                    onSettings={() => { setFromProjectSettings(false); setAccountPanel('settings') }}
-                    onAuthor={() => { setFromProjectSettings(false); setAccountPanel('author') }}
+                    onSettings={() => {
+                      setFromProjectSettings(false)
+                      setAccountPanel('settings')
+                    }}
+                    onAuthor={() => {
+                      setFromProjectSettings(false)
+                      setAccountPanel('author')
+                    }}
                     key={(cloud.account?.id ?? 'auth') + '-' + (arrival?.code ?? '')}
                     cloud={cloud}
                     initial={arrival}
@@ -1840,78 +2125,206 @@ function Editor({ prompts }: PromptProps) {
                   />
                 )}
               {libraryPage && (
-                  <Library
-                    onTemplate={onQuick}
-                    onTemplates={() => openHub()}
-                    onTemplateUpdate={id=>openHub(undefined,id)}
-                    entries={entries}
-                    cloud={cloud}
-                    enter={(taskId) => {
-                      setInitialTask(taskId)
-                      go('cloud')
-                    }}
-                    onInvite={() => setAccountPanel('join')}
-                    draftName={draft?.project.name || brief?.name || ''}
-                    draftHint={
-                      lastDraftMode === 'review'
-                        ? tr('Bản nháp · Chờ duyệt')
-                        : lastDraftMode === 'import'
-                          ? tr('Bản nháp · Nhập dự án')
-                          : tr('Bản nháp · Bước {0}/4', step + 1)
-                    }
-                    resume={resume}
-                    hasDraft={hasDraft}
-                    draftOptions={keepOption}
-                    onDraft={openDraft}
-                    onClearDraft={discard}
-                    onRemove={remove}
-                    onCopy={cloud.info ? chooseCopies : null}
-                    onStorage={cloud.info ? chooseStorage : null}
-                    {...launch}
-                    onCreate={() => setQuickOpen(true)}
-                  />
-                )}
+                <Library
+                  play={openFilm}
+                  onTemplate={onQuick}
+                  onTemplates={() => openHub()}
+                  onTemplateUpdate={(id) => openHub(undefined, id)}
+                  entries={entries}
+                  cloud={cloud}
+                  enter={(taskId) => {
+                    setInitialTask(taskId)
+                    go('cloud')
+                  }}
+                  onInvite={() => setAccountPanel('join')}
+                  draftName={draft?.project.name || brief?.name || ''}
+                  draftHint={
+                    lastDraftMode === 'review'
+                      ? tr('Bản nháp · Chờ duyệt')
+                      : lastDraftMode === 'import'
+                        ? tr('Bản nháp · Nhập dự án')
+                        : tr('Bản nháp · Bước {0}/4', step + 1)
+                  }
+                  resume={resume}
+                  hasDraft={hasDraft}
+                  draftOptions={keepOption}
+                  onDraft={openDraft}
+                  onClearDraft={discard}
+                  onRemove={remove}
+                  onCopy={cloud.info ? chooseCopies : null}
+                  onStorage={cloud.info ? chooseStorage : null}
+                  {...launch}
+                  onCreate={() => setQuickOpen(true)}
+                />
+              )}
               {stage === 'pricing' && (
                 <Suspense fallback={<PricingLoading />}>
-                  <Pricing key={cloud.account?.id ?? 'guest'} cloud={cloud} returning={returning}
-                    billingReturn={returnFromPolar} signIn={() => setAccountPanel('account')}
-                    onProjects={showProjects} onStart={() => { navigatePage('projects'); setQuickOpen(true) }} />
+                  <Pricing
+                    key={cloud.account?.id ?? 'guest'}
+                    cloud={cloud}
+                    returning={returning}
+                    billingReturn={returnFromPolar}
+                    signIn={() => setAccountPanel('account')}
+                    onProjects={showProjects}
+                    onStart={() => {
+                      navigatePage('projects')
+                      setQuickOpen(true)
+                    }}
+                  />
                 </Suspense>
               )}
               {publicHome && (
                 <PracticeProvider>
                   <Home
                     returning={returning}
-                    signedIn={!!cloud.account}
                     quickDraft={!!(input.name || input.tasks)}
                     onProjects={showProjects}
                     onNew={() => setQuickOpen(true)}
                     onResume={hasDraft ? openDraft : undefined}
                     onTemplates={() => openHub()}
-                    sample={demo}
-                    showExercises={showExercises}
-                    theme={displayTheme}
-                    mode={activeMode}
-                    protectInput={!!(temporaryTab || hasDraft || input.name || input.tasks)}
-                    onTheme={chooseTheme}
-                    onSample={launch.onSample}
+                    film={openFilm}
+                    onResumeTrial={tried ? resumeTrial : undefined}
                     onImport={() => importQuickInput()}
                   />
-                  <a href="#tour" className="pg-home-explore">{tr('Khám phá tính năng')} <ChevronDown size={16} /></a>
                   <Suspense fallback={<p role="status">{tr('Đang tải…')}</p>}>
-                    <Discovery theme={activeTheme} appearance={activeMode} scheme={scheme}
-                      trialTheme={!!trying} choose={(theme, mode)=> tryCoat({theme,mode})}
+                    <Discovery
+                      openSample={() => launch.onSample()}
+                      theme={activeTheme}
+                      appearance={activeMode}
+                      scheme={scheme}
+                      trialTheme={!!trying}
+                      choose={(theme, mode) => tryCoat({ theme, mode })}
                       approved={example === unlockedSample}
-                      onPermission={showExercises ? approved => setDemo(approved ? unlockedSample : SAMPLE_PLAN) : undefined}
+                      onPermission={
+                        showExercises
+                          ? (approved) => setDemo(approved ? unlockedSample : SAMPLE_PLAN)
+                          : undefined
+                      }
                       protectInput={!!(temporaryTab || hasDraft || input.name || input.tasks)}
                       beforeRoadmap={
-                        <Suspense fallback={<PricingLoading compact />}>
-                          <Pricing compact cloud={cloud} returning={returning}
-                            onDetails={showPlans} onProjects={showProjects} onStart={()=>setQuickOpen(true)} />
-                        </Suspense>
-                      } />
+                        <section id="plans" className="pc-rates">
+                          <SiteLink page="pricing" visit={showPlans}>
+                            <span>
+                              {tr('Bảng giá')} <ArrowRight size={18} />
+                            </span>
+                            <dl>
+                              {offers.map(([tier, title, price]) => (
+                                <div key={tier}>
+                                  <dt>{title}</dt>
+                                  <dd>{price}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                            <small>{tr('USD/tháng')}</small>
+                          </SiteLink>
+                        </section>
+                      }
+                    />
                   </Suspense>
                 </PracticeProvider>
+              )}
+              {film && (publicHome || libraryPage || stage === 'demo') && (
+                <Suspense fallback={<p role="status">{tr('Đang tải…')}</p>}>
+                  <Rehearsal
+                    take={takeOver}
+                    close={closeFilm}
+                    resume={film.resume}
+                    scene={film.resume?.scene}
+                    mark={(value) => {
+                      if (stage === 'demo') watchAgain.current = value
+                      if (!film.resume?.scene) mark.current = value
+                    }}
+                  />
+                </Suspense>
+              )}
+              {replacement && tried && (launching || stage === 'demo') && (
+                <FocusPanel
+                  title={tr('Bản thử còn thay đổi chưa lưu')}
+                  close={() => askTrial(undefined)}
+                >
+                  <div className="pr-options">
+                    <button type="button" onClick={resumeTrial}>
+                      <b>{tr('Tiếp tục bản thử')}</b>
+                      <ChevronRight size={16} />
+                    </button>
+                    <button type="button" onClick={() => enterTrial(replacement)}>
+                      <span>{tr('Bỏ thay đổi và mở bản mới')}</span>
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                </FocusPanel>
+              )}
+              {stage === 'demo' && trialAction === 'pick' && (
+                <FocusPanel title={tr('Dùng bản này')} close={() => chooseTrial(undefined)}>
+                  <div className="pr-options">
+                    {!temporaryTab && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          showTrialError('')
+                          chooseTrial('save')
+                        }}
+                      >
+                        <span>
+                          <b>{tr('Giữ bản thử')}</b>
+                          <small>{tr('Lưu thay đổi trên máy')}</small>
+                        </span>
+                        <ChevronRight size={16} />
+                      </button>
+                    )}
+                    <button type="button" onClick={() => chooseTrial('copy')}>
+                      <span>
+                        <b>{tr('Dùng làm mẫu')}</b>
+                        <small>{tr('Tiến độ bắt đầu từ 0')}</small>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        chooseTrial(undefined)
+                        setQuickOpen(true)
+                      }}
+                    >
+                      {tr('Tạo dự án riêng')}
+                      <FolderPlus size={16} />
+                    </button>
+                  </div>
+                </FocusPanel>
+              )}
+              {stage === 'demo' && trialAction === 'save' && !temporaryTab && (
+                <FocusPanel
+                  title={tr('Lưu bản thử vào trình duyệt này?')}
+                  back={() => chooseTrial('pick')}
+                  close={() => chooseTrial(undefined)}
+                >
+                  <div className="pg-plan-body">
+                    <p>
+                      {tr(
+                        'Giữ cả thay đổi của bạn. Bản thử chỉ lưu ở đây. Người khác dùng chung trình duyệt cũng có thể mở.',
+                      )}
+                    </p>
+                    {trialError && (
+                      <p role="alert" className="form-error">
+                        {trialError}
+                      </p>
+                    )}
+                    <button type="button" className="primary-action" onClick={saveTrial}>
+                      {tr('Giữ bản thử')}
+                    </button>
+                  </div>
+                </FocusPanel>
+              )}
+              {stage === 'demo' && trialAction === 'copy' && (
+                <ProjectCopyPanel
+                  plan={demo}
+                  tools={{
+                    id: 'demo',
+                    create: (next) => onQuick(next, undefined, undefined, true),
+                  }}
+                  back={() => chooseTrial('pick')}
+                  close={() => chooseTrial(undefined)}
+                />
               )}
               {quickOpen && (launching || stage === 'demo') && (
                 <BoardDialog
@@ -2079,25 +2492,38 @@ function Editor({ prompts }: PromptProps) {
                 <div role="status" className="pg-place-notice">
                   <ArrowRightLeft size={16} />
                   <span>{tr.message(transferNotice)}</span>
-                  {follow && (follow==='invite' || (remote?.proof && (follow==='proof' || hasReports))) && (
-                    <button type="button" aria-haspopup="dialog" className="pt-link pg-next-request"
-                      disabled={cloud.busy || !!changed || hasNewer}
-                      onClick={()=>{
-                        if(!navigation.allow())return
-                        setTransferNotice('')
-                        setResumeRequest(undefined)
-                        if (follow==='invite') setSharing(true)
-                        else openLog(undefined,follow==='report')
-                      }}>
-                      {follow==='invite'?tr('Mời bạn vào nhóm'):follow==='report'?tr('Chia sẻ báo cáo'):tr('Minh chứng và xác nhận')}
-                      <ArrowRight size={15}/>
-                    </button>
-                  )}
+                  {follow &&
+                    (follow === 'invite' ||
+                      (remote?.proof && (follow === 'proof' || hasReports))) && (
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        className="pt-link pg-next-request"
+                        disabled={cloud.busy || !!changed || hasNewer}
+                        onClick={() => {
+                          if (!navigation.allow()) return
+                          setTransferNotice('')
+                          setResumeRequest(undefined)
+                          if (follow === 'invite') setSharing(true)
+                          else openLog(undefined, follow === 'report')
+                        }}
+                      >
+                        {follow === 'invite'
+                          ? tr('Mời bạn vào nhóm')
+                          : follow === 'report'
+                            ? tr('Chia sẻ báo cáo')
+                            : tr('Minh chứng và xác nhận')}
+                        <ArrowRight size={15} />
+                      </button>
+                    )}
                   <button
                     type="button"
                     aria-label={tr('Đóng')}
                     className="pt-ghost"
-                    onClick={() => {setTransferNotice('');setResumeRequest(undefined)}}
+                    onClick={() => {
+                      setTransferNotice('')
+                      setResumeRequest(undefined)
+                    }}
                   >
                     <X size={16} />
                   </button>
@@ -2114,16 +2540,39 @@ function Editor({ prompts }: PromptProps) {
                 />
               )}
               {stage === 'board' && loginHere && (
-                <Account close={() => setLoginHere(false)}
-                  afterSignIn={() => { if (typeof loginHere==='object') setAwaitingStorage(loginHere) }} />
+                <Account
+                  close={() => setLoginHere(false)}
+                  afterSignIn={() => {
+                    if (typeof loginHere === 'object') setAwaitingStorage(loginHere)
+                  }}
+                />
               )}
               {remote && (
                 <div className="shared-head">
-                  <span className="pt-sync" data-update={hasNewer} role="status">
-                    <CloudCheck size={16} />
+                  <span
+                    className="pt-sync"
+                    data-update={hasNewer}
+                    data-synced={!cloud.busy && !hasNewer && !cloud.problem && !remote.archived}
+                    role="status"
+                  >
+                    <CloudCheck
+                      size={16}
+                      aria-label={
+                        !cloud.busy && !hasNewer && !cloud.problem && !remote.archived
+                          ? tr('Đã lưu trên tài khoản')
+                          : undefined
+                      }
+                    />
                     <strong>{tr.message(roleText[remote.role])}</strong>
                     {remote.person && <LinkedRole board={remote} cloud={cloud} />}
-                    <span className="pt-save-label">
+                    <span
+                      className="pt-save-label"
+                      title={
+                        !cloud.busy && !hasNewer && !cloud.problem && !remote.archived
+                          ? tr('Đã lưu trên tài khoản')
+                          : undefined
+                      }
+                    >
                       {cloud.busy
                         ? tr('Đang đồng bộ…')
                         : cloud.problem
@@ -2132,7 +2581,7 @@ function Editor({ prompts }: PromptProps) {
                             ? tr('Có phiên bản mới')
                             : remote.archived
                               ? tr('Đã lưu trữ · Chỉ xem')
-                              : tr('Đã lưu trên tài khoản')}
+                              : tr('Đã lưu')}
                     </span>
                   </span>
                   <div className="pt-actions">
@@ -2140,13 +2589,14 @@ function Editor({ prompts }: PromptProps) {
                       className="pt-link"
                       type="button"
                       aria-label={tr('Mở bản mới nhất')}
+                      title={tr('Mở bản mới nhất')}
                       disabled={cloud.busy}
                       onClick={() => {
                         if (navigation.allow()) void cloud.open(remote.id)
                       }}
                     >
                       <RefreshCw size={15} />
-                      <span>{tr('Mở bản mới nhất')}</span>
+                      {hasNewer && <span>{tr('Mở bản mới nhất')}</span>}
                     </button>
                   </div>
                 </div>
@@ -2155,7 +2605,12 @@ function Editor({ prompts }: PromptProps) {
                 <Sharing
                   board={remote}
                   cloud={cloud}
-                  report={hasReports && !remote.archived && remote.proof ? () => openLog(undefined, true) : undefined}
+                  report={
+                    hasReports && !remote.archived && remote.proof
+                      ? () => openLog(undefined, true)
+                      : undefined
+                  }
+                  save={update}
                   close={() => setSharing(false)}
                 />
               )}
@@ -2165,77 +2620,125 @@ function Editor({ prompts }: PromptProps) {
                 </div>
               ) : (
                 plan && (
-                  <ReviewContext.Provider value={remote?.proof?{required:remote.proof.required,manage:hasReports&&remote.role==='owner'&&!remote.archived,log:task=>openLog(task),share:()=>openLog(undefined,true)}:null}>
-                  {remote&&evidence?.id===remote.id&&evidence.account===cloud.account?.id&&(
-                    <Suspense fallback={null}>
-                      {hasReports&&evidence.share&&remote.role==='owner'&&!remote.archived
-                        ? <SharePanel key={remote.id} board={remote} account={evidence.account} close={()=>setEvidence(undefined)}/>
-                        : <WorkPanel key={remote.id} board={remote} task={evidence.task} close={()=>setEvidence(undefined)} update={cloud.updateProof} share={hasReports ? () => setEvidence({ ...evidence, sharing: true }) : undefined}/>}
-                      {hasReports && evidence.sharing && remote.role === 'owner' && !remote.archived && (
+                  <ReviewContext.Provider
+                    value={
+                      remote?.proof
+                        ? {
+                            required: remote.proof.required,
+                            manage: hasReports && remote.role === 'owner' && !remote.archived,
+                            log: (task) => openLog(task),
+                            share: () => openLog(undefined, true),
+                          }
+                        : null
+                    }
+                  >
+                    {remote &&
+                      evidence?.id === remote.id &&
+                      evidence.account === cloud.account?.id && (
                         <Suspense fallback={null}>
-                          <SharePanel
-                            key={remote.id}
-                            board={remote}
-                            account={evidence.account}
-                            close={() => setEvidence({ ...evidence, sharing: false })}
-                          />
+                          {hasReports &&
+                          evidence.share &&
+                          remote.role === 'owner' &&
+                          !remote.archived ? (
+                            <SharePanel
+                              key={remote.id}
+                              board={remote}
+                              account={evidence.account}
+                              close={() => setEvidence(undefined)}
+                            />
+                          ) : (
+                            <WorkPanel
+                              key={remote.id}
+                              board={remote}
+                              task={evidence.task}
+                              close={() => setEvidence(undefined)}
+                              update={cloud.updateProof}
+                              share={
+                                hasReports
+                                  ? () => setEvidence({ ...evidence, sharing: true })
+                                  : undefined
+                              }
+                            />
+                          )}
+                          {hasReports &&
+                            evidence.sharing &&
+                            remote.role === 'owner' &&
+                            !remote.archived && (
+                              <Suspense fallback={null}>
+                                <SharePanel
+                                  key={remote.id}
+                                  board={remote}
+                                  account={evidence.account}
+                                  close={() => setEvidence({ ...evidence, sharing: false })}
+                                />
+                              </Suspense>
+                            )}
                         </Suspense>
                       )}
-
-                    </Suspense>
-                  )}
-                  <PlanBoard
-                    finder={hostedCodes ? finderAccess(cloud.account?.id, cloud.info, remote) : undefined}
-                    projectActions={
-                      project
-                        ? {
-                            storage:
-                              enabled && !project.sample && (remote || active)
-                                ? next => chooseStorage((remote ?? active)!,next)
-                                : undefined,
-                            share: remote?.role === 'owner' ? () => setSharing(true) : undefined,
-                            blocked:
-                              cloud.busy ||
-                              !!changed ||
-                              (!!cloud.account && !cloud.info) ||
-                              hasNewer,
-                            account: cloud.account ? () => { setFromProjectSettings(true); setAccountPanel('settings') } : undefined,
-                            download: () => exportPlan(plan),
-                          }
-                        : undefined
-                    }
-                    patch={stage === 'board' || stage === 'cloud' ? received : undefined}
-                    dismissPatch={() => receive(undefined)}
-                    tools={
-                      stage === 'board' && active
-                        ? { id: active.id, create: onQuick }
-                        : remote
-                          ? { id: remote.id, create: onQuick }
+                    <PlanBoard
+                      finder={
+                        hostedCodes
+                          ? finderAccess(cloud.account?.id, cloud.info, remote)
                           : undefined
-                    }
-                    history={stage === 'board' ? active?.history : remote?.history}
-                    draftAccount={remote ? cloud.account?.id : undefined}
-                    sharedProject={remote?.id}
-                    ref={stage === 'review' ? reviewBoard : undefined}
-                    key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
-                    sampleTimeline={stage === 'demo'}
-                    initialView={stage === 'demo' ? demoView : undefined}
-                    sampleShift={stage==='demo' && demoView==='gantt' ? sampleShift : undefined}
-                    initialPeriodId={
-                      stage === 'board' || stage === 'demo' ? initialPeriod : undefined
-                    }
-                    initialTaskId={
-                      stage === 'board' || stage === 'demo' || remote ? initialTask : undefined
-                    }
-                    role={remote?.archived ? 'viewer' : (remote?.role ?? 'owner')}
-                    person={remote?.person ?? null}
-                    pending={cloud.busy}
-                    plan={plan}
-                    onUpdate={update}
-                    activeTheme={displayTheme}
-                    isSample={isSample}
-                    reviewing={stage === 'review'}
-                  />
+                      }
+                      projectActions={
+                        project
+                          ? {
+                              storage:
+                                enabled && !project.sample && (remote || active)
+                                  ? (next) => chooseStorage((remote ?? active)!, next)
+                                  : undefined,
+                              share: remote?.role === 'owner' ? () => setSharing(true) : undefined,
+                              blocked:
+                                cloud.busy ||
+                                !!changed ||
+                                (!!cloud.account && !cloud.info) ||
+                                hasNewer,
+                              account: cloud.account
+                                ? () => {
+                                    setFromProjectSettings(true)
+                                    setAccountPanel('settings')
+                                  }
+                                : undefined,
+                              download: () => exportPlan(plan),
+                            }
+                          : undefined
+                      }
+                      patch={stage === 'board' || stage === 'cloud' ? received : undefined}
+                      dismissPatch={() => receive(undefined)}
+                      tools={
+                        stage === 'board' && active
+                          ? { id: active.id, create: onQuick }
+                          : remote
+                            ? { id: remote.id, create: onQuick }
+                            : undefined
+                      }
+                      history={stage === 'board' ? active?.history : remote?.history}
+                      draftAccount={remote ? cloud.account?.id : undefined}
+                      sharedProject={remote?.id}
+                      ref={stage === 'review' ? reviewBoard : undefined}
+                      key={(remote?.id ?? active?.id ?? stage) + '-' + generation}
+                      sampleTimeline={stage === 'demo'}
+                      samplePositionRef={stage === 'demo' ? samplePositionRef : undefined}
+                      initialView={stage === 'demo' ? demoView : undefined}
+                      sampleShift={
+                        stage === 'demo' && demoView === 'gantt' ? sampleShift : undefined
+                      }
+                      initialPeriodId={
+                        stage === 'board' || stage === 'demo' ? initialPeriod : undefined
+                      }
+                      initialTaskId={
+                        stage === 'board' || stage === 'demo' || remote ? initialTask : undefined
+                      }
+                      role={remote?.archived ? 'viewer' : (remote?.role ?? 'owner')}
+                      person={remote?.person ?? null}
+                      pending={cloud.busy}
+                      plan={plan}
+                      onUpdate={update}
+                      activeTheme={displayTheme}
+                      isSample={isSample}
+                      reviewing={stage === 'review'}
+                    />
                   </ReviewContext.Provider>
                 )
               )}
@@ -2275,32 +2778,29 @@ function Editor({ prompts }: PromptProps) {
           )}
           {stage !== 'templates' && stage !== 'pricing' && (!canKeepDraft || publicHome) && (
             <footer className="local-foot">
-              {remote ? (
+              {stage === 'projects' ? (
+                entries.length || temporaryTab || cloud.account ? null : (
+                  tr('Chưa có dự án trên trình duyệt này.')
+                )
+              ) : remote ? (
                 sandbox ? (
                   tr('Bảng được lưu trong cơ sở dữ liệu thử trên máy này.')
-                ) : (
-                  tr(
-                    'Bảng này được lưu trên tài khoản. Chọn “Mở bản mới nhất” để xem thay đổi từ người khác.',
-                  )
-                )
-              ) : temporaryTab ? null : stage === 'board' && showSave ? null : stage === 'board' && active && cloud.account ? (
+                ) : null
+              ) : temporaryTab ? null : stage === 'board' && showSave ? null : stage === 'board' &&
+                active &&
+                cloud.account ? (
                 tr('Trên trình duyệt này')
-              ) : stage === 'board' && active && enabled ? (
-                <button
-                  className="pt-link"
-                  type="button"
-                  onClick={() => {
-                    setLocalNotice(active.id)
-                    window.scrollTo(0, 0)
-                  }}
-                >
-                  <span>
-                    <span className="pt-backup-context">{tr('Bản trên trình duyệt')} · </span>
-                    {tr('Tùy chọn sao lưu')}
-                  </span>
-                </button>
-              ) : stage === 'demo' ? (
-                tr('Cứ sửa thử. Tải lại trang để khôi phục bảng mẫu.')
+              ) : stage === 'board' && active ? (
+                <LocalSave
+                  plan={active.plan}
+                  login={isSample ? undefined : () => setLoginHere('save')}
+                />
+              ) : isSample ? (
+                stage === 'demo' ? (
+                  tr('Bản thử')
+                ) : (
+                  tr('Chỉ trên máy này')
+                )
               ) : launching && cloud.account ? (
                 sandbox ? (
                   tr('Tài khoản thử và dữ liệu chia sẻ chỉ dùng trên máy này.')
@@ -2308,28 +2808,41 @@ function Editor({ prompts }: PromptProps) {
                   tr('Để chuyển hoặc sao chép dự án, mở Cài đặt dự án rồi chọn Đổi nơi lưu.')
                 )
               ) : (
-                tr('Trình duyệt này lưu dự án của bạn. Bạn có thể tải tệp JSON để sao lưu.')
+                tr('Bản trên trình duyệt')
               )}
               {process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' &&
                 ready &&
-                (stage === 'home' || stage === 'projects' || stage === 'board') && <Privacy page={stage} />}
+                (stage === 'home' || stage === 'projects' || stage === 'board') && (
+                  <Privacy page={stage} compact={stage !== 'home'} />
+                )}
               {publicHome && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && (
                 <a
                   className="pt-link pg-roadmap-link"
-                  href={'./' + (tr.language === 'vi' ? 'vi/' : '') + 'guides' + (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' ? '' : '.html')}
+                  href={
+                    './' +
+                    (tr.language === 'vi' ? 'vi/' : '') +
+                    'guides' +
+                    (process.env.NEXT_PUBLIC_PURRGRESS_HOSTED === '1' ? '' : '.html')
+                  }
                   hrefLang={tr.language === 'vi' ? 'vi' : 'en'}
                 >
                   {tr.language === 'en' ? 'Guides' : tr('Hướng dẫn')}
                 </a>
               )}
               {publicHome && !temporaryTab && process.env.NEXT_PUBLIC_PURRGRESS_STATIC === '1' && (
-                <a className="pt-link pg-roadmap-link" href={freeToolsHref(tr.language)}
-                  hrefLang={tr.language === 'vi' ? 'vi' : 'en'}>
+                <a
+                  className="pt-link pg-roadmap-link"
+                  href={freeToolsHref(tr.language)}
+                  hrefLang={tr.language === 'vi' ? 'vi' : 'en'}
+                >
                   {freeToolsName[tr.language]}
                 </a>
               )}
-              {publicHome && <a className="pt-link pg-roadmap-link" href="#roadmap">{tr('Lộ trình phát triển')}</a>}
-              {launching && <SiteLink page="pricing" visit={showPlans} className="pt-link">{tr('Bảng giá')}</SiteLink>}
+              {launching && !publicHome && (
+                <SiteLink page="pricing" visit={showPlans} className="pt-link">
+                  {tr('Bảng giá')}
+                </SiteLink>
+              )}
               {repositoryLink}
             </footer>
           )}

@@ -11,7 +11,8 @@ import { BrandMark } from '../Brand'
 import { useSystemDark } from '../AppearanceSwitcher'
 import { useLanguage } from '../Language'
 import { useDisplay } from '../Display'
-import { Card, kinds, penLabel, hubError } from './Common'
+import { Gallery } from './Gallery'
+import { kinds, penLabel, hubError } from './Common'
 
 type AuthorPage = { id: string; name: string; bio: string; items: Summary[] }
 export function Author({
@@ -110,8 +111,8 @@ export function Author({
               )}
             </span>
             <div className="hub-author-name">
-              <h1>{name}</h1>
-              {page.bio && <p>{page.bio}</p>}
+              <h1 data-user-content={!official||undefined}>{name}</h1>
+              {page.bio && <p data-user-content>{page.bio}</p>}
               <small>{t('{0} mẫu công khai', page.items.length)}</small>
             </div>
             <div className="wf-actions">
@@ -172,13 +173,7 @@ export function Author({
               </div>
             </div>
           )}
-          <div className="hub-grid">
-            {page.items
-              .filter((row) => !current || row.kind === current)
-              .map((row) => (
-                <Card key={row.id} row={row} open={() => open(row.id)} hideAuthor />
-              ))}
-          </div>
+          <Gallery key={current??'all'} rows={page.items.filter(row=>!current||row.kind===current)} open={open} author/>
         </section>
       ) : error ? (
         <div className="hub-blank">

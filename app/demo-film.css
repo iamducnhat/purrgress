@@ -1,0 +1,287 @@
+/* In the full 24-second demo the picture and the board share a clock.
+   Embedded one-scene examples keep the dimensions of the real board. */
+.pr-film[data-reel] .pr-position {
+  display: none;
+}
+.pr-jumps {
+  margin: 0 var(--pad) 16px;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  border-radius: min(var(--pg-panel-radius), calc(var(--pg-inset-radius) + 4px));
+  background: var(--surface-muted);
+}
+.pr-jumps button {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border-radius: var(--pg-inset-radius);
+  font-weight: 580;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.2;
+  min-height: 36px;
+  padding: 7px 3px;
+  text-wrap: balance;
+}
+.pr-jumps button:hover {
+  background: var(--pt-soft);
+}
+.pr-jumps button[aria-pressed='true'] {
+  background: var(--surface-raised);
+  box-shadow:
+    0 0 0 1px var(--pt-hair),
+    0 1px 3px #2319090d;
+  color: var(--print);
+  font-weight: 640;
+}
+.pr-film[data-reel] .pr-cover {
+  position: relative;
+}
+.pr-print {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(112deg, transparent 34%, #6b3b2612 39% 43%, transparent 51% 81%, #5128141c 92%),
+    radial-gradient(ellipse at 15% 7%, #ffdf9e 0%, #ebbb7e 52%, #d2945a);
+  user-select: none;
+  pointer-events: none;
+}
+.pr-print:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(96deg, #8046263a 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(4deg, #fff4c5a0 0 1px, transparent 1px 3px);
+  opacity: 0.35;
+  mix-blend-mode: soft-light;
+}
+.pr-stock {
+  position: relative;
+  transform: rotate(-7deg);
+  width: 80%;
+  aspect-ratio: 1.06;
+}
+.pr-proof-back,
+.pr-sheet {
+  position: absolute;
+  inset: 0;
+  background: #fff8e4;
+  border-radius: 3px;
+  box-shadow:
+    0 1px 2px #40190538,
+    0 3px 6px #53240925,
+    0 11px 27px -5px #5123062b;
+}
+.pr-proof-back:first-child {
+  transform: translate(0, 2%) rotate(14deg);
+  background: #e5c8a2;
+}
+.pr-proof-back:nth-child(2) {
+  transform: translate(2%, 1%) rotate(8deg);
+  background: #fff0c5;
+}
+.pr-cover .pr-stock svg {
+  position: absolute;
+  height: auto;
+}
+.pr-cover .pr-sheet .pt-night {
+  left: 5%;
+  top: 5%;
+  width: 90%;
+  height: 70%;
+  border-radius: 1px;
+}
+.pr-cover .pr-sheet .pr-ink {
+  left: 13%;
+  top: 79%;
+  width: 67%;
+  height: 15%;
+  clip-path: inset(0 var(--stroke) 0 0);
+}
+.pr-cover .pr-sheet .pr-correction {
+  left: 10%;
+  top: 79%;
+  width: 45%;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.pr-cover .pr-correction[data-review='true'] {
+  stroke-dashoffset: 0;
+}
+.pr-cover .pr-print .pr-pencil {
+  width: 70%;
+  top: 86%;
+  left: var(--pencil-x);
+  transform-origin: left center;
+  transform: translateY(-50%) rotate(-41deg);
+  filter: drop-shadow(0 5px 3px #461f0d59);
+}
+.pr-cover .pr-print .pr-dates {
+  width: 35%;
+  bottom: -3%;
+  right: -2%;
+  transform: rotate(calc(5deg + var(--slip)));
+  filter: drop-shadow(0 8px 5px #461f0d59);
+}
+.pr-film:not([data-scene='move']) .pr-dates,
+.pr-film:not([data-scene='write']) .pr-pencil {
+  visibility: hidden;
+}
+[data-scene='move'] .pr-sheet .pr-ink {
+  clip-path: none;
+}
+[data-scene='print'] .pr-stock {
+  width: 67%;
+  aspect-ratio: 0.84;
+  transform: rotate(-6deg);
+}
+[data-scene='print'] .pr-sheet {
+  background: #482829;
+  overflow: hidden;
+}
+[data-scene='print'] .pr-sheet .pt-night {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-scene='print'] .pr-sheet .pr-cloth {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      #a63720 0%,
+      #dc6a38 1%,
+      #bc5026 6%,
+      #77301e 7%,
+      #e57236 7.7%,
+      #f6874f 8%,
+      #753a263d 8.5%,
+      transparent 10%
+    ),
+    linear-gradient(102deg, #fff1d725, transparent 48%);
+  box-shadow: inset 0 1px 2px #f9cc9e69;
+}
+[data-scene='print'] .pr-proof-back {
+  background: linear-gradient(0deg, #794031 0% 1%, #ebcd9d 1% 4%, #bf5027 4% 82%, #85432b);
+  box-shadow:
+    inset -3px 0 #4d231434,
+    0 5px 14px #5b2b1352;
+}
+[data-scene='print'] .pr-proof-back:first-child {
+  transform: translate(calc(5% * var(--pile)), calc(4% * var(--pile)))
+    rotate(calc(15deg * var(--pile)));
+}
+[data-scene='print'] .pr-proof-back:nth-child(2) {
+  transform: translate(calc(3% * var(--pile)), calc(3% * var(--pile)))
+    rotate(calc(7.5deg * var(--pile)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pr-ink {
+    transition: clip-path 0.24s;
+  }
+  .pr-correction {
+    transition: stroke-dashoffset 0.42s;
+  }
+  .pr-pencil {
+    transition: left 0.24s;
+  }
+  .pr-dates,
+  .pr-proof-back {
+    transition: transform 0.32s ease-out;
+  }
+  .pr-cover .pr-dates text {
+    animation: pr-stamp 0.25s ease-out;
+  }
+  @keyframes pr-stamp {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+}
+@media (min-width: 850px) and (min-height: 561px) {
+  :root[data-theme] .board-dialog-layer .board-dialog-panel:has(> .pr-film[data-reel]) {
+    width: min(942px, 100% - 48px);
+    max-width: 942px;
+  }
+  .pr-film[data-reel] {
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.12fr);
+    grid-template-rows: auto auto minmax(240px, 1fr) auto auto;
+  }
+  .pr-film[data-reel] > :not(.pr-cover) {
+    grid-column: 2;
+  }
+  .pr-film[data-reel] .pr-cover {
+    grid-area: 1/1/6/2;
+    height: auto;
+    border-radius: 0;
+    margin: 0;
+  }
+  .pr-film[data-reel] .pr-caption {
+    padding-top: 22px;
+  }
+  .pr-film[data-reel] .pr-scrub {
+    margin-top: 0;
+  }
+}
+@media (max-width: 849px) {
+  .pr-jumps {
+    gap: 2px;
+    margin-bottom: 12px;
+  }
+  .pr-jumps button {
+    font-size: 13px;
+  }
+  .pr-stock,
+  .pr-film[data-scene='print'] .pr-stock {
+    width: 88%;
+    height: 100%;
+    aspect-ratio: auto;
+    transform: rotate(-3deg);
+  }
+  .pr-stock .pr-sheet .pt-night {
+    left: 1.5%;
+    top: 4%;
+    width: 97%;
+    height: 77%;
+  }
+  .pr-stock .pr-sheet .pr-ink {
+    top: 80%;
+    height: 19%;
+  }
+  .pr-stock .pr-sheet .pr-correction {
+    top: 80%;
+    width: 27%;
+    height: 20%;
+  }
+  .pr-cover .pr-print .pr-dates {
+    width: auto;
+    height: 78%;
+    bottom: 2%;
+  }
+  .pr-cover .pr-print .pr-pencil {
+    width: 47%;
+    top: 90%;
+    transform: translateY(-50%) rotate(-27deg);
+  }
+  [data-scene='print'] .pr-stock .pr-sheet .pt-night {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+@media (max-height: 615px) {
+  .pr-jumps {
+    display: none;
+  }
+  .pr-film[data-reel] .pr-position {
+    display: inline;
+  }
+}

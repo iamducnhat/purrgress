@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react'
 import {
   Check,
-  ChevronRight,
   Link2Off,
   QrCode,
   RotateCw,
@@ -15,6 +14,9 @@ import { useLanguage } from '../Language'
 import { initials } from '../board/view'
 import { cloudMessage, rpc } from '@/lib/cloud/client'
 import type { Contact, Contacts, Response } from '@/lib/cloud/links'
+import FocusPanel from '../board/FocusPanel'
+import { PageTurn } from '../board/PageTurn'
+import { atAnchor, readingPages } from '@/lib/reading-pages'
 import { ShareCode } from './Code'
 
 export function refreshPeople() {
@@ -39,11 +41,11 @@ export function ContactRow({
   const name = contact.name === 'Member' ? tr('Thành viên') : contact.name
   return (
     <div className="pg-person-row">
-      <span className="pt-avatar" aria-hidden="true">
+      <span className="pt-avatar" aria-hidden="true" data-user-content>
         {initials(name)}
       </span>
       <div>
-        <strong>{name}</strong>
+        <strong data-user-content={contact.name !== 'Member' || undefined}>{name}</strong>
         {received ? (
           <small>{tr('Muốn kết nối với bạn')}</small>
         ) : sent ? (
@@ -106,24 +108,23 @@ export function ContactRow({
         )}
       </div>
       {confirm && contact.state === 'connected' && !bell && (
-        <div className="pg-confirm">
-          <p>
-            {tr(
-              'Các lời mời dự án đang chờ giữa hai bạn sẽ bị hủy. Quyền trong các dự án đã tham gia vẫn giữ nguyên.',
-            )}
-          </p>
-          <button className="pt-quiet" type="button" onClick={() => ask(false)}>
-            {tr('Hủy')}
-          </button>
-          <button
-            type="button"
-            className="pt-quiet pt-remove"
-            disabled={disabled}
-            onClick={() => onChoice('remove')}
-          >
-            {tr('Ngắt kết nối')}
-          </button>
-        </div>
+        <FocusPanel title={tr('Ngắt kết nối')} close={() => ask(false)} back={() => ask(false)}>
+          <div className="pg-confirm">
+            <b data-user-content>{name}</b>
+            <p>{tr('Lời mời chờ sẽ bị hủy. Quyền trong các dự án đã tham gia giữ nguyên.')}</p>
+            <button className="pt-quiet" type="button" onClick={() => ask(false)}>
+              {tr('Hủy')}
+            </button>
+            <button
+              type="button"
+              className="pt-quiet pt-remove"
+              disabled={disabled}
+              onClick={() => onChoice('remove')}
+            >
+              {tr('Ngắt kết nối')}
+            </button>
+          </div>
+        </FocusPanel>
       )}
     </div>
   )
@@ -133,12 +134,14 @@ export function Connections({
   name,
   edit,
   scan,
+  restore,
   locked,
   busy,
 }: {
   name: string
   edit: () => void
   scan: () => void
+  restore?: 'qr' | 'scan'
   locked: boolean
   busy: (pending: boolean) => void
 }) {
@@ -149,6 +152,16 @@ export function Connections({
   const [confirm, ask] = useState<'issue' | 'disable' | ''>('')
   const [revision, reload] = useState(0)
   const [note, setNote] = useState('')
+  const [anchor, goTo] = useState(0)
+  const closeQR = () => {
+    if (!locked) {
+      toggle(false)
+      ask('')
+    }
+  }
+  const keepQR = () => {
+    if (!locked) ask('')
+  }
   useEffect(() => {
     let alive = true
     void rpc<Contacts>('my_contacts')
@@ -189,15 +202,28 @@ export function Connections({
   const friends = data?.contacts.filter((c) => c.state === 'connected') ?? []
   const received = data?.contacts.filter((c) => c.state === 'received') ?? []
   const sent = data?.contacts.filter((c) => c.state === 'sent') ?? []
+  // Keep requests first and group rows on the page where they appear.
+  // A long address book must not put pending requests below hundreds of names.
+  const list = [...received, ...friends, ...sent]
+  const pages = readingPages(
+    list,
+    92,
+    (c) => (c.state === 'received' ? 85 : c.state === 'sent' ? 46 : 10),
+    6,
+  )
+  const index = atAnchor(pages, anchor)
+  const page = pages[index]?.rows ?? []
   const rows = (all: Contact[]) =>
-    all.map((c) => (
-      <ContactRow
-        key={c.id}
-        contact={c}
-        disabled={locked}
-        onChoice={(action) => void change('respond_connection', { id: c.id, action })}
-      />
-    ))
+    all
+      .filter((c) => page.includes(c))
+      .map((c) => (
+        <ContactRow
+          key={c.id}
+          contact={c}
+          disabled={locked}
+          onChoice={(action) => void change('respond_connection', { id: c.id, action })}
+        />
+      ))
   return (
     <div className="pg-people">
       <div className="pg-social-actions">
@@ -205,7 +231,8 @@ export function Connections({
           type="button"
           disabled={locked || !data}
           className="pt-quiet"
-          aria-expanded={open}
+          aria-haspopup="dialog"
+          data-start-focus={restore === 'qr' || undefined}
           onClick={() => {
             if (!name) edit()
             else if (!code) void change('contact_card', { action: 'issue', code: null })
@@ -216,35 +243,28 @@ export function Connections({
           }}
         >
           <QrCode size={17} />
-          {code ? tr('QR của tôi') : tr('Tạo mã kết nối')}
+          {!name ? tr('Đặt tên để tạo QR') : code ? tr('QR của tôi') : tr('Tạo mã kết nối')}
         </button>
-        <button type="button" className="primary-action" disabled={locked} onClick={scan}>
+        <button
+          type="button"
+          className="primary-action"
+          disabled={locked}
+          data-start-focus={restore === 'scan' || undefined}
+          onClick={scan}
+        >
           <UserRoundPlus size={17} />
           {tr('Thêm kết nối')}
         </button>
       </div>
-      {!name && <p className="pt-hint">{tr('Đặt tên hiển thị để người khác nhận ra bạn.')}</p>}
       {code && open && (
-        <div className="pg-my-card">
-          <ShareCode key={code} ticket={{ kind: 'connect', code }} name={name} />
-          {confirm ? (
-            <div className="pg-confirm">
-              <p>
-                {tr('Mã cũ và liên kết cũ sẽ hết hiệu lực ngay. Các kết nối đã có vẫn giữ nguyên.')}
+        <FocusPanel title={tr('QR của tôi')} close={closeQR} back={closeQR}>
+          <div className="pg-my-card">
+            <ShareCode key={code} ticket={{ kind: 'connect', code }} name={name} />
+            {problem && (
+              <p role="alert" className="form-error">
+                {tr.message(problem)}
               </p>
-              <button type="button" className="pt-quiet" disabled={locked} onClick={() => ask('')}>
-                {tr('Hủy')}
-              </button>
-              <button
-                type="button"
-                className="pt-quiet pt-remove"
-                disabled={locked}
-                onClick={() => void change('contact_card', { action: confirm, code })}
-              >
-                {confirm === 'issue' ? tr('Đổi mã') : tr('Tắt mã')}
-              </button>
-            </div>
-          ) : (
+            )}
             <div className="pg-card-foot">
               <button
                 type="button"
@@ -264,8 +284,39 @@ export function Connections({
                 {tr('Tắt mã')}
               </button>
             </div>
-          )}
-        </div>
+            {confirm && (
+              <FocusPanel
+                title={confirm === 'issue' ? tr('Đổi mã') : tr('Tắt mã')}
+                close={keepQR}
+                back={keepQR}
+              >
+                <div className="pg-confirm">
+                  <p>
+                    {tr(
+                      'Mã cũ và liên kết cũ sẽ hết hiệu lực ngay. Các kết nối đã có vẫn giữ nguyên.',
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    className="pt-quiet"
+                    disabled={locked}
+                    onClick={() => ask('')}
+                  >
+                    {tr('Hủy')}
+                  </button>
+                  <button
+                    type="button"
+                    className="pt-quiet pt-remove"
+                    disabled={locked}
+                    onClick={() => void change('contact_card', { action: confirm, code })}
+                  >
+                    {confirm === 'issue' ? tr('Đổi mã') : tr('Tắt mã')}
+                  </button>
+                </div>
+              </FocusPanel>
+            )}
+          </div>
+        </FocusPanel>
       )}
       {problem && (
         <p role="alert" className="form-error">
@@ -289,7 +340,7 @@ export function Connections({
       )}
       {data ? (
         <>
-          {!!received.length && (
+          {page.some((c) => c.state === 'received') && (
             <section>
               <h3>
                 <Users size={16} />
@@ -298,22 +349,19 @@ export function Connections({
               {rows(received)}
             </section>
           )}
-          <section>
-            <h3>
-              <UserRoundCheck size={16} />
-              {tr('Kết nối')} <small>{friends.length}</small>
-            </h3>
-            {friends.length ? (
-              rows(friends)
-            ) : (
-              <p className="pt-hint">
-                {tr(
-                  'Kết nối để mời nhau vào dự án mà không cần nhập email. Mỗi dự án vẫn cần lời mời riêng.',
-                )}
-              </p>
-            )}
-          </section>
-          {!!sent.length && (
+          {page.some((c) => c.state === 'connected') && (
+            <section>
+              <h3>
+                <UserRoundCheck size={16} />
+                {tr('Kết nối')} <small>{friends.length}</small>
+              </h3>
+              {rows(friends)}
+            </section>
+          )}
+          {!list.length && (
+            <p className="pt-hint">{tr('Mời nhau vào dự án mà không cần email.')}</p>
+          )}
+          {page.some((c) => c.state === 'sent') && (
             <section>
               <h3>
                 <UserRoundPlus size={16} />
@@ -322,6 +370,7 @@ export function Connections({
               {rows(sent)}
             </section>
           )}
+          <PageTurn pages={pages} total={list.length} index={index} move={goTo} />
         </>
       ) : (
         !problem && (
@@ -338,7 +387,6 @@ export function Connections({
       >
         <RotateCw size={14} />
         {tr('Tải lại danh sách')}
-        <ChevronRight size={14} />
       </button>
     </div>
   )

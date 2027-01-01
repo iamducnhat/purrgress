@@ -29,44 +29,17 @@
   color: var(--pt-muted);
   background: transparent;
 }
-.pg-privacy {
-  width: min(440px, calc(100vw - 32px));
-  max-height: calc(100dvh - 36px);
-  margin: auto;
-  text-align: start;
-  color: var(--text-primary);
-  background: var(--surface-raised);
-  border: 1px solid var(--pt-line);
-  box-shadow: var(--shadow-panel);
-  border-radius: var(--surface-radius);
-  padding: clamp(18px, 4vw, 26px);
-  overscroll-behavior: contain;
-}
-.pg-privacy::backdrop { background-color: rgb(21 17 24 / 46%); }
-.pg-privacy-head, .pg-privacy-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.pg-privacy-head { justify-content: space-between; }
-.pg-privacy-head h2 {
-  font-size: 20px;
-  line-height: 1.3;
-  font-weight: 690;
-  letter-spacing: var(--pt-title);
-  margin: 0;
-}
-.pg-privacy-head .pt-quiet {
-  padding: 7px;
-  min-width: 34px;
-  min-height: 34px;
-}
+.pg-privacy {text-align:start}
+.pg-privacy p:first-child {margin-top:0;color:var(--text-primary);font-size:15px}
+.pg-privacy > .pt-link {display:inline-flex;gap:6px;align-items:center;min-height:40px}
+.pg-privacy .pg-policy-links {margin-top:6px}
 .pg-privacy-actions {
-  margin-top: 22px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
+  display:flex;
+  gap:10px;
+  margin-top:18px;
+  flex-wrap:wrap;
 }
-.pg-privacy-actions > button { min-height: 38px; }
+.pg-privacy-actions > button { flex:1 1 116px; min-height:44px; white-space:normal; justify-content:center }
 .tour-end:has(.pg-privacy-open) { flex-wrap: wrap; gap: 12px; }
 .local-foot:has(.pg-privacy-open) { flex-wrap: wrap; column-gap: 12px; }
 @media (hover:hover) and (pointer:fine) {
@@ -83,8 +56,8 @@
 .pg-policy-links .pt-link{font:inherit;font-weight:600;text-underline-offset:3px;text-decoration:underline;max-width:100%;padding:3px 0}
 .pg-register-notice{display:grid;gap:3px;margin:0;font-size:.9rem;line-height:1.4}
 .pg-register-notice label{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
-.pg-register-age{color:var(--pt-muted);margin-bottom:6px}
-.pg-register-notice .pg-policy-links{padding-inline-start:28px}
+.pg-register-age{color:var(--pt-muted);margin-block-start:4px;padding-inline-start:28px;text-wrap:pretty}
+.pg-register-notice a{color:var(--pt-ink);text-underline-offset:3px;text-decoration:underline}
 .pg-register-notice input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:1px 0;accent-color:var(--pt-ink)}
 .pg-report-end{display:flex;justify-content:center;padding:14px 0}
 .pg-share-rights{font-size:.86rem;line-height:1.45;padding:15px 0 4px}

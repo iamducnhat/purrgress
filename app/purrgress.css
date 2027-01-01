@@ -8,8 +8,8 @@
 main.app-shell .topbar .brand-lockup.pg-lockup {
   --head-size: 31px;
   gap: calc(var(--head-size) * 0.16);
-  min-height: 38px;
-  border-radius: 8px;
+  min-height: var(--pg-control);
+  border-radius: var(--pg-inset-radius);
 }
 .pg-lockup .pg-badge {
   width: var(--head-size);

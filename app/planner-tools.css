@@ -19,7 +19,7 @@
 .pt-copy-form .pt-hint {
   margin: 0;
 }
-.pt-copy-form button {
+.pt-copy-form > button {
   justify-self: start;
 }
 .pt-agenda {
@@ -149,7 +149,7 @@
     grid-column: 2;
     grid-row: 2;
   }
-  .pt-copy-form button {
+  .pt-copy-form > button {
     white-space: normal;
   }
 }
@@ -302,4 +302,105 @@
 .pt-offer b {
   font-size: var(--pt-small);
   font-variant-numeric: tabular-nums;
+}
+
+.pc-focus .pt-due-list {
+  padding: 10px 12px 14px;
+}
+.pc-focus .pg-due-page {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.pc-focus .pg-due-page:empty {
+  display: none;
+}
+.pc-focus .pg-due-page > .pt-ghost {
+  margin-inline-start: auto;
+}
+.pc-focus .pt-due-item {
+  min-width: 0;
+  border: 0;
+  border-radius: var(--control-radius);
+}
+.pc-focus .pt-due-item > span {
+  min-width: 0;
+}
+.pc-focus .pt-due-item > span > strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pc-focus-body > .pt-plan-tools,
+.pg-copy-values {
+  display: grid;
+  padding: 18px 22px;
+  gap: 14px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pg-copy-values p {
+  margin: 0;
+  color: var(--pt-muted);
+}
+.pg-copy-values .pt-link {
+  justify-self: start;
+}
+.pg-copy-values > .primary-action {
+  justify-self: stretch;
+  justify-content: center;
+}
+.pg-copy-values .hub-vars {
+  min-width: 0;
+}
+.pg-copy-values .primary-action {
+  min-height: 42px;
+}
+
+.sm-destination {
+  margin: 4px 0 5px;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.pt-copy-form[data-direct] {
+  min-width: 0;
+  background: none;
+  padding: 0;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pt-copy-form[data-direct] > .primary-action {
+  justify-self: stretch;
+  justify-content: center;
+}
+.pt-copy-form .sm-person input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.sm-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.pg-prefs-body > .pt-plan-tools {
+  padding-bottom: calc(var(--pg-side) - 4px);
+}
+.pg-prefs-body .pt-copy-form legend {
+  color: var(--text-primary);
+}
+.pg-prefs-body .pt-copy-form .field > span {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.pg-prefs-body > .pt-plan-tools {
+  padding-block: 12px max(16px, calc(var(--pg-side) - 4px));
 }

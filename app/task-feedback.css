@@ -1,11 +1,29 @@
 /* Shared by the list, quick capture, and the two schedule editors. */
+/* A count and its expected finish belong together. Only start a new line
+   for the ordinary task metadata when that forecast is present. */
+.pt-task-meta > .pg-row-progress {
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 4px var(--pg-row-space);
+}
+.pt-task-meta .pg-row-progress > span {
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 655px) {
+  .pt-task-meta > .pg-row-progress:has(.pg-row-forecast) {
+    flex-basis: 100%;
+  }
+}
 .pt-task-meta .pt-parts-inline,
 .pt-task-meta .pg-check-due {
   max-width: 100%;
   white-space: normal;
   min-width: 0;
 }
-.pt-parts-inline > span:first-child { flex: none }
+.pt-parts-inline > span:first-child {
+  flex: none;
+}
 .pt-parts-inline bdi,
 .pg-check-due bdi {
   min-width: 0;
@@ -14,8 +32,12 @@
   white-space: nowrap;
   max-width: 32ch;
 }
-.pt-task-meta .pg-check-due { gap: 5px }
-.pt-task-meta .pg-check-due svg { stroke-width: 1.9 }
+.pt-task-meta .pg-check-due {
+  gap: 5px;
+}
+.pt-task-meta .pg-check-due svg {
+  stroke-width: 1.9;
+}
 .pg-task-basics {
   min-width: 0;
   display: grid;
@@ -27,23 +49,42 @@
   border-width: 0;
   padding: 0;
 }
-.pg-early-links + .pg-early-links { border-top: 1px solid var(--pt-hair) }
-.pg-early-links > summary { padding: 8px; min-height: 47px }
-.pg-early-links summary > svg { flex: none }
-.pg-early-links > .board-form-grid { padding: 8px 0 15px }
-.pg-early-links[open] > .board-form-grid + fieldset { margin-top: 0 }
-.pg-early-links summary > span { min-width: 0; flex: 1; overflow-wrap: anywhere }
+.pg-early-links + .pg-early-links {
+  border-top: 1px solid var(--pt-hair);
+}
+.pg-early-links > summary {
+  padding: 8px;
+  min-height: 47px;
+}
+.pg-early-links > summary > svg {
+  flex: none;
+}
+.pg-early-links > .board-form-grid {
+  padding: 8px 0 15px;
+}
+.pg-early-links[open] > .board-form-grid + fieldset {
+  margin-top: 0;
+}
+.pg-early-links > summary > span {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
 .pg-linked-caption {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--pt-muted);
   font-size: var(--pt-small);
   font-weight: 460;
   line-height: 1.4;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
-.pg-early-links[open] .pg-linked-caption { display: none }
+.pg-early-links[open] .pg-linked-caption {
+  display: none;
+}
 .pg-capture-tools .pg-scrap {
   display: inline-grid;
   place-items: center;
@@ -57,7 +98,8 @@
   line-height: 1.4;
   color: var(--pt-muted);
 }
-.pg-date-issue, .pg-extend {
+.pg-date-issue,
+.pg-extend {
   grid-column: 1 / -1;
   font-size: 14px;
   line-height: 1.48;
@@ -74,17 +116,125 @@
   border-radius: var(--control-radius);
   padding: 10px 12px;
 }
-.pg-extend > span { flex: 1 1 218px; font-weight: 540 }
-.pg-extend button.pt-quiet { font-size: 13px; padding: 6px 10px; min-height: 34px }
-.pt-problems button .pg-issue-path {
-  display: block; width: fit-content; margin: 5px 0 0; font-size: 12px;
-  color: var(--pt-muted); background: transparent; padding: 0; overflow-wrap: anywhere;
+.pg-extend > span {
+  flex: 1 1 218px;
+  font-weight: 540;
 }
-@media (hover:hover) {
-  .pg-capture-tools .pg-scrap:hover { color: var(--danger); background: var(--pt-soft) }
+.pg-extend button.pt-quiet {
+  font-size: 13px;
+  padding: 6px 10px;
+  min-height: 34px;
+}
+.pt-problems button .pg-issue-path {
+  display: block;
+  width: fit-content;
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--pt-muted);
+  background: transparent;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .pg-capture-tools .pg-scrap:hover {
+    color: var(--danger);
+    background: var(--pt-soft);
+  }
 }
 @media (max-width: 620px) {
-  .pt-task-meta .pt-parts-inline > span:first-child { width: 32px }
-  .pt-parts-inline bdi, .pg-check-due bdi { max-width: min(33ch, 57vw) }
-  .pg-capture .pg-capture-tools { gap: 2px 5px }
+  .pt-task-meta .pt-parts-inline > span:first-child {
+    width: 32px;
+  }
+  .pt-parts-inline bdi,
+  .pg-check-due bdi {
+    max-width: min(33ch, 57vw);
+  }
+  .pg-capture .pg-capture-tools {
+    gap: 2px 5px;
+  }
+}
+
+/* Group the task editor by the decision being made. The adjacent
+   section owns the only line and every hit area has its own inset. */
+.pt-task-form .pt-task-fields .pg-task-basics {
+  display: contents;
+}
+.pt-sheet .pt-task-form .pt-task-fields:has([data-group]) {
+  gap: 0;
+}
+.pt-task-form .pt-title-field {
+  margin-bottom: 17px;
+}
+.pt-task-form .pt-task-fields [data-group] {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.pt-task-form .pt-task-fields [data-group] + [data-group],
+.pt-task-form .pt-task-fields [data-group='progress']:not([data-solo]) {
+  border-top: 1px solid var(--pt-hair);
+}
+.pt-task-form .pt-task-fields [data-group] > summary {
+  margin: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  min-height: 44px;
+  line-height: 1.32;
+  font-size: 14px;
+  font-weight: 565;
+  border-radius: var(--control-radius);
+  cursor: pointer;
+  color: var(--text-primary);
+  list-style: none;
+}
+.pt-task-form .pt-task-fields [data-group] > summary > svg:first-child {
+  transform: none;
+}
+.pt-task-form .pt-task-fields [data-group] > summary > small {
+  margin-inline-start: auto;
+}
+.pt-task-form .pt-task-fields [data-group] > summary[hidden] {
+  display: none;
+}
+.pt-task-form .pt-task-fields [data-group][open]:not([data-solo]) {
+  padding-bottom: 15px;
+}
+.pt-task-form .pt-task-fields [data-group][open] > summary {
+  color: var(--pt-ink);
+  margin-bottom: 10px;
+}
+.pt-task-form .pt-task-fields [data-group] > summary:is(:hover, :focus-visible) {
+  background: var(--pt-hover);
+  color: var(--pt-ink);
+}
+.pt-task-fields [data-group='progress']:not([data-solo]) .pt-build > h4 {
+  display: none;
+}
+.pt-task-fields [data-group='progress'] .pt-build {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.pt-task-fields [data-group] > .pt-hint {
+  margin-bottom: 10px;
+}
+
+/* Keep the unsaved inputs mounted when moving between groups. The same
+   summary reopens the full list, including on browsers without name groups. */
+.pt-task-form .pt-task-fields:has([data-group][open]) [data-group]:not([open]) {
+  display: none;
+}
+.pt-task-form .pt-task-fields [data-group][open] {
+  border-block-start: 0;
+}
+.pt-task-form .pt-task-fields [data-group][open] > summary > small {
+  display: none;
+}
+.pt-task-form .pt-task-fields [data-group][open] > summary {
+  padding-inline: 10px;
+  background: var(--pt-soft);
+  color: var(--pt-ink);
 }

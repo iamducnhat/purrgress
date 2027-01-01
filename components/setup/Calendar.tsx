@@ -1,8 +1,13 @@
+import { useState } from 'react'
+import FocusPanel from '../board/FocusPanel'
+import EntryList from './EntryList'
+import { PageTurn } from '../board/PageTurn'
+import { readingPages, atAnchor } from '@/lib/reading-pages'
 import { errorText, type Translator } from '@/lib/i18n'
 import { periodName } from '@/lib/languages'
 import { useLanguage } from '@/components/Language'
-import { periodLabel } from '../board/board-logic'
-import { ChevronDown, PenLine, Plus } from 'lucide-react'
+import { shortPeriod } from '@/lib/calendar-format'
+import { ChevronRight, PenLine, Plus } from 'lucide-react'
 import { extendCalendar } from '@/lib/schedule'
 import type { Brief } from '@/lib/intake'
 import type { Cadence, PlanPeriod } from '@/lib/types'
@@ -42,7 +47,13 @@ function Rhythm({ mode }: { mode: Cadence }) {
           </g>
         )
       })}
-      <path d="M2 19 H58" stroke="currentColor" strokeDasharray="1 3" opacity=".65" strokeWidth="2" />
+      <path
+        d="M2 19 H58"
+        stroke="currentColor"
+        strokeDasharray="1 3"
+        opacity=".65"
+        strokeWidth="2"
+      />
     </svg>
   )
 }
@@ -76,9 +87,16 @@ export default function Calendar({
       })
     } else patch({ cadence: mode })
   }
-  function edit(index: number, value: Partial<PlanPeriod>) {
-    patch({ custom: custom.map((item, i) => (i === index ? { ...item, ...value } : item)) })
-  }
+  const [editing, show] = useState(false)
+  const [anchor, move] = useState(0)
+  const close = () => show(false)
+  const pages = readingPages(
+    periods,
+    127,
+    (p) => shortPeriod(p.startDate, p.endDate, tr.language).length + 10,
+    4,
+  )
+  const page = atAnchor(pages, anchor)
   const splitting = custom.at(-1)?.endDate === endDate
   const extend = (id: string) => extendCalendar(custom, endDate, id, brief.language)
   function append() {
@@ -89,10 +107,11 @@ export default function Calendar({
     <>
       <div className="form-pair">
         <label className="field">
-          {tr('Ngày bắt đầu')}
+          {tr('Từ')}
           <input
             required
             type="date"
+            aria-label={tr('Ngày bắt đầu')}
             min="0001-01-01"
             max="9999-12-31"
             value={startDate}
@@ -100,10 +119,11 @@ export default function Calendar({
           />
         </label>
         <label className="field">
-          {tr('Hạn cuối')}
+          {tr('Đến')}
           <input
             required
             type="date"
+            aria-label={tr('Hạn cuối')}
             min={startDate}
             max="9999-12-31"
             value={endDate}
@@ -163,102 +183,130 @@ export default function Calendar({
           {tr('Các tuần sau bắt đầu từ thứ Hai')}
         </label>
       )}
-      {cadence === 'custom' ? (
+      {cadence === 'custom' || periods.length > 0 ? (
         <>
-          <p className="microcopy">
-            {tr('Mỗi kỳ tính cả ngày đầu và ngày cuối. Bạn có thể để khoảng nghỉ giữa các kỳ.')}
-          </p>
-          <div className="repeat-list">
-            {custom.map((period, i) => (
-              <div className="repeat-item" key={period.id}>
-                <div className="item-heading">
-                  <h3>{tr('Kỳ {0}', i + 1)}</h3>
-                  <button
-                    disabled={custom.length === 1}
-                    type="button"
-                    className="text-action"
-                    onClick={() => patch({ custom: custom.filter((_, j) => j !== i) })}
-                  >
-                    {tr('Bỏ kỳ')}
-                  </button>
-                </div>
-                <label className="field">
-                  {tr('Tên kỳ')}
-                  <input
-                    required
-                    maxLength={160}
-                    value={period.label}
-                    onChange={(e) => edit(i, { label: e.target.value })}
-                  />
-                </label>
-                <div className="form-pair">
-                  <label className="field">
-                    {tr('Từ')}
-                    <input
-                      required
-                      min={startDate}
-                      max={endDate}
-                      type="date"
-                      value={period.startDate}
-                      onChange={(e) => edit(i, { startDate: e.target.value })}
-                    />
-                  </label>
-                  <label className="field">
-                    {tr('Đến')}
-                    <input
-                      required
-                      min={period.startDate}
-                      max={endDate}
-                      type="date"
-                      value={period.endDate}
-                      onChange={(e) => edit(i, { endDate: e.target.value })}
-                    />
-                  </label>
-                </div>
-              </div>
-            ))}
-          </div>
           <button
             type="button"
-            className="pt-quiet pt-add-line"
-            disabled={!extend('temporary')}
-            onClick={append}
+            className="pt-link pt-setup-zone"
+            aria-haspopup="dialog"
+            onClick={() => {
+              move(0)
+              show(true)
+            }}
           >
-            <Plus size={15} />
-            {splitting ? tr('Tách đôi kỳ cuối') : tr('Thêm kỳ')}
+            <PenLine size={15} />
+            {cadence === 'custom' ? tr('Tùy chỉnh kỳ') : tr('Tên các kỳ')}
+            <ChevronRight size={16} />
           </button>
-        </>
-      ) : (
-        periods.length > 0 && (
-          <details className="period-names">
-            <summary>
-              <PenLine size={15} />
-              {tr('Đặt tên riêng cho từng kỳ')}
-              <ChevronDown size={15} />
-            </summary>
-            <div className="repeat-list">
-              {periods.map((p, i) => (
-                <label className="field" key={p.id}>
-                  {periodLabel(p.startDate, p.endDate, tr.language)}
-                  <input
-                    maxLength={160}
-                    placeholder={tr('Kỳ {0}', i + 1)}
-                    value={labels[i] ?? ''}
-                    onChange={(e) => {
-                      const next = Array.from(
-                        { length: Math.max(periods.length, labels.length) },
-                        (_, j) => labels[j] ?? '',
+          {editing && (
+            <FocusPanel
+              title={cadence === 'custom' ? tr('Tùy chỉnh kỳ') : tr('Tên các kỳ')}
+              close={close}
+              back={close}
+            >
+              <div className="pt-setup pt-one-entry">
+                {cadence === 'custom' ? (
+                  <>
+                    <small>{tr('Kể cả ngày đầu và cuối. Có thể nghỉ giữa các kỳ.')}</small>
+                    <EntryList
+                      items={custom}
+                      set={(custom) => patch({ custom })}
+                      name={(p) => p.label}
+                      detail={(p) => (
+                        <small>{shortPeriod(p.startDate, p.endDate, tr.language)}</small>
+                      )}
+                      label={(i) => tr('Kỳ {0}', i + 1)}
+                      remove={tr('Bỏ kỳ')}
+                      required
+                    >
+                      {(period, update) => (
+                        <>
+                          <label className="field">
+                            {tr('Tên kỳ')}
+                            <input
+                              data-start-focus
+                              required
+                              maxLength={160}
+                              value={period.label}
+                              onChange={(e) => update({ label: e.target.value })}
+                            />
+                          </label>
+                          <div className="form-pair">
+                            <label className="field">
+                              {tr('Từ')}
+                              <input
+                                required
+                                min={startDate}
+                                max={endDate}
+                                type="date"
+                                value={period.startDate}
+                                onChange={(e) => update({ startDate: e.target.value })}
+                              />
+                            </label>
+                            <label className="field">
+                              {tr('Đến')}
+                              <input
+                                required
+                                min={period.startDate || startDate}
+                                max={endDate}
+                                type="date"
+                                value={period.endDate}
+                                onChange={(e) => update({ endDate: e.target.value })}
+                              />
+                            </label>
+                          </div>
+                        </>
+                      )}
+                    </EntryList>
+                    <button
+                      type="button"
+                      className="pt-quiet pt-add-line"
+                      disabled={!extend('temporary')}
+                      onClick={append}
+                    >
+                      <Plus size={15} />
+                      {splitting ? tr('Tách đôi kỳ cuối') : tr('Thêm kỳ')}
+                    </button>
+                    {calendar(brief, tr).error && (
+                      <p role="alert" className="form-error">
+                        {calendar(brief, tr).error}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {pages[page]?.rows.map((p, at) => {
+                      const i = pages[page].first + at
+                      return (
+                        <label className="field" key={p.id}>
+                          {shortPeriod(p.startDate, p.endDate, tr.language)}
+                          <input
+                            maxLength={160}
+                            placeholder={tr('Kỳ {0}', i + 1)}
+                            value={labels[i] ?? ''}
+                            onChange={(e) => {
+                              const next = Array.from(
+                                { length: Math.max(periods.length, labels.length) },
+                                (_, j) => labels[j] ?? '',
+                              )
+                              next[i] = e.target.value
+                              patch({ labels: next })
+                            }}
+                          />
+                        </label>
                       )
-                      next[i] = e.target.value
-                      patch({ labels: next })
-                    }}
-                  />
-                </label>
-              ))}
-            </div>
-          </details>
-        )
-      )}
+                    })}
+                    <PageTurn pages={pages} index={page} move={move} total={periods.length} />
+                  </>
+                )}
+                <button type="button" className="primary-action" onClick={close}>
+                  {tr('Xong')}
+                </button>
+              </div>
+            </FocusPanel>
+          )}
+        </>
+      ) : null}
     </>
   )
 }

@@ -132,7 +132,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 }
 .pt-project-tools {
   flex: none;
-  gap: 10px;
+  gap: var(--pg-pair-gap);
 }
 .pt-project-tools .pt-info,
 .pt-project-tools .pt-add {
@@ -288,15 +288,33 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 :root[data-theme='white-pearl'] .pt-avatar {
   background: #e7e0ff;
 }
-.pt-load-link {
-  font-size: var(--pt-small);
-  padding: 9px 7px 3px;
+.pt-sidebar .pt-load-link {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 6px 8px;
   color: var(--pt-muted);
-  text-align: left;
-  font-weight: 550;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--pt-line);
+  text-align: start;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 540;
+  border-radius: var(--control-radius);
+}
+.pt-sidebar .pt-load-link > svg {
+  justify-self: center;
+}
+.pt-sidebar .pt-load-link[aria-pressed='true'] {background:var(--pt-soft)}
+@media (hover:hover) {
+  .pt-sidebar .pt-load-link:hover {background:var(--pt-over)}
+}
+@media (min-width:930px) {
+  .tracker-board .pt-rail-nav .period-scope {
+    min-height:var(--pg-small-control);
+    padding:4px var(--pg-pair-gap);
+    border-radius:var(--control-radius);
+  }
 }
 .pt-filter-toggle,
 .pt-select-period,
@@ -637,6 +655,17 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 .pt-row-labels > span {
   min-width: 0;
 }
+/* Match the symbols in the filter bar. Row labels remain in the accessible
+   name, including at widths where the table becomes a stack of tasks. */
+.pt-status-tabs button > .lucide { flex: none }
+.pt-task > .pt-state > .lucide {
+  width:var(--pg-icon);
+  height:var(--pg-icon);
+  flex:none;
+}
+@media(min-width:656px){
+  .pt-row-labels > span[data-field='status'], .pt-task > .pt-state {justify-self:center}
+}
 .pt-row-labels > span[data-field='due'] {
   justify-self: end;
 }
@@ -802,7 +831,7 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   width: 20px;
   height: 20px;
   border: 1.5px solid color-mix(in srgb, var(--text-primary) 42%, transparent);
-  border-radius: calc(var(--control-radius) * 0.8);
+  border-radius: var(--pg-inset-radius);
   line-height: 1;
 }
 .pt-tick input {
@@ -825,6 +854,19 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
 }
 .pt-tick input:disabled {
   cursor: not-allowed;
+}
+.pt-task .pt-tick .lucide-lock-keyhole{
+  width:var(--pg-label-icon);
+  height:var(--pg-label-icon);
+  color:var(--pt-muted);
+}
+.pt-task .pt-tick input:disabled:not(:checked)+span:has(.lucide-lock-keyhole){
+  background:none;
+  border-color:transparent;
+}
+.pt-task .pt-tick.pt-parts-open>.lucide:not(.lucide-lock-keyhole){
+  width:var(--pg-icon);
+  height:var(--pg-icon)
 }
 .pt-tick input:disabled:not(:checked) + span {
   background: var(--pt-soft);
@@ -1571,7 +1613,6 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   .pt-project-tools {
     grid-row: 1;
     grid-column: 2;
-    gap: 6px;
   }
   .pt-project-tools .pt-info {
     min-width: 40px;
@@ -2148,7 +2189,9 @@ main.app-shell:is([data-stage='board'], [data-stage='cloud']):has(> .local-foot)
   .pt-totals h2 {
     font-size: 12px;
   }
-  .pt-task > .pt-owners .pt-owner-stack:has(.pt-avatar:nth-child(2)) {
+  /* Keep the first avatar on the same name line as in a one-person row.
+     The count already names how many more people share this task. */
+  .pt-task > .pt-owners .pt-owner-stack .pt-avatar + .pt-avatar {
     display: none;
   }
   .pt-deadline {
@@ -2492,4 +2535,180 @@ main.app-shell > :is(.pt-local-save, .shared-head) + .tracker-board[data-simple]
   .tracker-board[data-simple] .pt-task h3 {
     font-size: 15px;
   }
+}
+
+.pt-project-head .pt-kept-demo{font-size:14px;color:var(--pt-muted);letter-spacing:normal;vertical-align:middle;white-space:nowrap}
+
+/* A chart, the dependency map and the matrix already describe the work.
+   Keep the same period and status controls in one row beside the view switch. */
+@media(min-width:656px){
+  .tracker-board .pt-work .pt-board-actions[data-toolbar]{
+    margin:0 0 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between
+  }
+  .pt-board-actions[data-toolbar] .pt-periods{padding:0;margin:0;display:flex;min-width:135px;max-width:100%;flex:1}
+  .pt-board-actions[data-toolbar] :is(.pt-rail-head,.pt-rail,.pt-status-label){display:none}
+  .pt-board-actions[data-toolbar] .pt-select-period,
+  .pt-board-actions[data-toolbar] .pt-status-select{
+    color:var(--text-primary);font-size:13px;position:relative;display:flex;align-items:center;
+    line-height:1.35;min-width:0;max-width:100%;cursor:pointer;min-height:38px;gap:8px;
+    padding:5px 10px;border:1px solid var(--pt-hair);background:var(--surface-raised);
+    font-weight:var(--pt-weight);overflow-wrap:anywhere
+  }
+  .pt-board-actions[data-toolbar] label:is(.pt-status-select,.pt-select-period):hover {background:var(--pt-hover)}
+  .pt-board-actions[data-toolbar] label:is(.pt-status-select,.pt-select-period):focus-within {outline:2px solid var(--pt-ink);outline-offset:2px}
+  .pt-board-actions[data-toolbar] :is(.pt-select-period,.pt-status-select) select {opacity:0;cursor:pointer;position:absolute;inset:0;width:100%;height:100%;font-size:16px}
+  .pt-board-actions[data-toolbar] .pt-selected-period{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 9px;min-width:0}
+  .pt-board-actions[data-toolbar] .pt-selected-period strong {white-space:normal;min-width:0;font-weight:635;font-size:14px}
+  .pt-board-actions[data-toolbar] .pt-selected-period small{color:var(--pt-muted);font-weight:460;font-size:13px;white-space:normal}
+  .pt-board-actions[data-toolbar] label>svg{flex:none}
+  .pt-board-actions[data-toolbar] .pt-task-tools {display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:100%;min-width:0;margin:0}
+  .pt-board-actions[data-toolbar] .pt-search {width:clamp(152px,13vw,220px)}
+  .pt-board-actions[data-toolbar] .pt-status-value {display:inline}
+  .pt-board-actions[data-toolbar] .pt-status-value span{display:none}
+  .pt-board-actions[data-toolbar] .pt-status-select{margin-inline-start:0}
+  .pt-board-actions[data-toolbar] .pg-view-tools{margin-inline-start:auto;min-width:0}
+  .tracker-board .pt-board-actions[data-toolbar]+.pt-board-message{border-block:0;margin-block:10px;border-radius:var(--control-radius);padding-inline:12px;background:var(--pt-hover)}
+}
+
+
+.tracker-board .pt-totals h2 > span:first-child,
+.tracker-board .pt-totals p > span,
+.tracker-board .pt-sidebar .pt-fold span,
+.tracker-board .pt-project-head .pg-settings-trigger span{display:none}
+.tracker-board .pt-totals h2 > span:last-child{display:inline}
+.tracker-board .pt-project-head :is(button.pg-settings-trigger,button.pg-pen) {
+  width:var(--pg-control);
+  height:var(--pg-control);
+  min-width:var(--pg-control);
+  min-height:var(--pg-control);
+  padding:0;
+  border-radius:var(--control-radius);
+  justify-content:center;
+}
+.tracker-board .pt-project-head :is(.pg-pen,.pg-settings-trigger,.pt-info,.pt-add) > .lucide{
+  width:var(--pg-icon);
+  height:var(--pg-icon);
+  flex:none;
+}
+.tracker-board .pt-mile-shelf .pg-pen>.lucide,
+.tracker-board .pt-task .pg-edit-row>.lucide{
+  width:var(--pg-label-icon);height:var(--pg-label-icon);
+}
+@media(max-width:655px){
+  .tracker-board .pt-project-head :is(button.pt-info,button.pt-add){
+    width:var(--pg-control);
+    min-width:var(--pg-control);
+    height:var(--pg-control);
+    min-height:var(--pg-control);
+    padding:0;
+  }
+  .tracker-board .pt-project-head .pg-name {gap:2px}
+}
+@media(max-width:365px){
+  .tracker-board .pt-project-head {--pg-control:36px;gap:4px}
+}
+.tracker-board .pt-sidebar .pt-rail-foot{text-align:start}
+@media(min-width:656px) {
+.tracker-board .pt-sidebar .pt-fold {
+  justify-content:center;
+  max-width:var(--pg-control);
+  min-height:var(--pg-control);
+  padding:0;
+}
+.tracker-board .pt-sidebar[data-folded="true"] .pt-rail-foot {justify-content:center}
+.tracker-board .pt-sidebar[data-folded="true"] .pt-fold {min-height:var(--pg-control)}
+}
+
+
+/* A dependency is a link, including its owner. Keep the whole phrase
+   inline and usable with a keyboard, even with a long translated title. */
+.pt-waiting>span {display:block;overflow:visible;min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
+.pt-waiting svg{flex:none}
+.pt-task-meta:empty{display:none}
+.pt-mile-shelf {
+  display:flex;
+  gap:8px;
+  justify-content:space-between;
+  align-items:center;
+  border-block-start:1px solid var(--pt-hair);
+  padding:10px 0 0;
+  margin-top:auto;
+}
+.pt-mile-index{
+  flex:1;
+  display:grid;
+  grid-template-columns: var(--pg-label-icon) minmax(0, 1fr) var(--pg-disclosure);
+  gap:10px;
+  align-items:center;
+  text-align:start;
+  min-height:44px;
+  padding:10px var(--pg-row-space);
+  font-size:14px;
+  color:var(--text-primary);
+  font-weight:var(--pt-weight);
+  border-radius:var(--control-radius);
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.pt-mile-index svg{color:var(--pt-muted);flex:none}
+.pt-mile-index .pt-mile-body{
+  display:flex;
+  min-width:0;
+  align-items:baseline;
+  gap:4px 10px;
+  flex-wrap:wrap;
+  line-height:1.45;
+}
+.pt-mile-body strong{font-weight:var(--pt-weight)}
+.pt-mile-body :is(span,time,b){
+  color:var(--pt-muted);font-size:var(--pt-small);font-weight:490;
+}
+.pt-mile-body time{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:655px){
+  .pt-mile-index .pt-mile-body:has(>span){
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+  .pt-mile-body:has(>span) strong{grid-column:1/-1}
+}
+@media(min-width:656px){
+  .pt-board-actions:has(+.pt-status-tabs) .pt-total-count{display:none}
+}
+.pt-mile-list{padding:13px clamp(12px,3vw,22px) 18px}
+.pt-mile-list .pt-deadline{font-size:14px;min-height:48px;overflow-wrap:anywhere}
+.pt-mile-list time{font-variant-numeric:tabular-nums;color:var(--pt-muted)}
+.pt-mile-list .pt-deadline>svg{display:block;flex:none}
+@media(max-width:655px){
+  .pt-mile-list .pt-deadline {display:grid;gap:3px 8px;grid-template-columns: minmax(0,1fr) auto auto}
+  .pt-mile-list .pt-deadline>strong{grid-row:1;grid-column:1/3;line-height:1.4}
+  .pt-mile-list .pt-deadline>svg{grid-row:1/3;grid-column:3}
+  .pt-mile-list .pt-deadline>time,.pt-mile-list .pt-deadline>small{display:block;grid-row:2;font-size:13px}
+  .pt-task:has(.pt-waiting)>.pt-state[data-state=blocked]{display:none}
+  .pt-task:has(.pt-waiting)>.pt-owners{grid-column:2/4}
+  .pt-task-meta>span.pt-next-number{display:none}
+}
+@media(hover:hover) {
+  .pt-mile-index:hover,.pt-mile-list .pt-deadline:hover{background:var(--pt-over)}
+}
+
+
+.pt-waiting .pt-prior{display:none}
+@media(min-width:656px){
+  /* The status column labels a waiting task. Its one-line dependency
+     still links directly to the blocking task and names the assignee on focus. */
+  .pt-waiting .pt-prior {display:inline}
+  .pt-waiting .pt-prior-label {
+    position:absolute;
+    width:1px;
+    height:1px;
+    overflow:hidden;
+    clip-path:inset(50%);
+  }
+}
+@media(max-width:655px){
+  .pt-task>.pt-state:is([data-state=done],[data-state=ready]){
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+  }
+  .pt-task:is([data-state=done],[data-state=ready])>.pt-owners{grid-column:2/4}
+  .pt-task:not(:has(.pt-owners,.pt-task-due)) :is(.pt-state[data-state=done],.pt-state[data-state=ready]){margin:0}
 }
