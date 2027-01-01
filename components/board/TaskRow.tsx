@@ -8,6 +8,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  CheckCheck,
   CalendarDays,
   ChevronRight,
   Pencil,
@@ -89,8 +90,8 @@ export function IOList({
         <ul>
           {shown.map((item, i) => (
             <li key={i}>
-              <strong>{item.title}</strong>
-              <p>{item.details}</p>
+              <strong data-user-content>{item.title}</strong>
+              <p data-user-content>{item.details}</p>
             </li>
           ))}
         </ul>
@@ -632,11 +633,11 @@ export default function TaskRow({
               <IOList label={tr('Đầu ra')} items={task.outputs} preview />
             </>
           ) : (
-            task.description !== task.title && <p>{task.description}</p>
+            task.description !== task.title && <p data-user-content>{task.description}</p>
           )}
-          <p className="pt-done-when">
-            <Check size={14} />
-            {task.definitionOfDone}
+          <p className="pt-done-when" title={tr('Tiêu chí hoàn thành')}>
+            <CheckCheck size={16} aria-label={tr('Tiêu chí hoàn thành')} />
+            <span data-user-content>{task.definitionOfDone}</span>
           </p>
         </div>
       )}

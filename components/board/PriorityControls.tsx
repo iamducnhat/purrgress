@@ -1,5 +1,6 @@
 import { useId, useState, type CSSProperties } from 'react'
-import { CircleHelp, ArrowRight } from 'lucide-react'
+import { CircleHelp, ArrowRight, CalendarDays, Clock3, HandHelping, Zap } from 'lucide-react'
+import FocusPanel from './FocusPanel'
 import { quadrant, score, setUrgency, type Quadrant } from '@/lib/priority'
 import type { PlanTask } from '@/lib/types'
 import type { Message } from '@/lib/i18n'
@@ -11,17 +12,64 @@ export const quadrantLabels = {
   help: 'Nhờ giúp',
   later: 'Để sau',
 } as const satisfies Record<Quadrant, Message>
-export const rule =
-  'Từ 50 điểm là quan trọng. Khi chọn “Theo hạn”, việc quá hạn hoặc đến hạn hôm nay hay ngày mai được xem là gấp.'
+export const quadrantIcons = { now: Zap, plan: CalendarDays, help: HandHelping, later: Clock3 }
+const rule =
+  'Việc từ 50 điểm là quan trọng. “Theo hạn” xếp việc đã trễ, đến hạn hôm nay hoặc ngày mai vào nhóm gấp.'
+
+// A single key for the board, the priority field and the move dialog.
+// Use the same order, labels and symbols as the four drop targets.
+export function PriorityGuide({ close }: { close: () => void }) {
+  const tr = useLanguage()
+  const title = tr('Cách xếp việc')
+  const cell = (key: Quadrant) => {
+    const Icon = quadrantIcons[key]
+    return (
+      <td>
+        <Icon size={16} />
+        {tr(quadrantLabels[key])}
+      </td>
+    )
+  }
+  return (
+    <FocusPanel title={title} close={close} back={close}>
+      <div className="pc-sheet-inset pg-priority-guide">
+        <table aria-label="Eisenhower">
+          <thead>
+            <tr>
+              <td />
+              <th scope="col">{tr('Gấp')}</th>
+              <th scope="col">{tr('Chưa gấp')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">{tr('Quan trọng')}</th>
+              {cell('now')}
+              {cell('plan')}
+            </tr>
+            <tr>
+              <th scope="row">{tr('Ít quan trọng')}</th>
+              {cell('help')}
+              {cell('later')}
+            </tr>
+          </tbody>
+        </table>
+        <p>{tr(rule)}</p>
+      </div>
+    </FocusPanel>
+  )
+}
 
 export function PriorityControls({
   task,
   today,
   change,
+  showDestination = true,
 }: {
   task: PlanTask
   today: string
   change: (task: PlanTask) => void
+  showDestination?: boolean
 }) {
   const tr = useLanguage()
   const id = useId()
@@ -42,20 +90,20 @@ export function PriorityControls({
           className="pt-ghost"
           aria-label={tr('Cách xếp việc')}
           title={tr('Cách xếp việc')}
-          aria-expanded={help}
-          aria-controls={id + '-rules'}
-          onClick={() => setHelp(!help)}
+          aria-haspopup="dialog"
+          onClick={() => setHelp(true)}
         >
-          <CircleHelp size={15} />
+          <CircleHelp size={16} />
         </button>
-        <span aria-live="polite">
+        <span aria-live="polite" className={showDestination ? undefined : 'visually-hidden'}>
           <ArrowRight size={13} />
           {current}
         </span>
       </div>
-      <p className="pt-hint" id={id + '-rules'} hidden={!help}>
+      {help && <PriorityGuide close={() => setHelp(false)} />}
+      <span id={id + '-rules'} className="visually-hidden">
         {tr(rule)}
-      </p>
+      </span>
       <div className="pg-priority-value">
         <input
           type="range"

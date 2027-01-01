@@ -1,17 +1,14 @@
-import { useState, useRef, type DragEvent } from 'react'
+import { useId, useState, useRef, type DragEvent } from 'react'
 import {
   ArrowRightLeft,
   CalendarDays,
   Check,
   ChevronDown,
+  ChevronRight,
   CircleHelp,
-  Clock3,
-  HandHelping,
   ListChecks,
   SignalHigh,
   SignalLow,
-  X,
-  Zap,
 } from 'lucide-react'
 import {
   arrange,
@@ -27,13 +24,17 @@ import { metrics } from '@/lib/subtasks'
 import type { PlanTask } from '@/lib/types'
 import { useLanguage } from '../Language'
 import BoardDialog, { DiscardChanges } from './BoardDialog'
-import { BackButton } from '../Navigation'
+import { SheetHeader } from './SheetHeader'
 import { timeLabel, type BoardIndex } from './board-logic'
 import { TaskTick, WaitingLink } from './TaskRow'
-import { PriorityControls, quadrantLabels, rule } from './PriorityControls'
+import {
+  PriorityControls,
+  PriorityGuide,
+  quadrantIcons as icons,
+  quadrantLabels,
+} from './PriorityControls'
 import { isLate, waitingFor } from './view'
 
-const icons = { now: Zap, plan: CalendarDays, help: HandHelping, later: Clock3 }
 type Move = (task: PlanTask) => Promise<string | null>
 type Props = {
   tasks: PlanTask[]
@@ -68,6 +69,7 @@ function Placement({
   pending: boolean
 }) {
   const tr = useLanguage()
+  const description = useId()
   // Dragging suggests a destination. Ask only after the person changes
   // its suggested priority or urgency inside the editor.
   const [initial] = useState(() => placeIn(task, target, today))
@@ -85,7 +87,7 @@ function Placement({
     <BoardDialog title={tr('Đổi ô')} onClose={dismiss}>
       {leaving && <DiscardChanges onKeep={() => askToLeave(false)} onDiscard={close} />}
       <form
-        className="pg-placement"
+        className="pc-focus pg-display-panel pg-placement"
         onSubmit={async (e) => {
           e.preventDefault()
           if (pending || saving.current) return
@@ -104,56 +106,50 @@ function Placement({
           }
         }}
       >
-        <div className="pt-modal-head">
-          <BackButton onBack={dismiss} disabled={pending} />
-          <h2>{tr('Đổi ô')}</h2>
-          <button
-            className="pt-ghost"
-            type="button"
-            onClick={dismiss}
-            disabled={pending}
-            aria-label={tr('Đóng')}
-          >
-            <X size={18} />
-          </button>
+        <SheetHeader name={tr('Đổi ô')} back={dismiss} close={dismiss} pending={pending} />
+        <div className="pg-display-body">
+          <strong className="pg-placement-name" data-user-content>
+            {task.title}
+          </strong>
+          <div className="pg-destinations" role="group" aria-label="Eisenhower">
+            {quadrants.map((key) => {
+              const Icon = icons[key]
+              return (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={selected === key}
+                  aria-label={tr(quadrantLabels[key])}
+                  title={subtitle(key, tr)}
+                  aria-describedby={description + key}
+                  onClick={() => {
+                    if (key !== selected) set(retarget(task, draft, key, today))
+                  }}
+                  disabled={pending}
+                >
+                  <strong>
+                    <Icon size={16} />
+                    {tr(quadrantLabels[key])}
+                    <Check size={16} aria-hidden="true" />
+                  </strong>
+                  <span id={description + key} className="visually-hidden">
+                    {subtitle(key, tr)}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <div inert={pending}>
+            <PriorityControls task={draft} change={set} today={today} showDestination={false} />
+          </div>
+          <p className="pt-hint">{tr('Giữ nguyên hạn và người phụ trách.')}</p>
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
         </div>
-        <strong className="pg-placement-name">{task.title}</strong>
-        <div className="pg-destinations" role="group" aria-label="Eisenhower">
-          {quadrants.map((key) => {
-            const Icon = icons[key]
-            return (
-              <button
-                type="button"
-                key={key}
-                aria-pressed={selected === key}
-                aria-label={tr(quadrantLabels[key])}
-                onClick={() => {
-                  if (key !== selected) set(retarget(task, draft, key, today))
-                }}
-                disabled={pending}
-              >
-                <strong>
-                  <Icon size={15} />
-                  {tr(quadrantLabels[key])}
-                  {selected === key && <Check size={15} />}
-                </strong>
-                <small>{subtitle(key, tr)}</small>
-              </button>
-            )
-          })}
-        </div>
-        <div inert={pending}>
-          <PriorityControls task={draft} change={set} today={today} />
-        </div>
-        <p className="pt-hint">
-          {tr('Chỉ đổi ưu tiên và độ gấp. Hạn và người phụ trách vẫn giữ nguyên.')}
-        </p>
-        {error && (
-          <p role="alert" className="form-error">
-            {error}
-          </p>
-        )}
-        <div className="pt-actions">
+        <footer>
           <button type="button" className="pt-quiet" onClick={dismiss} disabled={pending}>
             {tr('Hủy')}
           </button>
@@ -166,7 +162,7 @@ function Placement({
           >
             {tr('Áp dụng')}
           </button>
-        </div>
+        </footer>
       </form>
     </BoardDialog>
   )
@@ -186,6 +182,7 @@ export default function Eisenhower({
   const tr = useLanguage()
   const { groups, finished } = arrange(tasks, today, sorted)
   const [move, choose] = useState<{ id: string; to: Quadrant } | null>(null)
+  const [guide, setGuide] = useState(false)
   const [limit, setLimit] = useState<Record<string, number>>({})
   const [drag, setDrag] = useState('')
   const [over, highlight] = useState<Quadrant | null>(null)
@@ -244,25 +241,28 @@ export default function Eisenhower({
                 aria-label={task.title}
                 aria-haspopup="dialog"
               >
-                <strong>{task.title}</strong>
+                <strong data-user-content>{task.title}</strong>
                 <span>
                   {percent !== null && (
                     <span>
-                      <ListChecks size={13} />
+                      <ListChecks size={14} />
                       {percent}%
                     </span>
                   )}
                   {task.dueDate && (
                     <span data-late={isLate(task, today)}>
-                      <CalendarDays size={12} />
-                      {timeLabel(task.dueDate, tr.language, false)}
+                      <CalendarDays size={14} />
+                      <time dateTime={task.dueDate} data-user-content>
+                        {timeLabel(task.dueDate, tr.language, false)}
+                      </time>
                     </span>
                   )}
-                  {person.length > 0 && <bdi>{person.join(', ')}</bdi>}
+                  {person.length > 0 && <bdi data-user-content>{person.join(', ')}</bdi>}
                   {key !== 'done' && (
                     <span title={tr('Ưu tiên') + ' · ' + score(task.priority) + '/100'}>
-                      <Score size={15} />
-                      {tr('Ưu tiên')} {score(task.priority)}
+                      <Score size={16} />
+                      <span className="visually-hidden">{tr('Ưu tiên')}</span>
+                      <bdi data-user-content>{score(task.priority)}</bdi>
                     </span>
                   )}
                 </span>
@@ -300,17 +300,17 @@ export default function Eisenhower({
     <section className="pg-matrix" aria-label="Eisenhower">
       {tasks.length > finished.length && (
         <>
-          <details className="pg-matrix-help">
-            <summary>
-              <CircleHelp size={15} />
-              {tr('Cách xếp việc')}
-              <ChevronDown size={14} />
-            </summary>
-            <p>
-              {tr(rule)}{' '}
-              {commit && tr('Chỉ đổi ưu tiên và độ gấp. Hạn và người phụ trách vẫn giữ nguyên.')}
-            </p>
-          </details>
+          <button
+            className="pg-matrix-help"
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setGuide(true)}
+          >
+            <CircleHelp size={16} />
+            {tr('Cách xếp việc')}
+            <ChevronRight size={16} />
+          </button>
+          {guide && <PriorityGuide close={() => setGuide(false)} />}
           <div className="pg-quadrants" data-dragging={!!drag}>
             {quadrants.map((key) => {
               const Icon = icons[key]
@@ -338,20 +338,22 @@ export default function Eisenhower({
                     clear()
                   }}
                 >
-                  <header>
+                  <header title={subtitle(key, tr)}>
                     <span>
-                      <Icon size={17} />
+                      <Icon size={18} />
                     </span>
                     <div>
                       <h3>{tr(quadrantLabels[key])}</h3>
-                      <p>{subtitle(key, tr)}</p>
+                      <p className="visually-hidden">{subtitle(key, tr)}</p>
                     </div>
                     <b>{groups[key].length}</b>
                   </header>
                   {groups[key].length ? (
                     cards(key, groups[key])
                   ) : (
-                    <p className="pg-empty-quadrant">{tr('Chưa có việc ở ô này')}</p>
+                    <p className="pg-empty-quadrant">
+                      <span className="visually-hidden">{tr('Chưa có việc ở ô này')}</span>
+                    </p>
                   )}
                 </section>
               )
@@ -365,9 +367,9 @@ export default function Eisenhower({
           open={tasks.length === finished.length || undefined}
         >
           <summary>
-            <Check size={15} />
+            <Check size={16} />
             {tr('Đã xong')} <span>{finished.length}</span>
-            <ChevronDown size={15} />
+            <ChevronDown size={16} />
           </summary>
           {cards('done', finished)}
         </details>

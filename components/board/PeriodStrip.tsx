@@ -19,6 +19,7 @@ type Props = {
   lookup: BoardIndex
   period: PlanPeriod
   phoneSummary?: string
+  shortProgress?: string
   currentId: string
   todayId: string | undefined
   edit?: () => void
@@ -30,6 +31,7 @@ export default function PeriodStrip({
   lookup,
   period,
   currentId,
+  shortProgress,
   phoneSummary,
   todayId,
   choose,
@@ -148,6 +150,7 @@ export default function PeriodStrip({
           <strong data-user-content={!!period.id || undefined}>
             {period.id ? period.label : phoneSummary ? tr('Mọi kỳ') : tr('Tất cả các kỳ')}
           </strong>
+          {shortProgress && <small className="pt-period-short">{shortProgress}</small>}
           <small id={summaryId}>
             {phoneSummary ??
               (period.id

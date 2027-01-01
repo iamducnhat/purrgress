@@ -332,14 +332,15 @@ export function DisplayDialog({
             <p className="pg-pref-caption">
               {location ? (
                 <>
+                  <span data-user-content>{location}</span>
+                  <span aria-hidden="true"> · </span>
                   <span>
                     {synced
                       ? tr('Chỉ mình tôi')
                       : temporaryTab
                         ? tr('Phiên tạm')
                         : tr('Trình duyệt này')}
-                  </span>{' '}
-                  · <span data-user-content>{location}</span>
+                  </span>
                 </>
               ) : synced ? (
                 tr('Mặc định của tài khoản')

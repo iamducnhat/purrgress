@@ -400,9 +400,6 @@
     grid-template-columns: 114px 1fr;
     gap: 6px;
   }
-  .pt-map-note {
-    font-size: 12px;
-  }
 }
 @media (max-height: 520px) {
   .pt-sheet .pt-sheet-head,

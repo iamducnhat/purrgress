@@ -69,6 +69,19 @@ async function load() {
    import {TaskColumns,OrderMenu} from './components/board/TaskOrder'
    import QuickStart from './components/QuickStart'
    import Eisenhower from './components/board/Eisenhower'
+   import Dependencies from './components/board/Dependencies'
+   import TaskRow from './components/board/TaskRow'
+   export function handoffs() {
+     const plan=matrixExample()
+     const lookup=indexPlan(plan)
+     const task={...plan.tasks[0],inputs:[{title:'Mock input',details:'Private note'}],
+       outputs:[{title:'Mock output',details:'Private result'}],
+       definitionOfDone:'Ask for consent'}
+     return {
+       row:wrap(<TaskRow task={task} lookup={lookup} expanded today="2027-03-04" />),
+       map:wrap(<Dependencies tasks={plan.tasks} lookup={lookup} />),
+     }
+   }
    import Gantt from './components/board/Gantt'
    import {indexPlan} from './components/board/board-logic'
    import {matrixExample} from './lib/sample-plan'
@@ -130,6 +143,7 @@ const {
   start,
   preview,
   matrix,
+  handoffs,
   rank,
   schedule,
   editDates,
@@ -400,6 +414,12 @@ test('phone Gantt preserves dates and blockers while large screens keep date edi
   assert.match(desktop, /Edit dates/)
   assert.match(desktop, /gt-scale/)
   assert.doesNotMatch(desktop, /gt-phone-row/)
+  for (const chart of [phone, desktop]) {
+    assert.ok(chart.includes('dateTime="' + endDate + '"'))
+    assert.match(chart, /class="gt-due"[^>]+aria-label="Due /)
+    assert.match(chart, /Estimated dates/)
+    assert.match(chart, /Dashed bars estimate missing start or due dates/)
+  }
 })
 
 test('signing in offers both destinations and never preselects the account', () => {
@@ -499,11 +519,33 @@ test('Eisenhower keeps every open task accessible without dragging and respects 
   assert.match(done, /class="pg-matrix-finished" open=""/)
 })
 
+test('handoffs keep project data distinct from action names and field labels', () => {
+  const { row, map } = handoffs()
+  assert.match(row, /<strong data-user-content="true">Mock input<\/strong>/)
+  assert.match(row, /<p data-user-content="true">Private result<\/p>/)
+  assert.match(row, /<span data-user-content="true">Ask for consent<\/span>/)
+  assert.match(row, /aria-label="Definition of done"/)
+  assert.match(row, /class="pt-section-title"/)
+  assert.match(map, /<select data-user-content="true"/)
+  assert.match(map, /<time dateTime=".*?" aria-label="Due /)
+  assert.match(map, /class="pt-node-title"[^>]*><bdi data-user-content="true">/)
+  assert.match(map, /<button aria-label="[^"]+" title="[^"]+"><svg[^>]+lucide-git-fork/)
+  assert.doesNotMatch(map, /class="pt-map-note"/)
+  const grid = matrix(true)
+  assert.match(grid, /class="pg-matrix-main"[^>]*><strong data-user-content="true">/)
+  assert.match(grid, /class="visually-hidden">Priority<\/span>/)
+  assert.match(grid, /class="pg-matrix-help"[^>]*aria-haspopup="dialog"/)
+  assert.doesNotMatch(grid, /<details class="pg-matrix-help"/)
+})
+
 test('the priority editor offers a labelled range and direct number entry, both with the exact score', () => {
   const html = rank()
   assert.match(html, /type="range"/)
   assert.match(html, /type="number"/)
   assert.match(html, /aria-valuetext="95\/100/)
+  assert.match(html, /aria-label="Grouping rules"[^>]*aria-haspopup="dialog"/)
+  const description = html.match(/aria-describedby="([^"]+-rules)"/)?.[1]
+  assert.ok(description && html.includes('id="' + description + '" class="visually-hidden"'))
   assert.equal((html.match(/value="95"/g) ?? []).length, 2)
   assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1)
   assert.equal((html.match(/step="1"/g) ?? []).length, 2)

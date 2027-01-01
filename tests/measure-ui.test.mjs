@@ -205,3 +205,74 @@ test('the library filter aligns with its search field and follows the same gap a
   assert.deepEqual(compare({ left: 326 }, 'navigation'), [])
   assert.deepEqual(compare({ icon: '16x16' }, 'navigation')[0].diff, ['icon'])
 })
+
+test('the period, view and filter share corners and both gaps even across wrappers', () => {
+  const period = { top: 208, bottom: 257, left: 16, right: 200, radius: '9px', icon: 0 }
+  const view = { ...period, left: 206, right: 306, icon: '16x16' }
+  const filter = { ...view, left: 312, right: 374 }
+  const inspect = (first, last) =>
+    controlDifferences([
+      { kind: 'scope', items: [{ ...period, ...first }, view, { ...filter, ...last }] },
+    ]).issues
+  assert.deepEqual(inspect(), [])
+  assert.deepEqual(inspect({ radius: '8px' }), [{ kind: 'scope', index: 1, diff: ['radius'] }])
+  assert.deepEqual(inspect({}, { left: 314 })[0].diff, ['gap'])
+  assert.deepEqual(inspect({}, { icon: '18x18' })[0].diff, ['icon'])
+  assert.deepEqual(inspect({}, { left: 16, top: 261, bottom: 310 }), [])
+})
+
+test('the chart toolbar has one search, status, view and sort height on each line', () => {
+  const search = { top: 230, bottom: 274, left: 30, right: 210, radius: '11px', icon: '16x16' }
+  const compare = (changes) =>
+    controlDifferences([
+      {
+        kind: 'tools',
+        items: [search, { ...search, left: 218, right: 326, ...changes }],
+      },
+    ]).issues
+  assert.deepEqual(compare({}), [])
+  assert.deepEqual(compare({ top: 233, bottom: 271 })[0].diff, ['height'])
+  assert.deepEqual(compare({ left: 216 })[0].diff, ['gap'])
+})
+
+test('expanded filters align with the row above even when each row looks balanced', () => {
+  const header = [
+    [14, 131],
+    [139, 245],
+    [253, 306],
+  ].map(([left, right]) => ({
+    left,
+    right,
+    top: 220,
+    bottom: 271,
+  }))
+  const tools = header.map((rect) => ({ ...rect, top: 279, bottom: 323 }))
+  const inspect = (row) =>
+    controlDifferences([{ kind: 'columns', items: [...header, ...row] }]).issues
+  assert.deepEqual(inspect(tools), [])
+  assert.deepEqual(inspect([tools[2], tools[0], tools[1]]), [])
+  assert.deepEqual(inspect(tools.slice(0, 2)), [])
+  assert.deepEqual(inspect(tools.map((x) => ({ ...x, right: x.right + 0.5 }))), [])
+  const shifted = tools.map((x) => ({ ...x, left: x.left + 4, right: x.right + 4 }))
+  assert.equal(inspect(shifted).length, 3)
+  assert.deepEqual(inspect([tools[0], { ...tools[1], right: 239 }, tools[2]]), [
+    { kind: 'columns', index: 1, diff: ['right'] },
+  ])
+})
+
+test('the priority symbols stay on one line even when only one label wraps', () => {
+  const first = { left: 150, top: 131, bottom: 147, right: 166 }
+  const second = { ...first, left: 250, right: 266 }
+  const inspect = (top) =>
+    controlDifferences([{ kind: 'guide', items: [first, { ...second, top, bottom: top + 16 }] }])
+      .issues
+  assert.deepEqual(inspect(131), [])
+  assert.deepEqual(inspect(140)[0].diff, ['top', 'center'])
+  assert.deepEqual(inspect(151)[0].diff, ['top'])
+})
+
+test('a split word in the view picker is reported without collecting its label', () => {
+  assert.deepEqual(controlDifferences([], [], [], [0]).issues, [
+    { kind: 'view', index: 0, diff: ['word'] },
+  ])
+})

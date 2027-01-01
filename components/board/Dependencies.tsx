@@ -1,6 +1,6 @@
 import { useLanguage } from '@/components/Language'
 import { useState } from 'react'
-import { ArrowRight, ArrowUpRight, GitFork, RotateCcw, CornerDownLeft } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CalendarDays, GitFork, RotateCcw } from 'lucide-react'
 import type { PlanTask } from '@/lib/types'
 import { timeLabel, type BoardIndex } from './board-logic'
 import { metrics } from '@/lib/subtasks'
@@ -25,22 +25,23 @@ export default function Dependencies({ tasks, lookup, open }: Props) {
       <article key={t.id} className={'pt-node' + (main ? ' pt-center' : '')}>
         <StateMark task={t} lookup={lookup} />
         <button className="pt-node-title" onClick={() => open(t.id)} aria-haspopup="dialog">
-          {t.title}
-          <ArrowUpRight size={13} />
+          <bdi data-user-content>{t.title}</bdi>
+          <ArrowUpRight size={16} />
         </button>
         <p>
-          {lookup.periods.get(t.periodId)?.label}
+          <bdi data-user-content>{lookup.periods.get(t.periodId)?.label}</bdi>
           {t.dueDate && (
-            <>
-              {' '}
-              ·{' '}
-              <time dateTime={t.dueDate} title={timeLabel(t.dueDate, tr.language)}>
-                {' '}
-                {tr('Hạn {0}', timeLabel(t.dueDate, tr.language, false))}{' '}
-              </time>
-            </>
+            <time
+              dateTime={t.dueDate}
+              aria-label={tr('Hạn {0}', timeLabel(t.dueDate, tr.language))}
+              title={tr('Hạn {0}', timeLabel(t.dueDate, tr.language))}
+              data-user-content
+            >
+              <CalendarDays size={14} />
+              {timeLabel(t.dueDate, tr.language, false)}
+            </time>
           )}
-          {t.subtasks && <> · {metrics(t.subtasks, t.workflow).percent}%</>}
+          {t.subtasks && <span>{metrics(t.subtasks, t.workflow).percent}%</span>}
         </p>
         <div className="pt-node-foot">
           <Owners task={t} lookup={lookup} />
@@ -50,7 +51,7 @@ export default function Dependencies({ tasks, lookup, open }: Props) {
               title={tr('Xem các liên kết của việc này')}
               onClick={() => setCenter(t.id)}
             >
-              <GitFork size={15} />
+              <GitFork size={16} />
             </button>
           )}
         </div>
@@ -63,7 +64,7 @@ export default function Dependencies({ tasks, lookup, open }: Props) {
         <label>
           <GitFork size={16} />
           <span className="visually-hidden">{tr('Theo dõi liên kết của việc')}</span>
-          <select value={focus.id} onChange={(e) => setCenter(e.target.value)}>
+          <select data-user-content value={focus.id} onChange={(e) => setCenter(e.target.value)}>
             {outside && <option value={focus.id}>{focus.title}</option>}
             {tasks.map((t) => (
               <option key={t.id} value={t.id}>
@@ -80,7 +81,7 @@ export default function Dependencies({ tasks, lookup, open }: Props) {
             title={tr('Về ban đầu')}
             onClick={() => setCenter('')}
           >
-            <RotateCcw size={13} />
+            <RotateCcw size={16} />
             <span>{tr('Về ban đầu')}</span>
           </button>
         )}
@@ -107,11 +108,6 @@ export default function Dependencies({ tasks, lookup, open }: Props) {
           </div>
         </div>
       </div>
-      <p className="pt-map-note">
-        <CornerDownLeft size={14} />
-        {tr('Bấm tên việc để xem chi tiết. Dùng')} <GitFork size={14} />{' '}
-        {tr('để theo dõi các việc liên quan ở kỳ khác.')}
-      </p>
     </section>
   )
 }

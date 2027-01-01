@@ -960,7 +960,7 @@ const [mileAnchor,moveMile]=useState(0)
       <input
         type="search"
         value={query}
-        placeholder={tr('Tìm công việc')}
+        placeholder={phone ? tr('Tìm kiếm') : tr('Tìm công việc')}
         onChange={(e) => {
           setQuery(e.target.value)
           setShown(60)
@@ -977,6 +977,7 @@ const [mileAnchor,moveMile]=useState(0)
       plan={plan}
       lookup={lookup}
       period={period}
+      shortProgress={phone && !blank && !entire ? `${periodDone}/${periodTasks.length}` : undefined}
       phoneSummary={
         (phone || lensBar) && !blank
           ? entire

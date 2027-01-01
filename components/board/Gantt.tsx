@@ -10,6 +10,7 @@ import {scheduleFloat} from '@/lib/ripple'
 import GanttDates, { type SaveSpan, type EditSpan } from './GanttDates'
 import {
   CalendarDays,
+  CalendarClock,
   CalendarCog,
   ChevronRight,
   CircleCheck, Circle, CircleDot,
@@ -116,8 +117,23 @@ export default function Gantt({
     if (task.startDate && task.dueDate)
       return periodLabel(task.startDate, task.dueDate, t.language, crossesYear)
     if (task.startDate) return t('Bắt đầu {0}', label(start))
-    return task.dueDate ? t('Hạn {0}', label(end)) : t('Chưa đặt ngày')
+    if (!task.dueDate) return t('Chưa đặt ngày')
+    const due = t('Hạn {0}', label(end))
+    return (
+      <time className="gt-due" dateTime={task.dueDate} title={due} aria-label={due} data-user-content>
+        <CalendarClock aria-hidden size={14} />
+        {label(end)}
+      </time>
+    )
   }
+  const estimateInfo = t('Nét đứt là khoảng ước tính khi thiếu ngày bắt đầu hoặc hạn.')
+  const estimateKey = (
+    <span title={estimateInfo}>
+      <i className="gt-estimate" aria-hidden />
+      <span aria-hidden>{t('Ngày ước tính')}</span>
+      <span className="visually-hidden">{estimateInfo}</span>
+    </span>
+  )
   useLayoutEffect(() => {
     if (reading) return
     const element = ref.current
@@ -252,7 +268,7 @@ export default function Gantt({
               onClick={() => open(task.id)}
             >
               <strong data-user-content>{task.title}</strong>
-              <ChevronRight size={15} />
+              <ChevronRight size={16} />
               <span className="gt-phone-meta">
                 <span data-user-content={!!task.startDate && !!task.dueDate || undefined}>{dates(item)}</span>
                 <span title={statusText(task,blocked,late)}>
@@ -278,14 +294,7 @@ export default function Gantt({
             </button>
           )
         })}
-        {estimated && days > 1 && (
-          <div className="gt-note">
-            <span>
-              <i className="gt-estimate" />
-              {t('Nét đứt là khoảng ước tính khi thiếu ngày bắt đầu hoặc hạn.')}
-            </span>
-          </div>
-        )}
+        {estimated && days > 1 && <div className="gt-note">{estimateKey}</div>}
       </section>
     )
   }
@@ -332,7 +341,7 @@ export default function Gantt({
                 disabled={pending}
                 onClick={() => chooseDates(!editing)}
               >
-                <CalendarCog size={15} />
+                <CalendarCog size={16} />
                 <span>{t('Ngày')}</span>
               </button>
             )}
@@ -432,9 +441,9 @@ export default function Gantt({
                 {late ? (
                   <TriangleAlert size={14} aria-label={t('Trùng lịch với việc cần xong trước')} />
                 ) : blocked ? (
-                  <LockKeyhole size={13} />
+                  <LockKeyhole size={14} />
                 ) : (
-                  <ChevronRight size={14} />
+                  <ChevronRight size={16} />
                 )}
               </button>
             ))}
@@ -614,12 +623,7 @@ export default function Gantt({
           </>
         ) : (
           <>
-            {rows.some((r) => !r.task.startDate || !r.task.dueDate) && (
-              <span>
-                <i className="gt-estimate" />
-                {t('Nét đứt là khoảng ước tính khi thiếu ngày bắt đầu hoặc hạn.')}
-              </span>
-            )}
+            {rows.some((r) => !r.task.startDate || !r.task.dueDate) && estimateKey}
             {rows.some((r) => r.blocked && !r.late) && (
               <span className="gt-waiting-key">
                 <i aria-hidden="true" />

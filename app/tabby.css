@@ -181,7 +181,7 @@
     color: var(--pt-on);
     border-color: var(--pt-sel);
   }
-  & :is(.pt-task, .pt-task-tools) {
+  & .pt-task {
     --control-radius: 8px;
   }
   & .pt-row-labels {

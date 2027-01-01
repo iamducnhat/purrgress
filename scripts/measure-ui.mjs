@@ -304,20 +304,45 @@ export function measureControls() {
       .at(-1) ?? document.body
   const rules = [
     ['action', ':scope > :is(.primary-action,.pt-quiet)'],
+    ['guide', ':scope:is(.pg-priority-guide tr) > td > svg'],
+    ['priority', ':scope:is(.pg-priority-head) > button'],
     ['header', ':scope > :is(button.pg-back,button.pt-ghost:has(.lucide-x))'],
     ['choice', ':scope > button:is([aria-pressed],[role=radio])'],
     ['project', ':scope:is(.pg-name) > :is(.pg-pen,.pg-settings-trigger)'],
     ['filter', ':scope:is(.hub-find) > :is(.hub-search,.hub-toggle)'],
+    [
+      'scope',
+      ':scope:is(.pt-work):has(.pg-refine) :is(.pt-select-period,.pg-view-trigger,.pg-refine)',
+    ],
+    [
+      'tools',
+      ':scope:is(.pt-board-actions):has(.pt-search) :is(.pt-select-period,.pt-search,.pt-status-select,.pg-view-trigger,.pg-sort),' +
+        ':scope:is(.pt-status-tabs[data-refine]) > :is(.pt-search,.pt-status-select,.pg-sort)',
+    ],
+    [
+      'columns',
+      ':scope:is(.pt-work):has(> .pt-periods):has(.pt-status-tabs[data-refine="true"]) ' +
+        ':is(.pt-select-period,.pg-view-trigger,.pg-refine,.pt-search,.pt-status-select,.pg-sort)',
+    ],
+    ['timeline', ':scope:is(.gt-tools) :is(.gt-edit,.gt-go-today,.gt-scale)'],
     [
       'navigation',
       ':scope:is(.topbar-actions) > :is(.pg-language,.pg-display-button,.choose-theme,.export-action,.pg-open-projects,.pg-invite-button,.pc-mobile-toggle),' +
         ':scope:is(.topbar-actions) > .pg-session > :is(.pt-bell,.pg-signin)',
     ],
   ]
-  const parents = new Set()
+  // The period label and the two buttons share a grid row, but each side
+  // of the row has its own parent in the DOM.
+  const parents = new Set(
+    root.querySelectorAll(
+      '.pt-work:has(.pg-refine),.pt-board-actions:has(.pt-search),.pt-status-tabs[data-refine="true"],.gt-tools,.pg-priority-guide tr',
+    ),
+  )
   const indicators = []
   const headerInsets = []
-  for (const element of root.querySelectorAll('button,a[href],summary')) {
+  for (const element of root.querySelectorAll(
+    'button,a[href],summary,label.pt-select-period,label.pt-status-select',
+  )) {
     if (!visible(element)) continue
     parents.add(element.parentElement)
     // A button can be centered on its icon and still touch the dialog wall.
@@ -336,7 +361,7 @@ export function measureControls() {
       }
     }
     const indicator = element.querySelector(
-      ':scope > :is(.lucide-chevron-right,.lucide-chevron-down,.lucide-chevrons-up-down):last-child',
+      ':scope > :is(.lucide-chevron-right,.lucide-chevron-down,.lucide-chevrons-up-down):is(:last-child,:has(+ select:last-child))',
     )
     if (!visible(indicator)) continue
     // Save has a hover surface even on narrow boards where the label is short.
@@ -357,7 +382,7 @@ export function measureControls() {
   for (const row of parents)
     for (const [kind, rule] of rules) {
       const items = [...row.querySelectorAll(rule)].filter(visible)
-      if (items.length < 2) continue
+      if (!items.length || (items.length === 1 && kind !== 'priority')) continue
       groups.push({
         kind,
         items: items.map((item) => {
@@ -369,7 +394,8 @@ export function measureControls() {
           )
           return {
             square:
-              item.matches('.pt-bell') || (item.matches('.hub-toggle') && !item.textContent.trim()),
+              item.matches('.pt-bell,.pg-priority-head > button') ||
+              (item.matches('.hub-toggle') && !item.textContent.trim()),
             top: r.top,
             bottom: r.bottom,
             left: r.left,
@@ -387,27 +413,61 @@ export function measureControls() {
         }),
       })
     }
-  return controlDifferences(groups, indicators, headerInsets)
+  // A narrow, centered picker can split a word without overflowing its box.
+  // Check word geometry without recording any text or rejecting CJK line breaks.
+  const split = []
+  const labels = [...root.querySelectorAll('.pg-view-trigger > span')].filter(visible)
+  for (const [index, label] of labels.entries()) {
+    const range = document.createRange()
+    for (const node of label.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE) continue
+      for (const word of node.textContent.matchAll(/[\p{Script=Latin}\p{M}]+/gu)) {
+        range.setStart(node, word.index)
+        range.setEnd(node, word.index + word[0].length)
+        const rects = [...range.getClientRects()]
+        if (rects.some((rect) => rect.top >= rects[0].bottom - 1)) split.push(index)
+      }
+    }
+  }
+  return controlDifferences(groups, indicators, headerInsets, [...new Set(split)])
 }
 
 // Wrapped labels can legitimately make the next row taller. Compare height
 // and alignment only within a row. The buttons can have different widths.
-export function controlDifferences(groups, indicators = [], headerInsets = []) {
-  const issues = []
+export function controlDifferences(groups, indicators = [], headerInsets = [], split = []) {
+  const issues = split.map((index) => ({ kind: 'view', index, diff: ['word'] }))
   for (const [index, gap] of headerInsets.entries()) {
     if (gap < 7.5) issues.push({ kind: 'header', index, diff: ['inset'], gap })
   }
   for (const { kind, items } of groups) {
+    if (kind === 'columns') {
+      // Each row already has its own spacing checks. Compare the two
+      // outlines as well, except when a view has no sort column.
+      if (items.length === 6) {
+        const ordered = [...items].sort((a, b) => a.top - b.top || a.left - b.left)
+        const upper = ordered.slice(0, 3).sort((a, b) => a.left - b.left)
+        const lower = ordered.slice(3).sort((a, b) => a.left - b.left)
+        for (const [index, cell] of lower.entries()) {
+          const peer = upper[index]
+          const diff = ['left', 'right'].filter((edge) => Math.abs(cell[edge] - peer[edge]) > 1)
+          if (diff.length) issues.push({ kind, index, diff })
+        }
+      }
+      continue
+    }
     for (const [index, item] of items.entries()) {
       if (item.square && Math.abs(item.right - item.left - (item.bottom - item.top)) > 1) {
         issues.push({ kind, index, diff: ['aspect'] })
       }
     }
+    let rowGap
     for (let index = 1; index < items.length; index++) {
       const a = items[index - 1],
         b = items[index]
       const sharedLine = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
       const diff = []
+      if (kind === 'guide' && Math.abs(a.top - b.top) > 1) diff.push('top')
+      if (!sharedLine) rowGap = undefined
       if (a.radius !== b.radius) diff.push('radius')
       if (a.icon && b.icon && a.icon !== b.icon) diff.push('icon')
       if (sharedLine) {
@@ -415,9 +475,14 @@ export function controlDifferences(groups, indicators = [], headerInsets = []) {
         if (Math.abs(a.top + a.bottom - b.top - b.bottom) > 2) diff.push('center')
         const gap = Math.max(a.left, b.left) - Math.min(a.right, b.right)
         if (gap < -1) diff.push('overlap')
+        else if (kind === 'scope') {
+          rowGap ??= gap
+          if (gap < 5.5 || Math.abs(gap - rowGap) > 0.5) diff.push('gap')
+        }
         // Adjacent form actions use an 8 px gap. Segmented switches and
         // title bars follow separate spacing rules. Allow fractional pixels.
-        else if ((kind === 'action' || kind === 'filter') && gap < 7.5) diff.push('gap')
+        else if (['action', 'filter', 'tools', 'timeline'].includes(kind) && gap < 7.5)
+          diff.push('gap')
       }
       if (diff.length) issues.push({ kind, index, diff })
     }
