@@ -66,11 +66,10 @@
   min-width: var(--pg-control);
   width: var(--pg-control);
   padding: 0;
-  margin-inline-end: -10px;
   color: var(--pt-muted);
 }
 .pg-prefs > header button:first-child {
-  margin-inline: -7px -5px;
+  margin-inline: var(--pg-icon-outset) -5px;
 }
 .pg-prefs > header h2 {
   font-weight: var(--pt-weight);
@@ -533,7 +532,8 @@
   min-height: var(--pg-control);
   width: auto;
   padding: 7px 9px;
-  margin: 0 0 0 -7px;
+  margin: 0;
+  margin-inline-start: var(--pg-icon-outset);
   color: var(--pt-ink);
   background: transparent;
   border: none;

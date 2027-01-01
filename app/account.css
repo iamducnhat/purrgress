@@ -47,6 +47,10 @@
   border: 1px solid var(--pt-line);
   background: var(--pt-paper);
 }
+.pg-session .pg-signin svg {
+  width: var(--pg-icon);
+  height: var(--pg-icon);
+}
 .topbar .pg-session .pg-who {
   width: 36px;
   height: 36px;
@@ -56,9 +60,6 @@
   font-size: 12px;
   letter-spacing: 0.01em;
   transition: box-shadow 150ms ease;
-}
-.topbar .pg-session .pt-bell {
-  border-radius: 50%;
 }
 .topbar .topbar-actions:has(.pg-session) {
   gap: clamp(6px, 0.95vw, 14px);
@@ -78,8 +79,8 @@
 }
 @media (max-width: 920px) {
   .pg-session {
-    gap: 3px;
-    padding-inline-start: 8px;
+    gap: var(--pg-nav-gap, 6px);
+    padding-inline-start: var(--pg-pair-gap);
     margin-inline-start: 0;
   }
   .topbar .pg-session .pg-signin {
@@ -92,10 +93,6 @@
   .pg-nav:has(.pg-session) .pg-invite-button span {
     display: none;
   }
-  .pg-session .pg-signin svg {
-    width: var(--pg-icon);
-    height: var(--pg-icon);
-  }
   .pg-nav .pg-invite-button {
     padding-inline: 0;
     width: var(--pg-control);
@@ -103,21 +100,14 @@
 }
 @media (max-width: 600px) {
   .pg-session {
-    gap: 1px;
     padding-inline-start: 0;
   }
   .pg-session::before {
     display: none;
   }
-  .pg-session .pg-who {
-    margin-left: 4px;
-  }
   .topbar .pg-session .pg-who {
-    height: 32px;
-    width: 32px;
-  }
-  .topbar .pg-session .pt-bell {
-    width: 35px;
+    height: var(--pg-small-control);
+    width: var(--pg-small-control);
   }
 }
 /* Account, contacts and invitations use the same sheet geometry as the inspector. */
@@ -581,14 +571,11 @@
   overflow-wrap: anywhere;
 }
 .pg-login .pt-modal-head {
-  align-items: flex-start;
+  align-items: center;
 }
 .pg-login .pt-modal-head h2 {
   line-height: 1.22;
   align-self: center;
-}
-.pg-login .pt-modal-head .pt-ghost {
-  flex: none;
 }
 .pg-login > .pt-hint {
   margin-top: -6px;
@@ -596,11 +583,15 @@
   line-height: 1.5;
 }
 .pg-login .form-stack {
-  gap: 14px;
+  --pg-action-height: var(--pg-touch);
+  gap: var(--pg-row-space);
+}
+:root[data-theme] .pg-login .field input:is([name='email'], [name='password']) {
+  min-height: var(--pg-action-height);
+  padding-block: var(--pg-pair-gap);
 }
 .pg-login .form-stack > .primary-action {
   width: 100%;
-  min-height: 44px;
 }
 .pg-login .pg-forgot {
   margin-block: -10px;
@@ -615,11 +606,12 @@
   flex-wrap: wrap;
 }
 .pg-login-options {
-  margin-top: -3px;
+  gap: var(--pg-pair-gap);
+  margin-top: calc(var(--pg-pair-gap) - var(--pg-row-space));
 }
 .pg-login-options .pt-quiet {
   flex: 1 0 auto;
-  min-height: 42px;
+  min-height: var(--pg-action-height);
   max-width: 100%;
   white-space: normal;
 }
@@ -645,8 +637,8 @@
 .pg-login-storage {
   border-top: 1px solid var(--pt-hair);
   display: flex;
-  gap: 9px;
-  padding-top: 14px;
+  gap: var(--pg-pair-gap);
+  padding-top: var(--pg-row-space);
   color: var(--pt-muted);
   font-size: 12.5px;
   line-height: 1.5;
@@ -720,7 +712,7 @@
   padding: 9px 14px;
   color: var(--pt-muted);
   border: 1px solid transparent;
-  border-radius: calc(var(--control-radius) - 2px);
+  border-radius: var(--pg-inset-radius);
   font: inherit;
   font-size: 14px;
   font-weight: 600;

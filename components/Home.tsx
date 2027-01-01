@@ -26,7 +26,7 @@ export default function Home({
   const tr = useLanguage()
   const [before, emphasis, afterWord, lead] = (
     {
-      en: ['Start with ', 'one task', '.', 'Split it into steps and keep your progress.'],
+      en: ['Start with ', 'one task', '.', 'Add steps without losing progress.'],
       vi: ['Bắt đầu từ ', 'một việc', '.', 'Chia nhỏ việc đang làm. Phần đã xong vẫn được tính.'],
       'zh-Hans': ['从', '一件事', '开始。', '中途加步骤，做过的工作依然算数。'],
       ja: ['', 'ひとつのタスク', 'から。', '途中で手順を増やしても、進めた分はそのままです。'],

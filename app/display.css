@@ -242,11 +242,7 @@
   place-items: center;
 }
 .pg-display-panel header button:last-child {
-  margin-left: auto;
-  margin-right: -10px;
-}
-.pg-display-panel header button:first-child {
-  margin-left: -7px;
+  margin-inline-start: auto;
 }
 .pg-display-panel h3 {
   margin: 0;

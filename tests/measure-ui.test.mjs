@@ -167,6 +167,16 @@ test('action gutters use the rendered gap in either direction, not a CSS declara
   assert.deepEqual(pair(0, false, true), [])
 })
 
+test('a bell or unlabelled filter has a square hit area even when the icon is centered', () => {
+  const button = { top: 8, bottom: 48, left: 72, right: 112, square: true }
+  const measure = (change) =>
+    controlDifferences([{ kind: 'navigation', items: [{ ...button, ...change }] }]).issues
+  assert.deepEqual(measure({}), [])
+  assert.deepEqual(measure({ right: 107 })[0].diff, ['aspect'])
+  assert.deepEqual(measure({ right: 114 })[0].diff, ['aspect'])
+  assert.deepEqual(measure({ right: 127, square: false }), [])
+})
+
 test('the library filter aligns with its search field and follows the same gap as paired actions', () => {
   const search = { top: 80, bottom: 124, left: 16, right: 322, radius: '11px', icon: '18x18' }
   const toggle = { ...search, left: 330, right: 374 }

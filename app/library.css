@@ -1,6 +1,6 @@
 .pt-library {
   width: var(--pg-shelf-width);
-  margin: var(--pg-shelf-top) auto 30px;
+  margin: var(--pt-page-offset) auto 30px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--pg-shelf-gap);
@@ -306,10 +306,13 @@
   background: none;
   padding-inline: 8px;
 }
+/* Both libraries stack the actions together, so the search field stays put. */
 @media (max-width: 760px) {
-  .pt-library-heading {
+  .pt-library-heading,
+  .hub .hub-intro {
     display: grid;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pg-shelf-gap);
   }
   .pt-library-heading > .pt-actions {
     justify-content: start;
@@ -1048,9 +1051,6 @@ label.pg-copy-entry {
   justify-content: center;
 }
 @media (max-width: 760px) {
-  .pt-library-heading {
-    grid-template-columns: minmax(0, 1fr);
-  }
   :root[data-theme] .pt-library-heading .pt-actions button {
     min-height: var(--pg-touch);
     padding-inline: 10px;

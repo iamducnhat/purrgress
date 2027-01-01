@@ -986,12 +986,14 @@
 .board-dialog-layer
   :is(
     .pt-sheet-head,
+    .pt-modal-head,
     .pg-prefs > header,
     .pg-display-panel > header,
     .task-editor-head,
     .pg-create-dialog > div:first-child
   )
   .pt-ghost:has(> .lucide-x) {
+  margin-inline-end: var(--pg-icon-outset);
   display: inline-flex;
   align-items: center;
   justify-content: center;

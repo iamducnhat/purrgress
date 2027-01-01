@@ -429,9 +429,9 @@ export default function Billing({
   const stateMessage = !hosted
     ? undefined
     : failed
-      ? tr('Chưa tải được thông tin thanh toán.')
+      ? tr('Chưa tải được gói')
       : checking
-        ? tr('Đang kiểm tra gói của bạn…')
+        ? tr('Đang kiểm tra…')
         : !status
           ? tr('Đang tải…')
           : !visible

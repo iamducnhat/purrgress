@@ -22,6 +22,7 @@
   --pg-panel-inset: clamp(16px, 3vw, 24px);
   --pg-row-space: 12px;
   --pg-icon: 18px;
+  --pg-icon-outset: -7px;
   --pg-label-icon: 16px;
   --pg-disclosure: 16px;
   --pg-control: 40px;
@@ -30,9 +31,8 @@
   --pg-small-control: 32px;
   --pg-bar-pad: 12px;
   --pt-page-title: clamp(30px, 3.2vw, 43px);
-  --pt-page-offset: clamp(36px, 7svh, 84px);
+  --pt-page-offset: clamp(32px, 4vw, 48px);
   --pg-shelf-width: min(1160px, 100%);
-  --pg-shelf-top: var(--pt-page-offset);
   --pg-shelf-gap: 24px;
   --pg-search-height: var(--pg-control);
   --pt-gutter: clamp(16px, 3.75vw, 56px);
@@ -381,8 +381,7 @@ button.primary-action,
     color: var(--pt-ink);
     background: none;
     box-shadow: none;
-    padding: 6px 4px;
-    margin-inline-end: -4px;
+    padding: 6px var(--pg-pair-gap);
     text-wrap: balance;
     max-width: 52%;
   }
@@ -538,7 +537,7 @@ button.primary-action,
 @media (max-width: 760px) {
   :root {
     --pg-nav-gap: 4px;
-    --pg-shelf-top: 24px;
+    --pt-page-offset: 24px;
     --pg-shelf-gap: 16px;
     --pg-search-height: var(--pg-touch);
     --pt-gutter: 16px;
@@ -702,7 +701,8 @@ main.app-shell h1[tabindex='-1']:focus {
   display: none;
 }
 .topbar:has(.pg-trial) .export-action {
-  padding-inline: 10px;
+  width: var(--pg-control);
+  padding-inline: 0;
 }
 /* Header actions share a baseline, with smaller chevrons than leading icons. */
 main.app-shell

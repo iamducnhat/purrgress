@@ -295,7 +295,8 @@ export function measureControls() {
     ['filter', ':scope:is(.hub-find) > :is(.hub-search,.hub-toggle)'],
     [
       'navigation',
-      ':scope:is(.topbar-actions) > :is(.pg-language,.pg-display-button,.choose-theme,.export-action,.pg-open-projects,.pg-invite-button)',
+      ':scope:is(.topbar-actions) > :is(.pg-language,.pg-display-button,.choose-theme,.export-action,.pg-open-projects,.pg-invite-button,.pc-mobile-toggle),' +
+        ':scope:is(.topbar-actions) > .pg-session > :is(.pt-bell,.pg-signin)',
     ],
   ]
   const parents = new Set()
@@ -306,11 +307,13 @@ export function measureControls() {
     const indicator = element.querySelector(
       ':scope > :is(.lucide-chevron-right,.lucide-chevron-down,.lucide-chevrons-up-down):last-child',
     )
+    if (!visible(indicator)) continue
+    // Save has a hover surface even on narrow boards where the label is short.
     if (
-      !visible(indicator) ||
-      box(element).width < 64 ||
-      (getComputedStyle(element).borderRightStyle === 'none' &&
-        getComputedStyle(element).backgroundColor === 'rgba(0, 0, 0, 0)')
+      !element.matches('.pg-trial .pt-quiet') &&
+      (box(element).width < 64 ||
+        (getComputedStyle(element).borderRightStyle === 'none' &&
+          getComputedStyle(element).backgroundColor === 'rgba(0, 0, 0, 0)'))
     )
       continue
     const gap =
@@ -334,6 +337,8 @@ export function measureControls() {
             ':scope > svg.lucide:not(.lucide-chevron-down,.lucide-chevron-right)',
           )
           return {
+            square:
+              item.matches('.pt-bell') || (item.matches('.hub-toggle') && !item.textContent.trim()),
             top: r.top,
             bottom: r.bottom,
             left: r.left,
@@ -359,6 +364,11 @@ export function measureControls() {
 export function controlDifferences(groups, indicators = []) {
   const issues = []
   for (const { kind, items } of groups) {
+    for (const [index, item] of items.entries()) {
+      if (item.square && Math.abs(item.right - item.left - (item.bottom - item.top)) > 1) {
+        issues.push({ kind, index, diff: ['aspect'] })
+      }
+    }
     for (let index = 1; index < items.length; index++) {
       const a = items[index - 1],
         b = items[index]

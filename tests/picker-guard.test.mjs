@@ -98,10 +98,60 @@ test('picker text and arrow keep separate gutters in both directions', () => {
   assert.equal(rtl['background-position'], 'left 11px center')
 })
 
+test('the trial save arrow stays inset before the hover background appears', () => {
+  const [save] = cssRules(
+    'app/shell.css',
+    (rule) => rule.selector === '.pg-trial .pt-quiet' && rule.parent.params === '(max-width: 929px)',
+  )
+  assert.equal(save.padding, '6px var(--pg-pair-gap)')
+  assert.equal(save['margin-inline-end'], undefined)
+})
+
+test('secondary dialogs pair Back with the same close target as a sheet', () => {
+  const [close] = cssRules(
+    'components/board/sheets.css',
+    (r) =>
+      r.selector.includes('.pt-modal-head') &&
+      r.selector.includes('.pt-sheet-head') &&
+      r.selector.includes('.pt-ghost:has(> .lucide-x)'),
+  )
+  const [back] = cssRules(
+    'app/preferences.css',
+    (r) => r.selector.endsWith(':is(main.app-shell, .board-dialog-layer) button.pg-back'),
+  )
+  assert.equal(close['margin-inline-end'], 'var(--pg-icon-outset)')
+  assert.equal(close['margin-inline-end'], back['margin-inline-start'])
+  assert.equal(close.height, back['min-height'])
+  for (const key of ['width', 'min-width', 'min-height']) assert.equal(close[key], close.height)
+  assert.equal(close['border-radius'], back['border-radius'])
+})
+
+test('email, password and alternative sign-in actions follow the login form height', () => {
+  const fromLogin = (end) => cssRules('app/account.css', (r) => r.selector.endsWith(end))[0]
+  assert.equal(fromLogin('.pg-login .form-stack')['--pg-action-height'], 'var(--pg-touch)')
+  const fields = fromLogin(".pg-login .field input:is([name='email'], [name='password'])")
+  assert.equal(fields['min-height'], 'var(--pg-action-height)')
+  assert.equal(fields['padding-block'], 'var(--pg-pair-gap)')
+  assert.equal(fromLogin('.pg-login-options .pt-quiet')['min-height'], fields['min-height'])
+})
+
+test('both libraries move actions below the title at the same width', () => {
+  const [header] = cssRules(
+    'app/library.css',
+    (r) =>
+      r.selectors.includes('.pt-library-heading') &&
+      r.selectors.includes('.hub .hub-intro') &&
+      r.parent.params === '(max-width: 760px)',
+  )
+  assert.equal(header.display, 'grid')
+  assert.equal(header['grid-template-columns'], 'minmax(0, 1fr)')
+  assert.equal(header.gap, 'var(--pg-shelf-gap)')
+})
+
 test('the template actions use pairs on narrow screens, with room for translated labels', () => {
   const rules = cssRules(
     'app/hub.css',
-    (r) => r.selector.includes('.hub-intro > .wf-actions') && r.parent.params === '(max-width: 510px)',
+    (r) => r.selector.includes('.hub-intro > .wf-actions') && r.parent.params === '(max-width: 760px)',
   )
   assert.ok(
     rules.some(
@@ -111,7 +161,10 @@ test('the template actions use pairs on narrow screens, with room for translated
   assert.ok(
     rules.some(
       (r) =>
-        r['white-space'] === 'normal' && r['min-width'] === '0' && r['text-wrap'] === 'balance',
+        r['white-space'] === 'normal' &&
+        r['min-width'] === '0' &&
+        r['min-height'] === 'var(--pg-touch)' &&
+        r['text-wrap'] === 'balance',
     ),
   )
 })
